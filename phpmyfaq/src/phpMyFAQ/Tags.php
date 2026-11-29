@@ -519,12 +519,16 @@ class Tags
 
         if ($groupSupport) {
             if (-1 === $this->user) {
-                // Only group permissions apply (anonymous user)
-                return sprintf('AND fdg.group_id IN (%s)', $groupList);
+                // Anonymous user: the group has to match and the FAQ must be open to all users
+                return sprintf('AND fdg.group_id IN (%s) AND fdu.user_id = -1', $groupList);
             }
 
-            // Check both user and group permissions
-            return sprintf('AND ( fdu.user_id = %d OR fdg.group_id IN (%s) )', (int) $this->user, $groupList);
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
+            return sprintf(
+                'AND fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d )',
+                $groupList,
+                (int) $this->user,
+            );
         }
 
         // Basic permission level - only user permissions

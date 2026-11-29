@@ -89,16 +89,14 @@ class SearchResultSet
         foreach ($this->rawResultSet as $result) {
             $permission = false;
 
-            // check permissions for groups
+            // check permissions for groups and users: both dimensions have to match, same semantics as
+            // Faq\QueryHelper::queryPermission()
             if ('medium' === $this->configuration->get(item: 'security.permLevel')) {
                 $groupPermissions = $this->faqPermission->get(Permission::GROUP, (int) $result->id);
-                foreach ($groupPermissions as $groupPermission) {
-                    if (!in_array($groupPermission, $currentGroupIds)) {
-                        continue;
-                    }
-
-                    $permission = true;
-                }
+                $userPermission = $this->faqPermission->get(Permission::USER, (int) $result->id);
+                $permission =
+                    array_intersect($groupPermissions, $currentGroupIds) !== []
+                    && (in_array(-1, $userPermission) || in_array($this->currentUser->getUserId(), $userPermission));
             }
 
             // check permission for a user

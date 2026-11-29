@@ -48,6 +48,10 @@ class AttachmentPermission
      * to, mirroring the canonical semantics of Faq\QueryHelper::queryPermission()
      * and Search\SearchResultSet (including the -1 "all" sentinel).
      *
+     * The user restriction always has to match. With group support the group
+     * restriction has to match as well: both dimensions default to -1 ("all"),
+     * so neither of them may open the record on its own.
+     *
      * @param int   $userId          Current user's ID (-1 for anonymous users)
      * @param int[] $userPermission  User IDs allowed on the record (-1 = all users)
      * @param int[] $groupPermission Group IDs allowed on the record (-1 = all groups)
@@ -63,14 +67,14 @@ class AttachmentPermission
         bool $groupSupport,
     ): bool {
         if (
-            in_array(self::ALL_PERMISSION, $userPermission, strict: true)
-            || in_array($userId, $userPermission, strict: true)
+            !in_array(self::ALL_PERMISSION, $userPermission, strict: true)
+            && !in_array($userId, $userPermission, strict: true)
         ) {
-            return true;
+            return false;
         }
 
-        if (!$groupSupport || $groupPermission === []) {
-            return false;
+        if (!$groupSupport) {
+            return true;
         }
 
         if (in_array(self::ALL_PERMISSION, $groupPermission, strict: true)) {

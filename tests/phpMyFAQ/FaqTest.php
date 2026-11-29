@@ -294,6 +294,8 @@ class FaqTest extends TestCase
         $faq = new Faq($groupConfiguration);
 
         $faqEntity = $this->createFaqWithSolutionId(168, $faq);
+        // Open to all users, restricted to group 7: both dimensions have to match.
+        $this->grantPublicAccess($faqEntity);
         $this->grantGroupAccess($faqEntity, 7);
 
         $this->assertSame([], $faq->getIdFromSolutionId(168));
@@ -486,6 +488,8 @@ class FaqTest extends TestCase
 
         $faqEntity = $this->getFaqEntity();
         $faqEntity->setId($this->createTrackedFaq($faqEntity, $faq)->getId());
+        // Open to all users, restricted to group 7: both dimensions have to match.
+        $this->grantPublicAccess($faqEntity);
         $this->grantGroupAccess($faqEntity, 7);
 
         $faq->setUser(23);

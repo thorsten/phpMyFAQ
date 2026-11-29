@@ -90,6 +90,19 @@ class SitemapTest extends TestCase
         $this->assertStringNotContainsString('OR 1=1', $this->db->log());
     }
 
+    public function testGetAllFirstLettersRequiresUserAndGroupDimension(): void
+    {
+        $this->sitemap->setUser(42);
+        $this->sitemap->setGroups([-1]);
+
+        $this->sitemap->getAllFirstLetters();
+
+        $this->assertStringContainsString(
+            'fdg.group_id IN (-1) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )',
+            $this->db->log(),
+        );
+    }
+
     public function testSitemapHidesScheduledAndExpiredFaqs(): void
     {
         $this->db->query(

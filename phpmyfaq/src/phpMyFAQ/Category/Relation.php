@@ -121,10 +121,15 @@ class Relation
 
         $user = $this->category->getUser();
         if ($this->configuration->get(item: 'security.permLevel') !== 'basic') {
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission().
             if (-1 === $user) {
-                $query .= sprintf('AND fdg.group_id IN (%s) ', $groupList);
+                $query .= sprintf('AND fdg.group_id IN (%s) AND fdu.user_id = -1 ', $groupList);
             } else {
-                $query .= sprintf('AND ( fdu.user_id = %d OR fdg.group_id IN (%s) ) ', $user, $groupList);
+                $query .= sprintf(
+                    'AND fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d ) ',
+                    $groupList,
+                    $user,
+                );
             }
         } else {
             // Basic permission level: only the user restriction of the FAQ applies, see Faq\QueryHelper.

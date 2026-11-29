@@ -64,9 +64,19 @@ class AttachmentPermissionTest extends TestCase
             ['guest, user-restricted FAQ', false, -1, [1], [], [], false],
 
             // Group restrictions are only enforced when the layer supports groups.
-            ['member, group-restricted FAQ (medium)', true, 5, [], [7], [7, 9], true],
-            ['non-member, group-restricted FAQ (medium)', false, 5, [], [7], [3, 9], true],
-            ['all-groups sentinel, member (medium)', true, 5, [], [-1], [3], true],
+            ['member, group-restricted FAQ (medium)', true, 5, [-1], [7], [7, 9], true],
+            ['non-member, group-restricted FAQ (medium)', false, 5, [-1], [7], [3, 9], true],
+            ['all-groups sentinel, member (medium)', true, 5, [-1], [-1], [3], true],
+            ['non-member, public user dimension must not widen the group (medium)', false, -1, [-1], [7], [-1], true],
+
+            // Medium mode: both dimensions have to match. A FAQ restricted to user 1 keeps the group
+            // row "all" (-1), which must not open the record to everybody else.
+            ['owner, user-restricted FAQ, all groups (medium)', true, 1, [1], [-1], [-1], true],
+            ['other user, user-restricted FAQ, all groups (medium)', false, 5, [1], [-1], [-1], true],
+            ['guest, user-restricted FAQ, all groups (medium)', false, -1, [1], [-1], [-1], true],
+            ['owner outside the restricted group (medium)', false, 1, [1], [7], [-1, 3], true],
+            ['owner inside the restricted group (medium)', true, 1, [1], [7], [-1, 7], true],
+            ['group member, no user rows (medium)', false, 5, [], [7], [7], true],
             // Basic mode ignores group rows entirely - it must NOT default to allowed.
             ['group-restricted FAQ in basic mode', false, 5, [], [7], [], false],
             // No group support but a matching group id must still be ignored.

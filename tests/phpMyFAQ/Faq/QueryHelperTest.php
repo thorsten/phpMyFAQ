@@ -52,8 +52,22 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups);
 
-        $expectedQuery = 'AND ( fdu.user_id = 42 OR fdg.group_id IN (1, 2, 3) )';
+        $expectedQuery = 'AND fdg.group_id IN (1, 2, 3) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )';
         $this->assertEquals($expectedQuery, $queryHelper->queryPermission(true));
+    }
+
+    /**
+     * A FAQ restricted to a single user keeps the group row "all" (-1), which every requester matches. The
+     * group clause must therefore never be able to satisfy the filter on its own.
+     */
+    public function testQueryPermissionWithGroupSupportRequiresUserAndGroupDimension(): void
+    {
+        $loggedIn = new QueryHelper(42, [-1])->queryPermission(true);
+        $guest = new QueryHelper(-1, [-1])->queryPermission(true);
+
+        $this->assertStringNotContainsString('OR fdg.group_id', $loggedIn);
+        $this->assertStringContainsString('fdg.group_id IN (-1) AND', $loggedIn);
+        $this->assertStringContainsString('fdg.group_id IN (-1) AND fdu.user_id = -1', $guest);
     }
 
     public function testQueryPermissionWithNegativeUserAndGroupSupport(): void
@@ -62,7 +76,7 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups);
 
-        $expectedQuery = 'AND fdg.group_id IN (1, 2, 3)';
+        $expectedQuery = 'AND fdg.group_id IN (1, 2, 3) AND fdu.user_id = -1';
         $this->assertEquals($expectedQuery, $queryHelper->queryPermission(true));
     }
 
@@ -141,6 +155,6 @@ ORDER BY fcr.category_id, fd.id";
     {
         $queryHelper = new QueryHelper(-1, ['1) OR 1=1 -- ', '2']);
 
-        $this->assertSame('AND fdg.group_id IN (1, 2)', $queryHelper->queryPermission(true));
+        $this->assertSame('AND fdg.group_id IN (1, 2) AND fdu.user_id = -1', $queryHelper->queryPermission(true));
     }
 }

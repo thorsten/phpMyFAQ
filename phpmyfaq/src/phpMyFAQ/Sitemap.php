@@ -82,13 +82,11 @@ class Sitemap
     {
         $groupList = $this->normalizeIdList($this->groups);
         if ($this->groupSupport) {
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
             $permPart = sprintf(
-                '( fdg.group_id IN (%s)
-            OR
-                (fdu.user_id = %d AND fdg.group_id IN (%s)))',
+                '( fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d ) )',
                 $groupList,
                 $this->user,
-                $groupList,
             );
         } else {
             $permPart = sprintf('( fdu.user_id = %d OR fdu.user_id = -1 )', $this->user);
@@ -161,13 +159,11 @@ class Sitemap
     {
         $groupList = $this->normalizeIdList($this->groups);
         if ($this->groupSupport) {
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
             $permPart = sprintf(
-                '( fdg.group_id IN (%s)
-            OR
-                (fdu.user_id = %d AND fdg.group_id IN (%s)))',
+                '( fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d ) )',
                 $groupList,
                 $this->user,
-                $groupList,
             );
         } else {
             $permPart = sprintf('( fdu.user_id = %d OR fdu.user_id = -1 )', $this->user);
