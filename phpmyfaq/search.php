@@ -52,7 +52,7 @@ $faq = new Faq($faqConfig);
 $faq->setUser($currentUser);
 $faq->setGroups($currentGroups);
 
-$category = new Category($faqConfig, $currentGroups);
+$category = new Category($faqConfig, $currentGroups, true, $currentUser);
 
 $plurals = new Plurals();
 

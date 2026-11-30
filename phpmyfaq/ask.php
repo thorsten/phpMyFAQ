@@ -50,7 +50,7 @@ $captcha = $container->get('phpmyfaq.captcha');
 
 $faqSession->userTracking('ask_question', 0);
 
-$category = new Category($faqConfig, $currentGroups);
+$category = new Category($faqConfig, $currentGroups, true, $currentUser);
 $category->transform(0);
 $category->buildCategoryTree();
 

@@ -81,7 +81,7 @@ if (!is_null($selectedQuestion)) {
     $displayFullForm = true;
 }
 
-$category = new Category($faqConfig, $currentGroups);
+$category = new Category($faqConfig, $currentGroups, true, $currentUser);
 $category->transform(0);
 $category->buildCategoryTree();
 
