@@ -77,7 +77,7 @@
   },
   "require-dev": {
     "brianium/paratest": "~7.29.0",
-    "carthage-software/mago": "~1.60.0",
+    "carthage-software/mago": "~1.61.0",
     "doctrine/instantiator": "~2.2.0",
     "mikey179/vfsstream": "~1.6.12",
     "phpdocumentor/reflection-docblock": "~6.0.3",
