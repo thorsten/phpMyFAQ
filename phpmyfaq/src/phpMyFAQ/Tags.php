@@ -619,10 +619,14 @@ class Tags
         $readScope = ($this->readScope ?? ReadScope::unrestricted())->toSqlFragment('d');
 
         $recordAccess = match (true) {
-            // Only group permissions apply (anonymous user)
-            $groupSupport && -1 === $this->user => sprintf('AND fdg.group_id IN (%s)', $groupList),
-            // Check both user and group permissions
-            $groupSupport => sprintf('AND ( fdu.user_id = %d OR fdg.group_id IN (%s) )', (int) $this->user, $groupList),
+            // Anonymous user: the group has to match and the FAQ must be open to all users
+            $groupSupport && -1 === $this->user => sprintf('AND fdg.group_id IN (%s) AND fdu.user_id = -1', $groupList),
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
+            $groupSupport => sprintf(
+                'AND fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d )',
+                $groupList,
+                (int) $this->user,
+            ),
             // Basic permission level - only user permissions
             -1 !== $this->user => sprintf('AND ( fdu.user_id = %d OR fdu.user_id = -1 )', (int) $this->user),
             // Anonymous user with basic permission level

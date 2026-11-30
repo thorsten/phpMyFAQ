@@ -341,8 +341,23 @@ class TagsTest extends TestCase
         $this->tags->setGroups(['-1) OR 1=1 -- ', '2']);
 
         $this->assertIsArray($this->tags->getPopularTags());
-        $this->assertStringContainsString('fdg.group_id IN (-1, 2)', $this->dbHandle->log());
+        $this->assertStringContainsString('fdg.group_id IN (-1, 2) AND fdu.user_id = -1', $this->dbHandle->log());
         $this->assertStringNotContainsString('OR 1=1', $this->dbHandle->log());
+    }
+
+    public function testPermissionChecksRequireUserAndGroupDimension(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $this->tags = new Tags($this->configuration);
+
+        $this->tags->setUser(42);
+        $this->tags->setGroups([-1]);
+
+        $this->assertIsArray($this->tags->getPopularTags());
+        $this->assertStringContainsString(
+            'fdg.group_id IN (-1) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )',
+            $this->dbHandle->log(),
+        );
     }
 
     public function testReadersGetNoTagsOfFaqsOutsideThePublicationWindow(): void

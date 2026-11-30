@@ -71,6 +71,12 @@ class FaqCreationServiceTest extends TestCase
         static::assertInstanceOf(FaqCreationService::class, $service);
     }
 
+    public function testCategoryIsBuiltForTheCurrentUser(): void
+    {
+        // The category select must honour user-restricted categories, not only the group ones.
+        static::assertSame(1, $this->faqService->category->getUser());
+    }
+
     /**
      * @throws Exception
      */

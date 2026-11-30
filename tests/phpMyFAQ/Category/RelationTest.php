@@ -216,7 +216,7 @@ class RelationTest extends TestCase
             ->expects($this->once())
             ->method('query')
             ->with($this->logicalAnd(
-                $this->stringContains('( fdu.user_id = 42 OR fdg.group_id IN (1, 2, 3) )'),
+                $this->stringContains('fdg.group_id IN (1, 2, 3) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )'),
                 $this->stringContains('fcg.group_id IN (1, 2, 3)'),
                 $this->stringContains('( fcu.user_id IS NULL OR fcu.user_id = -1 OR fcu.user_id = 42 )'),
             ))
@@ -247,7 +247,11 @@ class RelationTest extends TestCase
         $this->databaseMock
             ->expects($this->once())
             ->method('query')
-            ->with($this->stringContains('fdg.group_id IN (1, 2)'))
+            ->with($this->logicalAnd(
+                $this->stringContains('fdg.group_id IN (1, 2) AND fdu.user_id = -1'),
+                $this->stringContains('fcg.group_id IN (1, 2)'),
+                $this->stringContains('( fcu.user_id IS NULL OR fcu.user_id = -1 OR fcu.user_id = -1 )'),
+            ))
             ->willReturn('query_result');
 
         $this->databaseMock->expects($this->once())->method('numRows')->willReturn(0);

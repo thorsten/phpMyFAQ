@@ -139,9 +139,10 @@ class Relation
         }
 
         if (!$isBasicPermissionLevel) {
+            // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission().
             $faqClause = -1 === $userId
-                ? sprintf('AND fdg.group_id IN (%s)', $groupList)
-                : sprintf('AND ( fdu.user_id = %d OR fdg.group_id IN (%s) )', $userId, $groupList);
+                ? sprintf('AND fdg.group_id IN (%s) AND fdu.user_id = -1', $groupList)
+                : sprintf('AND fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d )', $groupList, $userId);
             $query .= sprintf('%s AND fcg.group_id IN (%s) AND %s', $faqClause, $groupList, $categoryUserClause);
         }
 

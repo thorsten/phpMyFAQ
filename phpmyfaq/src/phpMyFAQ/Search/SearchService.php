@@ -62,7 +62,11 @@ final class SearchService
         $this->faq->setUser($this->currentUser->getUserId());
         $this->faq->setGroups($this->currentGroups);
 
-        $this->category = new Category($this->configuration, $this->currentGroups);
+        $this->category = new Category(
+            $this->configuration,
+            $this->currentGroups,
+            user: $this->currentUser->getUserId(),
+        );
 
         $this->tags = new Tags($this->configuration);
         $this->tags->setUser($this->currentUser->getUserId())->setGroups($this->currentGroups);

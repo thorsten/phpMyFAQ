@@ -48,7 +48,11 @@ final class FaqCreationService
         private readonly CurrentUser $currentUser,
         private readonly array $currentGroups,
     ) {
-        $this->category = new Category($this->configuration, $this->currentGroups);
+        $this->category = new Category(
+            $this->configuration,
+            $this->currentGroups,
+            user: $this->currentUser->getUserId(),
+        );
         $this->question = new Question($this->configuration);
         $this->forms = new Forms($this->configuration);
     }

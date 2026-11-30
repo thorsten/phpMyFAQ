@@ -306,11 +306,12 @@ class FaqRepositoryTest extends TestCase
 
     /**
      * A group-restricted FAQ must stay hidden on the solution-ID path: the requester has to
-     * hold one of the record's groups, exactly like on the record-ID path.
+     * hold one of the record's groups, exactly like on the record-ID path. The FAQs are open
+     * to all users, so only the group dimension decides here.
      */
     public function testFetchRowBySolutionIdDeniesGroupRestrictedFaqToAnonymousRequester(): void
     {
-        $this->seedFaqRecord(id: 5023, solutionId: 7121, question: 'Group only', userId: 4711);
+        $this->seedFaqRecord(id: 5023, solutionId: 7121, question: 'Group only');
         $this->seedGroupPermissions(5023, [42]);
 
         $this->assertNull($this->faqRepository->fetchRowBySolutionId(7121, -1, [-1], true));
@@ -318,7 +319,7 @@ class FaqRepositoryTest extends TestCase
 
     public function testFetchRowBySolutionIdDeniesGroupRestrictedFaqToMemberOfAnotherGroup(): void
     {
-        $this->seedFaqRecord(id: 5024, solutionId: 7122, question: 'Group only', userId: 4711);
+        $this->seedFaqRecord(id: 5024, solutionId: 7122, question: 'Group only');
         $this->seedGroupPermissions(5024, [42]);
 
         $this->assertNull($this->faqRepository->fetchRowBySolutionId(7122, 12, [-1, 43], true));
@@ -326,7 +327,7 @@ class FaqRepositoryTest extends TestCase
 
     public function testFetchRowBySolutionIdReturnsGroupRestrictedFaqToGroupMember(): void
     {
-        $this->seedFaqRecord(id: 5025, solutionId: 7123, question: 'Group only', userId: 4711);
+        $this->seedFaqRecord(id: 5025, solutionId: 7123, question: 'Group only');
         $this->seedGroupPermissions(5025, [42]);
 
         $row = $this->faqRepository->fetchRowBySolutionId(7123, 12, [-1, 42], true);

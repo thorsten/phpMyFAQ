@@ -90,15 +90,27 @@ readonly class QueryHelper
         return $this->readScope->toCategoryRelationConstraint($categoryRelationAlias);
     }
 
+    /**
+     * Returns the SQL condition that restricts FAQs to those the requester may read.
+     *
+     * With group support, a FAQ is visible when its group restriction matches one of the requester's groups
+     * AND its user restriction is either "all users" (-1) or the requester. Both dimensions are stored
+     * independently and default to -1, and every requester is a member of group -1, so combining them with
+     * OR would let the group clause alone open a FAQ that is restricted to a single user.
+     */
     public function queryPermission(bool $hasGroupSupport = false): string
     {
         $groupList = $this->normalizeIdList($this->groups);
         if ($hasGroupSupport) {
             if (-1 === $this->user) {
-                return sprintf('AND fdg.group_id IN (%s)', $groupList);
+                return sprintf('AND fdg.group_id IN (%s) AND fdu.user_id = -1', $groupList);
             }
 
-            return sprintf('AND ( fdu.user_id = %d OR fdg.group_id IN (%s) )', $this->user, $groupList);
+            return sprintf(
+                'AND fdg.group_id IN (%s) AND ( fdu.user_id = -1 OR fdu.user_id = %d )',
+                $groupList,
+                $this->user,
+            );
         }
 
         if (-1 !== $this->user) {

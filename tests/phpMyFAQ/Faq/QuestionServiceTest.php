@@ -75,6 +75,12 @@ class QuestionServiceTest extends TestCase
         static::assertInstanceOf(QuestionService::class, $service);
     }
 
+    public function testCategoryIsBuiltForTheCurrentUser(): void
+    {
+        // The category select must honour user-restricted categories, not only the group ones.
+        static::assertSame(1, $this->questionService->category->getUser());
+    }
+
     /**
      * @throws Exception
      */

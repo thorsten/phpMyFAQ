@@ -485,4 +485,19 @@ class SitemapTest extends TestCase
         $this->assertStringContainsString('fdg.group_id IN (-1, 2)', $this->db->log());
         $this->assertStringNotContainsString('OR 1=1', $this->db->log());
     }
+
+    public function testGetAllFirstLettersRequiresUserAndGroupDimension(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $sitemap = new Sitemap($this->configuration);
+        $sitemap->setUser(42);
+        $sitemap->setGroups([-1]);
+
+        $sitemap->getAllFirstLetters();
+
+        $this->assertStringContainsString(
+            'fdg.group_id IN (-1) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )',
+            $this->db->log(),
+        );
+    }
 }

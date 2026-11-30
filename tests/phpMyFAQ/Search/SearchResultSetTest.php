@@ -12,6 +12,7 @@ use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Strings;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -44,6 +45,7 @@ class SearchResultSetTest extends TestCase
      * deterministically without touching the database.
      *
      * @param int[] $permissionResult value returned by Permission::get() for every lookup
+     * @param int[]|null $groupPermissionResult group ACL, when it differs from the user ACL
      */
     private function makeReviewableResultSet(
         string $permLevel = 'basic',
@@ -52,6 +54,7 @@ class SearchResultSetTest extends TestCase
         ?ReadScope $readScope = null,
         array $storedFaqRows = [],
         ?PermissionInterface $userPermission = null,
+        ?array $groupPermissionResult = null,
     ): SearchResultSet {
         $configuration = $this->createMock(Configuration::class);
         $configuration->method('get')->willReturn($permLevel);
@@ -70,7 +73,11 @@ class SearchResultSetTest extends TestCase
         }
 
         $faqPermission = $this->createMock(Permission::class);
-        $faqPermission->method('get')->willReturn($permissionResult);
+        $faqPermission
+            ->method('get')
+            ->willReturnCallback(static fn(string $mode): array => $mode === Permission::GROUP
+                ? $groupPermissionResult ?? $permissionResult
+                : $permissionResult);
 
         return new class($currentUser, $faqPermission, $configuration, $readScope) extends SearchResultSet {
             public function __construct(
@@ -442,7 +449,8 @@ class SearchResultSetTest extends TestCase
         $userPermission = $this->createMock(PermissionInterface::class);
         $userPermission->expects($this->once())->method('getUserGroups')->with(7)->willReturn([-1, 5]);
 
-        $searchResultSet = $this->makeReviewableResultSet('medium', [5], 7, null, [], $userPermission);
+        // Open to all users, restricted to group 5: both dimensions have to match.
+        $searchResultSet = $this->makeReviewableResultSet('medium', [-1], 7, null, [], $userPermission, [5]);
 
         $searchResultSet->reviewResultSet([$this->makeResult(1)]);
 
@@ -480,5 +488,53 @@ class SearchResultSetTest extends TestCase
         $searchResultSet->reviewResultSet([$this->makeResult(1)]);
 
         $this->assertSame([], $searchResultSet->getResultSet());
+    }
+
+    /**
+     * @param int[] $userGroups
+     * @param int[] $userPermission
+     * @param int[] $groupPermission
+     */
+    #[DataProvider('mediumPermissionProvider')]
+    public function testReviewResultSetWithMediumPermissions(
+        string $case,
+        bool $expected,
+        int $userId,
+        array $userGroups,
+        array $userPermission,
+        array $groupPermission,
+    ): void {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('getUserGroups')->willReturn($userGroups);
+
+        $searchResultSet = $this->makeReviewableResultSet(
+            'medium',
+            $userPermission,
+            $userId,
+            null,
+            [],
+            $permission,
+            $groupPermission,
+        );
+        $searchResultSet->reviewResultSet([$this->makeResult(1, ['score' => 1.0])]);
+
+        $this->assertSame($expected ? 1 : 0, $searchResultSet->getNumberOfResults(), $case);
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: bool, 2: int, 3: int[], 4: int[], 5: int[]}>
+     */
+    public static function mediumPermissionProvider(): array
+    {
+        return [
+            // case, expected, userId, userGroups, userPermission, groupPermission
+            ['guest, public FAQ', true, -1, [-1], [-1], [-1]],
+            ['guest, user-restricted FAQ with all groups', false, -1, [-1], [2], [-1]],
+            ['other user, user-restricted FAQ with all groups', false, 3, [-1], [2], [-1]],
+            ['owner, user-restricted FAQ with all groups', true, 2, [-1], [2], [-1]],
+            ['member, group-restricted FAQ', true, 3, [-1, 7], [-1], [7]],
+            ['non-member, group-restricted FAQ', false, 3, [-1], [-1], [7]],
+            ['owner outside the restricted group', false, 2, [-1], [2], [7]],
+        ];
     }
 }
