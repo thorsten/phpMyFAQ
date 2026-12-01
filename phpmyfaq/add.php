@@ -69,9 +69,19 @@ $selectedCategory = Filter::filterVar($request->query->get('cat'), FILTER_VALIDA
 $question = '';
 $readonly = '';
 $displayFullForm = false;
+// The question ID is user-controlled: only publicly visible open questions may be answered here,
+// questions waiting for moderation are handled as if no question was selected
+$questionData = [];
+if (is_int($selectedQuestion)) {
+    $questionData = $questionObject->getVisible($selectedQuestion);
+}
+
+if ($questionData === []) {
+    $selectedQuestion = null;
+}
+
 if (!is_null($selectedQuestion)) {
-    $questionData = $questionObject->get($selectedQuestion);
-    $question = $questionData['question'];
+    $question = (string) $questionData['question'];
     if (Strings::strlen($question) !== 0) {
         $readonly = ' readonly';
     }

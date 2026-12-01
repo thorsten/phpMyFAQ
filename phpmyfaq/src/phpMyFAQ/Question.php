@@ -67,6 +67,24 @@ readonly class Question
     }
 
     /**
+     * Returns a question only if it exists in the current language and is publicly visible,
+     * otherwise an empty array. Public read paths must use this instead of get(), which also
+     * returns questions still waiting for moderation (is_visible = 'N').
+     *
+     * @return array<string, int|string>
+     */
+    public function getVisible(int $questionId): array
+    {
+        $question = $this->get($questionId);
+
+        if ($question === [] || ($question['is_visible'] ?? 'N') !== 'Y') {
+            return [];
+        }
+
+        return $question;
+    }
+
+    /**
      * Returns all open questions.
      *
      * @return QuestionEntity[]

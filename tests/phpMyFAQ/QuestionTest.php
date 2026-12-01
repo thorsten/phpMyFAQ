@@ -83,6 +83,41 @@ class QuestionTest extends TestCase
         $this->assertCount(8, $question);
     }
 
+    private function addQuestion(bool $isVisible): void
+    {
+        $questionData = new Entity\QuestionEntity();
+        $questionData
+            ->setUsername('testuser')
+            ->setEmail('test@example.org')
+            ->setCategoryId(1)
+            ->setQuestion('Test question')
+            ->setLanguage('en')
+            ->setIsVisible($isVisible);
+
+        $this->question->add($questionData);
+    }
+
+    public function testGetVisibleReturnsPubliclyVisibleQuestion(): void
+    {
+        $this->addQuestion(true);
+
+        $question = $this->question->getVisible(1);
+
+        $this->assertSame('Test question', $question['question']);
+    }
+
+    public function testGetVisibleHidesQuestionWaitingForModeration(): void
+    {
+        $this->addQuestion(false);
+
+        $this->assertSame([], $this->question->getVisible(1));
+    }
+
+    public function testGetVisibleReturnsEmptyArrayForUnknownQuestion(): void
+    {
+        $this->assertSame([], $this->question->getVisible(4711));
+    }
+
     public function testGetAll(): void
     {
         $questionData = new Entity\QuestionEntity();
