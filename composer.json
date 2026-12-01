@@ -56,7 +56,7 @@
     "phpseclib/phpseclib": "~4.0.1",
     "robthree/twofactorauth": "~3.0.3",
     "symfony/cache": "~8.1.0",
-    "symfony/config": "~8.1.0",
+    "symfony/config": "~8.2.0",
     "symfony/console": "~8.1.0",
     "symfony/dependency-injection": "~8.1.0",
     "symfony/dotenv": "~8.1.0",
