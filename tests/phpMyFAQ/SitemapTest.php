@@ -38,7 +38,10 @@ use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\BasicPermissionRepository;
+use phpMyFAQ\Permission\GroupCategoryPermissionRepository;
 use phpMyFAQ\Permission\LanguagePermissionRepository;
+use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Permission\MediumPermissionRepository;
 use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Session\SessionWrapper;
 use phpMyFAQ\User\CurrentUser;
@@ -90,7 +93,10 @@ use phpMyFAQ\User\UserSession;
 #[UsesClass(Permission::class)]
 #[UsesClass(BasicPermission::class)]
 #[UsesClass(BasicPermissionRepository::class)]
+#[UsesClass(GroupCategoryPermissionRepository::class)]
 #[UsesClass(LanguagePermissionRepository::class)]
+#[UsesClass(MediumPermission::class)]
+#[UsesClass(MediumPermissionRepository::class)]
 #[UsesClass(SessionWrapper::class)]
 #[UsesClass(User::class)]
 #[UsesClass(CurrentUser::class)]
