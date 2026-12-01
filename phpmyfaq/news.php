@@ -29,7 +29,6 @@ use phpMyFAQ\Helper\FaqHelper;
 use phpMyFAQ\Language;
 use phpMyFAQ\News;
 use phpMyFAQ\Session\Token;
-use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
 use Symfony\Component\HttpFoundation\Request;
@@ -87,16 +86,12 @@ $newsHeader = $oGlossary->insertItemsIntoContent($newsHeader ?? '');
 $helper = new FaqHelper($faqConfig);
 $newsContent = $helper->cleanUpContent($newsContent);
 
-// Add an information link if existing
-if (strlen((string) $news['link']) > 0) {
-    $newsContent .= sprintf(
-        '</p><p>%s<a href="%s" target="%s">%s</a>',
-        Translation::get(key: 'msgInfo'),
-        Strings::htmlentities($news['link']),
-        $news['target'],
-        Strings::htmlentities($news['linkTitle']),
-    );
-}
+// Add an information link if existing and safe to render
+$newsContent .= $oNews->buildInformationLink(
+    (string) ($news['link'] ?? ''),
+    (string) ($news['target'] ?? ''),
+    (string) ($news['linkTitle'] ?? ''),
+);
 
 // Show a link to edit the news?
 $editThisEntry = '';

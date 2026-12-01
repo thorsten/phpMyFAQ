@@ -33,6 +33,12 @@ use stdClass;
  */
 readonly class News
 {
+    /** @var string[] */
+    private const array INFORMATION_LINK_SCHEMES = ['http', 'https', 'mailto'];
+
+    /** @var string[] */
+    private const array INFORMATION_LINK_TARGETS = ['_blank', '_self', '_parent', '_top'];
+
     /** @var NewsRepositoryInterface */
     private NewsRepositoryInterface $repository;
 
@@ -189,7 +195,7 @@ readonly class News
      */
     public function create(NewsMessage $newsMessage): bool
     {
-        return $this->repository->insert($newsMessage);
+        return $this->repository->insert($this->sanitizeInformationLink($newsMessage));
     }
 
     /**
@@ -199,7 +205,65 @@ readonly class News
      */
     public function update(NewsMessage $newsMessage): bool
     {
-        return $this->repository->update($newsMessage);
+        return $this->repository->update($this->sanitizeInformationLink($newsMessage));
+    }
+
+    /**
+     * Only http(s), mailto and site-relative links may be used as the information link;
+     * javascript:, data: and friends are dropped. Control characters are rejected outright
+     * because browsers strip them before parsing the scheme.
+     */
+    public static function isSafeInformationLink(string $link): bool
+    {
+        $link = trim($link);
+        if ($link === '' || preg_match('/[\x00-\x1F\x7F]/', $link) === 1) {
+            return false;
+        }
+
+        $scheme = parse_url($link, PHP_URL_SCHEME);
+        if (is_string($scheme)) {
+            return in_array(strtolower($scheme), self::INFORMATION_LINK_SCHEMES, strict: true);
+        }
+
+        return preg_match('#^(?:/|\./|\#)#', $link) === 1;
+    }
+
+    /**
+     * Builds the information link HTML, returns an empty string if the link is not safe to render.
+     */
+    public function buildInformationLink(string $link, string $target, string $linkTitle): string
+    {
+        if (!self::isSafeInformationLink($link)) {
+            return '';
+        }
+
+        // No double encoding: stored values are already filtered with FILTER_SANITIZE_SPECIAL_CHARS
+        $flags = ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5;
+
+        return sprintf(
+            '</p><p>%s<a href="%s" target="%s">%s</a>',
+            Translation::get(key: 'msgInfo'),
+            htmlspecialchars(trim($link), $flags, encoding: 'UTF-8', double_encode: false),
+            self::normalizeInformationLinkTarget($target),
+            htmlspecialchars($linkTitle, $flags, encoding: 'UTF-8', double_encode: false),
+        );
+    }
+
+    private static function normalizeInformationLinkTarget(string $target): string
+    {
+        return in_array($target, self::INFORMATION_LINK_TARGETS, strict: true) ? $target : '_self';
+    }
+
+    /**
+     * Drops unsafe information links and restricts the link target before the news entry is stored.
+     */
+    private function sanitizeInformationLink(NewsMessage $newsMessage): NewsMessage
+    {
+        $link = trim($newsMessage->getLink());
+
+        return $newsMessage
+            ->setLink(self::isSafeInformationLink($link) ? $link : '')
+            ->setLinkTarget(self::normalizeInformationLinkTarget($newsMessage->getLinkTarget()));
     }
 
     /**

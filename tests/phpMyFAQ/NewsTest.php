@@ -7,6 +7,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\NewsMessage;
 use phpMyFAQ\News\NewsRepositoryInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -374,5 +375,163 @@ class NewsTest extends TestCase
 
         $this->assertTrue($result['active']);
         $this->assertFalse($result['allowComments']);
+    }
+
+    private function createMessageWithLink(string $link, string $target): NewsMessage
+    {
+        $newsMessage = new NewsMessage();
+        $newsMessage
+            ->setId(1)
+            ->setCreated(new DateTime())
+            ->setLanguage('en')
+            ->setHeader('Test')
+            ->setMessage('Message')
+            ->setAuthor('Test Author')
+            ->setEmail('test@example.org')
+            ->setActive(true)
+            ->setComment(true)
+            ->setLink($link)
+            ->setLinkTitle('Details')
+            ->setLinkTarget($target);
+
+        return $newsMessage;
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unsafeInformationLinkProvider(): array
+    {
+        return [
+            'javascript scheme' => ['javascript:alert(document.domain)'],
+            'mixed case javascript scheme' => ['JaVaScRiPt:alert(1)'],
+            'leading whitespace' => ['  javascript:alert(1)'],
+            'embedded tab' => ["java\tscript:alert(1)"],
+            'embedded newline' => ["java\nscript:alert(1)"],
+            'data scheme' => ['data:text/html,<script>alert(1)</script>'],
+            'vbscript scheme' => ['vbscript:msgbox(1)'],
+            'entity encoded colon' => ['javascript&colon;alert(1)'],
+            'numeric entity encoded colon' => ['javascript&#58;alert(1)'],
+            'no scheme, not relative' => ['evil.example/path'],
+            'empty' => [''],
+        ];
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function safeInformationLinkProvider(): array
+    {
+        return [
+            'http' => ['http://example.org/'],
+            'https' => ['https://example.org/path?a=1&b=2'],
+            'upper case https' => ['HTTPS://example.org/'],
+            'mailto' => ['mailto:info@example.org'],
+            'root relative' => ['/index.php?action=news'],
+            'dot relative' => ['./index.php'],
+            'fragment' => ['#top'],
+        ];
+    }
+
+    #[DataProvider('unsafeInformationLinkProvider')]
+    public function testIsSafeInformationLinkRejectsUnsafeLinks(string $link): void
+    {
+        $this->assertFalse(News::isSafeInformationLink($link));
+    }
+
+    #[DataProvider('safeInformationLinkProvider')]
+    public function testIsSafeInformationLinkAcceptsSafeLinks(string $link): void
+    {
+        $this->assertTrue(News::isSafeInformationLink($link));
+    }
+
+    #[DataProvider('unsafeInformationLinkProvider')]
+    public function testBuildInformationLinkDropsUnsafeLinks(string $link): void
+    {
+        $this->assertSame('', $this->news->buildInformationLink($link, '_self', 'Details'));
+    }
+
+    public function testBuildInformationLinkRendersSafeLink(): void
+    {
+        $html = $this->news->buildInformationLink('https://example.org/?a=1&b=2', '_blank', 'Details');
+
+        $this->assertStringContainsString('<a href="https://example.org/?a=1&amp;b=2" target="_blank">Details</a>', $html);
+    }
+
+    public function testBuildInformationLinkEscapesQuotesInAttributesAndTitle(): void
+    {
+        $html = $this->news->buildInformationLink(
+            'https://example.org/" onmouseover="alert(1)',
+            '_self',
+            '<b>"Details"</b>',
+        );
+
+        $this->assertStringNotContainsString('" onmouseover="', $html);
+        $this->assertStringNotContainsString('<b>', $html);
+    }
+
+    public function testBuildInformationLinkFallsBackToSelfForUnknownTarget(): void
+    {
+        $html = $this->news->buildInformationLink('https://example.org/', '" onclick="alert(1)', 'Details');
+
+        $this->assertStringContainsString('target="_self"', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+    }
+
+    public function testCreateDropsUnsafeInformationLink(): void
+    {
+        $newsMessage = $this->createMessageWithLink('javascript:alert(document.domain)', '_self');
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('insert')
+            ->with($this->callback(static fn(NewsMessage $message): bool => $message->getLink() === ''))
+            ->willReturn(true);
+
+        $this->assertTrue($this->news->create($newsMessage));
+    }
+
+    public function testUpdateDropsUnsafeInformationLink(): void
+    {
+        $newsMessage = $this->createMessageWithLink('javascript:alert(document.domain)', '_self');
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('update')
+            ->with($this->callback(static fn(NewsMessage $message): bool => $message->getLink() === ''))
+            ->willReturn(true);
+
+        $this->assertTrue($this->news->update($newsMessage));
+    }
+
+    public function testCreateKeepsSafeInformationLinkAndNormalizesTarget(): void
+    {
+        $newsMessage = $this->createMessageWithLink(' https://example.org/ ', 'evil');
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('insert')
+            ->with($this->callback(
+                static fn(NewsMessage $message): bool => (
+                    $message->getLink() === 'https://example.org/'
+                    && $message->getLinkTarget() === '_self'
+                ),
+            ))
+            ->willReturn(true);
+
+        $this->assertTrue($this->news->create($newsMessage));
+    }
+
+    public function testUpdateKeepsAllowedTarget(): void
+    {
+        $newsMessage = $this->createMessageWithLink('https://example.org/', '_blank');
+
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('update')
+            ->with($this->callback(static fn(NewsMessage $message): bool => $message->getLinkTarget() === '_blank'))
+            ->willReturn(true);
+
+        $this->assertTrue($this->news->update($newsMessage));
     }
 }
