@@ -1551,4 +1551,7 @@ $PMF_LANG['msgMailNewFaqSubject'] = 'New FAQ was added';
 $PMF_LANG['msgMailFaqUpdatedSubject'] = 'FAQ was updated';
 $PMF_LANG['msgMailCheckUpdated'] = 'An entry in the FAQ was updated! Please check it here or in the admin section.';
 
+// added v4.1.13 - 2026-12-01 by Thorsten
+$PMF_LANG['msgAttachmentTypeNotAllowed'] = 'Files of this type (%s) cannot be uploaded as attachments.';
+
 return $PMF_LANG;

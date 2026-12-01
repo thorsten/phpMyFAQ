@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -161,5 +162,37 @@ class AttachmentControllerTest extends TestCase
         ]));
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+    }
+
+    /**
+     * Active content is refused before anything is stored: an SVG with a script handler is
+     * plain text for finfo, so the extension has to be denied as well.
+     */
+    public function testUploadRejectsActiveContentByExtension(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrf = $this->primeCsrf($session, 'upload-attachment');
+
+        $controller = $this->buildController($session);
+
+        $path = tempnam(sys_get_temp_dir(), 'pmf-attachment-');
+        file_put_contents($path, 'plain text content');
+
+        try {
+            $request = new Request(
+                [],
+                ['pmf-csrf-token' => $csrf, 'record_id' => '1', 'record_lang' => 'en'],
+                [],
+                [],
+                ['filesToUpload' => [new UploadedFile($path, 'drawing.svg', 'text/plain', null, true)]],
+            );
+
+            $response = $controller->upload($request);
+        } finally {
+            unlink($path);
+        }
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertStringContainsString('.svg', (string) $response->getContent());
     }
 }

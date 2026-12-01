@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use phpMyFAQ\Attachment\ActiveContentDenyList;
 use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Attachment\Filesystem\File\FileException;
@@ -141,11 +142,20 @@ final class AttachmentController extends AbstractController
         $uploadedFiles = [];
 
         foreach ($files as $file) {
-            if (
-                $file->isValid()
-                && $file->getSize() <= $this->configuration->get(item: 'records.maxAttachmentSize')
-                && $file->getMimeType() !== 'text/html'
-            ) {
+            // Executable and active content is refused by extension and by the detected MIME type
+            if ($file->isValid()) {
+                $deniedReason = ActiveContentDenyList::deniedReason(
+                    $file->getClientOriginalName(),
+                    $file->getMimeType(),
+                );
+                if ($deniedReason !== null) {
+                    return $this->json([
+                        'error' => sprintf(Translation::get(key: 'msgAttachmentTypeNotAllowed'), $deniedReason),
+                    ], Response::HTTP_BAD_REQUEST);
+                }
+            }
+
+            if ($file->isValid() && $file->getSize() <= $this->configuration->get(item: 'records.maxAttachmentSize')) {
                 $attachment = AttachmentFactory::create();
                 $attachment->setRecordId((int) $recordId);
                 $attachment->setRecordLang($recordLang);

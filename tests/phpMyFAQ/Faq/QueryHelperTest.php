@@ -62,8 +62,8 @@ class QueryHelperTest extends TestCase
      */
     public function testQueryPermissionWithGroupSupportRequiresUserAndGroupDimension(): void
     {
-        $loggedIn = new QueryHelper(42, [-1])->queryPermission(true);
-        $guest = new QueryHelper(-1, [-1])->queryPermission(true);
+        $loggedIn = (new QueryHelper(42, [-1]))->queryPermission(true);
+        $guest = (new QueryHelper(-1, [-1]))->queryPermission(true);
 
         $this->assertStringNotContainsString('OR fdg.group_id', $loggedIn);
         $this->assertStringContainsString('fdg.group_id IN (-1) AND', $loggedIn);
