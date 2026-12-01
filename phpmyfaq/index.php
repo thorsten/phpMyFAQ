@@ -395,27 +395,30 @@ $faqLink = new Link($faqSystem->getSystemUri($faqConfig), $faqConfig);
 // Found a record ID?
 //
 $id = Filter::filterVar($request->query->get('id'), FILTER_VALIDATE_INT, 0);
+$title = '';
+$metaDescription = str_replace('"', '', $faqConfig->get('seo.description'));
 if ($id !== 0) {
     $faq->getFaq($id);
 
-    $seoEntity->setSeoType(SeoType::FAQ)->setReferenceId($id);
-    $seoData = $seo->get($seoEntity);
+    // Only expose SEO data and the FAQ title of records the requester may see, faq.php answers
+    // with a 404 inside this layout for non-permitted, inactive, not yet published and expired FAQs.
+    if ($faq->isFaqRecordVisible()) {
+        $seoEntity->setSeoType(SeoType::FAQ)->setReferenceId($id);
+        $seoData = $seo->get($seoEntity);
 
-    $title = $seoData->getTitle();
-    $metaDescription = str_replace('"', '', $seoData->getDescription() ?? '');
-    $url = sprintf(
-        '%sindex.php?%saction=faq&cat=%d&id=%d&artlang=%s',
-        Strings::htmlentities($faqConfig->getDefaultUrl()),
-        $sids,
-        $category->getCategoryIdFromFaq($id),
-        $id,
-        $lang,
-    );
-    $faqLink = new Link($url, $faqConfig);
-    $faqLink->setTitle($faq->faqRecord['title']);
-} else {
-    $title = '';
-    $metaDescription = str_replace('"', '', $faqConfig->get('seo.description'));
+        $title = $seoData->getTitle();
+        $metaDescription = str_replace('"', '', $seoData->getDescription() ?? '');
+        $url = sprintf(
+            '%sindex.php?%saction=faq&cat=%d&id=%d&artlang=%s',
+            Strings::htmlentities($faqConfig->getDefaultUrl()),
+            $sids,
+            $category->getCategoryIdFromFaq($id),
+            $id,
+            $lang,
+        );
+        $faqLink = new Link($url, $faqConfig);
+        $faqLink->setTitle($faq->faqRecord['title']);
+    }
 }
 
 //
@@ -424,24 +427,29 @@ if ($id !== 0) {
 $solutionId = Filter::filterVar($request->query->get('solution_id'), FILTER_VALIDATE_INT);
 if ($solutionId) {
     $faqData = $faq->getIdFromSolutionId($solutionId);
-    $id = $faqData['id'];
-    $lang = $faqData['lang'];
+    $faq->getFaqBySolutionId($solutionId);
 
-    $seoEntity->setSeoType(SeoType::FAQ)->setReferenceId($id)->setReferenceLanguage($lang);
-    $seoData = $seo->get($seoEntity);
+    // getIdFromSolutionId() checks permissions only, not the publication state
+    if ($faqData !== [] && $faq->isFaqRecordVisible()) {
+        $id = $faqData['id'];
+        $lang = $faqData['lang'];
 
-    $title = $seoData->getTitle();
-    $metaDescription = str_replace('"', '', $seoData->getDescription());
-    $url = sprintf(
-        '%sindex.php?%saction=faq&cat=%d&id=%d&artlang=%s',
-        Strings::htmlentities($faqConfig->getDefaultUrl()),
-        $sids,
-        $faqData['category_id'],
-        $id,
-        $lang,
-    );
-    $faqLink = new Link($url, $faqConfig);
-    $faqLink->setTitle(Strings::htmlentities($faqData['question']));
+        $seoEntity->setSeoType(SeoType::FAQ)->setReferenceId($id)->setReferenceLanguage($lang);
+        $seoData = $seo->get($seoEntity);
+
+        $title = $seoData->getTitle();
+        $metaDescription = str_replace('"', '', $seoData->getDescription() ?? '');
+        $url = sprintf(
+            '%sindex.php?%saction=faq&cat=%d&id=%d&artlang=%s',
+            Strings::htmlentities($faqConfig->getDefaultUrl()),
+            $sids,
+            $faqData['category_id'],
+            $id,
+            $lang,
+        );
+        $faqLink = new Link($url, $faqConfig);
+        $faqLink->setTitle(Strings::htmlentities($faqData['question']));
+    }
 }
 
 //
@@ -471,7 +479,8 @@ if ($cat != 0) {
     $category->expandTo($cat);
 }
 
-if (isset($cat) && $cat !== 0 && $id === 0 && $category->getCategoryName($cat) !== null) {
+// Restricted and inactive categories must not expose their SEO data, show.php answers with a 404
+if (isset($cat) && $cat !== 0 && $id === 0 && $category->isCategoryVisible($cat)) {
     $seoEntity->setSeoType(SeoType::CATEGORY)->setReferenceId($cat);
     $seoData = $seo->get($seoEntity);
     $title = $seoData->getTitle() ?? $category->getCategoryName($cat);
