@@ -20,7 +20,7 @@ ARG FRANKENPHP_VERSION=1.14.0
 # ---------------------------------------------------------------------------
 # PHP dependencies (vendor dir is phpmyfaq/src/libs, see composer.json)
 # ---------------------------------------------------------------------------
-FROM composer:2.11.2 AS php-deps
+FROM composer:2.11.3 AS php-deps
 
 WORKDIR /app
 COPY composer.json composer.lock ./
