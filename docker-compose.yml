@@ -243,7 +243,7 @@ services:
 
   composer:
     profiles: ['build']
-    image: composer:2.11.2
+    image: composer:2.11.3
     restart: 'no'
     command: composer install --verbose --ignore-platform-reqs
     stdin_open: true
