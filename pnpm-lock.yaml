@@ -237,8 +237,8 @@ importers:
         specifier: 4.2.8
         version: 4.2.8
       '@types/node':
-        specifier: 26.6.7
-        version: 26.6.7
+        specifier: 26.6.11
+        version: 26.6.11
       '@types/sortablejs':
         specifier: 1.15.9
         version: 1.15.9
@@ -277,22 +277,22 @@ importers:
         version: 7.0.2
       vite:
         specifier: 8.3.8
-        version: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+        version: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
       vite-plugin-compression:
         specifier: 0.5.1
-        version: 0.5.1(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+        version: 0.5.1(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       vite-plugin-html:
         specifier: 3.2.2
-        version: 3.2.2(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+        version: 3.2.2(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       vite-plugin-minify:
         specifier: 3.0.0
-        version: 3.0.0(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+        version: 3.0.0(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       vite-plugin-static-copy:
         specifier: 4.1.1
-        version: 4.1.1(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+        version: 4.1.1(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       vitest:
         specifier: 5.0.5
-        version: 5.0.5(@types/node@26.6.7)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+        version: 5.0.5(@types/node@26.6.11)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       vitest-fetch-mock:
         specifier: 0.4.5
         version: 0.4.5(vitest@5.0.5)
@@ -1086,8 +1086,8 @@ packages:
   '@types/masonry-layout@4.2.8':
     resolution: {integrity: sha512-Et2to22C31FG1UFaHRBL6BznMOhrur3Ckr9gvR7fRVmPgxqiwCEKZtV8GpFscHyNAKhZ0QlkwXJRPnJvxZUKQw==}
 
-  '@types/node@26.6.7':
-    resolution: {integrity: sha512-tovuRfrUILu6v46bMG+BgXxMvsqPBx2WO2as8Rpln+JTff1dbexMtAM4KFTejmL0axsnSWViCW7MecUQpLuBRA==}
+  '@types/node@26.6.11':
+    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
 
   '@types/sortablejs@1.15.9':
     resolution: {integrity: sha512-7HP+rZGE2p886PKV9c9OJzLBI6BBJu1O7lJGYnPyG3fS4/duUCcngkNCjsLwIMV+WMqANe3tt4irrXHSIe68OQ==}
@@ -3209,7 +3209,7 @@ snapshots:
 
   '@types/jsdom@30.0.0':
     dependencies:
-      '@types/node': 26.6.7
+      '@types/node': 26.6.11
       '@types/tough-cookie': 4.0.5
       parse5: 8.1.1
       undici-types: 8.13.1
@@ -3220,7 +3220,7 @@ snapshots:
     dependencies:
       '@types/jquery': 4.0.1
 
-  '@types/node@26.6.7':
+  '@types/node@26.6.11':
     dependencies:
       undici-types: 8.9.0
 
@@ -3299,7 +3299,7 @@ snapshots:
       magicast: 0.5.5
       obug: 3.0.0
       tinyrainbow: 3.2.0
-      vitest: 5.0.5(@types/node@26.6.7)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+      vitest: 5.0.5(@types/node@26.6.11)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
 
   '@vitest/istanbul-lib-coverage@1.0.2': {}
 
@@ -3321,14 +3321,14 @@ snapshots:
       '@vitest/istanbul-lib-coverage': 1.0.2
       obug: 2.2.1
 
-  '@vitest/mocker@5.0.5(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))':
+  '@vitest/mocker@5.0.5(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.5
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
 
   '@vitest/spy@5.0.5': {}
 
@@ -4475,16 +4475,16 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  vite-plugin-compression@0.5.1(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
+  vite-plugin-compression@0.5.1(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
     dependencies:
       chalk: 4.1.2
       debug: 4.4.3(supports-color@10.2.2)
       fs-extra: 10.1.0
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
     transitivePeerDependencies:
       - supports-color
 
-  vite-plugin-html@3.2.2(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
+  vite-plugin-html@3.2.2(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
     dependencies:
       '@rollup/pluginutils': 4.2.1
       colorette: 2.0.20
@@ -4498,24 +4498,24 @@ snapshots:
       html-minifier-terser: 6.1.0
       node-html-parser: 5.4.2
       pathe: 0.2.0
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
 
-  vite-plugin-minify@3.0.0(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
+  vite-plugin-minify@3.0.0(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
     dependencies:
       html-minifier-next: 6.2.11
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
     transitivePeerDependencies:
       - '@swc/core'
 
-  vite-plugin-static-copy@4.1.1(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
+  vite-plugin-static-copy@4.1.1(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
     dependencies:
       chokidar: 3.6.0
       p-map: 7.1.1
       picocolors: 1.1.1
       tinyglobby: 0.2.17
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
 
-  vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4):
+  vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -4523,7 +4523,7 @@ snapshots:
       rolldown: 1.2.19
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.7
+      '@types/node': 26.6.11
       fsevents: 2.3.3
       jiti: 2.7.0
       sass: 1.108.2
@@ -4531,12 +4531,12 @@ snapshots:
 
   vitest-fetch-mock@0.4.5(vitest@5.0.5):
     dependencies:
-      vitest: 5.0.5(@types/node@26.6.7)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+      vitest: 5.0.5(@types/node@26.6.11)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
 
-  vitest@5.0.5(@types/node@26.6.7)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
+  vitest@5.0.5(@types/node@26.6.11)(@vitest/coverage-istanbul@5.0.5)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.0.5(vite@8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
+      '@vitest/mocker': 5.0.5(vite@8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -4547,10 +4547,10 @@ snapshots:
       tinybench: 6.2.4
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.3.8(@types/node@26.6.7)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
+      vite: 8.3.8(@types/node@26.6.11)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@types/node': 26.6.7
+      '@types/node': 26.6.11
       '@vitest/coverage-istanbul': 5.0.5(vitest@5.0.5)
       jsdom: 31.0.1
     transitivePeerDependencies:
