@@ -121,25 +121,25 @@ class Setup
             $this->rootDir . $folder . '/database.php',
             '<?php
 $DB[\'server\'] = \''
-            . $data['dbServer']
+            . self::escapeValue($data['dbServer'])
             . "';\n"
             . "\$DB['port'] = '"
-            . $data['dbPort']
+            . self::escapeValue($data['dbPort'])
             . "';\n"
             . "\$DB['user'] = '"
-            . $data['dbUser']
+            . self::escapeValue($data['dbUser'])
             . "';\n"
             . "\$DB['password'] = '"
-            . $data['dbPassword']
+            . self::escapeValue($data['dbPassword'])
             . "';\n"
             . "\$DB['db'] = '"
-            . $data['dbDatabaseName']
+            . self::escapeValue($data['dbDatabaseName'])
             . "';\n"
             . "\$DB['prefix'] = '"
-            . $data['dbPrefix']
+            . self::escapeValue($data['dbPrefix'])
             . "';\n"
             . "\$DB['type'] = '"
-            . $data['dbType']
+            . self::escapeValue($data['dbType'])
             . "';",
             LOCK_EX,
         );
@@ -157,19 +157,19 @@ $DB[\'server\'] = \''
             $this->rootDir . $folder . '/config/ldap.php',
             '<?php
 $PMF_LDAP[\'ldap_server\'] = \''
-            . $data['ldapServer']
+            . self::escapeValue($data['ldapServer'])
             . "';\n"
             . "\$PMF_LDAP['ldap_port'] = '"
-            . $data['ldapPort']
+            . self::escapeValue($data['ldapPort'])
             . "';\n"
             . "\$PMF_LDAP['ldap_user'] = '"
-            . $data['ldapUser']
+            . self::escapeValue($data['ldapUser'])
             . "';\n"
             . "\$PMF_LDAP['ldap_password'] = '"
-            . $data['ldapPassword']
+            . self::escapeValue($data['ldapPassword'])
             . "';\n"
             . "\$PMF_LDAP['ldap_base'] = '"
-            . $data['ldapBase']
+            . self::escapeValue($data['ldapBase'])
             . "';",
             LOCK_EX,
         );
@@ -215,5 +215,13 @@ $PMF_OS[\'hosts\'] = [\''
             . "';\n",
             LOCK_EX,
         );
+    }
+
+    /**
+     * Escapes a value for use inside a single-quoted PHP string literal.
+     */
+    private static function escapeValue(int|string|null $value): string
+    {
+        return addcslashes(string: (string) $value, characters: "'\\");
     }
 }

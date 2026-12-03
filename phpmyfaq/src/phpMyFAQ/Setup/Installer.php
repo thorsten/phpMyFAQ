@@ -791,7 +791,8 @@ class Installer extends Setup
             throw new Exception('Installation Error: Please add a database username.');
         }
 
-        $dbSetup['dbPassword'] = Filter::filterInput(INPUT_POST, 'sql_password', FILTER_SANITIZE_SPECIAL_CHARS, '');
+        // Passwords must not be altered, they are escaped when written to the config file
+        $dbSetup['dbPassword'] = Filter::filterInput(INPUT_POST, 'sql_password', FILTER_UNSAFE_RAW, '');
         if (is_null($dbSetup['dbPassword']) && !System::isSqlite($dbSetup['dbType'])) {
             // A password can be empty...
             $dbSetup['dbPassword'] = '';
@@ -855,11 +856,7 @@ class Installer extends Setup
 
             // LDAP User and LDAP password are optional
             $ldapSetup['ldapUser'] = Filter::filterInput(INPUT_POST, 'ldap_user', FILTER_SANITIZE_SPECIAL_CHARS);
-            $ldapSetup['ldapPassword'] = Filter::filterInput(
-                INPUT_POST,
-                'ldap_password',
-                FILTER_SANITIZE_SPECIAL_CHARS,
-            );
+            $ldapSetup['ldapPassword'] = Filter::filterInput(INPUT_POST, 'ldap_password', FILTER_UNSAFE_RAW);
 
             // set LDAP Config to prevent DB query
             foreach ($this->mainConfig as $configKey => $configValue) {
