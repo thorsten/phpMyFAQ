@@ -155,8 +155,9 @@ export const countSyllablesNordic = (word: string): number => {
     return 1;
   }
 
-  // Nordic vowels including special characters
-  const syllables = word.match(/[aeiouäöåæø]{1,2}/g);
+  // Nordic vowels including special characters. Swedish, Danish, Norwegian and
+  // Finnish all count y as a vowel.
+  const syllables = word.match(/[aeiouyäöåæø]{1,2}/g);
   return syllables ? Math.max(syllables.length, 1) : 1;
 };
 

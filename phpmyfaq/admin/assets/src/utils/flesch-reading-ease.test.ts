@@ -163,6 +163,14 @@ describe('Flesch Reading Ease', () => {
       expect(countSyllablesNordic('öl')).toBe(1);
       expect(countSyllablesNordic('fågel')).toBe(2);
     });
+
+    it('should treat y as a vowel', () => {
+      expect(countSyllablesNordic('nyhet')).toBe(2);
+      expect(countSyllablesNordic('mycket')).toBe(2);
+      expect(countSyllablesNordic('nyttig')).toBe(2);
+      expect(countSyllablesNordic('kysymys')).toBe(3);
+      expect(countSyllablesNordic('yksityisyys')).toBe(4);
+    });
   });
 
   describe('countSyllablesTurkish', () => {
