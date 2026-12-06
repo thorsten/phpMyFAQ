@@ -89,6 +89,9 @@ class TaskScheduler
     {
         $results = [];
         foreach ($tasks as $name => $task) {
+            // Marked first: a task killed by a fatal error or timeout never reaches the final record.
+            $this->record($name, $now, 'running');
+
             try {
                 $result = $task->run();
             } catch (Throwable $throwable) {
@@ -101,18 +104,21 @@ class TaskScheduler
 
             $results[$name] = $result;
 
-            try {
-                $this->runs->record($name, $now, $result->status());
-            } catch (Throwable $throwable) {
-                $this->configuration->getLogger()->error(
-                    sprintf('The run of task "%s" could not be recorded.', $name),
-                    [
-                        'message' => $throwable->getMessage(),
-                    ],
-                );
-            }
+            $this->record($name, $now, $result->status());
         }
 
         return $results;
+    }
+
+    private function record(string $name, int $now, string $status): void
+    {
+        try {
+            $this->runs->record($name, $now, $status);
+        } catch (Throwable $throwable) {
+            $this->configuration->getLogger()->error(sprintf('The run of task "%s" could not be recorded.', $name), [
+                'message' => $throwable->getMessage(),
+                'status' => $status,
+            ]);
+        }
     }
 }

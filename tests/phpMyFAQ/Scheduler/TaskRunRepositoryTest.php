@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Scheduler;
 
 use DateTime;
+use DateTimeZone;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\TestDatabaseTrait;
@@ -60,7 +61,7 @@ class TaskRunRepositoryTest extends TestCase
         return [
             'plain string' => ['2027-01-15 08:00:00', 1_800_000_000],
             'string with fractional seconds' => ['2027-01-15 08:00:00.123', 1_800_000_000],
-            'DateTime cell (native sqlsrv)' => [new DateTime('2027-01-15 08:00:00'), 1_800_000_000],
+            'DateTime cell (native sqlsrv)' => [new DateTime('2027-01-15 08:00:00', new DateTimeZone('UTC')), 1_800_000_000],
             'null' => [null, null],
             'empty string' => ['', null],
         ];

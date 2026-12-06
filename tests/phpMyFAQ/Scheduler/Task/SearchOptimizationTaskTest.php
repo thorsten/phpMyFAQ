@@ -7,12 +7,9 @@ use GuzzleHttp\Psr7\Response;
 use Monolog\Logger;
 use OpenSearch\Client as OpenSearchClient;
 use OpenSearch\Namespaces\IndicesNamespace;
-use phpMyFAQ\Administration\Backup;
-use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Configuration\ElasticsearchConfiguration;
 use phpMyFAQ\Configuration\OpenSearchConfiguration;
-use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\TaskResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -40,10 +37,6 @@ class SearchOptimizationTaskTest extends TestCase
             ->method('error')
             ->with($this->stringContains('Elasticsearch optimization failed'), $this->arrayHasKey('message'));
         $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
 
         $task = new SearchOptimizationTask($configuration);
         $result = $task->run();
