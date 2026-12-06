@@ -132,9 +132,10 @@ require PMF_TEST_DIR . '/phpMyFAQ/Configuration/Storage/RedisExtensionShim.php';
  * Reuses the prepared SQLite test database across bootstrap invocations when possible.
  * This avoids reinstall races in PHPUnit separate-process tests and coverage subprocesses.
  *
- * The expected table set is derived from the authoritative DatabaseSchema, so a test
- * database that predates a schema change (a newly added table) is automatically
- * detected as stale and rebuilt — instead of silently producing "no such table" errors.
+ * The expected tables and columns are derived from the authoritative DatabaseSchema, so a
+ * test database that predates a schema change (a newly added table or column) is
+ * automatically detected as stale and rebuilt — instead of silently producing "no such
+ * table" or "no such column" errors.
  */
 function canReusePreparedTestDatabase(string $databasePath, string $databaseConfigPath): bool
 {
@@ -167,12 +168,29 @@ function canReusePreparedTestDatabase(string $databasePath, string $databaseConf
         }
 
         $existingTables = $statement->fetchAll(\PDO::FETCH_COLUMN);
-        $expectedTables = new DatabaseSchema(new SqliteDialect())->getTableNames();
+        $schema = new DatabaseSchema(new SqliteDialect());
 
         // The prepared database is reusable only when every table the current schema
         // defines is present. Any missing table means the schema has advanced since the
         // database was built, so it must be rebuilt from scratch.
-        return array_diff($expectedTables, $existingTables) === [];
+        if (array_diff($schema->getTableNames(), $existingTables) !== []) {
+            return false;
+        }
+
+        // The same goes for columns: a column the schema would have to append to an
+        // existing table was added after the database was built.
+        foreach ($schema->getAllTables() as $tableName => $tableBuilder) {
+            $columns = $pdo->query("SELECT name FROM pragma_table_info('" . $tableName . "')");
+            if ($columns === false) {
+                return false;
+            }
+
+            if ($tableBuilder->buildAddColumnStatements($columns->fetchAll(\PDO::FETCH_COLUMN)) !== []) {
+                return false;
+            }
+        }
+
+        return true;
     } catch (\PDOException) {
         return false;
     }
