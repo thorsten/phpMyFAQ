@@ -3,10 +3,8 @@
 namespace phpMyFAQ\Scheduler\Task;
 
 use Monolog\Logger;
-use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
-use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\TaskResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -44,8 +42,6 @@ class SessionCleanupTaskTest extends TestCase
         $session = $this->createStub(Session::class);
         $session->method('deleteSessions')->willThrowException(new RuntimeException('DB gone'));
 
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
 
         $task = new SessionCleanupTask($configuration, $session);
         $result = $task->run();

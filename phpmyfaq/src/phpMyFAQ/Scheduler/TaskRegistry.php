@@ -21,6 +21,7 @@ namespace phpMyFAQ\Scheduler;
 
 use InvalidArgumentException;
 use phpMyFAQ\Configuration;
+use Throwable;
 
 final class TaskRegistry
 {
@@ -47,7 +48,14 @@ final class TaskRegistry
     public function all(): array
     {
         $event = new RegisterTasksEvent();
-        $this->configuration->getPluginManager()->triggerEvent(self::REGISTER_EVENT, $event);
+        try {
+            $this->configuration->getPluginManager()->triggerEvent(self::REGISTER_EVENT, $event);
+        } catch (Throwable $throwable) {
+            // A throwing plugin listener must not abort the run; keep the tasks known so far.
+            $this->configuration->getLogger()->error('A plugin failed while registering scheduler tasks.', [
+                'message' => $throwable->getMessage(),
+            ]);
+        }
 
         $tasks = $this->tasks;
         foreach ($event->tasks() as $pluginTask) {

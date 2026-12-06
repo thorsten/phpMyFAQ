@@ -5,9 +5,7 @@ namespace phpMyFAQ\Scheduler\Task;
 use Monolog\Logger;
 use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Administration\Backup\BackupExportResult;
-use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
-use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\TaskResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -81,8 +79,6 @@ class BackupTaskTest extends TestCase
             ->with($this->stringContains('backup creation failed'), $this->arrayHasKey('message'));
         $configuration->method('getLogger')->willReturn($logger);
 
-        $session = $this->createStub(Session::class);
-        $statistics = $this->createStub(Statistics::class);
         $backup = $this->createStub(Backup::class);
         $backup->method('export')->willThrowException(new RuntimeException('Cannot export backup'));
 

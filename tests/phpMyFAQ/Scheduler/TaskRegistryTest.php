@@ -129,4 +129,23 @@ class TaskRegistryTest extends TestCase
 
         $this->assertSame(['backup' => $core], $registry->all());
     }
+
+    public function testAThrowingPluginListenerDoesNotAbortTheRun(): void
+    {
+        $pluginManager = new PluginManager();
+        $dispatcher = new \ReflectionProperty(PluginManager::class, 'eventDispatcher')->getValue($pluginManager);
+        $dispatcher->addListener('scheduler.register_tasks', static function (): void {
+            throw new \RuntimeException('plugin exploded');
+        });
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getPluginManager')->willReturn($pluginManager);
+        $configuration->method('getLogger')->willReturn(new \Monolog\Logger('test'));
+
+        $registry = new TaskRegistry($configuration);
+        $core = $this->task('backup');
+        $registry->register($core);
+
+        $this->assertSame(['backup' => $core], $registry->all());
+    }
 }

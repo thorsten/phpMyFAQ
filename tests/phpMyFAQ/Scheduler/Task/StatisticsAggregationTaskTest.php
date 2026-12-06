@@ -3,7 +3,6 @@
 namespace phpMyFAQ\Scheduler\Task;
 
 use Monolog\Logger;
-use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\Statistics;
@@ -29,7 +28,6 @@ class StatisticsAggregationTaskTest extends TestCase
         $configuration->method('getLogger')->willReturn($logger);
 
         $session = $this->createStub(Session::class);
-        $backup = $this->createStub(Backup::class);
         $statistics = $this->createStub(Statistics::class);
         $statistics->method('totalFaqs')->willThrowException(new RuntimeException('Query failed'));
 

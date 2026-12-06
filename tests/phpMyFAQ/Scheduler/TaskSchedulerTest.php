@@ -111,7 +111,15 @@ class TaskSchedulerTest extends TestCase
 
         $scheduler->runDue();
 
-        $this->assertSame([['good', 100_000, 'ok'], ['bad', 100_000, 'failed']], $recorded);
+        $this->assertSame(
+            [
+                ['good', 100_000, 'running'],
+                ['good', 100_000, 'ok'],
+                ['bad', 100_000, 'running'],
+                ['bad', 100_000, 'failed'],
+            ],
+            $recorded,
+        );
     }
 
     public function testAThrowingTaskIsRecordedAsFailedAndTheRestStillRun(): void
@@ -127,6 +135,61 @@ class TaskSchedulerTest extends TestCase
         $this->assertSame('failed', $results['explodes']->status());
         $this->assertSame('boom', $results['explodes']->details['error']);
         $this->assertSame('ok', $results['after']->status());
+    }
+
+    public function testATaskIsMarkedRunningBeforeItRunsAndRecordedWithItsStatusAfter(): void
+    {
+        [$scheduler, $runs] = $this->scheduler([$this->task('job', 3600)], []);
+        $events = [];
+        $runs->method('record')->willReturnCallback(function (string $name, int $at, string $status) use (
+            &$events,
+        ): void {
+            $events[] = ['record', $status, count($this->ran)];
+        });
+
+        $scheduler->runDue();
+
+        // count($this->ran) is 0 while the running mark is written, 1 once the task has run
+        $this->assertSame([['record', 'running', 0], ['record', 'ok', 1]], $events);
+    }
+
+    public function testATaskThatNeverReachesTheFinalRecordStaysMarkedRunning(): void
+    {
+        [$scheduler, $runs] = $this->scheduler([$this->task('killed', 3600), $this->task('after', 3600)], []);
+        $recorded = [];
+        $calls = 0;
+        $runs->method('record')->willReturnCallback(static function (string $name, int $at, string $status) use (
+            &$recorded,
+            &$calls,
+        ): void {
+            ++$calls;
+            if ($calls === 2) {
+                throw new RuntimeException('final record lost');
+            }
+
+            $recorded[] = [$name, $status];
+        });
+
+        $scheduler->runDue();
+
+        $this->assertSame(['killed', 'after'], $this->ran);
+        $this->assertSame([['killed', 'running'], ['after', 'running'], ['after', 'ok']], $recorded);
+    }
+
+    public function testAFailingRunningMarkDoesNotStopTheTask(): void
+    {
+        [$scheduler, $runs] = $this->scheduler([$this->task('job', 3600)], []);
+        $calls = 0;
+        $runs->method('record')->willReturnCallback(static function () use (&$calls): void {
+            if (++$calls === 1) {
+                throw new RuntimeException('database down');
+            }
+        });
+
+        $results = $scheduler->runDue();
+
+        $this->assertSame(['job'], $this->ran);
+        $this->assertSame('ok', $results['job']->status());
     }
 
     public function testRunAllIgnoresTheSchedule(): void
