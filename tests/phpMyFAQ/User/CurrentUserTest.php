@@ -6,6 +6,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Session\SessionWrapper;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -640,6 +641,130 @@ class CurrentUserTest extends TestCase
         $this->assertArrayHasKey(UserSession::COOKIE_NAME_REMEMBER_ME, $cookies);
         $this->assertSame(1_700_000_000 + 1_209_600, $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['expires']);
         $this->assertSame(64, strlen($cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value']));
+    }
+
+    public function testRotateRememberMeTokenSendsTheNewTokenAsCookie(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->setRememberMe(hash('sha256', 'old-token'));
+
+        $this->assertTrue($currentUser->rotateRememberMeToken('old-token'));
+
+        $this->assertArrayHasKey(UserSession::COOKIE_NAME_REMEMBER_ME, $cookies);
+        $newToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+        $this->assertSame(64, strlen($newToken));
+        $this->assertNotSame('old-token', $newToken);
+        $this->assertSame(hash('sha256', $newToken), $this->readRememberMeToken());
+        $this->assertSame(1_700_000_000 + 1_209_600, $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['expires']);
+    }
+
+    /**
+     * Two requests presenting the same token race for the rotation; only one may win, the
+     * other must not overwrite the winner's token or send a cookie the database does not know.
+     */
+    public function testRotateRememberMeTokenLeavesATokenAloneThatWasAlreadyReplaced(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->setRememberMe(hash('sha256', 'current-token'));
+
+        $this->assertFalse($currentUser->rotateRememberMeToken('old-token'));
+
+        $this->assertSame([], $cookies);
+        $this->assertSame(hash('sha256', 'current-token'), $this->readRememberMeToken());
+    }
+
+    /**
+     * A fresh login starts a new token chain: the token replaced before it must not be
+     * recognised any more, neither as a grace-period login nor as a theft signal.
+     */
+    public function testSetRememberMeForgetsThePreviouslyReplacedToken(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->setRememberMe(hash('sha256', 'old-token'));
+        $this->assertTrue($currentUser->rotateRememberMeToken('old-token'));
+
+        $this->assertTrue($currentUser->setRememberMe(hash('sha256', 'fresh-token')));
+
+        $this->assertSame([null, null], $this->readRotationState());
+    }
+
+    public function testRevokePersistentLoginsForgetsThePreviouslyReplacedToken(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->setRememberMe(hash('sha256', 'old-token'));
+        $this->assertTrue($currentUser->rotateRememberMeToken('old-token'));
+
+        $this->assertTrue($currentUser->revokePersistentLogins());
+
+        $this->assertSame('', $this->readRememberMeToken());
+        $this->assertSame([null, null], $this->readRotationState());
+    }
+
+    public function testDeleteFromSessionWithCookieForgetsThePreviouslyReplacedToken(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->setRememberMe(hash('sha256', 'old-token'));
+        $this->assertTrue($currentUser->rotateRememberMeToken('old-token'));
+
+        $this->assertTrue($currentUser->deleteFromSession(true));
+
+        $this->assertSame('', $this->readRememberMeToken());
+        $this->assertSame([null, null], $this->readRotationState());
+    }
+
+    /**
+     * Builds the admin as CurrentUser whose cookies are collected instead of sent.
+     *
+     * @param array<string, array{value: string, expires: int}> $cookies
+     */
+    private function createAdminWithCapturedCookies(array &$cookies): CurrentUser
+    {
+        $request = Request::create(
+            '/',
+            'GET',
+            [],
+            [],
+            [],
+            ['REQUEST_TIME' => 1_700_000_000, 'SCRIPT_NAME' => '/index.php'],
+        );
+        $userSession = new UserSession($this->configuration, $request, null, static function (
+            string $name,
+            string $value,
+            array $options,
+        ) use (&$cookies): void {
+            $cookies[$name] = ['value' => $value, 'expires' => $options['expires']];
+        });
+
+        // userSession is readonly, so it has to be set on an instance the constructor did not touch.
+        $reflection = new \ReflectionClass(CurrentUser::class);
+        $currentUser = $reflection->newInstanceWithoutConstructor();
+        $reflection->getProperty('configuration')->setValue($currentUser, $this->configuration);
+        $reflection->getProperty('userSession')->setValue($currentUser, $userSession);
+        $reflection->getProperty('sessionWrapper')->setValue($currentUser, new SessionWrapper());
+        new ReflectionProperty(\phpMyFAQ\User::class, 'userId')->setValue($currentUser, 1);
+
+        return $currentUser;
+    }
+
+    /**
+     * @return array{0: mixed, 1: mixed} The replaced token hash and the time it was replaced
+     */
+    private function readRotationState(): array
+    {
+        $database = $this->configuration->getDb();
+        $result = $database->query(sprintf(
+            'SELECT remember_me_previous, remember_me_rotated FROM %sfaquser WHERE user_id = 1',
+            Database::getTablePrefix(),
+        ));
+        $row = $database->fetchArray($result);
+        self::assertNotEmpty($row, 'The rotation columns must exist in faquser.');
+
+        return [$row['remember_me_previous'], $row['remember_me_rotated']];
     }
 
     public function testLoginAcceptsTheEmailAddressWhenEnabled(): void

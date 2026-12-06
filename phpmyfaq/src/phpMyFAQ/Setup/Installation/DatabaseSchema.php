@@ -706,6 +706,8 @@ class DatabaseSchema
             ->varchar('member_since', 14)
             ->varchar('remember_me', 150)
             ->integer('remember_me_expires')
+            ->varchar('remember_me_previous', 150)
+            ->integer('remember_me_rotated')
             ->varchar('password_reset_token', 64)
             ->integer('password_reset_expires')
             ->smallInteger('success', true, 1)
