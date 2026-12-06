@@ -120,31 +120,6 @@ class Migration430DevTest extends TestCase
         );
     }
 
-    private function createCurrentQueueTables(): void
-    {
-        $db = $this->configuration->getDb();
-        $db->query(
-            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
-            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP, attempts INTEGER, '
-            . 'priority INTEGER, failed_at TIMESTAMP, last_error TEXT)',
-        );
-        $db->query('CREATE INDEX idx_faqjobs_failed_at ON faqjobs (failed_at)');
-        $db->query(
-            'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
-            . 'last_status VARCHAR(20))',
-        );
-    }
-
-    private function createCurrentFaqUserTable(): void
-    {
-        $this->configuration
-            ->getDb()
-            ->query(
-                'CREATE TABLE faquser (user_id INTEGER, remember_me_previous VARCHAR(150), '
-                . 'remember_me_rotated INTEGER, remember_me_series VARCHAR(64))',
-            );
-    }
-
     public function testUpAddsTheQueueColumnsToA42JobsTable(): void
     {
         $db = $this->configuration->getDb();
@@ -187,7 +162,7 @@ class Migration430DevTest extends TestCase
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
         foreach ($recorder->getSqlQueries() as $query) {
-            $db->query($query);
+            $this->assertNotFalse($db->query($query), $query);
         }
 
         $row = $db->fetchArray($db->query('SELECT attempts, priority, failed_at FROM faqjobs WHERE id = 1'));
@@ -221,8 +196,45 @@ class Migration430DevTest extends TestCase
             $added[(string) $data['key']] = (string) $data['value'];
         }
 
-        $this->assertSame('in-request', $added['queue.runner']);
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $added['queue.webCronToken']);
-        $this->assertSame('3600', $added['queue.stallWarningSeconds']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $added['queue.webCronToken'] ?? '');
+        unset($added['queue.webCronToken']);
+        $this->assertSame(
+            [
+                'queue.runner' => 'in-request',
+                'queue.webCronMaxJobs' => '50',
+                'queue.webCronMaxSeconds' => '20',
+                'queue.lastRunAt' => '0',
+                'queue.lastRunBy' => '',
+                'queue.stallWarningSeconds' => '3600',
+                'queue.failedRetentionDays' => '30',
+                'queue.reservationTimeout' => '900',
+            ],
+            $added,
+        );
+    }
+
+    private function createCurrentQueueTables(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(
+            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
+            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP, attempts INTEGER, '
+            . 'priority INTEGER, failed_at TIMESTAMP, last_error TEXT)',
+        );
+        $db->query('CREATE INDEX idx_faqjobs_failed_at ON faqjobs (failed_at)');
+        $db->query(
+            'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
+            . 'last_status VARCHAR(20))',
+        );
+    }
+
+    private function createCurrentFaqUserTable(): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query(
+                'CREATE TABLE faquser (user_id INTEGER, remember_me_previous VARCHAR(150), '
+                . 'remember_me_rotated INTEGER, remember_me_series VARCHAR(64))',
+            );
     }
 }

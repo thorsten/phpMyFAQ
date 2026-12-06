@@ -103,7 +103,7 @@ readonly class Migration430Dev extends AbstractMigration
             $recorder->addSql($this->createIndex('faqjobs', 'idx_faqjobs_failed_at', 'failed_at'), 'Index failed jobs');
         }
 
-        if ($this->columnExists('faqscheduler_tasks', 'name')) {
+        if ($this->schedulerTableExists()) {
             return;
         }
 
@@ -133,6 +133,19 @@ readonly class Migration430Dev extends AbstractMigration
             sprintf('CREATE TABLE IF NOT EXISTS %s (%s)', $this->table('faqscheduler_tasks'), $columns),
             'Create faqscheduler_tasks',
         );
+    }
+
+    /**
+     * MySQL and MariaDB throw on SHOW COLUMNS for a table that does not exist, where the other
+     * databases return an empty result, so a driver exception here means the table is missing.
+     */
+    private function schedulerTableExists(): bool
+    {
+        try {
+            return $this->columnExists('faqscheduler_tasks', 'name');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function addRunnerConfiguration(OperationRecorder $recorder): void
