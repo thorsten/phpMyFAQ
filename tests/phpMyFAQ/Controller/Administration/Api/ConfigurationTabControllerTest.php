@@ -29,6 +29,7 @@ class ConfigurationTabControllerTest extends TestCase
 {
     private const array OLD_CONFIGURATION = [
         'main.referenceURL' => 'https://faq.example.test',
+        'main.privacyURL' => 'https://faq.example.test/privacy.html',
         'main.enableNotifications' => 'true',
         'main.enableWysiwygEditor' => 'true',
         'main.enableMarkdownEditor' => 'false',
@@ -273,6 +274,39 @@ class ConfigurationTabControllerTest extends TestCase
             'https://faq.example.test',
             $updated['main.referenceURL'],
             'Only http(s) URLs may be stored as main.referenceURL',
+        );
+    }
+
+    public function testHttpsPrivacyUrlIsPersisted(): void
+    {
+        $updated = $this->save(['main.privacyURL' => 'https://new.example.test/privacy']);
+
+        $this->assertSame('https://new.example.test/privacy', $updated['main.privacyURL']);
+    }
+
+    public function testEmptyPrivacyUrlIsPersisted(): void
+    {
+        // The privacy URL is optional: an administrator must be able to clear it.
+        $updated = $this->save(['main.privacyURL' => '']);
+
+        $this->assertSame('', $updated['main.privacyURL']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonHttpReferenceUrlProvider')]
+    public function testNonHttpPrivacyUrlIsRejectedAndStoredValueKept(string $url): void
+    {
+        if ($url === '') {
+            $this->expectNotToPerformAssertions();
+
+            return;
+        }
+
+        $updated = $this->save(['main.privacyURL' => $url]);
+
+        $this->assertSame(
+            'https://faq.example.test/privacy.html',
+            $updated['main.privacyURL'],
+            'Only http(s) URLs may be stored as main.privacyURL',
         );
     }
 

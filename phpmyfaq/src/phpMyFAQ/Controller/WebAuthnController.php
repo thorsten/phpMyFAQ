@@ -119,7 +119,7 @@ final class WebAuthnController extends AbstractController implements SkipsAuthen
             'isUserRegistrationEnabled' => $this->configuration->get(item: 'security.enableRegistration'),
             'msgRegisterUser' => Translation::get(key: 'msgRegisterUser'),
             'isPrivacyLinkEnabled' => $this->configuration->get(item: 'layout.enablePrivacyLink'),
-            'urlPrivacyLink' => $this->configuration->get(item: 'main.privacyURL'),
+            'urlPrivacyLink' => $this->configuration->getPrivacyUrl(),
             'msgPrivacyNote' => Translation::get(key: 'msgPrivacyNote'),
             'isCookieConsentEnabled' => $this->configuration->get(item: 'layout.enableCookieConsent'),
             'cookiePreferences' => Translation::get(key: 'cookiePreferences'),

@@ -24,8 +24,8 @@ if (!defined('IS_VALID_PHPMYFAQ')) {
 
 $faqConfig = $container->get('phpmyfaq.configuration');
 
-$privacyUrl = $faqConfig->get('main.privacyURL');
-$redirectUrl = strlen((string) $privacyUrl) > 0 ? $privacyUrl : $faqConfig->get('main.referenceURL');
+$privacyUrl = $faqConfig->getPrivacyUrl();
+$redirectUrl = $privacyUrl !== '' ? $privacyUrl : $faqConfig->getDefaultUrl();
 
 $response = new RedirectResponse($redirectUrl);
 $response->send();

@@ -48,7 +48,7 @@ $templateVars = [
     ...$templateVars,
     'title' => sprintf('%s - %s', Translation::get(key: 'msgContact'), $faqConfig->getTitle()),
     'msgContactOwnText' => $contactText,
-    'privacyURL' => $faqConfig->get('main.privacyURL'),
+    'privacyURL' => $faqConfig->getPrivacyUrl(),
     'lang' => $Language->getLanguage(),
     'defaultContentMail' => $user->getUserId() > 0 ? $user->getUserData('email') : '',
     'defaultContentName' => $user->getUserId() > 0 ? $user->getUserData('display_name') : '',

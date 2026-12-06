@@ -159,6 +159,16 @@ final class ConfigurationTabController extends AbstractController
             unset($configurationData['main.referenceURL']);
         }
 
+        // The privacy URL is rendered into href attributes on public pages as well. It is optional,
+        // so an empty value is allowed, anything else must be an absolute http(s) URL.
+        if (
+            isset($configurationData['main.privacyURL'])
+            && (string) $configurationData['main.privacyURL'] !== ''
+            && !UrlSettings::isAllowedReferenceUrl((string) $configurationData['main.privacyURL'])
+        ) {
+            unset($configurationData['main.privacyURL']);
+        }
+
         foreach ($configurationData as $key => $value) {
             if (in_array($key, $checkboxKeys, strict: true)) {
                 // Normalise submitted checkbox values: the form sends a hidden 'false' plus 'true'

@@ -10,13 +10,14 @@ use PHPUnit\Framework\TestCase;
 
 class UrlSettingsTest extends TestCase
 {
-    private function urlSettings(string $referenceUrl): UrlSettings
+    private function urlSettings(string $referenceUrl, string $privacyUrl = ''): UrlSettings
     {
         $configuration = $this->createStub(Configuration::class);
         $configuration
             ->method('get')
             ->willReturnMap([
                 ['main.referenceURL', $referenceUrl],
+                ['main.privacyURL', $privacyUrl],
             ]);
 
         return new UrlSettings($configuration);
@@ -79,5 +80,19 @@ class UrlSettingsTest extends TestCase
     {
         $this->assertFalse(UrlSettings::isAllowedReferenceUrl('https:///path'));
         $this->assertFalse(UrlSettings::isAllowedReferenceUrl('https:'));
+    }
+
+    #[DataProvider('nonHttpUrlProvider')]
+    public function testGetPrivacyUrlReturnsEmptyStringForNonHttpUrl(string $url): void
+    {
+        $this->assertSame('', $this->urlSettings('https://faq.example.test', $url)->getPrivacyUrl());
+    }
+
+    public function testGetPrivacyUrlReturnsStoredHttpUrl(): void
+    {
+        $this->assertSame(
+            'https://faq.example.test/privacy.html',
+            $this->urlSettings('https://faq.example.test', 'https://faq.example.test/privacy.html')->getPrivacyUrl(),
+        );
     }
 }

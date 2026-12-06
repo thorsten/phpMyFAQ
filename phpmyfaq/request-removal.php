@@ -35,7 +35,7 @@ $twigTemplate = $twig->loadTemplate('./request-removal.twig');
 
 $templateVars = [
     ... $templateVars,
-    'privacyURL' => $faqConfig->get('main.privacyURL'),
+    'privacyURL' => $faqConfig->getPrivacyUrl(),
     'csrf' => Token::getInstance($container->get('session'))->getTokenInput('request-removal'),
     'lang' => $Language->getLanguage(),
     'userId' => $user->getUserId(),

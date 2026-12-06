@@ -185,7 +185,7 @@
           <div class="col-lg-4">
             <ul class="nav flex-column pb-lg-1 mb-lg-3">
               {% if not isMaintenanceMode %}
-                {% if isPrivacyLinkEnabled %}
+                {% if isPrivacyLinkEnabled and urlPrivacyLink %}
                   <li class="nav-item">
                     <a class="nav-link d-inline-block px-0 pt-1 pb-2" target="_blank" href="{{ urlPrivacyLink }}">
                       {{ msgPrivacyNote }}
