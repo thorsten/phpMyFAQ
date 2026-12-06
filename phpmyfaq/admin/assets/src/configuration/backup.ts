@@ -16,6 +16,19 @@
 import { startBackup } from '../api/jobs';
 import { driveJob, renderProgress } from '../utils/drive-job';
 
+let running = false;
+
+const setControlsDisabled = (disabled: boolean): void => {
+  document.querySelectorAll<HTMLAnchorElement>('.pmf-backup-start').forEach((link) => {
+    link.classList.toggle('disabled', disabled);
+    if (disabled) {
+      link.setAttribute('aria-disabled', 'true');
+      return;
+    }
+    link.removeAttribute('aria-disabled');
+  });
+};
+
 const runBackup = async (type: 'content' | 'logs', area: HTMLElement): Promise<void> => {
   const csrf = area.dataset.pmfCsrf ?? '';
   const status = document.getElementById('pmf-backup-status') as HTMLElement;
@@ -26,9 +39,17 @@ const runBackup = async (type: 'content' | 'logs', area: HTMLElement): Promise<v
     bar.classList.add('bg-danger');
   };
 
+  if (running) {
+    return;
+  }
+
+  running = true;
+  setControlsDisabled(true);
+  status.textContent = status.dataset.pmfInProgress ?? status.textContent;
   area.classList.remove('d-none');
   download.classList.add('d-none');
   bar.classList.remove('bg-danger');
+  bar.style.width = '0%';
 
   try {
     const { jobId, token } = await startBackup(type, csrf);
@@ -43,15 +64,20 @@ const runBackup = async (type: 'content' | 'logs', area: HTMLElement): Promise<v
       return;
     }
 
+    status.textContent = status.dataset.pmfReady ?? '';
     download.href = `./backup/download/${encodeURIComponent(token)}`;
     download.classList.remove('d-none');
     download.focus();
   } catch {
     showFailure();
+  } finally {
+    running = false;
+    setControlsDisabled(false);
   }
 };
 
 export const handleBackup = (): void => {
+  running = false;
   const area = document.getElementById('pmf-backup-progress');
   if (!area) {
     return;

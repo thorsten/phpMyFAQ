@@ -131,9 +131,20 @@ final class BackupController extends AbstractAdministrationController
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
 
+        // A symlink named like a backup must not lead out of the backup directory.
+        $directory = realpath($this->backupDirectory);
+        $resolved = realpath($file);
+        if (
+            $directory === false
+            || $resolved === false
+            || !str_starts_with($resolved, $directory . DIRECTORY_SEPARATOR)
+        ) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
+
         $this->adminLog->log($this->currentUser, AdminLogType::BACKUP_EXPORT->value);
 
-        $response = new BinaryFileResponse($file);
+        $response = new BinaryFileResponse($resolved);
         $response->headers->set(key: 'Content-Type', values: 'application/octet-stream; charset=UTF-8');
         $response->setContentDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $fileName);
 

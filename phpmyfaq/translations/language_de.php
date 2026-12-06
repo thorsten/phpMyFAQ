@@ -2160,5 +2160,6 @@ $PMF_LANG['msgBackupTypeInvalid'] = 'Der Sicherungstyp muss „content“ oder �
 $PMF_LANG['msgBackupInProgress'] = 'Sicherung wird erstellt …';
 $PMF_LANG['msgBackupFailed'] = 'Die Sicherung ist fehlgeschlagen. Der Fehler steht unter „Hintergrundjobs“.';
 $PMF_LANG['msgBackupDownload'] = 'Sicherung herunterladen';
+$PMF_LANG['msgBackupReady'] = 'Die Sicherung steht zum Download bereit.';
 
 return $PMF_LANG;

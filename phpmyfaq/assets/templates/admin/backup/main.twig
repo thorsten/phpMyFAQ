@@ -24,7 +24,7 @@
           </a>
         </div>
         <div id="pmf-backup-progress" class="d-none mt-3" data-pmf-csrf="{{ jobsCsrfToken }}">
-          <p id="pmf-backup-status" role="status" aria-live="polite" data-pmf-failed="{{ 'msgBackupFailed' | translate }}">
+          <p id="pmf-backup-status" role="status" aria-live="polite" data-pmf-failed="{{ 'msgBackupFailed' | translate }}" data-pmf-in-progress="{{ 'msgBackupInProgress' | translate }}" data-pmf-ready="{{ 'msgBackupReady' | translate }}">
             {{ 'msgBackupInProgress' | translate }}
           </p>
           <div class="progress" style="height: 1.5rem">
