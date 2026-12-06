@@ -24,6 +24,8 @@ class CurrentUserTest extends TestCase
 
     private Configuration $configuration;
 
+    private ?int $originalRequestTime = null;
+
     /**
      * @throws Exception
      */
@@ -46,6 +48,10 @@ class CurrentUserTest extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->originalRequestTime !== null) {
+            $_SERVER['REQUEST_TIME'] = $this->originalRequestTime;
+        }
+
         parent::tearDown();
         session_destroy();
     }
@@ -688,7 +694,7 @@ class CurrentUserTest extends TestCase
 
         $this->assertTrue($currentUser->setRememberMe(hash('sha256', 'fresh-token')));
 
-        $this->assertSame([null, null], $this->readRotationState());
+        $this->assertSame([null, null, null], $this->readRotationState());
     }
 
     public function testRevokePersistentLoginsForgetsThePreviouslyReplacedToken(): void
@@ -701,7 +707,7 @@ class CurrentUserTest extends TestCase
         $this->assertTrue($currentUser->revokePersistentLogins());
 
         $this->assertSame('', $this->readRememberMeToken());
-        $this->assertSame([null, null], $this->readRotationState());
+        $this->assertSame([null, null, null], $this->readRotationState());
     }
 
     public function testDeleteFromSessionWithCookieForgetsThePreviouslyReplacedToken(): void
@@ -714,7 +720,118 @@ class CurrentUserTest extends TestCase
         $this->assertTrue($currentUser->deleteFromSession(true));
 
         $this->assertSame('', $this->readRememberMeToken());
-        $this->assertSame([null, null], $this->readRotationState());
+        $this->assertSame([null, null, null], $this->readRotationState());
+    }
+
+    public function testRotationKeepsTheSeriesOfTheToken(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->issueRememberMeCookie();
+        $issued = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+
+        $this->assertTrue($currentUser->rotateRememberMeToken($issued));
+
+        $rotated = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+        $this->assertNotSame($issued, $rotated);
+        $this->assertSame(substr($issued, 0, 16), substr($rotated, 0, 16));
+        $this->assertSame(hash('sha256', substr($issued, 0, 16)), $this->readRotationState()[2]);
+    }
+
+    /**
+     * Whoever uses a copied token first can replace it twice in a row. The token the other
+     * party still holds is then older than the replaced one, and must still be recognised.
+     */
+    public function testReusingATokenOlderThanTheReplacedOneRevokesTheLogin(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $oldestToken = $this->rotateTwice($currentUser, $cookies);
+
+        $_SERVER['REQUEST_TIME'] = 1_700_000_000 + 61;
+        $this->assertFalse($currentUser->getUserByReplacedRememberMeToken($oldestToken));
+
+        $this->assertSame('', $this->readRememberMeToken());
+        $this->assertSame([null, null, null], $this->readRotationState());
+        $this->assertSame('', $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value']);
+    }
+
+    /**
+     * Tabs restoring at once can replace the token twice within seconds; a request of that
+     * burst that still carries the first token is refused, but it is no sign of a copy.
+     */
+    public function testATokenOlderThanTheReplacedOneIsRefusedWithoutRevocationDuringTheGracePeriod(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $oldestToken = $this->rotateTwice($currentUser, $cookies);
+        $currentToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+
+        $_SERVER['REQUEST_TIME'] = 1_700_000_000 + 60;
+        $this->assertFalse($currentUser->getUserByReplacedRememberMeToken($oldestToken));
+
+        $this->assertSame(hash('sha256', $currentToken), $this->readRememberMeToken());
+    }
+
+    /**
+     * getFromCookie() asks for a replaced token whenever the current-token lookup fails, which
+     * it also does for the current token once that is expired. That is not a reuse.
+     */
+    public function testTheCurrentTokenIsNeverTreatedAsAReplacedOne(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $this->rotateTwice($currentUser, $cookies);
+        $currentToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+
+        $_SERVER['REQUEST_TIME'] = 1_700_000_000 + 2_000_000;
+        $this->assertFalse($currentUser->getUserByReplacedRememberMeToken($currentToken));
+
+        $this->assertSame(hash('sha256', $currentToken), $this->readRememberMeToken());
+    }
+
+    /**
+     * Between recognising a reused token and revoking, the user may have logged in again. The
+     * revocation must only hit the token chain that was recognised, not that new login.
+     */
+    public function testRevokingATokenChainLeavesALoginAloneThatReplacedTheChain(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $oldestToken = $this->rotateTwice($currentUser, $cookies);
+
+        // the fresh login that happens in between
+        $currentUser->issueRememberMeCookie();
+        $freshToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+
+        $revoked = new ReflectionMethod(CurrentUser::class, 'revokeRememberMeChain')->invoke(
+            $currentUser,
+            1,
+            hash('sha256', $oldestToken),
+            hash('sha256', substr($oldestToken, 0, 16)),
+        );
+
+        $this->assertFalse($revoked);
+        $this->assertSame(hash('sha256', $freshToken), $this->readRememberMeToken());
+    }
+
+    /**
+     * Issues a remember-me cookie at a fixed request time and replaces it twice.
+     *
+     * @param array<string, array{value: string, expires: int}> $cookies
+     * @return string The issued token, which is now older than the replaced one
+     */
+    private function rotateTwice(CurrentUser $currentUser, array &$cookies): string
+    {
+        $this->originalRequestTime ??= (int) $_SERVER['REQUEST_TIME'];
+        $_SERVER['REQUEST_TIME'] = 1_700_000_000;
+
+        $currentUser->issueRememberMeCookie();
+        $issued = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+        $this->assertTrue($currentUser->rotateRememberMeToken($issued));
+        $this->assertTrue($currentUser->rotateRememberMeToken($cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value']));
+
+        return $issued;
     }
 
     /**
@@ -752,19 +869,20 @@ class CurrentUserTest extends TestCase
     }
 
     /**
-     * @return array{0: mixed, 1: mixed} The replaced token hash and the time it was replaced
+     * @return array{0: mixed, 1: mixed, 2: mixed} The replaced token hash, the time it was replaced
+     *                                             and the hash of the token series
      */
     private function readRotationState(): array
     {
         $database = $this->configuration->getDb();
         $result = $database->query(sprintf(
-            'SELECT remember_me_previous, remember_me_rotated FROM %sfaquser WHERE user_id = 1',
+            'SELECT remember_me_previous, remember_me_rotated, remember_me_series FROM %sfaquser WHERE user_id = 1',
             Database::getTablePrefix(),
         ));
         $row = $database->fetchArray($result);
         self::assertNotEmpty($row, 'The rotation columns must exist in faquser.');
 
-        return [$row['remember_me_previous'], $row['remember_me_rotated']];
+        return [$row['remember_me_previous'], $row['remember_me_rotated'], $row['remember_me_series']];
     }
 
     public function testLoginAcceptsTheEmailAddressWhenEnabled(): void

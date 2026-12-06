@@ -266,6 +266,7 @@ class CurrentUserTraitsTest extends TestCase
         $this->assertNull($row['remember_me_expires']);
         $this->assertNull($row['remember_me_previous']);
         $this->assertNull($row['remember_me_rotated']);
+        $this->assertNull($row['remember_me_series']);
         $this->assertNull($row['session_id']);
         $this->assertTrue($logHandler->hasWarningThatContains('remember-me token was reused'));
     }
@@ -338,7 +339,7 @@ class CurrentUserTraitsTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $result = $db->query(
-            'SELECT remember_me, remember_me_expires, remember_me_previous, remember_me_rotated, session_id, '
+            'SELECT remember_me, remember_me_expires, remember_me_previous, remember_me_rotated, remember_me_series, session_id, '
             . 'session_timestamp, last_login FROM faquser WHERE user_id = 1',
         );
         $row = $db->fetchArray($result);

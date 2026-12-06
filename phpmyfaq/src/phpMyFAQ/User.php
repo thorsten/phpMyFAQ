@@ -1074,7 +1074,7 @@ class User
     {
         $update = sprintf(
             'UPDATE %sfaquser SET remember_me = NULL, remember_me_expires = NULL, '
-            . 'remember_me_previous = NULL, remember_me_rotated = NULL, session_id = NULL, '
+            . 'remember_me_previous = NULL, remember_me_rotated = NULL, remember_me_series = NULL, session_id = NULL, '
             . 'password_reset_token = NULL, password_reset_expires = NULL WHERE user_id = %d',
             Database::getTablePrefix(),
             $this->userId,

@@ -150,8 +150,8 @@ trait CurrentUserSessionLookupTrait
      * On success, a valid CurrentUser object is returned.
      *
      * A token that logs a user in is replaced by a new one. The token it replaced keeps
-     * working for a short grace period, without being replaced again; after that its use
-     * revokes every persistent login of the user.
+     * working for a short grace period, without being replaced again; after that the use of
+     * any replaced token revokes the remember-me login and the session of the user.
      *
      * @throws Exception
      */

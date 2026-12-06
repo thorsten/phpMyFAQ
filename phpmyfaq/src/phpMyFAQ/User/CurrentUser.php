@@ -72,6 +72,13 @@ class CurrentUser extends User
      */
     private const int PMF_REMEMBER_ME_ROTATION_GRACE_TIME = 60;
 
+    /**
+     * A remember-me token is 64 hexadecimal characters. The first ones name its series: they
+     * are kept when the token is replaced, so every token of one login is recognised as such
+     * however often it was replaced since.
+     */
+    private const int PMF_REMEMBER_ME_SERIES_LENGTH = 16;
+
     private bool $loggedIn = false;
 
     /**
@@ -533,7 +540,7 @@ class CurrentUser extends User
             Database::getTablePrefix(),
             $deleteCookie
                 ? ', remember_me = NULL, remember_me_expires = NULL, remember_me_previous = NULL, '
-                . 'remember_me_rotated = NULL'
+                . 'remember_me_rotated = NULL, remember_me_series = NULL'
                 : '',
             $this->getUserId(),
         );
@@ -605,8 +612,9 @@ class CurrentUser extends User
         // The remember-me cookie is a password-bypassing credential, so it must be an
         // unpredictable CSPRNG value (not derived from the session id) and stored hashed
         // at rest so a database read cannot yield a usable cookie.
-        $rememberMeToken = bin2hex(random_bytes(32));
-        $this->setRememberMe(hash('sha256', $rememberMeToken));
+        $series = $this->newRememberMeSeries();
+        $rememberMeToken = $this->newRememberMeToken($series);
+        $this->setRememberMe(hash('sha256', $rememberMeToken), hash('sha256', $series));
         // setCookie() takes a lifetime in seconds and adds the request time itself.
         $this->userSession->setCookie(
             UserSession::COOKIE_NAME_REMEMBER_ME,
@@ -616,8 +624,9 @@ class CurrentUser extends User
     }
 
     /**
-     * Replaces the remember-me token that was just used for a login with a new one and sends
-     * the new one as cookie, so a copied token stops working with the next cookie login.
+     * Replaces the remember-me token that was just used for a login with a new one of the same
+     * series and sends the new one as cookie, so a copied token stops working with the next
+     * cookie login.
      *
      * The replacement is a compare-and-swap on the used token: of several requests that
      * present the same token only one replaces it. The others get false and no cookie; they
@@ -627,17 +636,20 @@ class CurrentUser extends User
     {
         $requestTime = (int) Request::createFromGlobals()->server->get('REQUEST_TIME');
         $usedTokenHash = hash('sha256', $usedToken);
-        $newToken = bin2hex(random_bytes(32));
+        // A token issued before tokens had a series starts one with its replacement.
+        $series = $this->rememberMeSeriesOf($usedToken) ?? $this->newRememberMeSeries();
+        $newToken = $this->newRememberMeToken($series);
         $db = $this->configuration->getDb();
 
         $update = sprintf(
             "UPDATE %sfaquser SET remember_me = '%s', remember_me_expires = %d, remember_me_previous = '%s', "
-            . "remember_me_rotated = %d WHERE user_id = %d AND remember_me = '%s'",
+            . "remember_me_rotated = %d, remember_me_series = '%s' WHERE user_id = %d AND remember_me = '%s'",
             Database::getTablePrefix(),
             hash('sha256', $newToken),
             $requestTime + self::PMF_REMEMBER_ME_EXPIRED_TIME,
             $usedTokenHash,
             $requestTime,
+            hash('sha256', $series),
             $this->getUserId(),
             $usedTokenHash,
         );
@@ -656,20 +668,26 @@ class CurrentUser extends User
     }
 
     /**
-     * Loads the user whose remember-me token was replaced by the given one's successor.
+     * Loads the user for a remember-me token that is not the current one any more.
      *
-     * Within the grace period the replaced token still identifies its user. After it, nobody
-     * but a second party holding a copy presents that token: every persistent login of the
-     * user is revoked, so the copy and the token that replaced it both stop working.
+     * The token replaced last still identifies its user within the grace period. Any other
+     * replaced token of the series is refused. Once the grace period of the last replacement
+     * is over, nobody but a second party holding a copy presents a replaced token: the
+     * remember-me login and the session of the user are revoked, so the copy and the token
+     * that replaced it both stop working.
      */
     public function getUserByReplacedRememberMeToken(#[SensitiveParameter] string $token): bool
     {
         $db = $this->configuration->getDb();
+        $tokenHash = hash('sha256', $token);
+        $series = $this->rememberMeSeriesOf($token);
+        $seriesHash = $series === null ? null : hash('sha256', $series);
+
         $select = sprintf(
-            "SELECT user_id, remember_me_rotated FROM %sfaquser WHERE remember_me_previous = '%s' "
-            . "AND account_status != 'blocked'",
+            'SELECT user_id, remember_me, remember_me_previous, remember_me_rotated FROM %sfaquser '
+            . "WHERE %s AND account_status != 'blocked'",
             Database::getTablePrefix(),
-            $db->escape(hash('sha256', $token)),
+            $this->rememberMeChainCondition($tokenHash, $seriesHash),
         );
 
         $res = $db->query($select);
@@ -678,24 +696,24 @@ class CurrentUser extends User
         }
 
         $row = $db->fetchArray($res);
-        if (!is_array($row) || (int) $row['user_id'] <= 0) {
-            return false;
-        }
-
-        if (!$this->getUserById((int) $row['user_id'])) {
+        // The current token of the series is not a replaced one, e.g. when it is expired.
+        if (!is_array($row) || (int) $row['user_id'] <= 0 || $row['remember_me'] === $tokenHash) {
             return false;
         }
 
         $request = Request::createFromGlobals();
         $replacedFor = (int) $request->server->get('REQUEST_TIME') - (int) $row['remember_me_rotated'];
         if ($replacedFor <= self::PMF_REMEMBER_ME_ROTATION_GRACE_TIME) {
-            return true;
+            return $row['remember_me_previous'] === $tokenHash && $this->getUserById((int) $row['user_id']);
         }
 
-        $this->revokePersistentLogins();
+        if (!$this->revokeRememberMeChain((int) $row['user_id'], $tokenHash, $seriesHash)) {
+            return false;
+        }
+
         $this->userSession->setCookie(UserSession::COOKIE_NAME_REMEMBER_ME, '');
-        $this->configuration->getLogger()->warning('A replaced remember-me token was reused; all persistent logins of the user were revoked.', [
-            'userId' => $this->getUserId(),
+        $this->configuration->getLogger()->warning('A replaced remember-me token was reused; the persistent login of the user was revoked.', [
+            'userId' => (int) $row['user_id'],
             'ip' => $request->getClientIp(),
             'secondsSinceRotation' => $replacedFor,
         ]);
@@ -704,24 +722,85 @@ class CurrentUser extends User
     }
 
     /**
+     * Revokes the remember-me login and the session of the user, but only while the token
+     * chain the reused token belongs to is still the stored one. A login that replaced the
+     * chain since it was looked up is left alone.
+     */
+    private function revokeRememberMeChain(int $userId, string $tokenHash, ?string $seriesHash): bool
+    {
+        $db = $this->configuration->getDb();
+        $update = sprintf(
+            'UPDATE %sfaquser SET remember_me = NULL, remember_me_expires = NULL, remember_me_previous = NULL, '
+            . 'remember_me_rotated = NULL, remember_me_series = NULL, session_id = NULL '
+            . 'WHERE user_id = %d AND %s',
+            Database::getTablePrefix(),
+            $userId,
+            $this->rememberMeChainCondition($tokenHash, $seriesHash),
+        );
+
+        return (bool) $db->query($update) && $db->affectedRows() === 1;
+    }
+
+    /**
+     * SQL condition for the row whose token chain a replaced token belongs to: it is the token
+     * replaced last, or it carries the series of the chain.
+     */
+    private function rememberMeChainCondition(string $tokenHash, ?string $seriesHash): string
+    {
+        $db = $this->configuration->getDb();
+        $condition = sprintf("remember_me_previous = '%s'", $db->escape($tokenHash));
+        if ($seriesHash === null) {
+            return $condition;
+        }
+
+        return sprintf("(%s OR remember_me_series = '%s')", $condition, $db->escape($seriesHash));
+    }
+
+    private function newRememberMeSeries(): string
+    {
+        return bin2hex(random_bytes(self::PMF_REMEMBER_ME_SERIES_LENGTH / 2));
+    }
+
+    private function newRememberMeToken(string $series): string
+    {
+        return $series . bin2hex(random_bytes(32 - (self::PMF_REMEMBER_ME_SERIES_LENGTH / 2)));
+    }
+
+    /**
+     * Returns the series of a well-formed remember-me token, null for anything else.
+     */
+    private function rememberMeSeriesOf(#[SensitiveParameter] string $token): ?string
+    {
+        if (preg_match('/^[0-9a-f]{64}$/', $token) !== 1) {
+            return null;
+        }
+
+        return substr($token, offset: 0, length: self::PMF_REMEMBER_ME_SERIES_LENGTH);
+    }
+
+    /**
      * Saves the remember-me token in the database together with its server-side expiry,
      * which matches the lifetime of the cookie handed to the browser. This starts a new
      * token chain, so the token replaced by an earlier rotation is forgotten.
+     *
+     * @param string|null $seriesHash Hash of the series the token belongs to, if it has one
      */
-    public function setRememberMe(string $rememberMe): bool
+    public function setRememberMe(string $rememberMe, ?string $seriesHash = null): bool
     {
         $expires = (int) Request::createFromGlobals()->server->get('REQUEST_TIME') + self::PMF_REMEMBER_ME_EXPIRED_TIME;
+        $db = $this->configuration->getDb();
 
         $update = sprintf(
             "UPDATE %sfaquser SET remember_me = '%s', remember_me_expires = %d, remember_me_previous = NULL, "
-            . 'remember_me_rotated = NULL WHERE user_id = %d',
+            . 'remember_me_rotated = NULL, remember_me_series = %s WHERE user_id = %d',
             Database::getTablePrefix(),
-            $this->configuration->getDb()->escape($rememberMe),
+            $db->escape($rememberMe),
             $expires,
+            $seriesHash === null ? 'NULL' : "'" . $db->escape($seriesHash) . "'",
             $this->getUserId(),
         );
 
-        return (bool) $this->configuration->getDb()->query($update);
+        return (bool) $db->query($update);
     }
 
     /**
