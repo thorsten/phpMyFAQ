@@ -72,6 +72,7 @@ use phpMyFAQ\Controller\Administration\Api\ExportController as AdminApiExportCon
 use phpMyFAQ\Controller\Administration\Api\FaqController as AdminApiFaqController;
 use phpMyFAQ\Controller\Administration\Api\GlossaryController as AdminApiGlossaryController;
 use phpMyFAQ\Controller\Administration\Api\InstanceController as AdminApiInstanceController;
+use phpMyFAQ\Controller\Administration\Api\JobsController as AdminApiJobsController;
 use phpMyFAQ\Controller\Administration\Api\LdapController as AdminApiLdapController;
 use phpMyFAQ\Controller\Administration\Api\OpenSearchController as AdminApiOpenSearchController;
 use phpMyFAQ\Controller\Administration\Api\PageController as AdminApiPageController;
@@ -187,6 +188,7 @@ use phpMyFAQ\Queue\Handler\BackupHandler;
 use phpMyFAQ\Queue\Handler\ExportHandler;
 use phpMyFAQ\Queue\Handler\IndexFaqHandler;
 use phpMyFAQ\Queue\Handler\SendMailHandler;
+use phpMyFAQ\Queue\JobDriver;
 use phpMyFAQ\Queue\Message\BackupMessage;
 use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
@@ -1073,6 +1075,16 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminApiInstanceController::class, AdminApiInstanceController::class)->args([
         service('phpmyfaq.instance'),
+    ]);
+    $services->set('phpmyfaq.queue.job-driver', JobDriver::class)->args([
+        service('phpmyfaq.queue.transport.database'),
+        service('phpmyfaq.queue.worker'),
+    ]);
+    $services->set(AdminApiJobsController::class, AdminApiJobsController::class)->args([
+        service('phpmyfaq.queue.job-driver'),
+        service('phpmyfaq.queue.transport.database'),
+        service('phpmyfaq.queue.runner.web-cron-token'),
+        service('phpmyfaq.queue.message-bus'),
     ]);
     $services->set(AdminApiLdapController::class, AdminApiLdapController::class);
     $services->set(AdminApiOpenSearchController::class, AdminApiOpenSearchController::class)->args([

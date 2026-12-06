@@ -1,0 +1,95 @@
+<?php
+
+namespace phpMyFAQ\Queue;
+
+use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Queue\Transport\ReservedJob;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+
+#[AllowMockObjectsWithoutExpectations]
+#[CoversClass(JobDriver::class)]
+#[UsesClass(JobOutcome::class)]
+#[UsesClass(ReservedJob::class)]
+class JobDriverTest extends TestCase
+{
+    /**
+     * @param array<string, mixed> $headers
+     */
+    private function job(array $headers = [], bool $failed = false): ReservedJob
+    {
+        return new ReservedJob(id: 4, queue: 'backup', body: '{}', headers: $headers, attempts: 0, failed: $failed);
+    }
+
+    public function testAdvanceRunsOneChunkWithAFiveSecondDeadline(): void
+    {
+        $job = $this->job();
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn($job);
+
+        $worker = $this->createMock(Worker::class);
+        $worker
+            ->expects($this->once())
+            ->method('process')
+            ->with($job, 1005.0)
+            ->willReturn(JobOutcome::continue('2', 2, 9));
+
+        $driver = new JobDriver($transport, $worker, static fn(): float => 1000.0);
+
+        $this->assertSame(['status' => 'continue', 'done' => 2, 'total' => 9], $driver->advance(4));
+    }
+
+    public function testAJobHeldByAWorkerReportsItsStoredProgressAndRunsNothing(): void
+    {
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn(null);
+        $transport->method('find')->willReturn($this->job(['done' => 5, 'total' => 9]));
+
+        $worker = $this->createMock(Worker::class);
+        $worker->expects($this->never())->method('process');
+
+        $this->assertSame(
+            ['status' => 'continue', 'done' => 5, 'total' => 9],
+            new JobDriver($transport, $worker)->advance(4),
+        );
+    }
+
+    public function testAFailedJobReportsFailed(): void
+    {
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn(null);
+        $transport->method('find')->willReturn($this->job(['done' => 5, 'total' => 9], failed: true));
+
+        $this->assertSame(
+            ['status' => 'failed', 'done' => 5, 'total' => 9],
+            new JobDriver($transport, $this->createStub(Worker::class))->advance(4),
+        );
+    }
+
+    public function testAJobThatIsGoneReportsFinished(): void
+    {
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn(null);
+        $transport->method('find')->willReturn(null);
+
+        $driver = new JobDriver($transport, $this->createStub(Worker::class));
+
+        $this->assertSame(['status' => 'finished', 'done' => 0, 'total' => 0], $driver->advance(4));
+        $this->assertSame(['status' => 'finished', 'done' => 0, 'total' => 0], $driver->progress(4));
+    }
+
+    public function testProgressNeverReservesOrRuns(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->never())->method('reserveById');
+        $transport->method('find')->willReturn($this->job(['done' => 'x', 'total' => -3]));
+
+        // Garbage in the headers must not reach the client as garbage.
+        $this->assertSame(
+            ['status' => 'continue', 'done' => 0, 'total' => 0],
+            new JobDriver($transport, $this->createStub(Worker::class))->progress(4),
+        );
+    }
+}
