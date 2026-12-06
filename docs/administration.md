@@ -795,9 +795,9 @@ source repository.
 
 ### 7.6.1 Main configuration
 
-Here you can edit all settings of phpMyFAQ. The settings are grouped into tabs: Main, FAQs, Search, Translation,
-Security, Spam control center, Layout, SEO, Mail setup, Push, API, OAuth 2.0, Keycloak, OpenID Connect, LDAP, Storage,
-Online Update, and Background jobs. Use the filter box above the tabs to find a tab quickly.
+Here you can edit all settings of phpMyFAQ. The settings are grouped into tabs: Main, FAQs, Search, Background jobs,
+Translation, Security, Spam control center, Layout, SEO, Mail setup, Push, API, OAuth 2.0, Keycloak, OpenID Connect,
+LDAP, Storage, and Online Update. Use the filter box above the tabs to find a tab quickly.
 
 You can find a detailed description of all settings in the [Configuration key reference](configuration.md).
 

@@ -59,6 +59,12 @@
     'mail.remoteSMTPPort': 'number',
     'ldap.ldap_options.LDAP_OPT_PROTOCOL_VERSION': 'number',
     'ldap.ldap_options.LDAP_OPT_REFERRALS': 'number',
+    'queue.stallWarningSeconds': 'number',
+    'queue.failedRetentionDays': 'number',
+    'queue.webCronMaxJobs': 'number',
+    'queue.webCronMaxSeconds': 'number',
+    'queue.scheduledBackupsToKeep': 'number',
+    'queue.reservationTimeout': 'number',
   }[key] | default('text') %}
 
   <label for="edit[{{ key }}]" class="col-3 col-form-label small mb-1 text-end">
