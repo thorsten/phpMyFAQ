@@ -65,7 +65,7 @@ class Migration430DevTest extends TestCase
         $this->assertStringContainsString('remember-me', $this->migration->getDescription());
     }
 
-    public function testUpRecordsBothRotationColumnsWhenMissing(): void
+    public function testUpRecordsAllRotationColumnsWhenMissing(): void
     {
         $this->configuration
             ->getDb()
@@ -78,18 +78,19 @@ class Migration430DevTest extends TestCase
             [
                 'ALTER TABLE faquser ADD COLUMN remember_me_previous VARCHAR(150) NULL',
                 'ALTER TABLE faquser ADD COLUMN remember_me_rotated INTEGER NULL',
+                'ALTER TABLE faquser ADD COLUMN remember_me_series VARCHAR(64) NULL',
             ],
             $recorder->getSqlQueries(),
         );
     }
 
-    public function testUpIsANoOpWhenBothColumnsAlreadyExist(): void
+    public function testUpIsANoOpWhenAllColumnsAlreadyExist(): void
     {
         $this->configuration
             ->getDb()
             ->query(
                 'CREATE TABLE faquser (user_id INTEGER, remember_me_previous VARCHAR(150), '
-                . 'remember_me_rotated INTEGER)',
+                . 'remember_me_rotated INTEGER, remember_me_series VARCHAR(64))',
             );
 
         $recorder = new OperationRecorder($this->configuration);
@@ -114,7 +115,7 @@ class Migration430DevTest extends TestCase
             "SELECT name FROM pragma_table_info('faquser') WHERE name LIKE 'remember_me_%' ORDER BY name",
         );
         $this->assertSame(
-            ['remember_me_previous', 'remember_me_rotated'],
+            ['remember_me_previous', 'remember_me_rotated', 'remember_me_series'],
             array_column($db->fetchAll($result) ?? [], 'name'),
         );
     }

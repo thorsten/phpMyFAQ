@@ -36,7 +36,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Record the replaced remember-me token and the time of its rotation';
+        return 'Record the replaced remember-me token, the time of its rotation and the token series';
     }
 
     /**
@@ -55,6 +55,13 @@ readonly class Migration430Dev extends AbstractMigration
             $recorder->addSql(
                 $this->addColumn('faquser', 'remember_me_rotated', $this->integerType() . ' NULL'),
                 'Add remember_me_rotated column to faquser',
+            );
+        }
+
+        if (!$this->columnExists('faquser', 'remember_me_series')) {
+            $recorder->addSql(
+                $this->addColumn('faquser', 'remember_me_series', $this->varcharType(64) . ' NULL'),
+                'Add remember_me_series column to faquser',
             );
         }
     }

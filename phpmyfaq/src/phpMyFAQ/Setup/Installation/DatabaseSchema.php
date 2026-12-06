@@ -708,6 +708,7 @@ class DatabaseSchema
             ->integer('remember_me_expires')
             ->varchar('remember_me_previous', 150)
             ->integer('remember_me_rotated')
+            ->varchar('remember_me_series', 64)
             ->varchar('password_reset_token', 64)
             ->integer('password_reset_expires')
             ->smallInteger('success', true, 1)
