@@ -142,6 +142,24 @@ class BackupTest extends TestCase
         $this->assertSame($this->backup->generateBackupQueries($tableNames), $assembled);
     }
 
+    public function testBackupHasTheDocumentedLayout(): void
+    {
+        $this->mockDatabaseHelper
+            ->method('buildInsertQueries')
+            ->willReturnCallback(static fn(string $query, string $table): array => [
+                'INSERT INTO ' . $table . ' VALUES (1);',
+                'INSERT INTO ' . $table . ' VALUES (2);',
+            ]);
+
+        $expected =
+            "-- pmf4.0: t1 t2 \r\n-- DO NOT REMOVE THE FIRST LINE!\r\n-- pmftableprefix: \r\n"
+            . "-- DO NOT REMOVE THE LINES ABOVE!\r\n-- Otherwise this backup will be broken."
+            . "INSERT INTO t1 VALUES (1);\r\nINSERT INTO t1 VALUES (2);"
+            . "INSERT INTO t2 VALUES (1);\r\nINSERT INTO t2 VALUES (2);";
+
+        $this->assertSame($expected, $this->backup->generateBackupQueries('t1 t2 '));
+    }
+
     public function testGenerateBackupQueries(): void
     {
         $tableNames = 'faqconfig faqinstances';

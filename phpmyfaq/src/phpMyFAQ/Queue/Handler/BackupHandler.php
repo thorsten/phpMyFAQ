@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Queue\Handler;
 
+use Closure;
 use InvalidArgumentException;
 use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Queue\JobContext;
@@ -35,10 +36,21 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class BackupHandler implements ResumableHandler
 {
+    /** Work files of a job that died are removed after this many seconds. */
+    private const int STALE_WORK_FILE_SECONDS = 86_400;
+
+    /** @var Closure(): int */
+    private readonly Closure $now;
+
+    /**
+     * @param (Closure(): int)|null $now unix time; injected by tests
+     */
     public function __construct(
         private readonly Backup $backup,
         private readonly string $directory,
+        ?Closure $now = null,
     ) {
+        $this->now = $now ?? time(...);
     }
 
     public static function pointerFile(string $directory, #[SensitiveParameter] string $token): string
@@ -60,8 +72,23 @@ final class BackupHandler implements ResumableHandler
             return JobOutcome::finished();
         }
 
-        $filesystem = new Filesystem();
+        $previousUmask = umask(0o077);
+        try {
+            return $this->export($message, $context, new Filesystem());
+        } finally {
+            umask($previousUmask);
+        }
+    }
+
+    private function export(BackupMessage $message, JobContext $context, Filesystem $filesystem): JobOutcome
+    {
         $filesystem->mkdir($this->directory, mode: 0o700);
+        // An existing directory may have been created with wider permissions.
+        $filesystem->chmod($this->directory, mode: 0o700);
+
+        if ($context->cursor === null) {
+            $this->sweepStaleWorkFiles($filesystem);
+        }
 
         $tableNames = $this->backup->getBackupTableNames($message->type);
         $tables = array_values(array_filter(
@@ -89,36 +116,81 @@ final class BackupHandler implements ResumableHandler
             return JobOutcome::continue((string) $index, $index, $total);
         }
 
-        $this->assemble($filesystem, $message, $tableNames, $total);
-
-        return JobOutcome::finished();
+        return $this->finish($filesystem, $message, $tableNames, $total);
     }
 
-    private function assemble(Filesystem $filesystem, BackupMessage $message, string $tableNames, int $total): void
+    /**
+     * Removes work files that a failed or crashed job left behind. Only names this handler creates
+     * are touched: finished backups and their pointer files are never matched.
+     */
+    private function sweepStaleWorkFiles(Filesystem $filesystem): void
     {
-        $content = $this->backup->backupHeader($tableNames);
-        $chunkFiles = [];
-        for ($index = 0; $index < $total; ++$index) {
-            $chunkFile = $this->chunkFile($message->token, $index);
-            $chunk = is_file($chunkFile) ? file_get_contents($chunkFile) : false;
-            if ($chunk === false) {
-                throw new RuntimeException(sprintf(
-                    'Backup chunk %d of %d is missing (%s); retry the backup from the start.',
-                    $index + 1,
-                    $total,
-                    $chunkFile,
-                ));
+        $limit = ($this->now)() - self::STALE_WORK_FILE_SECONDS;
+        $files = glob($this->directory . '/*');
+        foreach ($files === false ? [] : $files as $file) {
+            if (preg_match('/^[a-f0-9]{32}\.(\d+|sql)\.part$/', basename($file)) !== 1) {
+                continue;
             }
 
-            $content .= $chunk;
-            $chunkFiles[] = $chunkFile;
+            $modified = is_file($file) ? filemtime($file) : false;
+            if ($modified !== false && $modified < $limit) {
+                $filesystem->remove($file);
+            }
+        }
+    }
+
+    /**
+     * The assembled content is stored in a work file before it is signed, so a retry after a
+     * crash signs and writes the same bytes instead of assembling (and registering) again.
+     */
+    private function finish(Filesystem $filesystem, BackupMessage $message, string $tableNames, int $total): JobOutcome
+    {
+        $workFile = $this->workFile($message->token);
+        $chunkFiles = [];
+        for ($index = 0; $index < $total; ++$index) {
+            $chunkFiles[] = $this->chunkFile($message->token, $index);
+        }
+
+        $content = is_file($workFile) ? file_get_contents($workFile) : $this->assemble($tableNames, $chunkFiles);
+        if ($content === null) {
+            // Retrying with the same cursor cannot bring a deleted chunk back.
+            return JobOutcome::failed();
+        }
+
+        if ($content === false) {
+            throw new RuntimeException(sprintf('The backup work file %s cannot be read.', $workFile));
+        }
+
+        if (!is_file($workFile)) {
+            $this->write($filesystem, $workFile, $content);
         }
 
         $fileName = basename($this->backup->createBackup($message->type->value, $content));
 
         $this->write($filesystem, $this->directory . '/' . $fileName, $content);
         $this->write($filesystem, self::pointerFile($this->directory, $message->token), $fileName);
-        $filesystem->remove($chunkFiles);
+        $filesystem->remove([...$chunkFiles, $workFile]);
+
+        return JobOutcome::finished();
+    }
+
+    /**
+     * @param list<string> $chunkFiles
+     * @return string|null null when a chunk file is missing
+     */
+    private function assemble(string $tableNames, array $chunkFiles): ?string
+    {
+        $content = $this->backup->backupHeader($tableNames);
+        foreach ($chunkFiles as $chunkFile) {
+            $chunk = is_file($chunkFile) ? file_get_contents($chunkFile) : false;
+            if ($chunk === false) {
+                return null;
+            }
+
+            $content .= $chunk;
+        }
+
+        return $content;
     }
 
     private function write(Filesystem $filesystem, string $file, string $content): void
@@ -130,5 +202,10 @@ final class BackupHandler implements ResumableHandler
     private function chunkFile(#[SensitiveParameter] string $token, int $index): string
     {
         return sprintf('%s/%s.%d.part', $this->directory, $token, $index);
+    }
+
+    private function workFile(#[SensitiveParameter] string $token): string
+    {
+        return sprintf('%s/%s.sql.part', $this->directory, $token);
     }
 }
