@@ -126,6 +126,22 @@ class BackupTest extends TestCase
         $this->assertTrue($result);
     }
 
+    public function testHeaderAndTableQueriesAddUpToTheFullBackup(): void
+    {
+        $tableNames = $this->backup->getBackupTableNames(BackupType::BACKUP_TYPE_DATA);
+
+        $assembled = $this->backup->backupHeader($tableNames);
+        foreach (explode(' ', $tableNames) as $tableName) {
+            if ($tableName === '') {
+                continue;
+            }
+
+            $assembled .= $this->backup->tableBackupQueries($tableName);
+        }
+
+        $this->assertSame($this->backup->generateBackupQueries($tableNames), $assembled);
+    }
+
     public function testGenerateBackupQueries(): void
     {
         $tableNames = 'faqconfig faqinstances';

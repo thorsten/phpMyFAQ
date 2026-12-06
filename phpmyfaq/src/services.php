@@ -183,9 +183,11 @@ use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Queue\DatabaseMessageBus;
+use phpMyFAQ\Queue\Handler\BackupHandler;
 use phpMyFAQ\Queue\Handler\ExportHandler;
 use phpMyFAQ\Queue\Handler\IndexFaqHandler;
 use phpMyFAQ\Queue\Handler\SendMailHandler;
+use phpMyFAQ\Queue\Message\BackupMessage;
 use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
@@ -537,6 +539,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.queue.handler.export', ExportHandler::class)->args([
         service('phpmyfaq.configuration'),
     ]);
+    $services->set('phpmyfaq.queue.handler.backup', BackupHandler::class)->args([
+        service('phpmyfaq.admin.backup'),
+        PMF_CONTENT_DIR . '/core/data/backups',
+    ]);
 
     // Public: bin/worker.php fetches it from a compiled container, which removes private services
     $services
@@ -556,6 +562,10 @@ return static function (ContainerConfigurator $container): void {
         ->call('registerHandler', [
             ExportMessage::class,
             service('phpmyfaq.queue.handler.export'),
+        ])
+        ->call('registerHandler', [
+            BackupMessage::class,
+            service('phpmyfaq.queue.handler.backup'),
         ]);
 
     $services->set('phpmyfaq.scheduler.task.session-cleanup', SessionCleanupTask::class)->args([
@@ -572,8 +582,7 @@ return static function (ContainerConfigurator $container): void {
         service_closure('phpmyfaq.faq.statistics'),
     ]);
     $services->set('phpmyfaq.scheduler.task.backup', BackupTask::class)->args([
-        service('phpmyfaq.configuration'),
-        service('phpmyfaq.admin.backup'),
+        service('phpmyfaq.queue.message-bus'),
     ]);
     $services->set('phpmyfaq.scheduler.task.failed-job-cleanup', FailedJobCleanupTask::class)->args([
         service('phpmyfaq.configuration'),
