@@ -708,6 +708,57 @@ final class DashboardControllerTest extends TestCase
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testIndexSurvivesAFailingQueueStatus(): void
+    {
+        [$adminSession, $adminFaq, $backup] = $this->createQuietWidgets();
+        $queueStatus = $this->createStub(QueueStatus::class);
+        $queueStatus->method('isStalled')->willThrowException(new \RuntimeException('no such table: faqjobs'));
+
+        $controller = new DashboardController(
+            $adminSession,
+            $adminFaq,
+            $backup,
+            new RecentUsers($this->configuration),
+            $queueStatus,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: true));
+
+        $request = new Request();
+        $request->attributes->set('_route', 'admin.dashboard');
+        $response = $controller->index($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringNotContainsString('href="./jobs"', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexDoesNotLookAtTheQueueWithoutTheConfigurationEditRight(): void
+    {
+        [$adminSession, $adminFaq, $backup] = $this->createQuietWidgets();
+        $queueStatus = $this->createMock(QueueStatus::class);
+        $queueStatus->expects($this->never())->method('isStalled');
+
+        $controller = new DashboardController(
+            $adminSession,
+            $adminFaq,
+            $backup,
+            new RecentUsers($this->configuration),
+            $queueStatus,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: false));
+
+        $request = new Request();
+        $request->attributes->set('_route', 'admin.dashboard');
+        $content = (string) $controller->index($request)->getContent();
+
+        self::assertStringNotContainsString('href="./jobs"', $content);
+    }
+
+    /**
      * @param list<int>|null $categoryIds null for every category, an empty list for no grant at all
      */
     private function scopeOfCategories(?array $categoryIds): RightScope

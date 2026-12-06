@@ -71,4 +71,16 @@ class HealthControllerTest extends TestCase
         $this->assertStringNotContainsString('payload', $content);
         $this->assertStringNotContainsString('private-queue-name', $content);
     }
+
+    public function testIndexStaysGreenWhenTheQueueTableIsBroken(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqjobs');
+
+        $response = new HealthController()->index();
+        $body = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('ok', $body['status']);
+        $this->assertSame(['status' => 'unknown', 'pending' => 0, 'failed' => 0], $body['queue']);
+    }
 }
