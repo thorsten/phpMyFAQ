@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "REST API for phpMyFAQ 4.2",
+    "title": "REST API for phpMyFAQ 4.3",
     "description": "phpMyFAQ includes a REST API and offers APIs for various services like fetching the phpMyFAQ version or doing a search against the phpMyFAQ installation.",
     "contact": {
       "name": "phpMyFAQ Team",

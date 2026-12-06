@@ -45,7 +45,7 @@ class System
     /**
      * Minor version.
      */
-    private const int VERSION_MINOR = 2;
+    private const int VERSION_MINOR = 3;
 
     /**
      * Patch level.
@@ -55,7 +55,7 @@ class System
     /**
      * Pre-release version.
      */
-    private const string VERSION_PRE_RELEASE = 'RC.3';
+    private const string VERSION_PRE_RELEASE = 'dev';
 
     /**
      * API version.

@@ -60,7 +60,7 @@ use Twig\TwigFilter;
     version: '4.0',
     description: 'phpMyFAQ includes a REST API and offers APIs for various services like fetching the phpMyFAQ '
     . 'version or doing a search against the phpMyFAQ installation.',
-    title: 'REST API for phpMyFAQ 4.2',
+    title: 'REST API for phpMyFAQ 4.3',
     contact: new OA\Contact(name: 'phpMyFAQ Team', email: 'support@phpmyfaq.de'),
 )]
 #[OA\Server(url: 'https://localhost', description: 'Local dockerized server')]

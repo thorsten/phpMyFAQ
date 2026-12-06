@@ -181,7 +181,7 @@ class SystemTest extends TestCase
 
     public function testGetDocumentationUrl(): void
     {
-        $expectedUrl = 'https://www.phpmyfaq.de/docs/4.2';
+        $expectedUrl = 'https://www.phpmyfaq.de/docs/4.3';
         $actualUrl = System::getDocumentationUrl();
 
         $this->assertEquals($expectedUrl, $actualUrl);

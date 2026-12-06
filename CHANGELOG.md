@@ -1,10 +1,14 @@
-# phpMyFAQ 4.2
+# phpMyFAQ 4.3
 
-**Codename "Palaimon"**
+**Codename "Phaethon"**
 
 ## CHANGELOG
 
 This is a log of major user-visible changes in each phpMyFAQ release.
+
+### phpMyFAQ v4.3.0-dev - unreleased
+
+- n/a
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

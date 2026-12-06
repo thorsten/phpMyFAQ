@@ -1,6 +1,6 @@
 # 5. Updating phpMyFAQ
 
-First, please download the latest package of phpMyFAQ. Upgrading to phpMyFAQ 4.2 is possible from the following
+First, please download the latest package of phpMyFAQ. Upgrading to phpMyFAQ 4.3 is possible from the following
 versions:
 
 - phpMyFAQ 3.1.x (3.1.1 and later)
@@ -44,7 +44,7 @@ If phpMyFAQ can't create the token file, make the directory `content/core/config
 ## Upgrading from phpMyFAQ 3.1.x or 3.2.x
 
 Upgrading from 3.1.x or 3.2.x is a major upgrade.
-Your existing templates will not work with phpMyFAQ 4.2.
+Your existing templates will not work with phpMyFAQ 4.3.
 Please make a full backup before you run the upgrade!
 First, log in as admin into the admin section and enable the maintenance mode.
 (Configuration >> Edit Configuration >> Set FAQ in maintenance mode)
@@ -219,7 +219,7 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
   instance directories.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
-## Modifying templates for phpMyFAQ 4.2
+## Modifying templates for phpMyFAQ 4.3
 
 The templates are written in [Twig](https://twig.symfony.com/) and are located in the directory
 **assets/templates/default/**. If you use your own template set, compare it with the default template set of the new

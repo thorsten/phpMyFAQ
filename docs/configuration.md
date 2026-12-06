@@ -23,7 +23,7 @@ in the admin panel" are set automatically or can only be changed directly in the
 | `main.enableUserTracking`          | Enable user tracking | `true` | Tracks user visits and page views for statistics. Visitors that are not on the bot ignore list get the cookie `pmf-sid` (HttpOnly, SameSite=Lax, Secure on HTTPS, renewed for one hour with every tracked page view), which holds the number of their visitor session so that all page views of one visit are counted as one session. The cookie is set whether or not the cookie consent banner is enabled; disable user tracking if you must not set it. |
 | `main.metaDescription`             | Description | `phpMyFAQ should be the answer for all questions in life` | The HTML meta description used on the FAQ pages. |
 | `main.metaPublisher`               | Name of the Publisher | *(set during install)* | The publisher name used in HTML meta tags. The installer uses the real name of the first administrator account. |
-| `main.titleFAQ`                    | Title of your FAQ | `phpMyFAQ Codename Palaimon` | The main title displayed in the FAQ header and browser title bar. |
+| `main.titleFAQ`                    | Title of your FAQ | `phpMyFAQ Codename Phaethon` | The main title displayed in the FAQ header and browser title bar. |
 | `main.enableWysiwygEditor`         | Enable bundled WYSIWYG editor | `true` | Enables the rich-text WYSIWYG editor in the admin panel for creating and editing FAQ entries. |
 | `main.enableWysiwygEditorFrontend` | Enable bundled WYSIWYG editor in frontend | `false` | Enables the WYSIWYG editor for frontend users when submitting new FAQs. |
 | `main.enableMarkdownEditor`        | Enable bundled Markdown editor | `false` | Enables a Markdown editor as an alternative to the WYSIWYG editor. |
