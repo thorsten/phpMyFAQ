@@ -90,6 +90,45 @@ class QueueStatusTest extends TestCase
         $this->assertSame($expected, $status->isStalled());
     }
 
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function driverTimestamps(): array
+    {
+        return [
+            'fractional seconds, old' => [date('Y-m-d H:i:s', self::NOW - 7200) . '.123456', true],
+            'zone suffix, old' => [date('Y-m-d H:i:s', self::NOW - 7200) . '+00', true],
+            'fractional seconds, fresh' => [date('Y-m-d H:i:s', self::NOW - 30) . '.5', false],
+        ];
+    }
+
+    #[DataProvider('driverTimestamps')]
+    public function testDriverStyleTimestampsAreReadByTheirFirstNineteenCharacters(
+        string $timestamp,
+        bool $expected,
+    ): void {
+        $status = $this->queueStatus([new QueueStatistics('mail', 1, 0, $timestamp)], null);
+
+        $this->assertSame($expected, $status->isStalled());
+    }
+
+    public function testAFailingTransportPropagatesToTheCaller(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('statistics')->willThrowException(new \RuntimeException('no such table'));
+
+        $status = new QueueStatus(
+            $configuration,
+            $transport,
+            $this->createStub(RunState::class),
+            $this->createStub(PostResponseCapability::class),
+        );
+
+        $this->expectException(\RuntimeException::class);
+        $status->pending();
+    }
+
     public function testAnEmptyQueueIsNeverStalled(): void
     {
         $this->assertFalse($this->queueStatus([], null)->isStalled());

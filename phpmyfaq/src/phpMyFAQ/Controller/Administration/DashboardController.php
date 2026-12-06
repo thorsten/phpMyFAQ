@@ -132,7 +132,7 @@ final class DashboardController extends AbstractAdministrationController
         if ($canEditConfiguration) {
             $templateVars = [
                 ...$templateVars,
-                'isQueueStalled' => $this->queueStatus->isStalled(),
+                'isQueueStalled' => $this->isQueueStalled(),
             ];
         }
 
@@ -160,5 +160,21 @@ final class DashboardController extends AbstractAdministrationController
             ...$this->getFooter(),
             ...$templateVars,
         ]);
+    }
+
+    /**
+     * The warning is not essential: a broken queue table must not take the whole dashboard down.
+     */
+    private function isQueueStalled(): bool
+    {
+        try {
+            return $this->queueStatus->isStalled();
+        } catch (\Throwable $throwable) {
+            $this->configuration->getLogger()->error('The queue status is not available for the dashboard.', [
+                'message' => $throwable->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 }

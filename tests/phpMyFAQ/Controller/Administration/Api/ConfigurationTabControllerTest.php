@@ -594,7 +594,8 @@ final class ConfigurationTabControllerTest extends TestCase
         bool $hasActiveRunner,
         bool $expectWarning,
     ): void {
-        $this->configuration->set('mail.useQueue', $useQueue);
+        // The stored value is the opposite of the submitted one: the warning must follow the saved value.
+        $this->configuration->set('mail.useQueue', $useQueue === 'true' ? 'false' : 'true');
 
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('configuration');
@@ -613,8 +614,8 @@ final class ConfigurationTabControllerTest extends TestCase
 
         $response = $controller->save(new Request([], [
             'pmf-csrf-token' => $csrfToken,
-            'availableFields' => json_encode([], JSON_THROW_ON_ERROR),
-            'edit' => [],
+            'availableFields' => json_encode(['mail.useQueue'], JSON_THROW_ON_ERROR),
+            'edit' => ['mail.useQueue' => $useQueue],
         ]));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 

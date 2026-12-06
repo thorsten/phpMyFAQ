@@ -15,9 +15,9 @@
 
 import { Toast } from 'bootstrap';
 
-export const pushNotification = (message: string): void => {
-  const toast = document.getElementById('pmf-notification') as HTMLElement | null;
-  const notificationMessage = document.getElementById('pmf-notification-message') as HTMLElement | null;
+const showToast = (toastId: string, messageId: string, message: string): void => {
+  const toast = document.getElementById(toastId) as HTMLElement | null;
+  const notificationMessage = document.getElementById(messageId) as HTMLElement | null;
 
   if (toast && notificationMessage) {
     const notification = Toast.getOrCreateInstance(toast);
@@ -26,30 +26,16 @@ export const pushNotification = (message: string): void => {
     }
     notification.show();
   }
+};
+
+export const pushNotification = (message: string): void => {
+  showToast('pmf-notification', 'pmf-notification-message', message);
 };
 
 export const pushErrorNotification = (message: string): void => {
-  const toast = document.getElementById('pmf-notification-error') as HTMLElement | null;
-  const notificationMessage = document.getElementById('pmf-notification-error-message') as HTMLElement | null;
-
-  if (toast && notificationMessage) {
-    const notification = Toast.getOrCreateInstance(toast);
-    if (message) {
-      notificationMessage.innerText = message;
-    }
-    notification.show();
-  }
+  showToast('pmf-notification-error', 'pmf-notification-error-message', message);
 };
 
 export const pushWarningNotification = (message: string): void => {
-  const toast = document.getElementById('pmf-notification-warning') as HTMLElement | null;
-  const notificationMessage = document.getElementById('pmf-notification-warning-message') as HTMLElement | null;
-
-  if (toast && notificationMessage) {
-    const notification = Toast.getOrCreateInstance(toast);
-    if (message) {
-      notificationMessage.innerText = message;
-    }
-    notification.show();
-  }
+  showToast('pmf-notification-warning', 'pmf-notification-warning-message', message);
 };
