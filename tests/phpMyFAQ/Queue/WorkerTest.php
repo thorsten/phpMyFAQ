@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 #[CoversClass(Worker::class)]
+#[UsesClass(JobContext::class)]
+#[UsesClass(JobOutcome::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(ReservedJob::class)]
 #[UsesClass(RetryPolicy::class)]
