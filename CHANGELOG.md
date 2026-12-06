@@ -9,7 +9,8 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 ### phpMyFAQ v4.3.0-dev - unreleased
 
 - changed the minimum version for updates to phpMyFAQ 3.2.0 (Thorsten)
-- improved the remember-me login: the token is replaced on every use, and reusing a replaced token after a 60-second grace period revokes the remember-me login and the session of the user (Thorsten)
+- improved the remember-me login (Thorsten)
+- improved the background job queue with web cron and in-request runners, scheduled tasks and an administration page (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 
