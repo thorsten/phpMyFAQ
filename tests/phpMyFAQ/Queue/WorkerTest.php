@@ -17,6 +17,8 @@ use RuntimeException;
 #[CoversClass(Worker::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(ReservedJob::class)]
+#[UsesClass(RetryPolicy::class)]
+#[UsesClass(RunBudget::class)]
 #[UsesClass(SendMailMessage::class)]
 class WorkerTest extends TestCase
 {
@@ -72,47 +74,131 @@ class WorkerTest extends TestCase
         ];
     }
 
-    #[DataProvider('undecodableJobBodyProvider')]
-    public function testRunOnceReleasesJobsWhoseBodyCannotBeDecoded(string $body): void
+    private function job(int $id, int $attempts = 0, ?string $body = null): ReservedJob
+    {
+        return new ReservedJob(
+            id: $id,
+            queue: 'default',
+            body: $body ?? json_encode([
+                'class' => SendMailMessage::class,
+                'payload' => ['recipient' => 'user@example.org', 'subject' => 'Hello', 'body' => 'World'],
+            ], JSON_THROW_ON_ERROR),
+            headers: [],
+            attempts: $attempts,
+        );
+    }
+
+    public function testAFailingHandlerReleasesTheJobWithThePolicyDelay(): void
     {
         $transport = $this->createMock(DatabaseTransport::class);
-        $transport->method('reserve')->willReturn(new ReservedJob(11, 'default', $body, [], 0));
+        $transport->method('reserve')->willReturn($this->job(5));
         $transport
             ->expects($this->once())
             ->method('release')
-            ->with(11, $this->isInstanceOf(DateTimeImmutable::class), [], 1, $this->isString())
+            ->with(
+                5,
+                $this->callback(static fn(DateTimeImmutable $at): bool => abs(
+                    $at->getTimestamp() - time() - 60,
+                ) <= 2),
+                [],
+                1,
+                $this->stringContains('RuntimeException: boom'),
+            )
             ->willReturn(true);
+        $transport->expects($this->never())->method('markFailed');
         $transport->expects($this->never())->method('acknowledge');
 
         $worker = new Worker($transport);
-        $worker->registerHandler(SendMailMessage::class, static function (): void {});
+        $worker->registerHandler(SendMailMessage::class, static function (): never {
+            throw new RuntimeException('boom');
+        });
 
         $this->assertTrue($worker->runOnce());
     }
 
-    public function testRunOnceReleasesJobWithIncrementedAttemptsWhenNoHandlerExists(): void
+    public function testTheLastAttemptMarksTheJobFailedAndKeepsIt(): void
     {
         $transport = $this->createMock(DatabaseTransport::class);
-        $transport
-            ->method('reserve')
-            ->willReturn(new ReservedJob(8, 'default', json_encode([
-                    'class' => SendMailMessage::class,
-                    'payload' => [
-                        'recipient' => 'user@example.org',
-                        'subject' => 'Hello',
-                        'body' => 'World',
-                    ],
-                ], JSON_THROW_ON_ERROR), [], 0));
+        $transport->method('reserve')->willReturn($this->job(5, attempts: 2));
         $transport
             ->expects($this->once())
-            ->method('release')
-            ->with(8, $this->isInstanceOf(DateTimeImmutable::class), [], 1, $this->isString())
+            ->method('markFailed')
+            ->with(5, 3, $this->stringContains('RuntimeException: boom'))
             ->willReturn(true);
         $transport->expects($this->never())->method('acknowledge');
+        $transport->expects($this->never())->method('release');
 
         $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, static function (): never {
+            throw new RuntimeException('boom');
+        });
 
         $this->assertTrue($worker->runOnce());
+    }
+
+    #[DataProvider('undecodableJobBodyProvider')]
+    public function testUndecodableJobsFailAtOnce(string $body): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->method('reserve')->willReturn($this->job(11, body: $body));
+        $transport->expects($this->once())->method('markFailed')->with(11, 1, $this->isString())->willReturn(true);
+        $transport->expects($this->never())->method('release');
+
+        $this->assertTrue(new Worker($transport)->runOnce());
+    }
+
+    public function testAMissingHandlerFailsAtOnce(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->method('reserve')->willReturn($this->job(12));
+        $transport
+            ->expects($this->once())
+            ->method('markFailed')
+            ->with(12, 1, $this->stringContains('No queue handler registered'))
+            ->willReturn(true);
+
+        $this->assertTrue(new Worker($transport)->runOnce());
+    }
+
+    public function testRunStopsAtTheJobLimit(): void
+    {
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('findStaleReservations')->willReturn([]);
+        $transport->method('reserve')->willReturnCallback(fn(): ReservedJob => $this->job(1));
+        $transport->method('acknowledge')->willReturn(true);
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, static function (): void {});
+
+        $this->assertSame(3, $worker->run(new RunBudget(maxJobs: 3)));
+    }
+
+    public function testRunStopsWhenTheTimeBudgetIsSpent(): void
+    {
+        $clock = 1000.0;
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('findStaleReservations')->willReturn([]);
+        $transport->method('reserve')->willReturnCallback(fn(): ReservedJob => $this->job(1));
+        $transport->method('acknowledge')->willReturn(true);
+
+        $worker = new Worker($transport, 900, static function () use (&$clock): float {
+            return $clock;
+        });
+        $worker->registerHandler(SendMailMessage::class, static function () use (&$clock): void {
+            $clock += 4.0;
+        });
+
+        // 0 s, 4 s and 8 s are inside a 10 s budget; at 12 s the run stops.
+        $this->assertSame(3, $worker->run(new RunBudget(maxSeconds: 10)));
+    }
+
+    public function testRunPassesTheQueueListToTheTransport(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->method('findStaleReservations')->willReturn([]);
+        $transport->expects($this->once())->method('reserve')->with(['mail', 'export'])->willReturn(null);
+
+        $this->assertSame(0, new Worker($transport)->run(new RunBudget(queues: ['mail', 'export'])));
     }
 
     public function testRunOnceReleasesWithIncrementedAttemptsOnHandlerFailure(): void
@@ -170,7 +256,7 @@ class WorkerTest extends TestCase
             $log = (string) file_get_contents($logFile);
 
             $this->assertStringContainsString('Queue job 14 (' . SendMailMessage::class . ')', $log);
-            $this->assertStringContainsString('attempt 3 of 3, job discarded', $log);
+            $this->assertStringContainsString('attempt 3 of 3, job marked as failed', $log);
             $this->assertStringContainsString('RuntimeException: SMTP server refused the mail', $log);
         } finally {
             if ($previousErrorLog !== false) {
@@ -227,9 +313,9 @@ class WorkerTest extends TestCase
         $transport->method('reserve')->willReturn(null);
 
         try {
-            $this->assertSame(0, new Worker($transport)->run());
+            $this->assertSame(0, new Worker($transport)->run(RunBudget::unlimited()));
             $this->assertStringContainsString(
-                'while releasing stale reservations: DB connection lost',
+                'while releasing stale reservations: RuntimeException: DB connection lost',
                 (string) file_get_contents($logFile),
             );
         } finally {
@@ -251,7 +337,7 @@ class WorkerTest extends TestCase
         new Worker($this->createStub(DatabaseTransport::class), reservationTimeout: 0);
     }
 
-    public function testRunContinuesAfterReserveThrows(): void
+    public function testRunStopsWhenReserveThrows(): void
     {
         // error_log() output is not captured as test output, so the log is
         // redirected to a file and asserted from there.
@@ -259,27 +345,18 @@ class WorkerTest extends TestCase
         $previousErrorLog = ini_set('error_log', $logFile);
 
         $transport = $this->createMock(DatabaseTransport::class);
-        $transport->method('reserve')->willReturnOnConsecutiveCalls(
-            $this->throwException(new RuntimeException('DB connection lost')),
-            new ReservedJob(20, 'default', json_encode([
-                    'class' => SendMailMessage::class,
-                    'payload' => [
-                        'recipient' => 'user@example.org',
-                        'subject' => 'Hi',
-                        'body' => 'Test',
-                    ],
-                ], JSON_THROW_ON_ERROR), [], 0),
-            null,
-        );
-        $transport->expects($this->once())->method('acknowledge')->with(20)->willReturn(true);
+        $transport->method('findStaleReservations')->willReturn([]);
+        $transport
+            ->expects($this->once())
+            ->method('reserve')
+            ->willThrowException(new RuntimeException('DB connection lost'));
 
         $worker = new Worker($transport);
-        $worker->registerHandler(SendMailMessage::class, static function (): void {});
 
         try {
-            $processed = $worker->run(3);
+            $processed = $worker->run(new RunBudget(maxJobs: 3));
 
-            $this->assertSame(1, $processed);
+            $this->assertSame(0, $processed);
             $this->assertStringContainsString('Queue worker error in run()', (string) file_get_contents($logFile));
         } finally {
             if ($previousErrorLog !== false) {
@@ -292,7 +369,7 @@ class WorkerTest extends TestCase
         }
     }
 
-    public function testRunOnceDeadLettersJobWhenMaxRetriesExceeded(): void
+    public function testRunOnceMarksJobFailedWhenMaxRetriesExceeded(): void
     {
         $transport = $this->createMock(DatabaseTransport::class);
         $transport
@@ -305,7 +382,8 @@ class WorkerTest extends TestCase
                         'body' => 'World',
                     ],
                 ], JSON_THROW_ON_ERROR), [], 2));
-        $transport->expects($this->once())->method('acknowledge')->with(12)->willReturn(true);
+        $transport->expects($this->once())->method('markFailed')->with(12, 3, $this->isString())->willReturn(true);
+        $transport->expects($this->never())->method('acknowledge');
         $transport->expects($this->never())->method('release');
 
         $worker = new Worker($transport);
@@ -339,7 +417,7 @@ class WorkerTest extends TestCase
         $worker = new Worker($transport);
         $worker->registerHandler(SendMailMessage::class, static function (): void {});
 
-        $this->assertSame(1, $worker->run());
+        $this->assertSame(1, $worker->run(RunBudget::unlimited()));
     }
 
     public function testRunRestrictsProcessingToTheGivenQueue(): void
@@ -349,6 +427,6 @@ class WorkerTest extends TestCase
 
         $worker = new Worker($transport);
 
-        $this->assertSame(0, $worker->run(0, 'mail'));
+        $this->assertSame(0, $worker->run(new RunBudget(queues: ['mail'])));
     }
 }

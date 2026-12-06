@@ -23,6 +23,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Database::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(ReservedJob::class)]
+#[UsesClass(RetryPolicy::class)]
+#[UsesClass(RunBudget::class)]
 #[UsesClass(SendMailMessage::class)]
 #[UsesClass(Sqlite3::class)]
 class StaleReservationTest extends TestCase
@@ -85,7 +87,7 @@ class StaleReservationTest extends TestCase
             ++$handled;
         });
 
-        $this->assertSame(1, $worker->run());
+        $this->assertSame(1, $worker->run(RunBudget::unlimited()));
         $this->assertSame(1, $handled);
         $this->assertSame(0, $this->countJobs(), 'The retried job has to be removed once it was handled.');
     }
@@ -100,7 +102,7 @@ class StaleReservationTest extends TestCase
             ++$handled;
         });
 
-        $this->assertSame(0, $worker->run());
+        $this->assertSame(0, $worker->run(RunBudget::unlimited()));
         $this->assertSame(0, $handled);
         $this->assertSame(1, $this->countJobs());
     }
@@ -118,7 +120,7 @@ class StaleReservationTest extends TestCase
         $this->assertSame(1, $job->attempts);
     }
 
-    public function testJobThatKeepsInterruptingTheWorkerIsDiscardedAtTheMaximumNumberOfAttempts(): void
+    public function testJobThatKeepsInterruptingTheWorkerIsMarkedFailedAtTheMaximumNumberOfAttempts(): void
     {
         $jobId = $this->enqueueMail(attempts: 2);
         $this->interruptWorkerWhileHandling($jobId, reservedSecondsAgo: 901);
@@ -128,13 +130,14 @@ class StaleReservationTest extends TestCase
             ++$handled;
         });
 
-        $this->assertSame(0, $worker->run());
+        $this->assertSame(0, $worker->run(RunBudget::unlimited()));
         $this->assertSame(0, $handled);
-        $this->assertSame(0, $this->countJobs());
+        $this->assertSame(1, $this->countJobs(), 'A failed job stays in the table.');
+        $this->assertNotNull($this->failedAt($jobId));
 
         $log = (string) file_get_contents($this->logFile);
         $this->assertStringContainsString(sprintf('Queue job %d (%s)', $jobId, SendMailMessage::class), $log);
-        $this->assertStringContainsString('attempt 3 of 3, job discarded', $log);
+        $this->assertStringContainsString('attempt 3 of 3, job marked as failed', $log);
     }
 
     public function testStaleReleaseLeavesAJobAloneThatWasReservedAgain(): void
@@ -199,6 +202,13 @@ class StaleReservationTest extends TestCase
         $worker->registerHandler(SendMailMessage::class, $handler);
 
         return $worker;
+    }
+
+    private function failedAt(int $jobId): ?string
+    {
+        $row = $this->db->fetchArray($this->db->query(sprintf('SELECT failed_at FROM faqjobs WHERE id = %d', $jobId)));
+
+        return is_array($row) && isset($row['failed_at']) ? (string) $row['failed_at'] : null;
     }
 
     private function countJobs(): int

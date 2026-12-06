@@ -19,29 +19,34 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Queue;
 
+use Closure;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use phpMyFAQ\Core\Json;
 use phpMyFAQ\Queue\Message\QueueMessageInterface;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Queue\Transport\ReservedJob;
 use RuntimeException;
 use Throwable;
 
 class Worker
 {
-    private const int MAX_RETRIES = 3;
-
     /** @var array<string, callable> */
     private array $handlers = [];
+
+    /** @var Closure(): float */
+    private readonly Closure $now;
 
     /**
      * @param int $reservationTimeout Seconds after which a reserved job counts as interrupted and
      *   is made available again. It has to be longer than the longest job runs, otherwise a job
      *   that is still being handled gets handled a second time.
+     * @param (Closure(): float)|null $now seconds as a float; injected by tests
      */
     public function __construct(
         private readonly DatabaseTransport $databaseTransport,
         private readonly int $reservationTimeout = 900,
+        ?Closure $now = null,
     ) {
         if ($reservationTimeout < 1) {
             throw new InvalidArgumentException(sprintf(
@@ -49,6 +54,8 @@ class Worker
                 $reservationTimeout,
             ));
         }
+
+        $this->now = $now ?? static fn(): float => microtime(true);
     }
 
     public function registerHandler(string $messageClass, callable $handler): void
@@ -57,62 +64,110 @@ class Worker
     }
 
     /**
-     * Runs one available job, from the given queue or from any queue if none is given.
+     * Runs one available job, from the given queues or from any queue if none is given.
+     *
+     * @param list<string> $queues
      */
-    public function runOnce(?string $queue = null): bool
+    public function runOnce(array $queues = []): bool
     {
-        $job = $this->databaseTransport->reserve($queue === null ? [] : [$queue]);
+        $job = $this->databaseTransport->reserve($queues);
         if ($job === null) {
             return false;
         }
 
-        $jobId = $job->id;
+        $this->handle($job);
 
+        return true;
+    }
+
+    private function handle(ReservedJob $job): void
+    {
         try {
             $message = $this->decodeMessage($job->body);
-            $handler = $this->handlers[$message::class] ?? null;
-
-            if (!is_callable($handler)) {
-                throw new RuntimeException('No queue handler registered for message class: ' . $message::class);
-            }
-
-            $handler($message);
-            $this->acknowledge($jobId);
-
-            return true;
         } catch (Throwable $throwable) {
-            $attempts = $job->attempts + 1;
-            $reason = sprintf(
-                '%s: %s in %s:%d',
-                $throwable::class,
-                $throwable->getMessage(),
-                $throwable->getFile(),
-                $throwable->getLine(),
-            );
-
-            $this->logFailedAttempt($jobId, $job->body, $attempts, $reason);
-
-            if ($attempts >= self::MAX_RETRIES) {
-                $this->acknowledge($jobId);
-                return true;
-            }
-
-            $this->databaseTransport->release(
-                $jobId,
-                new DateTimeImmutable('+60 seconds'),
-                $job->headers,
-                $attempts,
-                $reason,
-            );
-            return true;
+            // Retrying cannot repair a body that does not decode.
+            $this->fail($job, $job->attempts + 1, $this->describe($throwable));
+            return;
         }
+
+        $handler = $this->handlers[$message::class] ?? null;
+        if ($handler === null) {
+            $this->fail($job, $job->attempts + 1, 'No queue handler registered for message class: ' . $message::class);
+            return;
+        }
+
+        try {
+            $handler($message);
+        } catch (Throwable $throwable) {
+            $this->retryOrFail($job, RetryPolicy::for($message), $this->describe($throwable));
+            return;
+        }
+
+        $this->acknowledge($job->id);
+    }
+
+    private function retryOrFail(ReservedJob $job, RetryPolicy $policy, string $reason): void
+    {
+        $attempts = $job->attempts + 1;
+
+        if ($policy->isExhausted($attempts)) {
+            $this->fail($job, $attempts, $reason);
+            return;
+        }
+
+        $this->log($job, $attempts, $policy->maxAttempts, 'job will be retried', $reason);
+        $this->databaseTransport->release(
+            $job->id,
+            new DateTimeImmutable(sprintf('+%d seconds', $policy->delayAfter($attempts))),
+            $job->headers,
+            $attempts,
+            $reason,
+        );
+    }
+
+    private function fail(ReservedJob $job, int $attempts, string $reason): void
+    {
+        $this->log($job, $attempts, $attempts, 'job marked as failed', $reason);
+
+        if ($this->databaseTransport->markFailed($job->id, $attempts, $reason)) {
+            return;
+        }
+
+        error_log(sprintf(
+            'Queue job %d could not be marked as failed; it will run again once its reservation is stale.',
+            $job->id,
+        ));
+    }
+
+    private function describe(Throwable $throwable): string
+    {
+        return sprintf(
+            '%s: %s in %s:%d',
+            $throwable::class,
+            $throwable->getMessage(),
+            $throwable->getFile(),
+            $throwable->getLine(),
+        );
+    }
+
+    private function log(ReservedJob $job, int $attempts, int $maxAttempts, string $decision, string $reason): void
+    {
+        error_log(sprintf(
+            'Queue job %d (%s) failed on attempt %d of %d, %s: %s',
+            $job->id,
+            $this->messageClassOf($job->body),
+            $attempts,
+            $maxAttempts,
+            $decision,
+            $reason,
+        ));
     }
 
     /**
      * Makes jobs available again whose worker ended while handling them (execution time or memory
      * limit, fatal error, killed process), so nothing acknowledged or released them. The
      * interrupted run counts as a failed attempt, so a job that takes the worker down every time
-     * is discarded like any other failing job instead of being retried forever.
+     * is marked failed like any other failing job instead of being retried forever.
      *
      * @return int Number of interrupted jobs found
      */
@@ -120,21 +175,21 @@ class Worker
     {
         $reservedBefore = new DateTimeImmutable(sprintf('-%d seconds', $this->reservationTimeout));
         $staleJobs = $this->databaseTransport->findStaleReservations($reservedBefore);
+        $reason = sprintf(
+            'the worker ended while handling it and the reservation is older than %d seconds',
+            $this->reservationTimeout,
+        );
 
         foreach ($staleJobs as $job) {
             $attempts = $job->attempts + 1;
-            $reason = sprintf(
-                'the worker ended while handling it and the reservation is older than %d seconds',
-                $this->reservationTimeout,
-            );
+            $policy = $this->policyOf($job);
 
-            $this->logFailedAttempt($job->id, $job->body, $attempts, $reason);
-
-            if ($attempts >= self::MAX_RETRIES) {
-                $this->acknowledge($job->id);
+            if ($policy->isExhausted($attempts)) {
+                $this->fail($job, $attempts, $reason);
                 continue;
             }
 
+            $this->log($job, $attempts, $policy->maxAttempts, 'job will be retried', $reason);
             $this->databaseTransport->releaseStaleReservation(
                 $job->id,
                 $reservedBefore,
@@ -147,41 +202,45 @@ class Worker
         return count($staleJobs);
     }
 
+    private function policyOf(ReservedJob $job): RetryPolicy
+    {
+        try {
+            return RetryPolicy::for($this->decodeMessage($job->body));
+        } catch (Throwable) {
+            return RetryPolicy::default();
+        }
+    }
+
     /**
-     * Runs until no job is left or the maximum number of jobs has been processed.
-     * Processes every queue unless a queue name is given.
+     * Runs until no job is left or the budget is spent.
      */
-    public function run(int $maxJobs = 0, ?string $queue = null): int
+    public function run(RunBudget $budget): int
     {
         $processed = 0;
+        $deadline = $budget->maxSeconds === 0 ? null : ($this->now)() + $budget->maxSeconds;
 
         try {
             $this->releaseStaleReservations();
         } catch (Throwable $exception) {
-            error_log(sprintf(
-                'Queue worker error in run() while releasing stale reservations: %s in %s:%d',
-                $exception->getMessage(),
-                $exception->getFile(),
-                $exception->getLine(),
-            ));
+            error_log('Queue worker error in run() while releasing stale reservations: ' . $this->describe($exception));
         }
 
-        while ($maxJobs === 0 || $processed < $maxJobs) {
+        while ($budget->maxJobs === 0 || $processed < $budget->maxJobs) {
+            if ($deadline !== null && ($this->now)() >= $deadline) {
+                break;
+            }
+
             try {
-                if (!$this->runOnce($queue)) {
+                if (!$this->runOnce($budget->queues)) {
                     break;
                 }
-
-                ++$processed;
             } catch (Throwable $exception) {
-                error_log(sprintf(
-                    'Queue worker error in run() while processing %s: %s in %s:%d',
-                    $queue === null ? 'all queues' : sprintf('queue "%s"', $queue),
-                    $exception->getMessage(),
-                    $exception->getFile(),
-                    $exception->getLine(),
-                ));
+                // reserve() itself failed; another round would fail the same way.
+                error_log('Queue worker error in run(): ' . $this->describe($exception));
+                break;
             }
+
+            ++$processed;
         }
 
         return $processed;
@@ -200,19 +259,6 @@ class Worker
         error_log(sprintf(
             'Queue job %d could not be removed from the queue after it finished; it will run again once its reservation is stale.',
             $jobId,
-        ));
-    }
-
-    private function logFailedAttempt(int $jobId, string $body, int $attempts, string $reason): void
-    {
-        error_log(sprintf(
-            'Queue job %d (%s) failed on attempt %d of %d, %s: %s',
-            $jobId,
-            $this->messageClassOf($body),
-            $attempts,
-            self::MAX_RETRIES,
-            $attempts >= self::MAX_RETRIES ? 'job discarded' : 'job will be retried',
-            $reason,
         ));
     }
 
