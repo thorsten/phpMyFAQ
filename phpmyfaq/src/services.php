@@ -237,6 +237,7 @@ use phpMyFAQ\User\TwoFactor;
 use phpMyFAQ\User\UserSession;
 use phpMyFAQ\Visits;
 use Psr\Cache\CacheItemPoolInterface;
+use Monolog\Logger;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -595,8 +596,11 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.configuration'),
         ]);
 
+    $services->set('phpmyfaq.logger', Logger::class)->factory([service('phpmyfaq.configuration'), 'getLogger']);
+
     $services->set('phpmyfaq.queue.runner.lock', SymfonyRunLock::class)->args([
         PMF_CONTENT_DIR . '/core/locks',
+        service('phpmyfaq.logger'),
     ]);
     $services->alias(RunLock::class, 'phpmyfaq.queue.runner.lock');
 

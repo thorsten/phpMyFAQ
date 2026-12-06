@@ -47,7 +47,7 @@ final class SymfonyRunLock implements RunLock
             }
         } catch (Throwable $throwable) {
             // Without a lock the run is skipped: running unlocked could process tasks twice.
-            $this->logger?->error('The queue runner lock is not available; make the directory writable.', [
+            $this->logger?->error('The queue run was skipped because the lock store is unusable; make the lock directory writable.', [
                 'directory' => $this->directory,
                 'message' => $throwable->getMessage(),
             ]);

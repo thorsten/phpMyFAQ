@@ -41,6 +41,7 @@ class RunState
 
     public function record(RunnerType $type): void
     {
+        // A failed write is acceptable: the next run records again.
         $this->configuration->set('queue.lastRunAt', (string) ($this->now)());
         $this->configuration->set('queue.lastRunBy', $type->value);
     }
