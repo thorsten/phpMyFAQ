@@ -46,4 +46,14 @@ class RunStateTest extends TestCase
 
         $this->assertFalse($later->hasRecentRunBy(RunnerType::Worker));
     }
+
+    public function testARunExactlyTenMinutesAgoIsStillRecent(): void
+    {
+        $configuration = $this->createTestConfiguration();
+        new RunState($configuration, static fn(): int => 1_800_000_000)->record(RunnerType::Worker);
+
+        $later = new RunState($configuration, static fn(): int => 1_800_000_600);
+
+        $this->assertTrue($later->hasRecentRunBy(RunnerType::Worker));
+    }
 }

@@ -4,6 +4,7 @@ namespace phpMyFAQ\Queue\Runner;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 #[CoversClass(SymfonyRunLock::class)]
 class SymfonyRunLockTest extends TestCase
@@ -54,6 +55,28 @@ class SymfonyRunLockTest extends TestCase
         try {
             // A path below a regular file can never become a directory.
             $this->assertFalse(new SymfonyRunLock($file . '/locks')->acquire());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testAnUnusableDirectoryIsLoggedWithItsPath(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($file);
+        $directory = $file . '/locks';
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                $this->stringContains('skipped because the lock store is unusable'),
+                $this->callback(static fn(array $context): bool => $context['directory'] === $directory),
+            );
+
+        try {
+            $this->assertFalse(new SymfonyRunLock($directory, $logger)->acquire());
         } finally {
             unlink($file);
         }
