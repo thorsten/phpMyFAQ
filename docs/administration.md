@@ -912,7 +912,7 @@ revoke tokens that already carry it; they keep it until they expire.
 phpMyFAQ does slow work, such as sending queued e-mails, creating backups, and scheduled clean-ups, in the background.
 The menu entry **Configuration >> Background jobs** shows what is waiting, what failed, when the queue was last
 processed, which scheduled tasks exist and when they ran last. The page needs the right to edit the configuration. The
-settings of the runner are on the tab **Background jobs** of **Configuration >> Edit Configuration**.
+settings of the runner are on the tab **Background jobs** of **Configuration >> Edit configuration**.
 
 Choose how the queue is processed with the setting **Background job runner**:
 
@@ -937,7 +937,8 @@ fallback does nothing while a worker or a web cron run was recorded in the last 
 
 Copy the URL from **Background jobs >> Web cron URL** into the cron feature of your hosting control panel or into an
 external cron service, and call it every 5 minutes. If the service can send HTTP headers, send the token in the header
-`X-Cron-Token` and call the URL without the token, because query strings end up in the logs of web servers and proxies:
+`X-Cron-Token` and call the URL without the token, because query strings end up in the logs of web servers and proxies. The token is the value after `token=` in the URL
+shown on the Background jobs page:
 
 ```bash
 */5 * * * * curl -fsS -H "X-Cron-Token: YOUR_TOKEN" "https://faq.example.com/api/cron/run" > /dev/null
@@ -988,8 +989,10 @@ The worker does not run scheduler tasks, so you need both lines. The options of 
 | Delete failed jobs after this many days | 30 | A scheduled task removes older failed jobs |
 | Seconds until a job taken by a crashed run is released again | 900 | At least 60. A job whose run ended abnormally is picked up again after this time |
 
-The dashboard also shows a warning if "Use background worker queue for email delivery" is enabled while no runner has
-been active recently, because then no e-mail is sent.
+If you save the configuration with "Use background worker queue for email delivery" enabled while no runner has been
+active recently, the configuration page shows a warning, because then no e-mail is sent. The dashboard shows a warning
+once queued jobs have waited longer than the warning time and no runner has been active. Only users who may edit the
+configuration see it.
 
 #### 7.6.12.5 Failed jobs
 
@@ -1016,6 +1019,10 @@ Let your monitoring alert on `queue.status` other than `ok`, and on a `queue.fai
 The runners keep their lock and throttle files in `content/core/locks/`, and backups are stored in
 `content/core/data/backups/`. Both directories must be writable for the web server and for the user that runs the
 worker. Use the same user for both, or the files of one cannot be used by the other.
+
+These directories must not be reachable from the web, because backups contain password hashes. On Apache,
+`content/core/.htaccess` already denies access. On nginx, IIS, or other web servers, block `content/core/` in the server
+configuration; see [Nginx and IIS requirements](installation.md#nginx-and-iis-requirements).
 
 ## 7.7 Using external identity providers
 
