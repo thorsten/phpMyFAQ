@@ -2,8 +2,6 @@
 
 namespace phpMyFAQ\Scheduler;
 
-use DateTime;
-use DateTimeZone;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\TestDatabaseTrait;
@@ -20,13 +18,15 @@ class TaskRunRepositoryTest extends TestCase
 
     private TaskRunRepository $repository;
 
+    private Configuration $configuration;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $configuration = $this->createTestConfiguration();
-        $configuration->getDb()->query('DELETE FROM faqscheduler_tasks');
-        $this->repository = new TaskRunRepository($configuration);
+        $this->configuration = $this->createTestConfiguration();
+        $this->configuration->getDb()->query('DELETE FROM faqscheduler_tasks');
+        $this->repository = new TaskRunRepository($this->configuration);
     }
 
     public function testATaskThatNeverRanHasNoLastRun(): void
@@ -53,22 +53,34 @@ class TaskRunRepositoryTest extends TestCase
         $this->assertSame(1_800_000_000, $this->repository->lastRunAt("o'brien"));
     }
 
+    public function testTheRunTimeIsStoredAsAUnixTime(): void
+    {
+        $this->repository->record('backup', 1_800_000_000, 'ok');
+
+        $db = $this->configuration->getDb();
+        $row = $db->fetchArray($db->query(
+            "SELECT last_run_at, typeof(last_run_at) AS cell_type FROM faqscheduler_tasks WHERE name = 'backup'",
+        ));
+
+        $this->assertSame('integer', $row['cell_type'] ?? null);
+        $this->assertSame(1_800_000_000, (int) $row['last_run_at']);
+    }
+
     /**
      * @return array<string, array{mixed, ?int}>
      */
     public static function driverCells(): array
     {
         return [
-            'plain string' => ['2027-01-15 08:00:00', 1_800_000_000],
-            'string with fractional seconds' => ['2027-01-15 08:00:00.123', 1_800_000_000],
-            'DateTime cell (native sqlsrv)' => [new DateTime('2027-01-15 08:00:00', new DateTimeZone('UTC')), 1_800_000_000],
+            'integer' => [1_800_000_000, 1_800_000_000],
+            'numeric string' => ['1800000000', 1_800_000_000],
             'null' => [null, null],
             'empty string' => ['', null],
         ];
     }
 
     #[DataProvider('driverCells')]
-    public function testTimestampCellsFromAllDriversAreNormalised(mixed $cell, ?int $expected): void
+    public function testRunTimeCellsFromAllDriversAreReadAsIntegers(mixed $cell, ?int $expected): void
     {
         $db = $this->createStub(DatabaseDriver::class);
         $db->method('query')->willReturn(new \stdClass());
@@ -83,5 +95,26 @@ class TaskRunRepositoryTest extends TestCase
         $result = new TaskRunRepository($configuration)->all();
 
         $this->assertSame($expected, $result['backup']['lastRunAt']);
+    }
+
+    public function testWritesUseIntegerLiterals(): void
+    {
+        $queries = [];
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
+
+            return true;
+        });
+        $db->method('affectedRows')->willReturn(0);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        new TaskRunRepository($configuration)->record('backup', 1_800_000_000, 'ok');
+
+        $this->assertStringContainsString('SET last_run_at = 1800000000,', $queries[0]);
+        $this->assertStringContainsString("VALUES ('backup', 1800000000, 'ok')", $queries[1]);
     }
 }

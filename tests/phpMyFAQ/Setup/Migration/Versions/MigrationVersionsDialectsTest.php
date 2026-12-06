@@ -6,6 +6,7 @@ namespace phpMyFAQ\Setup\Migration\Versions;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -107,6 +108,7 @@ final class MigrationVersionsDialectsTest extends TestCase
                     'ALTER TABLE pmf_faqjobs ADD COLUMN last_error TEXT NULL',
                     'CREATE INDEX idx_faqjobs_failed_at ON pmf_faqjobs (failed_at)',
                     'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                    'last_run_at INT NULL',
                 ],
                 'pgsql' => [
                     'ALTER TABLE pmf_faqjobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0',
@@ -114,12 +116,14 @@ final class MigrationVersionsDialectsTest extends TestCase
                     'ALTER TABLE pmf_faqjobs ADD COLUMN last_error TEXT NULL',
                     'CREATE INDEX IF NOT EXISTS idx_faqjobs_failed_at_pmf_ ON pmf_faqjobs (failed_at)',
                     'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                    'last_run_at INTEGER NULL',
                 ],
                 'sqlite' => [
                     'ALTER TABLE pmf_faqjobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0',
                     'ALTER TABLE pmf_faqjobs ADD COLUMN failed_at TIMESTAMP NULL',
                     'CREATE INDEX IF NOT EXISTS idx_faqjobs_failed_at_pmf_ ON pmf_faqjobs (failed_at)',
                     'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                    'last_run_at INTEGER NULL',
                 ],
                 'sqlsrv' => [
                     'ALTER TABLE pmf_faqjobs ADD attempts INTEGER NOT NULL DEFAULT 0',
@@ -128,6 +132,7 @@ final class MigrationVersionsDialectsTest extends TestCase
                     "name = 'idx_faqjobs_failed_at' AND object_id = OBJECT_ID('pmf_faqjobs')",
                     'CREATE INDEX idx_faqjobs_failed_at ON pmf_faqjobs (failed_at)',
                     'CREATE TABLE pmf_faqscheduler_tasks (name NVARCHAR(100) NOT NULL',
+                    'last_run_at INTEGER NULL',
                 ],
             ],
         ];
@@ -182,5 +187,60 @@ final class MigrationVersionsDialectsTest extends TestCase
                 'Every table is addressed with the prefix: ' . $query,
             );
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function dialectProvider(): iterable
+    {
+        foreach (self::DIALECTS as $dialect) {
+            yield $dialect => [$dialect];
+        }
+    }
+
+    #[DataProvider('dialectProvider')]
+    public function testMigration430DevRecreatesASchedulerTableWithATimestampRunTime(string $dialect): void
+    {
+        new ReflectionProperty(Database::class, 'dbType')->setValue(null, $dialect);
+        Database::setTablePrefix('pmf_');
+
+        $issued = [];
+        $driver = $this->createStub(DatabaseDriver::class);
+        $driver
+            ->method('query')
+            ->willReturnCallback(static function (string $query) use (&$issued): string {
+                $issued[] = $query;
+
+                return $query;
+            });
+        // Every column and index exists, but last_run_at is not an integer column.
+        $driver->method('numRows')->willReturnCallback(static fn(mixed $result): int => str_contains(
+            strtolower((string) $result),
+            "like '%int%'",
+        )
+                ? 0
+                : 1);
+        $driver->method('fetchObject')->willReturn((object) ['idx_count' => 1]);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($driver);
+        $configuration->method('get')->willReturn('set');
+
+        $recorder = new OperationRecorder($configuration);
+        new Migration430Dev($configuration)->up($recorder);
+
+        $queries = $recorder->getSqlQueries();
+        $this->assertCount(2, $queries);
+        $this->assertSame('DROP TABLE pmf_faqscheduler_tasks', $queries[0]);
+        $this->assertStringContainsString('pmf_faqscheduler_tasks', $queries[1]);
+        $this->assertMatchesRegularExpression('/last_run_at INT(EGER)? NULL/', $queries[1]);
+
+        $probes = array_values(array_filter($issued, static fn(string $query): bool => str_contains(
+            $query,
+            "'last_run_at'",
+        )));
+        $this->assertCount(1, $probes);
+        $this->assertStringContainsString('pmf_faqscheduler_tasks', $probes[0]);
     }
 }

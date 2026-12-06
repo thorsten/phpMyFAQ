@@ -597,7 +597,7 @@ class DatabaseSchema
         return new TableBuilder($this->dialect)
             ->table('faqscheduler_tasks')
             ->varchar('name', 100, false)
-            ->timestamp('last_run_at')
+            ->integer('last_run_at')
             ->varchar('last_status', 20)
             ->primaryKey('name');
     }

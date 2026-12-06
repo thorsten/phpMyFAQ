@@ -21,6 +21,7 @@ namespace phpMyFAQ\Setup\Migration\Versions;
 
 use phpMyFAQ\Setup\Migration\AbstractMigration;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
+use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
 
 readonly class Migration430Dev extends AbstractMigration
 {
@@ -104,13 +105,22 @@ readonly class Migration430Dev extends AbstractMigration
         }
 
         if ($this->schedulerTableExists()) {
-            return;
+            if ($this->schedulerRunTimeIsInteger()) {
+                return;
+            }
+
+            // Development installations created the table with a TIMESTAMP column. It holds only the
+            // last-run bookkeeping, so it is recreated; every task then runs once more.
+            $recorder->addSql(
+                $this->dropTable('faqscheduler_tasks'),
+                'Drop faqscheduler_tasks with a timestamp column',
+            );
         }
 
         $columns = sprintf(
             'name %s NOT NULL, last_run_at %s NULL, last_status %s NULL, PRIMARY KEY (name)',
             $this->varcharType(100),
-            $this->timestampType(false),
+            $this->integerType(),
             $this->varcharType(20),
         );
 
@@ -146,6 +156,40 @@ readonly class Migration430Dev extends AbstractMigration
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /**
+     * last_run_at holds the Unix time; an earlier development layout used a TIMESTAMP column.
+     */
+    private function schedulerRunTimeIsInteger(): bool
+    {
+        $tableName = $this->table('faqscheduler_tasks');
+
+        $query = match (true) {
+            $this->isMySql() => sprintf(
+                "SHOW COLUMNS FROM %s WHERE Field = 'last_run_at' AND Type LIKE '%%int%%'",
+                $tableName,
+            ),
+            $this->isPostgreSql() => sprintf(
+                'SELECT column_name FROM information_schema.columns '
+                . "WHERE table_schema = current_schema() AND table_name = '%s' AND column_name = 'last_run_at' "
+                . "AND data_type LIKE '%%int%%'",
+                PostgresDialect::catalogName($tableName),
+            ),
+            $this->isSqlite() => sprintf(
+                "SELECT name FROM pragma_table_info('%s') WHERE name = 'last_run_at' AND UPPER(type) LIKE '%%INT%%'",
+                $tableName,
+            ),
+            default => sprintf(
+                "SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('%s') AND name = 'last_run_at' "
+                . "AND TYPE_NAME(system_type_id) LIKE '%%int%%'",
+                $tableName,
+            ),
+        };
+
+        $db = $this->configuration->getDb();
+
+        return $db->numRows($db->query($query)) > 0;
     }
 
     private function addRunnerConfiguration(OperationRecorder $recorder): void

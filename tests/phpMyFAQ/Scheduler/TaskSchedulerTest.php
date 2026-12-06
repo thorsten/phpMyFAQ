@@ -6,6 +6,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Plugin\PluginManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -87,13 +88,43 @@ class TaskSchedulerTest extends TestCase
     {
         [$scheduler] = $this->scheduler(
             [$this->task('never_ran', 3600), $this->task('due', 3600), $this->task('fresh', 3600)],
-            ['due' => 100_000 - 3600, 'fresh' => 100_000 - 3599],
+            ['due' => 100_000 - 3600, 'fresh' => 100_000 - 3000],
         );
 
         $results = $scheduler->runDue();
 
         $this->assertSame(['never_ran', 'due'], $this->ran);
         $this->assertSame(['never_ran', 'due'], array_keys($results));
+    }
+
+    /**
+     * @return array<string, array{int, int, bool}>
+     */
+    public static function toleranceCases(): array
+    {
+        return [
+            'daily, one second early' => [86_400, 86_399, true],
+            'daily, five minutes early' => [86_400, 86_100, true],
+            'daily, far too early' => [86_400, 80_000, false],
+            'hourly, one second early' => [3600, 3599, true],
+            'hourly, tolerance edge' => [3600, 3300, true],
+            'hourly, far too early' => [3600, 3000, false],
+            'one minute, six seconds early' => [60, 54, true],
+            'one minute, seven seconds early' => [60, 53, false],
+        ];
+    }
+
+    #[DataProvider('toleranceCases')]
+    public function testATaskIsDueSlightlyBeforeItsIntervalSoAStartJitterDoesNotSkipARun(
+        int $interval,
+        int $elapsed,
+        bool $due,
+    ): void {
+        [$scheduler] = $this->scheduler([$this->task('task', $interval)], ['task' => 100_000 - $elapsed]);
+
+        $scheduler->runDue();
+
+        $this->assertSame($due ? ['task'] : [], $this->ran);
     }
 
     public function testEachRunIsRecordedWithItsStatus(): void
