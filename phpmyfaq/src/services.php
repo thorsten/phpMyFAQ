@@ -109,6 +109,7 @@ use phpMyFAQ\Controller\Administration\TagController as AdminTagController;
 use phpMyFAQ\Controller\Administration\UserController as AdminUserController;
 use phpMyFAQ\Controller\Api\CategoryController as ApiCategoryController;
 use phpMyFAQ\Controller\Api\CommentController as ApiCommentController;
+use phpMyFAQ\Controller\Api\CronController as ApiCronController;
 use phpMyFAQ\Controller\Api\FaqController as ApiFaqController;
 use phpMyFAQ\Controller\Api\GlossaryController as ApiGlossaryController;
 use phpMyFAQ\Controller\Api\MetaController as ApiMetaController;
@@ -192,6 +193,7 @@ use phpMyFAQ\Queue\Runner\QueueRunner;
 use phpMyFAQ\Queue\Runner\RunLock;
 use phpMyFAQ\Queue\Runner\RunState;
 use phpMyFAQ\Queue\Runner\SymfonyRunLock;
+use phpMyFAQ\Queue\Runner\WebCronToken;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Rating;
@@ -619,6 +621,10 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.queue.runner.state'),
         ]);
 
+    $services->set('phpmyfaq.queue.runner.web-cron-token', WebCronToken::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
     $services->set('phpmyfaq.helper.category-helper', CategoryHelper::class);
 
     $services->set('phpmyfaq.helper.faq', FaqHelper::class)->args([
@@ -873,6 +879,11 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(ApiCommentController::class, ApiCommentController::class)->args([
         service('phpmyfaq.comments'),
+    ]);
+    $services->set(ApiCronController::class, ApiCronController::class)->args([
+        service('phpmyfaq.queue.runner'),
+        service('phpmyfaq.queue.runner.web-cron-token'),
+        service('phpmyfaq.http.rate-limiter'),
     ]);
     $services->set(ApiFaqController::class, ApiFaqController::class)->args([
         service('phpmyfaq.faq'),

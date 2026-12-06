@@ -350,6 +350,7 @@ abstract class AbstractController
                 '/oauth/authorize',
                 '/captcha',
                 '/contact',
+                '/cron/run',
             ],
             default => [],
         };
