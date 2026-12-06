@@ -28,6 +28,7 @@ use phpMyFAQ\Controller\ContainerControllerResolver;
 use phpMyFAQ\EventListener\ApiExceptionListener;
 use phpMyFAQ\EventListener\ApiRateLimiterListener;
 use phpMyFAQ\EventListener\ControllerContainerListener;
+use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\EventListener\LanguageListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
@@ -103,6 +104,18 @@ class Kernel implements HttpKernelInterface
         }
 
         return $this->httpKernel->handle($request, $type, $catch);
+    }
+
+    /**
+     * Runs the work that has to wait until the response is out. Call it after Response::send().
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        if (!$this->booted || $this->httpKernel === null) {
+            return;
+        }
+
+        $this->httpKernel->terminate($request, $response);
     }
 
     public function getContainer(): ContainerInterface
@@ -249,6 +262,14 @@ class Kernel implements HttpKernelInterface
                     $tenantContext,
                 );
                 $dispatcher->addListener(KernelEvents::REQUEST, [$apiRateLimiterListener, 'onKernelRequest'], 150);
+            }
+        }
+
+        // In-request queue runner — only for public pages, after the response has been sent
+        if ($this->routingContext === 'public' && $container->has('phpmyfaq.queue.in-request-listener')) {
+            $inRequestRunnerListener = $container->get('phpmyfaq.queue.in-request-listener');
+            if ($inRequestRunnerListener instanceof InRequestRunnerListener) {
+                $dispatcher->addListener(KernelEvents::TERMINATE, [$inRequestRunnerListener, 'onKernelTerminate']);
             }
         }
 

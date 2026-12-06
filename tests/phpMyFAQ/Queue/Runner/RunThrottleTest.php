@@ -1,0 +1,58 @@
+<?php
+
+namespace phpMyFAQ\Queue\Runner;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(RunThrottle::class)]
+class RunThrottleTest extends TestCase
+{
+    private string $file;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->file = sys_get_temp_dir() . '/pmf-throttle-' . bin2hex(random_bytes(6)) . '/in-request.touch';
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->file);
+        @rmdir(dirname($this->file));
+
+        parent::tearDown();
+    }
+
+    public function testPassesOncePerInterval(): void
+    {
+        $now = 1_800_000_000;
+        $throttle = new RunThrottle($this->file, 60, static function () use (&$now): int {
+            return $now;
+        });
+
+        $this->assertTrue($throttle->tryPass());
+        $this->assertFalse($throttle->tryPass());
+
+        $now += 59;
+        $this->assertFalse($throttle->tryPass());
+
+        $now += 1;
+        $this->assertTrue($throttle->tryPass());
+    }
+
+    public function testUnwritableThrottleDirectoryDoesNotThrow(): void
+    {
+        $blocker = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($blocker);
+
+        try {
+            $throttle = new RunThrottle($blocker . '/sub/in-request.touch');
+
+            $this->assertFalse($throttle->tryPass());
+        } finally {
+            unlink($blocker);
+        }
+    }
+}
