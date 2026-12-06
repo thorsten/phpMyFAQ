@@ -272,6 +272,28 @@ class CurrentUserTraitsTest extends TestCase
     }
 
     /**
+     * Between the token lookup and its replacement another request can revoke the token, e.g.
+     * a logout or a password change. The lookup alone must not establish a session then.
+     *
+     * @throws Exception
+     */
+    public function testGetFromCookieRefusesTheLoginWhenTheTokenCouldNotBeReplaced(): void
+    {
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+        // Lets the replacement match no row, as if the token were gone since the lookup.
+        $this->configuration
+            ->getDb()
+            ->query(
+                'CREATE TRIGGER pmf_lose_rotation BEFORE UPDATE OF remember_me ON faquser '
+                . 'WHEN NEW.remember_me IS NOT NULL BEGIN SELECT RAISE(IGNORE); END',
+            );
+
+        $this->assertNull(CurrentUser::getFromCookie($this->configuration));
+        $this->assertNull($this->readAdminRow()['session_id']);
+    }
+
+    /**
      * @throws Exception
      */
     public function testGetFromCookieRejectsAnUnknownTokenWithoutRevokingAnything(): void
