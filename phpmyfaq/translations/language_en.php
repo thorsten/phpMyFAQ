@@ -2147,5 +2147,6 @@ $PMF_LANG['msgBackupTypeInvalid'] = 'The backup type must be "content" or "logs"
 $PMF_LANG['msgBackupInProgress'] = 'Creating the backup …';
 $PMF_LANG['msgBackupFailed'] = 'The backup failed. See "Background jobs" for the error.';
 $PMF_LANG['msgBackupDownload'] = 'Download the backup';
+$PMF_LANG['msgBackupReady'] = 'The backup is ready for download.';
 
 return $PMF_LANG;

@@ -11,6 +11,7 @@ use phpMyFAQ\Administration\Backup\BackupExecuteResult;
 use phpMyFAQ\Administration\Backup\BackupExportResult;
 use phpMyFAQ\Administration\Backup\BackupParseResult;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -471,6 +472,40 @@ final class BackupControllerTest extends TestCase
         ];
     }
 
+    public function testASymlinkLeadingOutOfTheDirectoryIsNotServed(): void
+    {
+        $token = str_repeat('12', 16);
+        $outside = dirname($this->backupDirectory) . '/outside.sql';
+        file_put_contents($outside, '-- secret');
+        if (!@symlink($outside, $this->backupDirectory . '/linked.sql')) {
+            self::markTestSkipped('The platform cannot create symlinks.');
+        }
+
+        file_put_contents($this->backupDirectory . '/' . $token . '.name', 'linked.sql');
+
+        $response = $this->createAuthenticatedController()->download(Request::create('/'), $token);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertInstanceOf(Response::class, $response);
+        self::assertNotInstanceOf(BinaryFileResponse::class, $response);
+    }
+
+    public function testDownloadWithoutTheBackupPermissionIsForbiddenAndReadsNoFile(): void
+    {
+        $token = str_repeat('34', 16);
+        file_put_contents($this->backupDirectory . '/a.sql', '-- backup');
+        file_put_contents($this->backupDirectory . '/' . $token . '.name', 'a.sql');
+        $controller = new BackupController($this->createStub(Backup::class), $this->backupDirectory);
+        $controller->setContainer($this->createControllerContainer(userId: 7));
+
+        $this->expectException(ForbiddenException::class);
+        try {
+            $controller->download(Request::create('/'), $token);
+        } finally {
+            self::assertFileExists($this->backupDirectory . '/a.sql');
+        }
+    }
+
     public function testDownloadRequiresAnAuthenticatedUser(): void
     {
         $this->expectException(UnauthorizedHttpException::class);
@@ -518,7 +553,7 @@ final class BackupControllerTest extends TestCase
         return $token;
     }
 
-    private function createControllerContainer(): ContainerInterface
+    private function createControllerContainer(int $userId = 42): ContainerInterface
     {
         $permission = $this->createMock(PermissionInterface::class);
         $permission
@@ -531,7 +566,7 @@ final class BackupControllerTest extends TestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;
         $currentUser->method('isLoggedIn')->willReturn(true);
-        $currentUser->method('getUserId')->willReturn(42);
+        $currentUser->method('getUserId')->willReturn($userId);
         $currentUser
             ->method('getUserData')
             ->willReturnMap([
