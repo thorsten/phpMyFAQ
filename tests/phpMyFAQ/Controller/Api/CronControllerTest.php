@@ -195,4 +195,21 @@ class CronControllerTest extends TestCase
 
         $this->controller(runner: $runner)->run($this->request(self::TOKEN));
     }
+
+    public function testAStoredRunTimeAboveFiveMinutesIsClampedToFiveMinutes(): void
+    {
+        $configuration = \phpMyFAQ\Configuration::getConfigurationInstance();
+        $configuration->set('queue.webCronMaxSeconds', '3600');
+
+        $runner = $this->createMock(QueueRunner::class);
+        $runner
+            ->expects($this->once())
+            ->method('run')
+            ->with(RunnerType::WebCron, $this->callback(static fn(RunBudget $budget): bool => (
+                $budget->maxSeconds === 300
+            )))
+            ->willReturn(RunResult::completed(0, 0));
+
+        $this->controller(runner: $runner)->run($this->request(self::TOKEN));
+    }
 }

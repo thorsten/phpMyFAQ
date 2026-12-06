@@ -20,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(JobOutcome::class)]
 #[UsesClass(JobContext::class)]
 #[UsesClass(RetryPolicy::class)]
+#[UsesClass(RunBudget::class)]
 class ResumableWorkerTest extends TestCase
 {
     /**
@@ -100,11 +101,42 @@ class ResumableWorkerTest extends TestCase
         $transport = $this->createStub(DatabaseTransport::class);
         $transport->method('acknowledge')->willReturn(true);
 
-        $worker = new Worker($transport);
+        $worker = new Worker($transport, 900, static fn(): float => 1230.0);
         $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::finished(), $seen));
         $worker->process($this->job(), 1234.5);
 
         $this->assertSame(1234.5, $seen?->deadline);
+    }
+
+    public function testAChunkGetsAtMostTwentySecondsOfALongRun(): void
+    {
+        $seen = null;
+        $now = 1000.0;
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserve')->willReturnOnConsecutiveCalls($this->job(), null);
+        $transport->method('acknowledge')->willReturn(true);
+        $transport->method('findStaleReservations')->willReturn([]);
+
+        $worker = new Worker($transport, 900, static fn(): float => $now);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::finished(), $seen));
+        $worker->run(new RunBudget(0, 3600));
+
+        $this->assertNotNull($seen);
+        $this->assertSame(1020.0, $seen->deadline);
+        $this->assertLessThanOrEqual(20.0, $seen->deadline - $now);
+    }
+
+    public function testAnEarlierRunDeadlineIsKeptForTheChunk(): void
+    {
+        $seen = null;
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('acknowledge')->willReturn(true);
+
+        $worker = new Worker($transport, 900, static fn(): float => 1000.0);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::finished(), $seen));
+        $worker->process($this->job(), 1005.0);
+
+        $this->assertSame(1005.0, $seen?->deadline);
     }
 
     public function testJobThatNeverFinishesIsFailedAfterContinuationLimit(): void

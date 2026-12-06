@@ -155,6 +155,57 @@ class StaleReservationTest extends TestCase
         $this->assertNull($this->transport->reserve(), 'The job must stay reserved by the other worker.');
     }
 
+    public function testStaleFailureLeavesAJobAloneThatWasReservedAgain(): void
+    {
+        $jobId = $this->enqueueMail(attempts: 2);
+        $this->assertNotNull($this->transport->reserve());
+
+        // Another runner released the stale reservation and a third reserved the job again before
+        // this runner marked it failed: the cutoff is older than the new reservation.
+        $staleCutoff = new DateTimeImmutable('-900 seconds');
+
+        $this->assertFalse($this->transport->markStaleReservationFailed($jobId, $staleCutoff, 3, 'boom'));
+        $this->assertNull($this->failedAt($jobId), 'The job must stay with the runner that reserved it.');
+    }
+
+    public function testStaleFailureMarksAJobFailedWhoseReservationIsStillTheStaleOne(): void
+    {
+        $jobId = $this->enqueueMail(attempts: 2);
+        $this->interruptWorkerWhileHandling($jobId, reservedSecondsAgo: 901);
+
+        $staleCutoff = new DateTimeImmutable('-900 seconds');
+
+        $this->assertTrue($this->transport->markStaleReservationFailed($jobId, $staleCutoff, 3, 'boom'));
+        $this->assertNotNull($this->failedAt($jobId));
+    }
+
+    public function testTheWorkerMarksAnExhaustedStaleJobFailedOnlyWhileItIsStillStale(): void
+    {
+        $job = new ReservedJob(
+            id: 7,
+            queue: 'mail',
+            body: json_encode([
+                'class' => SendMailMessage::class,
+                'payload' => ['recipient' => 'user@example.org', 'subject' => 'Hello', 'body' => 'World'],
+            ], JSON_THROW_ON_ERROR),
+            headers: [],
+            attempts: 2,
+        );
+
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->method('findStaleReservations')->willReturn([$job]);
+        $transport->expects($this->never())->method('markFailed');
+        $transport
+            ->expects($this->once())
+            ->method('markStaleReservationFailed')
+            ->with(7, $this->isInstanceOf(DateTimeImmutable::class), 3, $this->stringContains('reservation'))
+            ->willReturn(false);
+
+        $worker = new Worker($transport, reservationTimeout: 900);
+
+        $this->assertSame(1, $worker->releaseStaleReservations());
+    }
+
     /**
      * The Sqlite3 driver ends a result with an empty array instead of null, which reserve() took
      * for another row and looped on forever.
