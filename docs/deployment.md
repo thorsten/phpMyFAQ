@@ -287,7 +287,7 @@ Without cron on the host, call the web cron URL from an external service instead
 
 ## Monitoring and Troubleshooting
 
-Every image has a `HEALTHCHECK` on `GET /api/health`. The endpoint answers `{"status":"ok"}` when the
+Every image has a `HEALTHCHECK` on `GET /api/health`. The endpoint answers with HTTP 200 and `"status":"ok"` when the
 application bootstrapped and reached its database, and it does not depend on the public API being enabled. It also
 reports the state of the job queue in `queue.status`; a stalled queue does not make the health check fail, see
 [Background jobs](administration.md#7612-background-jobs).

@@ -91,7 +91,12 @@ expect_status "/cache/routes/" 403
 expect_status "/this-page-does-not-exist" 404
 
 body=$(curl -s "${BASE_URL}/api/health")
-[ "$body" = '{"status":"ok"}' ] || fail "unexpected health body: ${body}"
+# The queue block carries counts that change; "unknown" instead of "ok" means
+# the queue tables could not be read on this database.
+case "$body" in
+    '{"status":"ok","queue":{"status":"ok","pending":'*) ;;
+    *) fail "unexpected health body: ${body}" ;;
+esac
 echo "ok   health body"
 
 echo "smoke test passed for ${IMAGE}"
