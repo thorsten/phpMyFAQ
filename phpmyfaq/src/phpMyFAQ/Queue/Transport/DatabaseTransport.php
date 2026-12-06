@@ -215,8 +215,7 @@ readonly class DatabaseTransport
      */
     public function reserveById(int $jobId): ?ReservedJob
     {
-        $job = $this->find($jobId);
-        if ($job === null) {
+        if (!$this->find($jobId) instanceof ReservedJob) {
             return null;
         }
 
@@ -233,7 +232,12 @@ readonly class DatabaseTransport
             $now,
         ));
 
-        return $claimed !== false && $db->affectedRows() === 1 ? $job : null;
+        if ($claimed === false || $db->affectedRows() !== 1) {
+            return null;
+        }
+
+        // A worker may have run a chunk between the first read and the claim: hand out the current row.
+        return $this->find($jobId);
     }
 
     public function acknowledge(int $jobId): bool

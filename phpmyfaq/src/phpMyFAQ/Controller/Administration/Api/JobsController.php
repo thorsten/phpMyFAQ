@@ -69,6 +69,9 @@ final class JobsController extends AbstractController
             return $this->noPermission();
         }
 
+        // The browser polls this route in a loop and a chunk runs for seconds: do not hold the session lock.
+        $this->releaseSession($request);
+
         return $this->json($this->jobDriver->advance($id), Response::HTTP_OK);
     }
 
@@ -146,7 +149,7 @@ final class JobsController extends AbstractController
             default => null,
         };
         if ($type === null) {
-            return $this->json(['error' => 'The backup type must be "content" or "logs".'], Response::HTTP_BAD_REQUEST);
+            return $this->json(['error' => Translation::get(key: 'msgBackupTypeInvalid')], Response::HTTP_BAD_REQUEST);
         }
 
         $message = BackupMessage::create($type);
@@ -165,6 +168,20 @@ final class JobsController extends AbstractController
         return Token::getInstance($this->session)->verifyToken(self::CSRF_PAGE, $csrf);
     }
 
+    /**
+     * Nothing after this point writes the session. A session is never started here.
+     */
+    private function releaseSession(Request $request): void
+    {
+        if ($request->hasSession(skipIfUninitialized: true) && $request->getSession()->isStarted()) {
+            $request->getSession()->save();
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     private function noPermission(): JsonResponse
     {
         return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -173,7 +190,7 @@ final class JobsController extends AbstractController
     private function notFailed(int $id): JsonResponse
     {
         return $this->json(['error' => sprintf(
-            'Job %d is not in the failed state; reload the list.',
+            Translation::getString(key: 'msgQueueJobNotFailed'),
             $id,
         )], Response::HTTP_NOT_FOUND);
     }

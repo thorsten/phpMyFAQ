@@ -68,6 +68,24 @@ class JobDriverTest extends TestCase
         );
     }
 
+    public function testAdvanceNeverRunsAFailedJobOrOneThatCannotBeReserved(): void
+    {
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn(null);
+        $transport->method('find')->willReturn($this->job(failed: true));
+        $worker = $this->createMock(Worker::class);
+        $worker->expects($this->never())->method('process');
+
+        $driver = new JobDriver($transport, $worker);
+
+        $this->assertSame('failed', $driver->advance(4)['status']);
+
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn(null);
+        $transport->method('find')->willReturn($this->job());
+        $this->assertSame('continue', new JobDriver($transport, $worker)->advance(4)['status']);
+    }
+
     public function testAJobThatIsGoneReportsFinished(): void
     {
         $transport = $this->createStub(DatabaseTransport::class);
