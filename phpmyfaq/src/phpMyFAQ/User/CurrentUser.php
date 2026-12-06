@@ -454,6 +454,29 @@ class CurrentUser extends User
      */
     public function updateSessionId(bool $updateLastLogin = false): bool
     {
+        return $this->renewSessionId($updateLastLogin, condition: '');
+    }
+
+    /**
+     * Updates the session-ID for a login from the given remember-me token, which the login
+     * has replaced or found replaced. The session is only stored while that is still so:
+     * a logout or a password change that revoked the token chain since it was looked up
+     * must not be followed by a new session.
+     */
+    public function updateSessionIdForRememberMeToken(#[SensitiveParameter] string $token): bool
+    {
+        return $this->renewSessionId(updateLastLogin: true, condition: sprintf(
+            " AND remember_me_previous = '%s'",
+            $this->configuration->getDb()->escape(hash('sha256', $token)),
+        ));
+    }
+
+    /**
+     * @param string $condition SQL appended to the WHERE clause; when given, the session
+     *                          information has to be stored in exactly one row
+     */
+    private function renewSessionId(bool $updateLastLogin, string $condition): bool
+    {
         // renew the session-ID; API and CLI logins run without an active PHP session
         $oldSessionId = session_id();
         if (session_status() === PHP_SESSION_ACTIVE && session_regenerate_id(true)) {
@@ -487,13 +510,14 @@ class CurrentUser extends User
                 %s
                 ip = '%s'
             WHERE
-                user_id = %d",
+                user_id = %d%s",
             Database::getTablePrefix(),
             session_id(),
             $requestTime,
             $updateLastLogin ? "last_login = '" . date(format: 'YmdHis', timestamp: $requestTime) . "'," : '',
             $this->configuration->getDb()->escape((string) Request::createFromGlobals()->getClientIp()),
             $this->getUserId(),
+            $condition,
         );
 
         $res = $this->configuration->getDb()->query($update);
@@ -503,7 +527,7 @@ class CurrentUser extends User
             return false;
         }
 
-        return true;
+        return $condition === '' || $this->configuration->getDb()->affectedRows() === 1;
     }
 
     /**

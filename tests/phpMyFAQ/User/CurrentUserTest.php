@@ -815,6 +815,37 @@ class CurrentUserTest extends TestCase
         $this->assertSame(hash('sha256', $freshToken), $this->readRememberMeToken());
     }
 
+    public function testTheSessionOfARememberMeLoginIsStoredWhileTheTokenIsTheReplacedOne(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->issueRememberMeCookie();
+        $usedToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+        $this->assertTrue($currentUser->rotateRememberMeToken($usedToken));
+
+        $this->assertTrue($currentUser->updateSessionIdForRememberMeToken($usedToken));
+
+        $this->assertSame(session_id(), $currentUser->getSessionInfo()['session_id']);
+    }
+
+    /**
+     * A logout or a password change can revoke the token while a request restores the login
+     * from it. That request must not store a session after the revocation.
+     */
+    public function testTheSessionOfARememberMeLoginIsNotStoredOnceTheTokenChainIsRevoked(): void
+    {
+        $cookies = [];
+        $currentUser = $this->createAdminWithCapturedCookies($cookies);
+        $currentUser->issueRememberMeCookie();
+        $usedToken = $cookies[UserSession::COOKIE_NAME_REMEMBER_ME]['value'];
+        $this->assertTrue($currentUser->rotateRememberMeToken($usedToken));
+        $this->assertTrue($currentUser->revokePersistentLogins());
+
+        $this->assertFalse($currentUser->updateSessionIdForRememberMeToken($usedToken));
+
+        $this->assertNull($currentUser->getSessionInfo()['session_id']);
+    }
+
     /**
      * Issues a remember-me cookie at a fixed request time and replaces it twice.
      *

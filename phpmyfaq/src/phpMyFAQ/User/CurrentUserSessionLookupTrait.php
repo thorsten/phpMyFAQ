@@ -166,17 +166,18 @@ trait CurrentUserSessionLookupTrait
 
         // create a new CurrentUser object
         $user = new CurrentUser($configuration);
-        $isCurrentToken = $user->getUserByCookie($token);
-        if (!$isCurrentToken && !$user->getUserByReplacedRememberMeToken($token)) {
+        // A current token that cannot be replaced was replaced or revoked by another request
+        // since the lookup. Only the grace period of a replaced token may still log in then.
+        $hasReplacedToken = $user->getUserByCookie($token) && $user->rotateRememberMeToken($token);
+        if (!$hasReplacedToken && !$user->getUserByReplacedRememberMeToken($token)) {
             return null;
         }
 
-        if ($isCurrentToken) {
-            $user->rotateRememberMeToken($token);
+        // sessionId needs to be updated, unless the token chain was revoked in the meantime
+        if (!$user->updateSessionIdForRememberMeToken($token)) {
+            return null;
         }
 
-        // sessionId needs to be updated
-        $user->updateSessionId(true);
         // user is now logged in
         $user->loggedIn = true;
         // save current user to session and return the instance
