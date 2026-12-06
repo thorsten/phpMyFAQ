@@ -1496,6 +1496,22 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testQueueTabRendersEveryNumericSettingAsNumberInput(): void
+    {
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->list(new Request([], [], ['mode' => 'queue']))->getContent();
+
+        self::assertStringNotContainsString('type="text"', $content);
+        self::assertSame(6, substr_count($content, 'type="number"'));
+    }
+
+    /**
      * @return iterable<string, array{string, string, string}>
      */
     public static function maintenanceModeProvider(): iterable
