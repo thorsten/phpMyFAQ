@@ -23,6 +23,7 @@ use Closure;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use phpMyFAQ\Core\Json;
+use phpMyFAQ\Queue\Handler\ResumableHandler;
 use phpMyFAQ\Queue\Message\QueueMessageInterface;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Transport\ReservedJob;
@@ -31,7 +32,11 @@ use Throwable;
 
 class Worker
 {
-    /** @var array<string, callable> */
+    private const int MAX_CONTINUATIONS = 1000;
+
+    private const float DEFAULT_CHUNK_SECONDS = 20.0;
+
+    /** @var array<string, callable|ResumableHandler> */
     private array $handlers = [];
 
     /** @var Closure(): float */
@@ -58,7 +63,7 @@ class Worker
         $this->now = $now ?? static fn(): float => microtime(true);
     }
 
-    public function registerHandler(string $messageClass, callable $handler): void
+    public function registerHandler(string $messageClass, callable|ResumableHandler $handler): void
     {
         $this->handlers[$messageClass] = $handler;
     }
@@ -68,51 +73,109 @@ class Worker
      *
      * @param list<string> $queues
      */
-    public function runOnce(array $queues = []): bool
+    public function runOnce(array $queues = [], ?float $deadline = null): bool
     {
         $job = $this->databaseTransport->reserve($queues);
         if ($job === null) {
             return false;
         }
 
-        $this->handle($job);
+        $this->process($job, $deadline);
 
         return true;
     }
 
-    private function handle(ReservedJob $job): void
+    /**
+     * Runs one chunk of an already reserved job and settles it: acknowledge, continue later,
+     * retry or fail.
+     */
+    public function process(ReservedJob $job, ?float $deadline = null): JobOutcome
     {
         try {
             $message = $this->decodeMessage($job->body);
         } catch (Throwable $throwable) {
             // Retrying cannot repair a body that does not decode.
             $this->fail($job, $job->attempts + 1, $this->describe($throwable));
-            return;
+            return JobOutcome::failed();
         }
 
         $handler = $this->handlers[$message::class] ?? null;
         if ($handler === null) {
             $this->fail($job, $job->attempts + 1, 'No queue handler registered for message class: ' . $message::class);
-            return;
+            return JobOutcome::failed();
         }
 
         try {
-            $handler($message);
+            $outcome = $this->invoke($handler, $message, $job, $deadline);
         } catch (Throwable $throwable) {
-            $this->retryOrFail($job, RetryPolicy::for($message), $this->describe($throwable));
-            return;
+            return $this->retryOrFail($job, RetryPolicy::for($message), $this->describe($throwable));
         }
 
-        $this->acknowledge($job->id);
+        if ($outcome->isFinished()) {
+            $this->acknowledge($job->id);
+            return $outcome;
+        }
+
+        return $this->continueLater($job, $outcome);
     }
 
-    private function retryOrFail(ReservedJob $job, RetryPolicy $policy, string $reason): void
+    private function invoke(
+        callable|ResumableHandler $handler,
+        QueueMessageInterface $message,
+        ReservedJob $job,
+        ?float $deadline,
+    ): JobOutcome {
+        if (!$handler instanceof ResumableHandler) {
+            $handler($message);
+            return JobOutcome::finished();
+        }
+
+        $cursor = $job->headers['cursor'] ?? null;
+
+        return $handler->handle(
+            $message,
+            new JobContext(
+                cursor: is_string($cursor) ? $cursor : null,
+                deadline: $deadline ?? (($this->now)() + self::DEFAULT_CHUNK_SECONDS),
+            ),
+        );
+    }
+
+    private function continueLater(ReservedJob $job, JobOutcome $outcome): JobOutcome
+    {
+        $continuations = (int) ($job->headers['continuations'] ?? 0);
+        if ($continuations >= self::MAX_CONTINUATIONS) {
+            $this->fail(
+                $job,
+                $job->attempts,
+                sprintf('The job asked to continue more than %d times without finishing.', self::MAX_CONTINUATIONS),
+            );
+            return JobOutcome::failed();
+        }
+
+        $this->databaseTransport->release(
+            $job->id,
+            new DateTimeImmutable(),
+            [
+                'cursor' => $outcome->cursor,
+                'done' => $outcome->done,
+                'total' => $outcome->total,
+                'continuations' => $continuations + 1,
+            ],
+            $job->attempts,
+            null,
+        );
+
+        return $outcome;
+    }
+
+    private function retryOrFail(ReservedJob $job, RetryPolicy $policy, string $reason): JobOutcome
     {
         $attempts = $job->attempts + 1;
 
         if ($policy->isExhausted($attempts)) {
             $this->fail($job, $attempts, $reason);
-            return;
+            return JobOutcome::failed();
         }
 
         $this->log($job, $attempts, $policy->maxAttempts, 'job will be retried', $reason);
@@ -123,6 +186,8 @@ class Worker
             $attempts,
             $reason,
         );
+
+        return JobOutcome::retry();
     }
 
     private function fail(ReservedJob $job, int $attempts, string $reason): void
@@ -231,7 +296,7 @@ class Worker
             }
 
             try {
-                if (!$this->runOnce($budget->queues)) {
+                if (!$this->runOnce($budget->queues, $deadline)) {
                     break;
                 }
             } catch (Throwable $exception) {

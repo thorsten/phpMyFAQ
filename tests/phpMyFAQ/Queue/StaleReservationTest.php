@@ -21,6 +21,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DatabaseTransport::class)]
 #[CoversClass(Worker::class)]
 #[UsesClass(Database::class)]
+#[UsesClass(JobContext::class)]
+#[UsesClass(JobOutcome::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(ReservedJob::class)]
 #[UsesClass(RetryPolicy::class)]
