@@ -106,7 +106,8 @@ be reset when the container is recreated.
 ### Updating from phpMyFAQ 4.2.x to 4.3
 
 Updating from 4.2.x follows the manual upgrade or the online update described above. The sections below about
-phpMyFAQ 4.2 only matter if you update from 4.0.x or 4.1.x and can be skipped.
+phpMyFAQ 4.2 matter if you update from 4.0.x, 4.1.x, or a 4.2 pre-release (alpha, beta, or RC). If you update from a
+stable 4.2.x release, you can skip them.
 
 Changes to review when updating to phpMyFAQ 4.3:
 
