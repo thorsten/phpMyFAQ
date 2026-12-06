@@ -36,7 +36,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Record the replaced remember-me token, the time of its rotation and the token series';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns';
     }
 
     /**
@@ -63,6 +63,98 @@ readonly class Migration430Dev extends AbstractMigration
                 $this->addColumn('faquser', 'remember_me_series', $this->varcharType(64) . ' NULL'),
                 'Add remember_me_series column to faquser',
             );
+        }
+
+        $this->upgradeJobQueue($recorder);
+        $this->addRunnerConfiguration($recorder);
+    }
+
+    private function upgradeJobQueue(OperationRecorder $recorder): void
+    {
+        if (!$this->columnExists('faqjobs', 'attempts')) {
+            $recorder->addSql(
+                $this->addColumn('faqjobs', 'attempts', $this->integerType() . ' NOT NULL', '0'),
+                'Add attempts column to faqjobs',
+            );
+        }
+
+        if (!$this->columnExists('faqjobs', 'priority')) {
+            $recorder->addSql(
+                $this->addColumn('faqjobs', 'priority', $this->integerType() . ' NOT NULL', '0'),
+                'Add priority column to faqjobs',
+            );
+        }
+
+        if (!$this->columnExists('faqjobs', 'failed_at')) {
+            $recorder->addSql(
+                $this->addColumn('faqjobs', 'failed_at', $this->timestampType(false) . ' NULL'),
+                'Add failed_at column to faqjobs',
+            );
+        }
+
+        if (!$this->columnExists('faqjobs', 'last_error')) {
+            $recorder->addSql(
+                $this->addColumn('faqjobs', 'last_error', $this->textType() . ' NULL'),
+                'Add last_error column to faqjobs',
+            );
+        }
+
+        if (!$this->hasIndex('faqjobs', 'idx_faqjobs_failed_at')) {
+            $recorder->addSql($this->createIndex('faqjobs', 'idx_faqjobs_failed_at', 'failed_at'), 'Index failed jobs');
+        }
+
+        if ($this->columnExists('faqscheduler_tasks', 'name')) {
+            return;
+        }
+
+        $columns = sprintf(
+            'name %s NOT NULL, last_run_at %s NULL, last_status %s NULL, PRIMARY KEY (name)',
+            $this->varcharType(100),
+            $this->timestampType(false),
+            $this->varcharType(20),
+        );
+
+        if ($this->isSqlServer()) {
+            $recorder->addSql(
+                sprintf(
+                    "IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'%s') AND type = 'U') "
+                    . 'CREATE TABLE %s (%s)',
+                    $this->table('faqscheduler_tasks'),
+                    $this->table('faqscheduler_tasks'),
+                    $columns,
+                ),
+                'Create faqscheduler_tasks',
+            );
+
+            return;
+        }
+
+        $recorder->addSql(
+            sprintf('CREATE TABLE IF NOT EXISTS %s (%s)', $this->table('faqscheduler_tasks'), $columns),
+            'Create faqscheduler_tasks',
+        );
+    }
+
+    private function addRunnerConfiguration(OperationRecorder $recorder): void
+    {
+        $defaults = [
+            'queue.runner' => 'in-request',
+            'queue.webCronToken' => bin2hex(random_bytes(32)),
+            'queue.webCronMaxJobs' => '50',
+            'queue.webCronMaxSeconds' => '20',
+            'queue.lastRunAt' => '0',
+            'queue.lastRunBy' => '',
+            'queue.stallWarningSeconds' => '3600',
+            'queue.failedRetentionDays' => '30',
+            'queue.reservationTimeout' => '900',
+        ];
+
+        foreach ($defaults as $key => $value) {
+            if ($this->getConfig($key) !== null) {
+                continue;
+            }
+
+            $recorder->addConfig($key, $value);
         }
     }
 }

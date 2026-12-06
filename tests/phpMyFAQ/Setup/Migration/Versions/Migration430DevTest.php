@@ -32,6 +32,8 @@ class Migration430DevTest extends TestCase
         $dbHandle = new Sqlite3();
         $dbHandle->connect($this->databaseFile, '', '');
 
+        $dbHandle->query('CREATE TABLE faqconfig (config_name VARCHAR(255) PRIMARY KEY, config_value TEXT)');
+
         $this->configuration = new Configuration($dbHandle);
         $this->migration = new Migration430Dev($this->configuration);
     }
@@ -67,6 +69,7 @@ class Migration430DevTest extends TestCase
 
     public function testUpRecordsAllRotationColumnsWhenMissing(): void
     {
+        $this->createCurrentQueueTables();
         $this->configuration
             ->getDb()
             ->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150), remember_me_expires INTEGER)');
@@ -86,12 +89,8 @@ class Migration430DevTest extends TestCase
 
     public function testUpIsANoOpWhenAllColumnsAlreadyExist(): void
     {
-        $this->configuration
-            ->getDb()
-            ->query(
-                'CREATE TABLE faquser (user_id INTEGER, remember_me_previous VARCHAR(150), '
-                . 'remember_me_rotated INTEGER, remember_me_series VARCHAR(64))',
-            );
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -101,6 +100,7 @@ class Migration430DevTest extends TestCase
 
     public function testRecordedQueriesApplyToSqlite(): void
     {
+        $this->createCurrentQueueTables();
         $db = $this->configuration->getDb();
         $db->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150))');
 
@@ -118,5 +118,111 @@ class Migration430DevTest extends TestCase
             ['remember_me_previous', 'remember_me_rotated', 'remember_me_series'],
             array_column($db->fetchAll($result) ?? [], 'name'),
         );
+    }
+
+    private function createCurrentQueueTables(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(
+            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
+            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP, attempts INTEGER, '
+            . 'priority INTEGER, failed_at TIMESTAMP, last_error TEXT)',
+        );
+        $db->query('CREATE INDEX idx_faqjobs_failed_at ON faqjobs (failed_at)');
+        $db->query(
+            'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
+            . 'last_status VARCHAR(20))',
+        );
+    }
+
+    private function createCurrentFaqUserTable(): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query(
+                'CREATE TABLE faquser (user_id INTEGER, remember_me_previous VARCHAR(150), '
+                . 'remember_me_rotated INTEGER, remember_me_series VARCHAR(64))',
+            );
+    }
+
+    public function testUpAddsTheQueueColumnsToA42JobsTable(): void
+    {
+        $db = $this->configuration->getDb();
+        $this->createCurrentFaqUserTable();
+        $db->query(
+            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
+            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
+        );
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        foreach ($recorder->getSqlQueries() as $query) {
+            $this->assertNotFalse($db->query($query), $query);
+        }
+
+        $result = $db->query("SELECT name FROM pragma_table_info('faqjobs') ORDER BY name");
+        $columns = array_column($db->fetchAll($result) ?? [], 'name');
+        foreach (['attempts', 'priority', 'failed_at', 'last_error'] as $column) {
+            $this->assertContains($column, $columns);
+        }
+
+        $result = $db->query("SELECT name FROM pragma_table_info('faqscheduler_tasks') ORDER BY name");
+        $this->assertSame(
+            ['last_run_at', 'last_status', 'name'],
+            array_column($db->fetchAll($result) ?? [], 'name'),
+        );
+    }
+
+    public function testExistingJobsGetZeroAttemptsAndPriority(): void
+    {
+        $db = $this->configuration->getDb();
+        $this->createCurrentFaqUserTable();
+        $db->query(
+            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
+            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
+        );
+        $db->query("INSERT INTO faqjobs (id, queue, body) VALUES (1, 'mail', '{}')");
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        foreach ($recorder->getSqlQueries() as $query) {
+            $db->query($query);
+        }
+
+        $row = $db->fetchArray($db->query('SELECT attempts, priority, failed_at FROM faqjobs WHERE id = 1'));
+        $this->assertSame(0, (int) $row['attempts']);
+        $this->assertSame(0, (int) $row['priority']);
+        $this->assertNull($row['failed_at']);
+    }
+
+    public function testQueueStepsAreANoOpOnACurrentSchema(): void
+    {
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentQueueTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $recorder->getSqlQueries());
+    }
+
+    public function testUpAddsTheRunnerConfiguration(): void
+    {
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentQueueTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $added = [];
+        foreach ($recorder->getOperationsByType('config_add') as $operation) {
+            $data = $operation->toArray();
+            $added[(string) $data['key']] = (string) $data['value'];
+        }
+
+        $this->assertSame('in-request', $added['queue.runner']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $added['queue.webCronToken']);
+        $this->assertSame('3600', $added['queue.stallWarningSeconds']);
     }
 }

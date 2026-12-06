@@ -50,6 +50,7 @@ readonly class Backup
      */
     private const array TRANSIENT_TABLES = [
         'faqjobs',
+        'faqscheduler_tasks',
         'faqoauth_access_tokens',
         'faqoauth_auth_codes',
         'faqoauth_refresh_tokens',
