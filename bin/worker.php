@@ -18,6 +18,7 @@
 
 declare(strict_types=1);
 
+use phpMyFAQ\Queue\Runner\RunnerType;
 use phpMyFAQ\Queue\WorkerArguments;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -41,7 +42,7 @@ $loader = new PhpFileLoader($container, new FileLocator(__DIR__));
 $loader->load('../phpmyfaq/src/services.php');
 $container->compile();
 
-$worker = $container->get('phpmyfaq.queue.worker');
-$processed = $worker->run($budget);
+$runner = $container->get('phpmyfaq.queue.runner');
+$result = $runner->run(RunnerType::Worker, $budget);
 
-echo sprintf("Processed %d job(s).\n", $processed);
+echo sprintf("Processed %d job(s).\n", $result->jobs);
