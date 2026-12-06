@@ -86,6 +86,7 @@ use phpMyFAQ\Controller\Administration\Api\UserController as AdminApiUserControl
 use phpMyFAQ\Controller\Administration\AttachmentsController as AdminAttachmentsController;
 use phpMyFAQ\Controller\Administration\AuthenticationController as AdminAuthenticationController;
 use phpMyFAQ\Controller\Administration\BackupController as AdminBackupController;
+use phpMyFAQ\Controller\Administration\JobsController as AdminJobsController;
 use phpMyFAQ\Controller\Administration\CategoryController as AdminCategoryController;
 use phpMyFAQ\Controller\Administration\CommentsController as AdminCommentsController;
 use phpMyFAQ\Controller\Administration\DashboardController as AdminDashboardController;
@@ -1245,6 +1246,14 @@ return static function (ContainerConfigurator $container): void {
     $services->set(AdminBackupController::class, AdminBackupController::class)->args([
         service('phpmyfaq.backup'),
         param('phpmyfaq.backup_directory'),
+    ]);
+    $services->set(AdminJobsController::class, AdminJobsController::class)->args([
+        service('phpmyfaq.queue.status'),
+        service('phpmyfaq.queue.runner.state'),
+        service('phpmyfaq.queue.transport.database'),
+        service('phpmyfaq.queue.runner.web-cron-token'),
+        service('phpmyfaq.scheduler.task-registry'),
+        service('phpmyfaq.scheduler.task-run-repository'),
     ]);
     $services->set(AdminCategoryController::class, AdminCategoryController::class)->args([
         service('phpmyfaq.admin.category'),

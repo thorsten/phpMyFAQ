@@ -1815,6 +1815,57 @@ $LANG_CONF['mail.mailgunDomain'] = ['input', 'Mailgun domain'];
 $LANG_CONF['mail.mailgunRegion'] = ['input', 'Mailgun region', 'e.g., us, eu'];
 $LANG_CONF['mail.useQueue'] = ['checkbox', 'Use background worker queue for email delivery'];
 
+$PMF_LANG['msgJobs'] = 'Background jobs';
+$PMF_LANG['msgJobsMode'] = 'Active mode';
+$PMF_LANG['msgJobsModeInRequest'] = 'In-request fallback (minimum, no cron needed)';
+$PMF_LANG['msgJobsModeWebCron'] = 'Web cron (recommended)';
+$PMF_LANG['msgJobsModeWorker'] = 'Worker / system cron (recommended)';
+$PMF_LANG['msgJobsLastRun'] = 'Last run';
+$PMF_LANG['msgJobsLastRunNever'] = 'No run recorded yet';
+$PMF_LANG['msgJobsLastRunBy'] = '%s by %s';
+$PMF_LANG['msgJobsInRequestUnavailable'] = 'This server cannot finish a response before the script ends, so the in-request fallback does not run here. Use the web cron URL below.';
+$PMF_LANG['msgJobsQueueUnavailable'] = 'The job queue cannot be read right now. Check the database and the error log.';
+$PMF_LANG['msgJobsQueue'] = 'Queue';
+$PMF_LANG['msgJobsPending'] = 'Pending';
+$PMF_LANG['msgJobsFailed'] = 'Failed';
+$PMF_LANG['msgJobsOldestPending'] = 'Waiting since';
+$PMF_LANG['msgJobsNoQueues'] = 'No jobs are queued.';
+$PMF_LANG['msgJobsFailedJobs'] = 'Failed jobs';
+$PMF_LANG['msgJobsNoFailedJobs'] = 'No failed jobs.';
+$PMF_LANG['msgJobsMessage'] = 'Job';
+$PMF_LANG['msgJobsAttempts'] = 'Attempts';
+$PMF_LANG['msgJobsFailedAt'] = 'Failed at';
+$PMF_LANG['msgJobsError'] = 'Error';
+$PMF_LANG['msgJobsRetry'] = 'Retry';
+$PMF_LANG['msgJobsDiscard'] = 'Discard';
+$PMF_LANG['msgJobsConfirmDiscard'] = 'Discard this job? It cannot be restored.';
+$PMF_LANG['msgJobsActionFailed'] = 'The action failed. Reload the page and try again.';
+$PMF_LANG['msgJobsRetried'] = 'The job was queued again.';
+$PMF_LANG['msgJobsDiscarded'] = 'The job was discarded.';
+$PMF_LANG['msgJobsWebCron'] = 'Web cron URL';
+$PMF_LANG['msgJobsWebCronHelp'] = 'Call this URL every few minutes from your hosting control panel or an external cron service. Keep it secret.';
+$PMF_LANG['msgJobsWebCronHeaderHint'] = 'Query strings end up in web server logs. If your cron service can send headers, call the URL without "?token=" and send the token in the "X-Cron-Token" header instead. You can create a new token below.';
+$PMF_LANG['msgJobsRotateToken'] = 'Create a new token';
+$PMF_LANG['msgJobsRotateTokenHelp'] = 'The old URL stops working at once.';
+$PMF_LANG['msgJobsConfirmRotateToken'] = 'Create a new token? The old web cron URL stops working at once.';
+$PMF_LANG['msgJobsTokenRotated'] = 'A new token was created. Update your cron service.';
+$PMF_LANG['msgJobsTasks'] = 'Scheduled tasks';
+$PMF_LANG['msgJobsTask'] = 'Task';
+$PMF_LANG['msgJobsTaskInterval'] = 'Every';
+$PMF_LANG['msgJobsTaskLastStatus'] = 'Last result';
+$PMF_LANG['msgJobsTaskStatusRunning'] = 'Running';
+$PMF_LANG['msgJobsTaskStatusOk'] = 'Succeeded';
+$PMF_LANG['msgJobsTaskStatusFailed'] = 'Failed';
+$PMF_LANG['msgJobsTaskStatusSkipped'] = 'Skipped';
+$PMF_LANG['msgJobsTaskStatusUnknown'] = 'Unknown';
+$PMF_LANG['msgJobsTaskNeverRun'] = 'Never run';
+$PMF_LANG['msgInvalidConfigurationValue'] = 'The value of the setting "%s" is not allowed.';
+$LANG_CONF['queue.runner'] = ['select', 'Background job runner'];
+$LANG_CONF['queue.stallWarningSeconds'] = ['input', 'Warn when no job run happened for this many seconds'];
+$LANG_CONF['queue.failedRetentionDays'] = ['input', 'Delete failed jobs after this many days'];
+$LANG_CONF['queue.webCronMaxJobs'] = ['input', 'Maximum jobs per web cron call'];
+$LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximum seconds per web cron call'];
+
 $LANG_CONF['storage.useRedisForConfiguration'] = [
     'checkbox',
     'Enable Redis for configuration storage',

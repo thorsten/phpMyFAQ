@@ -150,3 +150,20 @@
     </select>
   </div>
 {% endmacro %}
+
+{# A select whose options are known when the page is rendered: no extra request is needed to fill it. #}
+{% macro generateOptionsSelectBox(label, key, config, description, options) %}
+  <label for="edit[{{ key }}]" class="col-3 col-form-label mb-1 text-end">
+    {{ label | raw }}
+    {% if description != '' %}
+      <br><span class="form-text">{{ description }}</span>
+    {% endif %}
+  </label>
+  <div class="col-3">
+    <select id="edit[{{ key }}]" name="edit[{{ key }}]" class="form-select">
+      {% for optionValue, optionLabel in options %}
+        <option value="{{ optionValue }}"{{ config[key] == optionValue ? ' selected' : '' }}>{{ optionLabel }}</option>
+      {% endfor %}
+    </select>
+  </div>
+{% endmacro %}

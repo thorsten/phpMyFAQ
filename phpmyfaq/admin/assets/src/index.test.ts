@@ -43,6 +43,7 @@ vi.mock('./configuration', () => ({
   handleInstances: vi.fn(() => trackCall('handleInstances')),
   handleStopWords: vi.fn(() => trackCall('handleStopWords')),
   handleBackup: vi.fn(() => trackCall('handleBackup')),
+  handleJobs: vi.fn(() => trackCall('handleJobs')),
   handleElasticsearch: vi.fn(async () => trackCall('handleElasticsearch')),
   handleCheckForUpdates: vi.fn(() => trackCall('handleCheckForUpdates')),
   handleLdap: vi.fn(async () => trackCall('handleLdap')),
@@ -237,6 +238,7 @@ describe('admin index.ts', () => {
     expect(calls).toContain('handleInstances');
     expect(calls).toContain('handleStopWords');
     expect(calls).toContain('handleBackup');
+    expect(calls).toContain('handleJobs');
     expect(calls).toContain('handleCheckForUpdates');
     expect(calls).toContain('handleElasticsearch');
     expect(calls).toContain('handleLdap');
