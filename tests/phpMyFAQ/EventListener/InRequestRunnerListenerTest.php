@@ -4,6 +4,7 @@ namespace phpMyFAQ\EventListener;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Queue\RunBudget;
+use phpMyFAQ\Session\Token;
 use phpMyFAQ\Queue\Runner\PostResponseCapability;
 use phpMyFAQ\Queue\Runner\QueueRunner;
 use phpMyFAQ\Queue\Runner\RunnerMode;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
@@ -27,6 +29,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 #[UsesClass(RunBudget::class)]
 #[UsesClass(RunnerMode::class)]
 #[UsesClass(RunResult::class)]
+#[UsesClass(Token::class)]
 class InRequestRunnerListenerTest extends TestCase
 {
     private function event(): TerminateEvent
@@ -59,7 +62,7 @@ class InRequestRunnerListenerTest extends TestCase
         $throttle = $this->createStub(RunThrottle::class);
         $throttle->method('tryPass')->willReturn($throttlePasses);
 
-        return new InRequestRunnerListener($configuration, $runner, $state, $capability, $throttle);
+        return new InRequestRunnerListener($configuration, static fn(): QueueRunner => $runner, $state, $capability, $throttle);
     }
 
     public function testRunsASmallBatchWhenEveryConditionHolds(): void
@@ -103,6 +106,73 @@ class InRequestRunnerListenerTest extends TestCase
         $runner->expects($this->never())->method('run');
 
         $this->listener($runner, $mode, $capable, $throttlePasses, $otherRunnerSeen)->onKernelTerminate($this->event());
+    }
+
+    public function testTheRunnerIsNotBuiltWhenAnyConditionBlocks(): void
+    {
+        $built = false;
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willReturn('in-request');
+        $capability = $this->createStub(PostResponseCapability::class);
+        $capability->method('isAvailable')->willReturn(true);
+        $throttle = $this->createStub(RunThrottle::class);
+        $throttle->method('tryPass')->willReturn(false);
+
+        new InRequestRunnerListener(
+            $configuration,
+            static function () use (&$built): QueueRunner {
+                $built = true;
+
+                throw new RuntimeException('must not be built');
+            },
+            $this->createStub(RunState::class),
+            $capability,
+            $throttle,
+        )->onKernelTerminate($this->event());
+
+        $this->assertFalse($built);
+    }
+
+    public function testTheStartedSessionIsSavedBeforeTheRunnerIsBuilt(): void
+    {
+        $order = [];
+        $session = $this->createStub(SessionInterface::class);
+        $session->method('isStarted')->willReturn(true);
+        $session->method('save')->willReturnCallback(static function () use (&$order): void {
+            $order[] = 'save';
+        });
+        $request = Request::create('/');
+        $request->setSession($session);
+
+        $runner = $this->createStub(QueueRunner::class);
+        $runner->method('run')->willReturnCallback(static function () use (&$order): RunResult {
+            $order[] = 'run';
+
+            return RunResult::completed(0, 0);
+        });
+
+        $this->listener($runner)->onKernelTerminate(new TerminateEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            new Response(),
+        ));
+
+        $this->assertSame(['save', 'run'], $order);
+    }
+
+    public function testNoSessionIsStartedForARequestWithoutOne(): void
+    {
+        $request = Request::create('/');
+        $runner = $this->createStub(QueueRunner::class);
+        $runner->method('run')->willReturn(RunResult::completed(0, 0));
+
+        $this->listener($runner)->onKernelTerminate(new TerminateEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            new Response(),
+        ));
+
+        $this->assertFalse($request->hasSession());
     }
 
     public function testCheapPathDoesNotQueryTheRunState(): void

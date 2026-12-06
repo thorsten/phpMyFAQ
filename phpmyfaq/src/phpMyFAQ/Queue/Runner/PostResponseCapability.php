@@ -24,13 +24,13 @@ use Closure;
 /**
  * Tells whether this server can hand the response to the visitor before the script ends.
  * Only then may the in-request runner work without slowing the page down.
+ * It probes the two functions that Response::send() calls; FrankenPHP provides fastcgi_finish_request as an alias.
  */
 class PostResponseCapability
 {
     private const array FINISH_FUNCTIONS = [
         'fastcgi_finish_request',
         'litespeed_finish_request',
-        'frankenphp_finish_request',
     ];
 
     /** @var Closure(string): bool */

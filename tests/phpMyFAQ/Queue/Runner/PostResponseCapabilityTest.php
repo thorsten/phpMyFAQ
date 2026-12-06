@@ -17,7 +17,8 @@ class PostResponseCapabilityTest extends TestCase
         return [
             'php-fpm' => [['fastcgi_finish_request'], true],
             'litespeed' => [['litespeed_finish_request'], true],
-            'frankenphp' => [['frankenphp_finish_request'], true],
+            'frankenphp alias' => [['fastcgi_finish_request'], true],
+            'frankenphp native only' => [['frankenphp_finish_request'], false],
             'mod_php' => [[], false],
         ];
     }
