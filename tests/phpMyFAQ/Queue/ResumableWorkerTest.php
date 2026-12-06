@@ -153,4 +153,94 @@ class ResumableWorkerTest extends TestCase
 
         $this->assertSame('retry', $worker->process($this->job())->status);
     }
+
+    public function testAHandlerReportingFailureMarksTheJobFailed(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->once())->method('markFailed')->with(9, 2, $this->anything())->willReturn(true);
+        $transport->expects($this->never())->method('release');
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::failed()));
+
+        $this->assertSame('failed', $worker->process($this->job())->status);
+    }
+
+    public function testAHandlerAskingForARetryReleasesTheJobWithAnAttemptAndDelay(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport
+            ->expects($this->once())
+            ->method('release')
+            ->with(
+                9,
+                $this->greaterThan(new DateTimeImmutable()),
+                [],
+                2,
+                $this->stringContains('retry'),
+            )
+            ->willReturn(true);
+        $transport->expects($this->never())->method('markFailed');
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::retry()));
+
+        $this->assertSame('retry', $worker->process($this->job())->status);
+    }
+
+    public function testAFailedReleaseOnContinueIsReportedAsRetry(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->once())->method('release')->willReturn(false);
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::continue('3', 3, 10)));
+
+        $this->assertSame('retry', @$worker->process($this->job())->status);
+    }
+
+    public function testACursorThatCannotBeEncodedFailsTheJob(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->method('release')->willThrowException(new \JsonException('Malformed UTF-8'));
+        $transport
+            ->expects($this->once())
+            ->method('markFailed')
+            ->with(9, 1, $this->stringContains('cursor'))
+            ->willReturn(true);
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::continue("\xB1", 3, 10)));
+
+        $this->assertSame('failed', @$worker->process($this->job())->status);
+    }
+
+    public function testASettleFailureAfterAThrowingHandlerDoesNotEscape(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->once())->method('release')->willThrowException(new \RuntimeException('db gone'));
+
+        $handler = new class implements ResumableHandler {
+            public function handle(QueueMessageInterface $message, JobContext $context): JobOutcome
+            {
+                throw new \RuntimeException('disk full');
+            }
+        };
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $handler);
+
+        $this->assertSame('retry', @$worker->process($this->job())->status);
+    }
+
+    public function testAThrowingAcknowledgeDoesNotEscape(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->once())->method('acknowledge')->willThrowException(new \RuntimeException('db gone'));
+
+        $worker = new Worker($transport);
+        $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::finished()));
+
+        $this->assertSame('retry', @$worker->process($this->job())->status);
+    }
 }
