@@ -167,7 +167,7 @@ final class RegistrationControllerValidationTest extends ApiControllerTestCase
         $user = new User($this->configuration);
         self::assertTrue($user->getUserByLogin('visibleuser'));
         self::assertSame($expectedVisibility, (int) $user->getUserData('is_visible'));
-        self::assertNotNull($mailQueue->reserve('mail'), 'The notification must be queued, not sent.');
+        self::assertNotNull($mailQueue->reserve(['mail']), 'The notification must be queued, not sent.');
     }
 
     /**

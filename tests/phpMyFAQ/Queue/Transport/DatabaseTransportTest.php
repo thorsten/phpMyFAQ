@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DatabaseTransport::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(Database::class)]
+#[UsesClass(ReservedJob::class)]
 class DatabaseTransportTest extends TestCase
 {
     protected function tearDown(): void
@@ -84,11 +85,11 @@ class DatabaseTransportTest extends TestCase
         $configuration->method('getDb')->willReturn($db);
 
         $transport = new DatabaseTransport($configuration);
-        $job = $transport->reserve('default');
+        $job = $transport->reserve(['default']);
 
         $this->assertNotNull($job);
-        $this->assertSame(7, $job['id']);
-        $this->assertSame(['attempt' => 1], $job['headers']);
+        $this->assertSame(7, $job->id);
+        $this->assertSame(['attempt' => 1], $job->headers);
     }
 
     public function testAcknowledgeDeletesJob(): void
@@ -141,7 +142,7 @@ class DatabaseTransportTest extends TestCase
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Unable to fetch queued jobs: select failed');
-        $transport->reserve('default');
+        $transport->reserve(['default']);
     }
 
     public function testReserveSkipsJobsThatCannotBeMarkedDelivered(): void
@@ -177,11 +178,33 @@ class DatabaseTransportTest extends TestCase
         $configuration->method('getDb')->willReturn($db);
 
         $transport = new DatabaseTransport($configuration);
-        $job = $transport->reserve('default');
+        $job = $transport->reserve(['default']);
 
         $this->assertNotNull($job);
-        $this->assertSame(2, $job['id']);
-        $this->assertSame([], $job['headers']);
+        $this->assertSame(2, $job->id);
+        $this->assertSame([], $job->headers);
+    }
+
+    public function testReserveSkipsFailedJobsAndOrdersByPriority(): void
+    {
+        Database::setTablePrefix('pmf_');
+
+        $db = $this->createMock(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db
+            ->expects($this->once())
+            ->method('query')
+            ->with($this->logicalAnd(
+                $this->stringContains('failed_at IS NULL'),
+                $this->stringContains('ORDER BY priority DESC'),
+            ))
+            ->willReturn('result-set');
+        $db->method('fetchArray')->willReturn(false);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $this->assertNull(new DatabaseTransport($configuration)->reserve());
     }
 
     public function testReserveReturnsNullWhenNoJobIsDue(): void
@@ -199,7 +222,7 @@ class DatabaseTransportTest extends TestCase
 
         $transport = new DatabaseTransport($configuration);
 
-        $this->assertNull($transport->reserve('default'));
+        $this->assertNull($transport->reserve(['default']));
     }
 
     public function testReserveReturnsEmptyHeadersWhenNoneWereStored(): void
@@ -222,12 +245,12 @@ class DatabaseTransportTest extends TestCase
         $configuration->method('getDb')->willReturn($db);
 
         $transport = new DatabaseTransport($configuration);
-        $job = $transport->reserve('default');
+        $job = $transport->reserve(['default']);
 
         $this->assertNotNull($job);
-        $this->assertSame(6, $job['id']);
-        $this->assertSame('body-6', $job['body']);
-        $this->assertSame([], $job['headers']);
+        $this->assertSame(6, $job->id);
+        $this->assertSame('body-6', $job->body);
+        $this->assertSame([], $job->headers);
     }
 
     public function testReserveSkipsJobsWithAffectedRowsMismatch(): void
@@ -249,14 +272,14 @@ class DatabaseTransportTest extends TestCase
         $configuration->method('getDb')->willReturn($db);
 
         $transport = new DatabaseTransport($configuration);
-        $job = $transport->reserve('default');
+        $job = $transport->reserve(['default']);
 
         $this->assertNotNull($job);
-        $this->assertSame(4, $job['id']);
-        $this->assertSame(['b' => 2], $job['headers']);
+        $this->assertSame(4, $job->id);
+        $this->assertSame(['b' => 2], $job->headers);
     }
 
-    public function testReleaseUpdatesJobWithoutHeaders(): void
+    public function testReleaseWithoutErrorClearsTheLastError(): void
     {
         Database::setTablePrefix('pmf_');
 
@@ -265,7 +288,7 @@ class DatabaseTransportTest extends TestCase
         $db
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(static fn(string $query): bool => !str_contains($query, 'headers =')))
+            ->with($this->stringContains('last_error = NULL'))
             ->willReturn(true);
 
         $configuration = $this->createStub(Configuration::class);
@@ -273,10 +296,10 @@ class DatabaseTransportTest extends TestCase
 
         $transport = new DatabaseTransport($configuration);
 
-        $this->assertTrue($transport->release(12, new DateTimeImmutable('2026-03-09 12:00:00')));
+        $this->assertTrue($transport->release(12, new DateTimeImmutable('2026-03-09 12:00:00'), [], 1));
     }
 
-    public function testReleaseUpdatesJobWithHeaders(): void
+    public function testReleaseStoresAttemptsHeadersAndError(): void
     {
         Database::setTablePrefix('pmf_');
 
@@ -285,7 +308,7 @@ class DatabaseTransportTest extends TestCase
         $db
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(static fn(string $query): bool => str_contains($query, 'headers =')))
+            ->with($this->stringContains('attempts = 2'))
             ->willReturn(true);
 
         $configuration = $this->createStub(Configuration::class);
@@ -293,7 +316,7 @@ class DatabaseTransportTest extends TestCase
 
         $transport = new DatabaseTransport($configuration);
 
-        $this->assertTrue($transport->release(13, new DateTimeImmutable('2026-03-09 12:00:00'), ['attempts' => 2]));
+        $this->assertTrue($transport->release(13, new DateTimeImmutable('2026-03-09 12:00:00'), ['cursor' => '4'], 2, 'boom'));
     }
 
     public function testReserveWithoutQueueSelectsJobsFromEveryQueue(): void
@@ -307,7 +330,7 @@ class DatabaseTransportTest extends TestCase
             ->method('query')
             ->willReturnCallback(function (string $query): mixed {
                 if (str_starts_with($query, 'SELECT')) {
-                    $this->assertStringNotContainsString('queue =', $query);
+                    $this->assertStringNotContainsString('queue IN', $query);
                 }
 
                 return true;
@@ -327,8 +350,8 @@ class DatabaseTransportTest extends TestCase
         $job = $transport->reserve();
 
         $this->assertNotNull($job);
-        $this->assertSame(8, $job['id']);
-        $this->assertSame('mail', $job['queue']);
+        $this->assertSame(8, $job->id);
+        $this->assertSame('mail', $job->queue);
     }
 
     public function testReserveWithQueueSelectsOnlyJobsFromThatQueue(): void
@@ -341,7 +364,7 @@ class DatabaseTransportTest extends TestCase
         $db
             ->expects($this->once())
             ->method('query')
-            ->with($this->stringContains("queue = 'mail'"))
+            ->with($this->stringContains("queue IN ('mail')"))
             ->willReturn('result-set');
         $db->method('fetchArray')->willReturn(false);
 
@@ -350,6 +373,6 @@ class DatabaseTransportTest extends TestCase
 
         $transport = new DatabaseTransport($configuration);
 
-        $this->assertNull($transport->reserve('mail'));
+        $this->assertNull($transport->reserve(['mail']));
     }
 }

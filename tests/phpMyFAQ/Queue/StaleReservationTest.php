@@ -9,6 +9,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Queue\Transport\ReservedJob;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Worker::class)]
 #[UsesClass(Database::class)]
 #[UsesClass(Json::class)]
+#[UsesClass(ReservedJob::class)]
 #[UsesClass(SendMailMessage::class)]
 #[UsesClass(Sqlite3::class)]
 class StaleReservationTest extends TestCase
@@ -47,7 +49,8 @@ class StaleReservationTest extends TestCase
         $this->db->query(
             'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY AUTOINCREMENT, queue VARCHAR(100) NOT NULL, '
             . 'body TEXT NOT NULL, headers TEXT NULL, available_at TIMESTAMP NOT NULL, '
-            . 'delivered_at TIMESTAMP NULL, created TIMESTAMP NOT NULL)',
+            . 'delivered_at TIMESTAMP NULL, created TIMESTAMP NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, '
+            . 'priority INTEGER NOT NULL DEFAULT 0, failed_at TIMESTAMP NULL, last_error TEXT NULL)',
         );
 
         $configuration = $this->createStub(Configuration::class);
@@ -111,13 +114,13 @@ class StaleReservationTest extends TestCase
 
         $job = $this->transport->reserve();
         $this->assertNotNull($job);
-        $this->assertSame($jobId, $job['id']);
-        $this->assertSame(1, $job['headers']['attempts']);
+        $this->assertSame($jobId, $job->id);
+        $this->assertSame(1, $job->attempts);
     }
 
     public function testJobThatKeepsInterruptingTheWorkerIsDiscardedAtTheMaximumNumberOfAttempts(): void
     {
-        $jobId = $this->enqueueMail(['attempts' => 2]);
+        $jobId = $this->enqueueMail(attempts: 2);
         $this->interruptWorkerWhileHandling($jobId, reservedSecondsAgo: 901);
 
         $handled = 0;
@@ -143,7 +146,7 @@ class StaleReservationTest extends TestCase
         // before this one got to release it: the cutoff is older than the new reservation.
         $staleCutoff = new DateTimeImmutable('-900 seconds');
 
-        $this->assertFalse($this->transport->releaseStaleReservation($jobId, $staleCutoff, ['attempts' => 1]));
+        $this->assertFalse($this->transport->releaseStaleReservation($jobId, $staleCutoff, [], 1, 'boom'));
         $this->assertNull($this->transport->reserve(), 'The job must stay reserved by the other worker.');
     }
 
@@ -165,17 +168,17 @@ class StaleReservationTest extends TestCase
         $this->assertCount(1, $this->transport->findStaleReservations(new DateTimeImmutable('+60 seconds')));
     }
 
-    /**
-     * @param array<string, mixed> $headers
-     */
-    private function enqueueMail(array $headers = []): int
+    private function enqueueMail(int $attempts = 0): int
     {
         $body = json_encode([
             'class' => SendMailMessage::class,
             'payload' => ['recipient' => 'user@example.org', 'subject' => 'Hello', 'body' => 'World'],
         ], JSON_THROW_ON_ERROR);
 
-        return $this->transport->enqueue($body, $headers, 'mail', new DateTimeImmutable('-1 hour'));
+        $jobId = $this->transport->enqueue($body, [], 'mail', new DateTimeImmutable('-1 hour'));
+        $this->db->query(sprintf('UPDATE faqjobs SET attempts = %d WHERE id = %d', $attempts, $jobId));
+
+        return $jobId;
     }
 
     /**

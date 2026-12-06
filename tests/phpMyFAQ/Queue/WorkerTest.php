@@ -7,6 +7,7 @@ use InvalidArgumentException;
 use phpMyFAQ\Core\Json;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Queue\Transport\ReservedJob;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -15,6 +16,7 @@ use RuntimeException;
 
 #[CoversClass(Worker::class)]
 #[UsesClass(Json::class)]
+#[UsesClass(ReservedJob::class)]
 #[UsesClass(SendMailMessage::class)]
 class WorkerTest extends TestCase
 {
@@ -33,19 +35,14 @@ class WorkerTest extends TestCase
         $transport = $this->createMock(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 5,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(5, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hello',
                         'body' => 'World',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => [],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 0));
         $transport->expects($this->once())->method('acknowledge')->with(5)->willReturn(true);
         $transport->expects($this->never())->method('release');
 
@@ -79,11 +76,11 @@ class WorkerTest extends TestCase
     public function testRunOnceReleasesJobsWhoseBodyCannotBeDecoded(string $body): void
     {
         $transport = $this->createMock(DatabaseTransport::class);
-        $transport->method('reserve')->willReturn(['id' => 11, 'queue' => 'default', 'body' => $body, 'headers' => []]);
+        $transport->method('reserve')->willReturn(new ReservedJob(11, 'default', $body, [], 0));
         $transport
             ->expects($this->once())
             ->method('release')
-            ->with(11, $this->isInstanceOf(DateTimeImmutable::class), $this->equalTo(['attempts' => 1]))
+            ->with(11, $this->isInstanceOf(DateTimeImmutable::class), [], 1, $this->isString())
             ->willReturn(true);
         $transport->expects($this->never())->method('acknowledge');
 
@@ -98,23 +95,18 @@ class WorkerTest extends TestCase
         $transport = $this->createMock(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 8,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(8, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hello',
                         'body' => 'World',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => [],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 0));
         $transport
             ->expects($this->once())
             ->method('release')
-            ->with(8, $this->isInstanceOf(DateTimeImmutable::class), $this->equalTo(['attempts' => 1]))
+            ->with(8, $this->isInstanceOf(DateTimeImmutable::class), [], 1, $this->isString())
             ->willReturn(true);
         $transport->expects($this->never())->method('acknowledge');
 
@@ -128,23 +120,18 @@ class WorkerTest extends TestCase
         $transport = $this->createMock(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 10,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(10, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hello',
                         'body' => 'World',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => ['attempts' => 1],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 1));
         $transport
             ->expects($this->once())
             ->method('release')
-            ->with(10, $this->isInstanceOf(DateTimeImmutable::class), $this->equalTo(['attempts' => 2]))
+            ->with(10, $this->isInstanceOf(DateTimeImmutable::class), [], 2, $this->isString())
             ->willReturn(true);
         $transport->expects($this->never())->method('acknowledge');
 
@@ -164,19 +151,14 @@ class WorkerTest extends TestCase
         $transport = $this->createStub(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 14,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(14, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hello',
                         'body' => 'World',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => ['attempts' => 2],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 2));
 
         $worker = new Worker($transport);
         $worker->registerHandler(SendMailMessage::class, static function (): void {
@@ -209,15 +191,10 @@ class WorkerTest extends TestCase
         $transport = $this->createStub(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 21,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(21, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => ['recipient' => 'user@example.org', 'subject' => 'Hello', 'body' => 'World'],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => [],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 0));
         $transport->method('acknowledge')->willReturn(false);
 
         $worker = new Worker($transport);
@@ -284,19 +261,14 @@ class WorkerTest extends TestCase
         $transport = $this->createMock(DatabaseTransport::class);
         $transport->method('reserve')->willReturnOnConsecutiveCalls(
             $this->throwException(new RuntimeException('DB connection lost')),
-            [
-                'id' => 20,
-                'queue' => 'default',
-                'body' => json_encode([
+            new ReservedJob(20, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hi',
                         'body' => 'Test',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => [],
-            ],
+                ], JSON_THROW_ON_ERROR), [], 0),
             null,
         );
         $transport->expects($this->once())->method('acknowledge')->with(20)->willReturn(true);
@@ -325,19 +297,14 @@ class WorkerTest extends TestCase
         $transport = $this->createMock(DatabaseTransport::class);
         $transport
             ->method('reserve')
-            ->willReturn([
-                'id' => 12,
-                'queue' => 'default',
-                'body' => json_encode([
+            ->willReturn(new ReservedJob(12, 'default', json_encode([
                     'class' => SendMailMessage::class,
                     'payload' => [
                         'recipient' => 'user@example.org',
                         'subject' => 'Hello',
                         'body' => 'World',
                     ],
-                ], JSON_THROW_ON_ERROR),
-                'headers' => ['attempts' => 2],
-            ]);
+                ], JSON_THROW_ON_ERROR), [], 2));
         $transport->expects($this->once())->method('acknowledge')->with(12)->willReturn(true);
         $transport->expects($this->never())->method('release');
 
@@ -355,21 +322,16 @@ class WorkerTest extends TestCase
         $transport
             ->expects($this->exactly(2))
             ->method('reserve')
-            ->with(null)
+            ->with([])
             ->willReturnOnConsecutiveCalls(
-                [
-                    'id' => 30,
-                    'queue' => 'mail',
-                    'body' => json_encode([
+                new ReservedJob(30, 'mail', json_encode([
                         'class' => SendMailMessage::class,
                         'payload' => [
                             'recipient' => 'user@example.org',
                             'subject' => 'Hello',
                             'body' => 'World',
                         ],
-                    ], JSON_THROW_ON_ERROR),
-                    'headers' => [],
-                ],
+                    ], JSON_THROW_ON_ERROR), [], 0),
                 null,
             );
         $transport->expects($this->once())->method('acknowledge')->with(30)->willReturn(true);
@@ -383,7 +345,7 @@ class WorkerTest extends TestCase
     public function testRunRestrictsProcessingToTheGivenQueue(): void
     {
         $transport = $this->createMock(DatabaseTransport::class);
-        $transport->expects($this->once())->method('reserve')->with('mail')->willReturn(null);
+        $transport->expects($this->once())->method('reserve')->with(['mail'])->willReturn(null);
 
         $worker = new Worker($transport);
 

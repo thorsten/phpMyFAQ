@@ -30,6 +30,8 @@ class DatabaseMessageBusTest extends TestCase
                 }),
                 ['x-request-id' => 'abc'],
                 'mail',
+                null,
+                0,
             )
             ->willReturn(1001);
 
@@ -59,6 +61,8 @@ class DatabaseMessageBusTest extends TestCase
                 }),
                 [],
                 'default',
+                null,
+                0,
             )
             ->willReturn(1002);
 
@@ -68,5 +72,19 @@ class DatabaseMessageBusTest extends TestCase
         $bus = new DatabaseMessageBus($transport);
 
         $this->assertSame(1002, $bus->dispatch($message));
+    }
+
+    public function testDispatchPassesThePriorityToTheTransport(): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport
+            ->expects($this->once())
+            ->method('enqueue')
+            ->with($this->isString(), [], 'mail', null, 7)
+            ->willReturn(1003);
+
+        $bus = new DatabaseMessageBus($transport);
+
+        $this->assertSame(1003, $bus->dispatch(new SendMailMessage('team@example.org', 'Subject', 'Body'), 'mail', [], 7));
     }
 }
