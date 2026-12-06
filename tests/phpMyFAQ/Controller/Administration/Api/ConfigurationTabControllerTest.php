@@ -1364,6 +1364,113 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * save() works from a snapshot taken at its start. A token rotation or queue run that lands
+     * between the snapshot and the write must not be reverted by writing the snapshot back.
+     *
+     * @throws \Exception
+     */
+    public function testSaveDoesNotRevertQueueValuesThatChangedAfterTheSnapshot(): void
+    {
+        $this->configuration->set('queue.webCronToken', 'old-token');
+        $this->configuration->set('queue.lastRunAt', '1');
+        $this->configuration->set('queue.lastRunBy', 'in-request');
+        $staleSnapshot = $this->configuration->getAll();
+
+        // The real storage moves on after the controller has read its snapshot.
+        $this->configuration->set('queue.webCronToken', 'rotated-token');
+        $this->configuration->set('queue.lastRunAt', '2');
+        $this->configuration->set('queue.lastRunBy', 'worker');
+
+        $realConfiguration = $this->configuration;
+        $racing = $this->getMockBuilder(Configuration::class)
+            ->setConstructorArgs([$this->dbHandle])
+            ->onlyMethods(['getAll'])
+            ->getMock();
+        $racing->method('getAll')->willReturn($staleSnapshot);
+        $this->configuration = $racing;
+
+        try {
+            $session = new Session(new MockArraySessionStorage());
+            $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+            $this->setCsrfCookie('configuration', $csrfToken);
+            $controller = $this->createController();
+            $controller->setContainer($this->createAuthenticatedContainer($session));
+
+            $response = $controller->save(new Request([], [
+                'pmf-csrf-token' => $csrfToken,
+                'edit' => ['main.titleFAQ' => 'Saved during a run'],
+            ]));
+            $this->removeCsrfCookie('configuration');
+        } finally {
+            $this->configuration = $realConfiguration;
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $stored = $this->configuration->getAll();
+        self::assertSame('Saved during a run', $stored['main.titleFAQ']);
+        self::assertSame('rotated-token', $stored['queue.webCronToken']);
+        self::assertSame('2', $stored['queue.lastRunAt']);
+        self::assertSame('worker', $stored['queue.lastRunBy']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveStoresValidNumericQueueSettings(): void
+    {
+        $stored = $this->saveConfiguration(['queue.reservationTimeout' => '1200', 'queue.webCronMaxJobs' => '0']);
+
+        self::assertSame('1200', $stored['queue.reservationTimeout']);
+        self::assertSame('0', $stored['queue.webCronMaxJobs']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveRejectsANumericQueueSettingThatIsNotAWholeNumber(): void
+    {
+        $this->configuration->set('queue.failedRetentionDays', '30');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+        $this->setCsrfCookie('configuration', $csrfToken);
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        foreach (['-1', 'abc', '1.5', ''] as $invalid) {
+            $response = $controller->save(new Request([], [
+                'pmf-csrf-token' => $csrfToken,
+                'edit' => ['queue.failedRetentionDays' => $invalid],
+            ]));
+
+            self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), $invalid);
+            self::assertStringContainsString('queue.failedRetentionDays', (string) $response->getContent());
+        }
+        $this->removeCsrfCookie('configuration');
+
+        self::assertSame('30', $this->configuration->getAll()['queue.failedRetentionDays']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testQueueTabPreselectsInRequestWhenTheStoredRunnerIsUnknown(): void
+    {
+        $this->configuration->set('queue.runner', 'something-old');
+
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->list(new Request([], [], ['mode' => 'queue']))->getContent();
+
+        self::assertStringContainsString('<option value="in-request" selected>', $content);
+        self::assertStringNotContainsString('<option value="web-cron" selected>', $content);
+        self::assertStringContainsString('data-config-key="queue.reservationTimeout"', $content);
+    }
+
+    /**
      * @throws \Exception
      */
     public function testQueueTabOffersTheRunnerAndHidesTheManagedValues(): void

@@ -43,7 +43,7 @@
         'in-request': 'msgJobsModeInRequest' | translate,
         'web-cron': 'msgJobsModeWebCron' | translate,
         'worker': 'msgJobsModeWorker' | translate
-      }) }}
+      }, 'in-request') }}
     {% elseif configItem.element == 'select' %}
       {{ macros.generateSelectBox(configItem.label, key, configurationData, configItem.description) }}
     {% endif %}

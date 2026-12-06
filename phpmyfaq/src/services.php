@@ -205,6 +205,7 @@ use phpMyFAQ\Queue\Runner\SymfonyRunLock;
 use phpMyFAQ\Queue\Runner\WebCronToken;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Worker;
+use phpMyFAQ\Queue\WorkerFactory;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Scheduler\Task\BackupTask;
 use phpMyFAQ\Scheduler\Task\FailedJobCleanupTask;
@@ -553,8 +554,11 @@ return static function (ContainerConfigurator $container): void {
     $services
         ->set('phpmyfaq.queue.worker', Worker::class)
         ->public()
+        // The factory reads the reservation timeout when the worker is built, not at compile time
+        ->factory([WorkerFactory::class, 'create'])
         ->args([
             service('phpmyfaq.queue.transport.database'),
+            service('phpmyfaq.configuration'),
         ])
         ->call('registerHandler', [
             SendMailMessage::class,

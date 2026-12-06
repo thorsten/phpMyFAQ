@@ -1883,6 +1883,7 @@ $LANG_CONF['queue.stallWarningSeconds'] = ['input', 'Warnen, wenn so viele Sekun
 $LANG_CONF['queue.failedRetentionDays'] = ['input', 'Fehlgeschlagene Jobs nach so vielen Tagen löschen'];
 $LANG_CONF['queue.webCronMaxJobs'] = ['input', 'Maximale Jobs pro Web-Cron-Aufruf'];
 $LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximale Sekunden pro Web-Cron-Aufruf'];
+$LANG_CONF['queue.reservationTimeout'] = ['input', 'Sekunden, bis ein Job eines abgebrochenen Laufs wieder freigegeben wird', 'Mindestens 60, Standard 900'];
 
 $LANG_CONF['storage.useRedisForConfiguration'] = [
     'checkbox',
