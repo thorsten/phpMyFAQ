@@ -36,7 +36,7 @@ $loader->load('../phpmyfaq/src/services.php');
 $container->compile();
 
 $worker = $container->get('phpmyfaq.queue.worker');
-$processed = $worker->run($maxJobs, $queue);
+$processed = $worker->run(new \phpMyFAQ\Queue\RunBudget($maxJobs, 0, $queue === null ? [] : [$queue]));
 
 echo sprintf("Processed %d job(s).\n", $processed);
 
