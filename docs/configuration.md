@@ -190,7 +190,7 @@ in the admin panel" are set automatically or can only be changed directly in the
 | `mail.remoteSMTPPassword`                   | Password | *(empty)* | The password for SMTP authentication. |
 | `mail.remoteSMTPPort`                       | SMTP server port | `25` | The port number of the SMTP server (common values: 25, 465, 587). |
 | `mail.remoteSMTPDisableTLSPeerVerification` | Disable SMTP TLS peer verification (not recommended) | `false` | Disables TLS certificate verification for the SMTP connection. Only use this for testing or with self-signed certificates. |
-| `mail.useQueue`                             | Use background worker queue for email delivery | `false` | When enabled, emails are queued and only sent when `bin/worker.php` runs, e.g., via cron (see 7.8.3). |
+| `mail.useQueue`                             | Use background worker queue for email delivery | `false` | When enabled, emails are queued and sent by the background job runner, e.g., `bin/worker.php` run via cron (see 7.6.12 and 7.8.3). |
 | `mail.provider`                             | Mail provider | `smtp` | The mail delivery provider. Options: `none`, `smtp`, `sendgrid`, `ses`, `mailgun`. |
 | `mail.sendgridApiKey`                       | SendGrid API key | *(empty)* | API key for the SendGrid email delivery service. |
 | `mail.sesAccessKeyId`                       | Amazon SES Access Key ID | *(empty)* | AWS Access Key ID for Amazon Simple Email Service (SES). |
@@ -332,11 +332,20 @@ The Keycloak integration is experimental.
 | `session.handler`  | Session handler | `files` | The session storage backend. Options: `files` (default filesystem sessions) or `redis` (requires the PHP extension `ext-redis`). |
 | `session.redisDsn` | Redis DSN for sessions | `tcp://redis:6379?database=0` | The Redis connection string for session storage when the session handler is set to `redis`. |
 
-### 8.5.8 Queue settings (not yet available in the admin panel)
+### 8.5.8 Queue settings
 
-| Key               | Label | Default | Description |
-|-------------------|-------|---------|-------------|
-| `queue.transport` | Queue transport | `database` | The message queue transport backend used for background tasks such as email delivery. Currently only `database` is implemented. |
+The settings with the label "Background job runner" and below are available on the tab "Background jobs" of the
+configuration. See [Background jobs](administration.md#7612-background-jobs).
+
+| Key | Label | Default | Description |
+|-----|-------|---------|-------------|
+| `queue.transport` | Queue transport | `database` | The message queue transport backend used for background tasks such as email delivery. Currently only `database` is implemented. Not available in the admin panel. |
+| `queue.runner` | Background job runner | `in-request` | How the queue is processed. Options: `in-request` (minimum), `web-cron` (recommended), `worker` (recommended). |
+| `queue.webCronMaxJobs` | Maximum jobs per web cron call | `50` | Limit of jobs of one call to `api/cron/run`. |
+| `queue.webCronMaxSeconds` | Maximum seconds per web cron call | `20` | Time limit of one call to `api/cron/run`. |
+| `queue.stallWarningSeconds` | Warn when no job run happened for this many seconds | `3600` | After this time with waiting jobs and no run, the dashboard shows a warning and `GET /api/health` reports the queue as `stalled`. |
+| `queue.failedRetentionDays` | Delete failed jobs after this many days | `30` | A scheduled task deletes failed jobs older than this. |
+| `queue.reservationTimeout` | Seconds until a job taken by a crashed run is released again | `900` | At least 60. |
 
 ## 8.6 Online update
 

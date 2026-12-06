@@ -776,6 +776,14 @@ created by another installation, the admin can't use the backup file for restore
 created with the same major and minor version of phpMyFAQ (e.g., 4.2). Restoring replaces the content of all tables
 contained in the backup. Creating backups requires the `backup` right, restoring requires the `restore` right.
 
+phpMyFAQ creates the backup as a background job. The backup page shows a progress bar while the job runs, and the
+download link appears when the file is ready; keep the page open, because the browser drives the progress. The job needs
+a working background job runner, see [Background jobs](#7612-background-jobs). If the backup fails, the error is
+listed on the Background jobs page. The download goes through the administration, not through a direct file link.
+
+Finished backups are stored in `content/core/data/backups/` and are never removed automatically. Delete the files you
+no longer need, or the directory grows with every backup and every run of the scheduled backup.
+
 To move an installation to another server, use the native tools of your database (e.g., `mysqldump` or `pg_dump`)
 instead. To back up all files on your web server, you can run the backup script `scripts/backup.sh` from the phpMyFAQ
 source repository.
@@ -786,7 +794,7 @@ source repository.
 
 Here you can edit all settings of phpMyFAQ. The settings are grouped into tabs: Main, FAQs, Search, Translation,
 Security, Spam control center, Layout, SEO, Mail setup, Push, API, OAuth 2.0, Keycloak, OpenID Connect, LDAP, Storage,
-and Online Update. Use the filter box above the tabs to find a tab quickly.
+Online Update, and Background jobs. Use the filter box above the tabs to find a tab quickly.
 
 You can find a detailed description of all settings in the [Configuration key reference](configuration.md).
 
@@ -899,6 +907,116 @@ manages what the experimental OAuth 2.0 authorization server of the REST API wor
 optional. A token never allows more than the permissions of the user it was issued for. Disabling a scope does not
 revoke tokens that already carry it; they keep it until they expire.
 
+### 7.6.12 Background jobs
+
+phpMyFAQ does slow work, such as sending queued e-mails, creating backups, and scheduled clean-ups, in the background.
+The menu entry **Configuration >> Background jobs** shows what is waiting, what failed, when the queue was last
+processed, which scheduled tasks exist and when they ran last. The page needs the right to edit the configuration. The
+settings of the runner are on the tab **Background jobs** of **Configuration >> Edit Configuration**.
+
+Choose how the queue is processed with the setting **Background job runner**:
+
+| Mode | Label | Needs | Timing |
+|---|---|---|---|
+| In-request fallback | minimum | nothing | after page views, not guaranteed |
+| Web cron | recommended | a service that calls a URL | as often as the URL is called |
+| Worker / system cron | recommended | shell access and cron | as often as cron starts the worker |
+
+The in-request fallback is the default after the installation and after the update to 4.3.
+
+#### 7.6.12.1 In-request fallback (minimum)
+
+After a public page has been delivered, phpMyFAQ processes up to 5 jobs for at most 5 seconds, and at most once every
+60 seconds. Visitors do not wait for it. Jobs only run while the site has visitors, and the timing is not guaranteed.
+
+The fallback needs a web server setup that can finish the response before the script ends: PHP-FPM, LiteSpeed, or
+FrankenPHP. On Apache with mod_php it does not run, and the Background jobs page tells you so; use web cron there. The
+fallback does nothing while a worker or a web cron run was recorded in the last 10 minutes.
+
+#### 7.6.12.2 Web cron (recommended)
+
+Copy the URL from **Background jobs >> Web cron URL** into the cron feature of your hosting control panel or into an
+external cron service, and call it every 5 minutes. If the service can send HTTP headers, send the token in the header
+`X-Cron-Token` and call the URL without the token, because query strings end up in the logs of web servers and proxies:
+
+```bash
+*/5 * * * * curl -fsS -H "X-Cron-Token: YOUR_TOKEN" "https://faq.example.com/api/cron/run" > /dev/null
+```
+
+If the service can only call a URL, pass the token as query parameter:
+
+```bash
+*/5 * * * * curl -fsS "https://faq.example.com/api/cron/run?token=YOUR_TOKEN" > /dev/null
+```
+
+If both are present, a non-empty header is used. Each call processes jobs and the scheduled tasks that are due, for up
+to the number of jobs and seconds set in **Maximum jobs per web cron call** (default 50) and **Maximum seconds per web
+cron call** (default 20). The endpoint works in every runner mode, and it works when the REST API is disabled or when
+phpMyFAQ only allows logged-in users to see the FAQ.
+
+| Status | Body | Meaning |
+|---|---|---|
+| 200 | `{"status":"ok"}` | The run finished |
+| 200 | `{"status":"locked"}` | Another run is in progress; nothing to do |
+| 403 | `{"status":"forbidden"}` | The token is missing or wrong |
+| 429 | `{"status":"rate-limited"}` | More than 6 calls per minute from one address |
+| 500 | `{"status":"error"}` | The run failed; see the error log |
+
+If the URL has leaked, use **Create a new token** on the Background jobs page. The old URL stops working at once, so
+update your cron service afterwards.
+
+#### 7.6.12.3 Worker / system cron (recommended)
+
+Run the worker and the scheduler from cron:
+
+```bash
+*/5 * * * * php /path/to/bin/worker.php --time-limit=240
+*/5 * * * * php /path/to/bin/scheduler.php run
+```
+
+The worker does not run scheduler tasks, so you need both lines. The options of both scripts are described in
+[Background worker and scheduler](#783-background-worker-and-scheduler).
+
+#### 7.6.12.4 Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| Background job runner | In-request fallback | The mode, as described above |
+| Maximum jobs per web cron call | 50 | Limit of one web cron call |
+| Maximum seconds per web cron call | 20 | Time limit of one web cron call |
+| Warn when no job run happened for this many seconds | 3600 | After this time with waiting jobs and no run, the dashboard and the health endpoint report a stalled queue |
+| Delete failed jobs after this many days | 30 | A scheduled task removes older failed jobs |
+| Seconds until a job taken by a crashed run is released again | 900 | At least 60. A job whose run ended abnormally is picked up again after this time |
+
+The dashboard also shows a warning if "Use background worker queue for email delivery" is enabled while no runner has
+been active recently, because then no e-mail is sent.
+
+#### 7.6.12.5 Failed jobs
+
+A job that fails is retried, by default up to 3 attempts in total with a delay of 60 seconds. Some jobs define their own
+numbers. After the last attempt, the job is kept as failed with the number of attempts, the last error, and the time
+of the failure. The Background jobs page lists these jobs. **Retry** queues a job again, **Discard** deletes it. Failed
+jobs are deleted automatically after the number of days set in **Delete failed jobs after this many days**.
+
+#### 7.6.12.6 Monitoring
+
+`GET /api/health` contains the state of the queue:
+
+```json
+{"status": "ok", "queue": {"status": "ok", "pending": 0, "failed": 0}}
+```
+
+The queue status is `ok`, `stalled`, or `unknown`. It is `stalled` when jobs have been waiting for longer than the
+configured warning time and no runner has run in that time. It is `unknown` when the queue cannot be read. Neither state
+changes the top-level `status` or the HTTP status code, so a Docker health check does not fail because of the queue.
+Let your monitoring alert on `queue.status` other than `ok`, and on a `queue.failed` that keeps growing.
+
+#### 7.6.12.7 Directories
+
+The runners keep their lock and throttle files in `content/core/locks/`, and backups are stored in
+`content/core/data/backups/`. Both directories must be writable for the web server and for the user that runs the
+worker. Use the same user for both, or the files of one cannot be used by the other.
+
 ## 7.7 Using external identity providers
 
 phpMyFAQ can integrate with external identity providers for administrator and frontend logins.
@@ -1004,38 +1122,52 @@ Before phpMyFAQ is installed, only `phpmyfaq:install` and `phpmyfaq:hashes:creat
 ### 7.8.3 Background worker and scheduler
 
 By default, phpMyFAQ sends emails immediately during the request. If you enable "Use background worker queue for
-email delivery" (`mail.useQueue`), emails are queued instead, and you have to run the worker regularly, e.g., via cron.
-Otherwise, queued emails are never sent. The worker script ships in the `bin/` directory next to `phpmyfaq/` in the
-release packages, in the Git repository, and as `/var/www/bin/worker.php` in the Docker images:
+email delivery" (`mail.useQueue`), emails are queued instead and sent by the background job runner. Every runner mode
+sends them, see [Background jobs](#7612-background-jobs). If you use the worker, run it regularly, e.g., via cron. The
+worker script ships in the `bin/` directory next to `phpmyfaq/` in the release packages, in the Git repository, and as
+`/var/www/bin/worker.php` in the Docker images:
 
 ```bash
 # Process all queued jobs
 php bin/worker.php
 
 # Process at most 10 jobs
-php bin/worker.php 10
+php bin/worker.php --max-jobs=10
 
-# Process only the jobs of one queue, e.g., queued emails (0 = no job limit)
-php bin/worker.php 0 mail
+# Process only the jobs of some queues, e.g., queued emails
+php bin/worker.php --queues=mail
+
+# Stop after 240 seconds
+php bin/worker.php --time-limit=240
 ```
 
-The worker processes the jobs of all queues unless you pass a queue name as the second argument.
+The options are `--queues=a,b` (default: all queues), `--max-jobs=N`, and `--time-limit=SECONDS`; `0` or no option
+means no limit. The older form `php bin/worker.php [maxJobs] [queue]`, e.g., `php bin/worker.php 0 mail`, still works,
+so existing cron entries do not need a change.
 
-A job that fails is retried, up to three attempts in total, and is then discarded. Every failed attempt is written to
-the PHP error log with the job ID and the message class. If the worker process ends while it handles a job, e.g.,
-because of the memory limit or a stopped container, the job is picked up again by a later worker run 15 minutes after
-it was started, and the interrupted run counts as one of the three attempts.
+A job that fails is retried and is kept as failed after its last attempt, see
+[Failed jobs](#76125-failed-jobs). Every failed attempt is written to the PHP error log with the job ID and the message
+class. If the worker process ends while it handles a job, e.g., because of the memory limit or a stopped container, the
+job is picked up again after the time set in **Seconds until a job taken by a crashed run is released again** (15
+minutes by default), and the interrupted run counts as one attempt.
 
 The task scheduler runs maintenance tasks such as the cleanup of old sessions, the search index optimization, the
-aggregation of statistics, and a data backup:
+aggregation of statistics, the removal of old failed jobs, and a data backup. The worker does not run these tasks:
 
 ```bash
+# Run the tasks that are due
 php bin/scheduler.php run
+
+# Run all tasks now, whether they are due or not
+php bin/scheduler.php run --force
 ```
 
-The scheduled backup is stored in `content/core/data/backups/` and is only readable by the owner of the file, because it
-contains password hashes. You can restore it in the backup administration like any other backup, as long as you keep
-the file name.
+The web cron endpoint and the in-request fallback run the due tasks as well.
+
+The scheduled backup is created by a background job, so a runner must be active. It is stored in
+`content/core/data/backups/` and is only readable by the owner of the file, because it contains password hashes. You can
+restore it in the backup administration like any other backup, as long as you keep the file name. Backups are not
+removed automatically, so prune old files yourself.
 
 ## 7.9 Troubleshooting
 

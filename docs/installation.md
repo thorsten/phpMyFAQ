@@ -148,6 +148,7 @@ even after the successful installation:
 - the directory **content/core/config/**
 - the directory **content/core/data/**
 - the directory **content/core/logs/**
+- the directory **content/core/locks/** (lock files of the background job runners)
 - the directory **content/user/attachments/**
 - the directory **content/user/images/**
 

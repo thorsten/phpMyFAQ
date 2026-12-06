@@ -113,6 +113,20 @@ Changes to review when updating to phpMyFAQ 4.3:
 
 - **Minimum version for updates.** phpMyFAQ 4.3 can only be updated from phpMyFAQ 3.2.0 or later. Installations running
   3.1.x have to be updated to 3.2.x or to 4.2.x first.
+- **Background jobs.** The update adds columns to the table `faqjobs` and creates the table `faqscheduler_tasks`. Jobs
+  that fail for good are now kept and listed under **Configuration >> Background jobs** instead of being deleted. After
+  the update, the runner is the in-request fallback. If you already call `bin/worker.php` from cron, nothing changes:
+  the old form `bin/worker.php [maxJobs] [queue]` still works. Set **Background job runner** to "Worker / system cron"
+  so that the administration shows the right mode. See [Background jobs](administration.md#7612-background-jobs).
+- **Scheduler.** `php bin/scheduler.php run` now runs only the tasks that are due. Use `php bin/scheduler.php run
+  --force` to run every task, which is what the command did before.
+- **Backups.** The backup page and the scheduled backup create the backup as a background job, so a runner must be
+  active. Backups stay in `content/core/data/backups/` and are not deleted automatically.
+- **E-mail queue.** Queued e-mail (`mail.useQueue`) is processed by every runner, so it no longer needs its own worker
+  call. Without an active runner no e-mail is sent, and the dashboard warns about it.
+- **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
+  install from Git or with Composer, run `composer install`. The runners keep their lock files in
+  `content/core/locks/`, which must be writable.
 
 ### Permission changes in phpMyFAQ 4.2
 
