@@ -274,6 +274,7 @@ class Mysqli implements DatabaseDriver
             $prefix . 'faqinstances',
             $prefix . 'faqinstances_config',
             $prefix . 'faqjobs',
+            $prefix . 'faqscheduler_tasks',
             $prefix . 'faqnews',
             $prefix . 'faqoauth_access_tokens',
             $prefix . 'faqoauth_auth_codes',
