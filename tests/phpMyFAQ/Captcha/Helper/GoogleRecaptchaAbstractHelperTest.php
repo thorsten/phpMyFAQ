@@ -77,6 +77,27 @@ class GoogleRecaptchaAbstractHelperTest extends TestCase
     }
 
     /**
+     * The site key is a configuration value rendered into an attribute: it must not break out of it.
+     */
+    public function testRenderCaptchaEscapesSiteKey(): void
+    {
+        $this->configuration
+            ->method('get')
+            ->willReturnMap([
+                ['spam.enableCaptchaCode',            true],
+                ['security.googleReCaptchaV2SiteKey', '"><script>alert(1)</script>'],
+            ]);
+
+        $result = $this->helper->renderCaptcha($this->captcha, 'refresh-captcha', 'Google reCAPTCHA', false);
+
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $result);
+        $this->assertStringContainsString(
+            'data-sitekey="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"',
+            $result,
+        );
+    }
+
+    /**
      * Test renderCaptcha when captcha is disabled
      */
     public function testRenderCaptchaWhenDisabled(): void
@@ -134,8 +155,12 @@ class GoogleRecaptchaAbstractHelperTest extends TestCase
 
         $result = $this->helper->renderCaptcha($this->captcha, 'test-action', 'Test Label', false);
 
-        $this->assertStringContainsString($specialSiteKey, $result);
-        $this->assertStringContainsString('data-sitekey="' . $specialSiteKey . '"', $result);
+        // The site key is HTML-escaped: it is rendered into an attribute of a public page.
+        $this->assertStringNotContainsString($specialSiteKey, $result);
+        $this->assertStringContainsString(
+            'data-sitekey="test-key-with-&amp;-special-&lt;chars&gt;"',
+            $result,
+        );
     }
 
     /**
