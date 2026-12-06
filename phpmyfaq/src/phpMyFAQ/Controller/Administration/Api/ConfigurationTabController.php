@@ -32,6 +32,7 @@ use phpMyFAQ\Helper\PermissionHelper;
 use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Queue\Runner\RunnerMode;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -68,6 +69,12 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
     private const array REDIS_DSN_KEYS = ['session.redisDsn', 'storage.redisDsn', 'storage.cacheRedisDsn'];
 
     private const array HOSTNAME_LIST_KEYS = ['records.allowedMediaHosts'];
+
+    /**
+     * Written by the job queue itself: the web cron token is a secret that is rotated on the
+     * background jobs page, the last-run values are runtime state. A crafted request must not set them.
+     */
+    private const array QUEUE_MANAGED_KEYS = ['queue.webCronToken', 'queue.lastRunAt', 'queue.lastRunBy'];
 
     private readonly UrlSafetyValidator $urlSafetyValidator;
 
@@ -206,6 +213,18 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
             $isNotStorageKey = static fn(string $key): bool => !str_starts_with($key, 'storage.');
             $configurationData = array_filter($configurationData, $isNotStorageKey, ARRAY_FILTER_USE_KEY);
             $availableFields = array_values(array_filter($availableFields, $isNotStorageKey));
+        }
+
+        $configurationData = array_diff_key($configurationData, array_flip(self::QUEUE_MANAGED_KEYS));
+        $availableFields = array_values(array_diff($availableFields, self::QUEUE_MANAGED_KEYS));
+
+        if (
+            array_key_exists('queue.runner', $configurationData)
+            && RunnerMode::tryFrom((string) $configurationData['queue.runner']) === null
+        ) {
+            return $this->json([
+                'error' => sprintf(Translation::getString(key: 'msgInvalidConfigurationValue'), 'queue.runner'),
+            ], Response::HTTP_BAD_REQUEST);
         }
 
         // Special checks

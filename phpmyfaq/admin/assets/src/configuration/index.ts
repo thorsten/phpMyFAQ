@@ -1,5 +1,6 @@
 export * from './configuration';
 export * from './backup';
+export * from './jobs';
 export * from './elasticsearch';
 export * from './forms';
 export * from './instance';

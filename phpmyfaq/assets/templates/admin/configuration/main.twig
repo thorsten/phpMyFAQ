@@ -158,6 +158,12 @@
                 {{ 'upgradeControlCenter' | translate }}
               </a>
             </li>
+            <li role="presentation" class="nav-item" data-config-group="maintenance" data-config-label="{{ 'msgJobs' | translate }}">
+              <a href="#queue" aria-controls="queue" role="tab" data-bs-toggle="tab" class="nav-link">
+                <i aria-hidden="true" class="bi bi-hourglass-split"></i>
+                {{ 'msgJobs' | translate }}
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -180,6 +186,7 @@
             <div role="tabpanel" class="tab-pane fade" id="storage"></div>
             <div role="tabpanel" class="tab-pane fade" id="push"></div>
             <div role="tabpanel" class="tab-pane fade" id="ldap"></div>
+            <div role="tabpanel" class="tab-pane fade" id="queue"></div>
           </div>
         </div>
       </div>

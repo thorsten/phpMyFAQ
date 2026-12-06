@@ -271,6 +271,11 @@ abstract class AbstractAdministrationController extends AbstractController
             'ad_menu_editconfig',
             'configuration',
         );
+        $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
+            PermissionType::CONFIGURATION_EDIT->value,
+            'msgJobs',
+            'jobs',
+        );
         $secLevelEntries['config'] .= $adminHelper->addMenuEntry('forms_edit', 'msgEditForms', 'forms');
         $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
             'editinstances+addinstances+delinstances',
@@ -410,6 +415,7 @@ abstract class AbstractAdministrationController extends AbstractController
                 $backupPage = true;
                 break;
             case 'admin.configuration':
+            case 'admin.jobs':
             case 'admin.elasticsearch':
             case 'admin.ldap':
             case 'admin.oauth2':

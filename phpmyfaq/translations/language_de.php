@@ -1833,6 +1833,57 @@ $LANG_CONF['mail.mailgunDomain'] = ['input', 'Mailgun-Domain'];
 $LANG_CONF['mail.mailgunRegion'] = ['input', 'Mailgun Region', 'z.B. us, eu'];
 $LANG_CONF['mail.useQueue'] = ['checkbox', 'Hintergrund-Worker-Warteschlange für die E-Mail-Zustellung verwenden'];
 
+$PMF_LANG['msgJobs'] = 'Hintergrundjobs';
+$PMF_LANG['msgJobsMode'] = 'Aktiver Modus';
+$PMF_LANG['msgJobsModeInRequest'] = 'Verarbeitung nach dem Seitenaufruf (Minimum, kein Cron nötig)';
+$PMF_LANG['msgJobsModeWebCron'] = 'Web-Cron (empfohlen)';
+$PMF_LANG['msgJobsModeWorker'] = 'Worker / System-Cron (empfohlen)';
+$PMF_LANG['msgJobsLastRun'] = 'Letzter Lauf';
+$PMF_LANG['msgJobsLastRunNever'] = 'Noch kein Lauf aufgezeichnet';
+$PMF_LANG['msgJobsLastRunBy'] = '%s durch %s';
+$PMF_LANG['msgJobsInRequestUnavailable'] = 'Dieser Server kann eine Antwort nicht vor dem Skriptende abschließen, daher läuft die Verarbeitung nach dem Seitenaufruf hier nicht. Bitte die Web-Cron-URL unten verwenden.';
+$PMF_LANG['msgJobsQueueUnavailable'] = 'Die Job-Warteschlange kann gerade nicht gelesen werden. Bitte Datenbank und Fehlerlog prüfen.';
+$PMF_LANG['msgJobsQueue'] = 'Warteschlange';
+$PMF_LANG['msgJobsPending'] = 'Wartend';
+$PMF_LANG['msgJobsFailed'] = 'Fehlgeschlagen';
+$PMF_LANG['msgJobsOldestPending'] = 'Wartet seit';
+$PMF_LANG['msgJobsNoQueues'] = 'Es sind keine Jobs in der Warteschlange.';
+$PMF_LANG['msgJobsFailedJobs'] = 'Fehlgeschlagene Jobs';
+$PMF_LANG['msgJobsNoFailedJobs'] = 'Keine fehlgeschlagenen Jobs.';
+$PMF_LANG['msgJobsMessage'] = 'Job';
+$PMF_LANG['msgJobsAttempts'] = 'Versuche';
+$PMF_LANG['msgJobsFailedAt'] = 'Fehlgeschlagen am';
+$PMF_LANG['msgJobsError'] = 'Fehler';
+$PMF_LANG['msgJobsRetry'] = 'Erneut versuchen';
+$PMF_LANG['msgJobsDiscard'] = 'Verwerfen';
+$PMF_LANG['msgJobsConfirmDiscard'] = 'Diesen Job verwerfen? Er kann nicht wiederhergestellt werden.';
+$PMF_LANG['msgJobsActionFailed'] = 'Die Aktion ist fehlgeschlagen. Bitte die Seite neu laden und erneut versuchen.';
+$PMF_LANG['msgJobsRetried'] = 'Der Job wurde erneut eingereiht.';
+$PMF_LANG['msgJobsDiscarded'] = 'Der Job wurde verworfen.';
+$PMF_LANG['msgJobsWebCron'] = 'Web-Cron-URL';
+$PMF_LANG['msgJobsWebCronHelp'] = 'Diese URL alle paar Minuten über die Hosting-Verwaltung oder einen externen Cron-Dienst aufrufen. Bitte geheim halten.';
+$PMF_LANG['msgJobsWebCronHeaderHint'] = 'Query-Strings landen in den Logs des Webservers. Wenn der Cron-Dienst Header senden kann, die URL ohne "?token=" aufrufen und das Token stattdessen im Header "X-Cron-Token" senden. Unten kann ein neues Token erzeugt werden.';
+$PMF_LANG['msgJobsRotateToken'] = 'Neues Token erzeugen';
+$PMF_LANG['msgJobsRotateTokenHelp'] = 'Die alte URL funktioniert sofort nicht mehr.';
+$PMF_LANG['msgJobsConfirmRotateToken'] = 'Neues Token erzeugen? Die alte Web-Cron-URL funktioniert sofort nicht mehr.';
+$PMF_LANG['msgJobsTokenRotated'] = 'Ein neues Token wurde erzeugt. Bitte den Cron-Dienst anpassen.';
+$PMF_LANG['msgJobsTasks'] = 'Geplante Aufgaben';
+$PMF_LANG['msgJobsTask'] = 'Aufgabe';
+$PMF_LANG['msgJobsTaskInterval'] = 'Alle';
+$PMF_LANG['msgJobsTaskLastStatus'] = 'Letztes Ergebnis';
+$PMF_LANG['msgJobsTaskStatusRunning'] = 'Läuft';
+$PMF_LANG['msgJobsTaskStatusOk'] = 'Erfolgreich';
+$PMF_LANG['msgJobsTaskStatusFailed'] = 'Fehlgeschlagen';
+$PMF_LANG['msgJobsTaskStatusSkipped'] = 'Übersprungen';
+$PMF_LANG['msgJobsTaskStatusUnknown'] = 'Unbekannt';
+$PMF_LANG['msgJobsTaskNeverRun'] = 'Noch nie gelaufen';
+$PMF_LANG['msgInvalidConfigurationValue'] = 'Der Wert der Einstellung "%s" ist nicht erlaubt.';
+$LANG_CONF['queue.runner'] = ['select', 'Hintergrundjob-Verarbeitung'];
+$LANG_CONF['queue.stallWarningSeconds'] = ['input', 'Warnen, wenn so viele Sekunden lang kein Joblauf stattfand'];
+$LANG_CONF['queue.failedRetentionDays'] = ['input', 'Fehlgeschlagene Jobs nach so vielen Tagen löschen'];
+$LANG_CONF['queue.webCronMaxJobs'] = ['input', 'Maximale Jobs pro Web-Cron-Aufruf'];
+$LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximale Sekunden pro Web-Cron-Aufruf'];
+
 $LANG_CONF['storage.useRedisForConfiguration'] = [
     'checkbox',
     'Aktiviere Redis für die Konfiguration',

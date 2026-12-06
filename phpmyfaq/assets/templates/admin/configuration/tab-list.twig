@@ -18,6 +18,7 @@
   'oidc': 'oidcControlCenter',
   'ldap': 'LDAP',
   'upgrade': 'upgradeControlCenter',
+  'queue': 'msgJobs',
 } %}
 
 {% set headlineKey = tabHeadlines[mode] ?? mode %}
@@ -37,6 +38,12 @@
       {{ macros.sendTestMailButton(configItem.label, key, configItem.description) }}
     {% elseif configItem.element == 'print' %}
       {{ macros.readOnlyTextInput(configItem.label, key, configurationData) }}
+    {% elseif configItem.element == 'select' and key == 'queue.runner' %}
+      {{ macros.generateOptionsSelectBox(configItem.label, key, configurationData, configItem.description, {
+        'in-request': 'msgJobsModeInRequest' | translate,
+        'web-cron': 'msgJobsModeWebCron' | translate,
+        'worker': 'msgJobsModeWorker' | translate
+      }) }}
     {% elseif configItem.element == 'select' %}
       {{ macros.generateSelectBox(configItem.label, key, configurationData, configItem.description) }}
     {% endif %}

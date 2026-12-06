@@ -1,0 +1,160 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-hourglass-split"></i>
+      {{ 'msgJobs' | translate }}
+    </h1>
+  </div>
+
+  <div id="pmf-jobs"
+       data-pmf-csrf="{{ csrfToken }}"
+       data-pmf-action-failed="{{ 'msgJobsActionFailed' | translate }}"
+       data-pmf-confirm-discard="{{ confirmDiscard }}"
+       data-pmf-confirm-rotate="{{ confirmRotate }}"
+       data-pmf-retried="{{ retried }}"
+       data-pmf-discarded="{{ discarded }}"
+       data-pmf-token-rotated="{{ tokenRotated }}">
+    <div id="pmf-jobs-alert" class="alert alert-danger d-none" role="alert"></div>
+
+    {% if not queueAvailable %}
+      <div class="alert alert-danger" role="alert">{{ 'msgJobsQueueUnavailable' | translate }}</div>
+    {% endif %}
+
+    {% if inRequestUnavailable %}
+      <div class="alert alert-warning" role="alert">{{ 'msgJobsInRequestUnavailable' | translate }}</div>
+    {% endif %}
+
+    <div class="card shadow mb-4">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">{{ 'msgJobsMode' | translate }}</dt>
+          <dd class="col-sm-9">{{ modeLabel }}</dd>
+          <dt class="col-sm-3">{{ 'msgJobsLastRun' | translate }}</dt>
+          <dd class="col-sm-9 mb-0">{{ lastRun ?? ('msgJobsLastRunNever' | translate) }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card shadow mb-4">
+      <h2 class="h5 card-header py-3">{{ 'msgJobsQueue' | translate }}</h2>
+      <div class="card-body">
+        {% if queues is empty %}
+          <p class="mb-0">{{ 'msgJobsNoQueues' | translate }}</p>
+        {% else %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'msgJobsQueue' | translate }}</th>
+                  <th scope="col" class="text-end">{{ 'msgJobsPending' | translate }}</th>
+                  <th scope="col" class="text-end">{{ 'msgJobsFailed' | translate }}</th>
+                  <th scope="col">{{ 'msgJobsOldestPending' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for queue in queues %}
+                  <tr>
+                    <th scope="row">{{ queue.queue }}</th>
+                    <td class="text-end">{{ queue.pending }}</td>
+                    <td class="text-end">{{ queue.failed }}</td>
+                    <td>{{ queue.oldestPending ?? '–' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow mb-4">
+      <h2 class="h5 card-header py-3">{{ 'msgJobsFailedJobs' | translate }}</h2>
+      <div class="card-body">
+        <p id="pmf-jobs-no-failed" class="mb-0 {{ failedJobs is empty ? '' : 'd-none' }}" role="status">
+          {{ 'msgJobsNoFailedJobs' | translate }}
+        </p>
+        {% if failedJobs is not empty %}
+          <div class="table-responsive">
+            <table class="table align-middle mb-0" id="pmf-jobs-failed">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'msgJobsMessage' | translate }}</th>
+                  <th scope="col">{{ 'msgJobsQueue' | translate }}</th>
+                  <th scope="col" class="text-end">{{ 'msgJobsAttempts' | translate }}</th>
+                  <th scope="col">{{ 'msgJobsFailedAt' | translate }}</th>
+                  <th scope="col">{{ 'msgJobsError' | translate }}</th>
+                  <th scope="col"><span class="visually-hidden">{{ 'msgJobsRetry' | translate }} / {{ 'msgJobsDiscard' | translate }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for job in failedJobs %}
+                  <tr data-pmf-job-id="{{ job.id }}">
+                    <th scope="row">#{{ job.id }} {{ job.shortName }}</th>
+                    <td>{{ job.queue }}</td>
+                    <td class="text-end">{{ job.attempts }}</td>
+                    <td>{{ job.failedAt }}</td>
+                    <td class="text-break"><code>{{ job.error }}</code></td>
+                    <td class="text-nowrap">
+                      <button type="button" class="btn btn-sm btn-outline-primary pmf-job-retry" data-pmf-job-id="{{ job.id }}">
+                        <i aria-hidden="true" class="bi bi-arrow-repeat"></i> {{ 'msgJobsRetry' | translate }}
+                      </button>
+                      <button type="button" class="btn btn-sm btn-outline-danger pmf-job-discard" data-pmf-job-id="{{ job.id }}">
+                        <i aria-hidden="true" class="bi bi-trash"></i> {{ 'msgJobsDiscard' | translate }}
+                      </button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card shadow mb-4">
+      <h2 class="h5 card-header py-3">{{ 'msgJobsTasks' | translate }}</h2>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'msgJobsTask' | translate }}</th>
+                <th scope="col" class="text-end">{{ 'msgJobsTaskInterval' | translate }}</th>
+                <th scope="col">{{ 'msgJobsLastRun' | translate }}</th>
+                <th scope="col">{{ 'msgJobsTaskLastStatus' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in tasks %}
+                <tr>
+                  <th scope="row">{{ task.name }}</th>
+                  <td class="text-end">{{ task.intervalSeconds }} s</td>
+                  <td>{{ task.lastRunAt ?? '–' }}</td>
+                  <td>{{ task.lastStatus }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow mb-4">
+      <h2 class="h5 card-header py-3">{{ 'msgJobsWebCron' | translate }}</h2>
+      <div class="card-body">
+        <label class="form-label" for="pmf-jobs-web-cron-url">{{ 'msgJobsWebCronHelp' | translate }}</label>
+        <input type="text" class="form-control font-monospace" id="pmf-jobs-web-cron-url" readonly
+               value="{{ webCronUrl }}" data-pmf-url-prefix="{{ webCronUrlPrefix }}"
+               aria-describedby="pmf-jobs-web-cron-hint">
+        <div class="form-text" id="pmf-jobs-web-cron-hint">{{ 'msgJobsWebCronHeaderHint' | translate }}</div>
+        <button type="button" class="btn btn-outline-secondary mt-3" id="pmf-jobs-rotate-token"
+                aria-describedby="pmf-jobs-rotate-help">
+          <i aria-hidden="true" class="bi bi-key"></i> {{ 'msgJobsRotateToken' | translate }}
+        </button>
+        <div class="form-text" id="pmf-jobs-rotate-help">{{ 'msgJobsRotateTokenHelp' | translate }}</div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

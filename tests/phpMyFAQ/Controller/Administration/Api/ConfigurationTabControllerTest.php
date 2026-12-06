@@ -1305,6 +1305,89 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testSaveRefusesToWriteTheValuesTheJobQueueManagesItself(): void
+    {
+        $this->configuration->set('queue.webCronToken', 'secret-token');
+        $this->configuration->set('queue.lastRunAt', '1796000000');
+        $this->configuration->set('queue.lastRunBy', 'worker');
+
+        $stored = $this->saveConfiguration(
+            [
+                'queue.webCronToken' => 'attacker-token',
+                'queue.lastRunAt' => '0',
+                'queue.lastRunBy' => 'in-request',
+                'main.titleFAQ' => 'Still saved',
+            ],
+            ['queue.webCronToken', 'queue.lastRunAt', 'queue.lastRunBy', 'main.titleFAQ'],
+        );
+
+        self::assertSame('secret-token', $stored['queue.webCronToken']);
+        self::assertSame('1796000000', $stored['queue.lastRunAt']);
+        self::assertSame('worker', $stored['queue.lastRunBy']);
+        self::assertSame('Still saved', $stored['main.titleFAQ']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveStoresAKnownQueueRunner(): void
+    {
+        $stored = $this->saveConfiguration(['queue.runner' => 'worker']);
+
+        self::assertSame('worker', $stored['queue.runner']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveRejectsAnUnknownQueueRunnerAndKeepsTheStoredOne(): void
+    {
+        $this->configuration->set('queue.runner', 'web-cron');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+        $this->setCsrfCookie('configuration', $csrfToken);
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->save(new Request([], [
+            'pmf-csrf-token' => $csrfToken,
+            'edit' => ['queue.runner' => 'cron-of-doom'],
+        ]));
+        $this->removeCsrfCookie('configuration');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertStringContainsString('queue.runner', (string) $response->getContent());
+        self::assertSame('web-cron', $this->configuration->getAll()['queue.runner']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testQueueTabOffersTheRunnerAndHidesTheManagedValues(): void
+    {
+        $this->configuration->set('queue.runner', 'worker');
+        $this->configuration->set('queue.webCronToken', 'secret-token');
+
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->list(new Request([], [], ['mode' => 'queue']))->getContent();
+
+        self::assertStringContainsString('data-config-key="queue.runner"', $content);
+        self::assertStringContainsString('<option value="worker" selected>', $content);
+        self::assertStringContainsString('data-config-key="queue.webCronMaxJobs"', $content);
+        self::assertStringNotContainsString('webCronToken', $content);
+        self::assertStringNotContainsString('secret-token', $content);
+        self::assertStringNotContainsString('lastRunAt', $content);
+        self::assertStringNotContainsString('lastRunBy', $content);
+    }
+
+    /**
      * @return iterable<string, array{string, string, string}>
      */
     public static function maintenanceModeProvider(): iterable

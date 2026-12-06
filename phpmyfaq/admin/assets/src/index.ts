@@ -41,6 +41,7 @@ import {
   handleInstances,
   handleStopWords,
   handleBackup,
+  handleJobs,
   handleElasticsearch,
   handleCheckForUpdates,
   handleLdap,
@@ -237,6 +238,9 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
 
   // Backup
   handleBackup();
+
+  // Background jobs
+  handleJobs();
 
   // Configuration → OAuth 2.0 clients and scopes
   handleOAuth2();

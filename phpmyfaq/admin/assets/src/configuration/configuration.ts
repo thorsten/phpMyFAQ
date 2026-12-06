@@ -61,6 +61,7 @@ const TAB_TARGETS = [
   '#storage',
   '#push',
   '#ldap',
+  '#queue',
 ];
 
 let allTabsLoaded = false;
