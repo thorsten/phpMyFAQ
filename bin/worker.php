@@ -18,6 +18,7 @@
 
 declare(strict_types=1);
 
+use phpMyFAQ\Queue\WorkerArguments;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
@@ -25,10 +26,15 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 require __DIR__ . '/../phpmyfaq/src/Bootstrap.php';
 require __DIR__ . '/../phpmyfaq/src/autoload.php';
 
-// Usage: php bin/worker.php [maxJobs] [queue]
-// maxJobs 0 (default) processes all due jobs; without a queue name, every queue is processed.
-$maxJobs = isset($argv[1]) ? max(0, (int) $argv[1]) : 0;
-$queue = isset($argv[2]) && $argv[2] !== '' ? $argv[2] : null;
+// Usage: php bin/worker.php [--queues=a,b] [--max-jobs=N] [--time-limit=SECONDS]
+// Without options every due job in every queue is processed. The 4.2 form
+// "php bin/worker.php [maxJobs] [queue]" is still accepted.
+try {
+    $budget = WorkerArguments::toBudget(array_slice($argv, 1));
+} catch (InvalidArgumentException $exception) {
+    fwrite(STDERR, $exception->getMessage() . PHP_EOL);
+    exit(1);
+}
 
 $container = new ContainerBuilder();
 $loader = new PhpFileLoader($container, new FileLocator(__DIR__));
@@ -36,7 +42,6 @@ $loader->load('../phpmyfaq/src/services.php');
 $container->compile();
 
 $worker = $container->get('phpmyfaq.queue.worker');
-$processed = $worker->run(new \phpMyFAQ\Queue\RunBudget($maxJobs, 0, $queue === null ? [] : [$queue]));
+$processed = $worker->run($budget);
 
 echo sprintf("Processed %d job(s).\n", $processed);
-
