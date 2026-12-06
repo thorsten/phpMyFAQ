@@ -188,6 +188,10 @@ use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\MessageBusFactory;
+use phpMyFAQ\Queue\Runner\QueueRunner;
+use phpMyFAQ\Queue\Runner\RunLock;
+use phpMyFAQ\Queue\Runner\RunState;
+use phpMyFAQ\Queue\Runner\SymfonyRunLock;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Rating;
@@ -589,6 +593,26 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.scheduler.task-registry'),
             service('phpmyfaq.scheduler.task-run-repository'),
             service('phpmyfaq.configuration'),
+        ]);
+
+    $services->set('phpmyfaq.queue.runner.lock', SymfonyRunLock::class)->args([
+        PMF_CONTENT_DIR . '/core/locks',
+    ]);
+    $services->alias(RunLock::class, 'phpmyfaq.queue.runner.lock');
+
+    $services->set('phpmyfaq.queue.runner.state', RunState::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
+    // Public: bin/worker.php fetches it from a compiled container, which removes private services
+    $services
+        ->set('phpmyfaq.queue.runner', QueueRunner::class)
+        ->public()
+        ->args([
+            service('phpmyfaq.queue.worker'),
+            service('phpmyfaq.scheduler.task-scheduler'),
+            service('phpmyfaq.queue.runner.lock'),
+            service('phpmyfaq.queue.runner.state'),
         ]);
 
     $services->set('phpmyfaq.helper.category-helper', CategoryHelper::class);
