@@ -155,6 +155,7 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Date;
+use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\MetaData;
 use phpMyFAQ\Faq\Statistics;
@@ -189,9 +190,11 @@ use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\MessageBusFactory;
+use phpMyFAQ\Queue\Runner\PostResponseCapability;
 use phpMyFAQ\Queue\Runner\QueueRunner;
 use phpMyFAQ\Queue\Runner\RunLock;
 use phpMyFAQ\Queue\Runner\RunState;
+use phpMyFAQ\Queue\Runner\RunThrottle;
 use phpMyFAQ\Queue\Runner\SymfonyRunLock;
 use phpMyFAQ\Queue\Runner\WebCronToken;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
@@ -619,6 +622,22 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.scheduler.task-scheduler'),
             service('phpmyfaq.queue.runner.lock'),
             service('phpmyfaq.queue.runner.state'),
+        ]);
+
+    $services->set('phpmyfaq.queue.runner.post-response-capability', PostResponseCapability::class);
+    $services->set('phpmyfaq.queue.runner.throttle', RunThrottle::class)->args([
+        PMF_ROOT_DIR . '/cache/locks/in-request.touch',
+    ]);
+    // Public: the Kernel fetches it from the compiled container
+    $services
+        ->set('phpmyfaq.queue.in-request-listener', InRequestRunnerListener::class)
+        ->public()
+        ->args([
+            service('phpmyfaq.configuration'),
+            service('phpmyfaq.queue.runner'),
+            service('phpmyfaq.queue.runner.state'),
+            service('phpmyfaq.queue.runner.post-response-capability'),
+            service('phpmyfaq.queue.runner.throttle'),
         ]);
 
     $services->set('phpmyfaq.queue.runner.web-cron-token', WebCronToken::class)->args([

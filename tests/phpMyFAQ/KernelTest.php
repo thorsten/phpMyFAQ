@@ -39,6 +39,32 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\RouteCollection;
 
 #[CoversClass(Kernel::class)]
+#[UsesClass(\phpMyFAQ\Administration\Backup::class)]
+#[UsesClass(\phpMyFAQ\Administration\Backup\BackupRepository::class)]
+#[UsesClass(\phpMyFAQ\Administration\Session::class)]
+#[UsesClass(\phpMyFAQ\Administration\SessionRepository::class)]
+#[UsesClass(\phpMyFAQ\Database\DatabaseHelper::class)]
+#[UsesClass(\phpMyFAQ\EventListener\InRequestRunnerListener::class)]
+#[UsesClass(\phpMyFAQ\Faq\Statistics::class)]
+#[UsesClass(\phpMyFAQ\Language\Plurals::class)]
+#[UsesClass(\phpMyFAQ\Queue\Handler\ExportHandler::class)]
+#[UsesClass(\phpMyFAQ\Queue\Handler\IndexFaqHandler::class)]
+#[UsesClass(\phpMyFAQ\Queue\Handler\SendMailHandler::class)]
+#[UsesClass(\phpMyFAQ\Queue\Runner\PostResponseCapability::class)]
+#[UsesClass(\phpMyFAQ\Queue\Runner\QueueRunner::class)]
+#[UsesClass(\phpMyFAQ\Queue\Runner\RunState::class)]
+#[UsesClass(\phpMyFAQ\Queue\Runner\RunThrottle::class)]
+#[UsesClass(\phpMyFAQ\Queue\Runner\SymfonyRunLock::class)]
+#[UsesClass(\phpMyFAQ\Queue\Transport\DatabaseTransport::class)]
+#[UsesClass(\phpMyFAQ\Queue\Worker::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\TaskRegistry::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\TaskRunRepository::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\TaskScheduler::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\Task\BackupTask::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\Task\FailedJobCleanupTask::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\Task\SearchOptimizationTask::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\Task\SessionCleanupTask::class)]
+#[UsesClass(\phpMyFAQ\Scheduler\Task\StatisticsAggregationTask::class)]
 #[UsesClass(Configuration::class)]
 #[UsesClass(ContainerControllerResolver::class)]
 #[UsesClass(ApiExceptionListener::class)]
@@ -698,6 +724,15 @@ class KernelTest extends TestCase
         $bootedProp->setValue($kernel, true);
 
         return $kernel;
+    }
+
+    public function testTerminateBeforeBootIsANoOp(): void
+    {
+        $kernel = new Kernel(routingContext: 'public');
+
+        $kernel->terminate(Request::create('/'), new Response());
+
+        $this->assertTrue(true);
     }
 }
 

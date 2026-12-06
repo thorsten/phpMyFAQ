@@ -5,6 +5,7 @@ namespace phpMyFAQ\Queue;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use phpMyFAQ\Core\Json;
+use phpMyFAQ\Database\Mysqli;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Transport\ReservedJob;
@@ -18,6 +19,7 @@ use RuntimeException;
 #[UsesClass(JobContext::class)]
 #[UsesClass(JobOutcome::class)]
 #[UsesClass(Json::class)]
+#[UsesClass(Mysqli::class)]
 #[UsesClass(ReservedJob::class)]
 #[UsesClass(RetryPolicy::class)]
 #[UsesClass(RunBudget::class)]
