@@ -322,7 +322,7 @@ Set up your user information with your real name and a working e-mail address:
 ### 12.6.4 Background jobs during development
 
 phpMyFAQ uses an internal, database-backed queue for asynchronous tasks. The worker has handlers for mail delivery,
-FAQ search indexing, and exports (see `phpmyfaq.queue.worker` in `phpmyfaq/src/services.php`).
+FAQ search indexing, exports, and backups (see `phpmyfaq.queue.worker` in `phpmyfaq/src/services.php`).
 Mail delivery only uses the queue if `mail.useQueue` is enabled (it is disabled by default). Run the worker locally
 while testing queued email delivery:
 
@@ -330,25 +330,34 @@ while testing queued email delivery:
 php bin/worker.php
 ```
 
-Optionally limit processing to a fixed number of jobs:
+Optionally limit processing to a fixed number of jobs or to a time budget:
 
 ```bash
-php bin/worker.php 10
+php bin/worker.php --max-jobs=10
+php bin/worker.php --time-limit=60
 ```
 
-The worker processes all queues by default. Pass a queue name as the second argument to restrict it, e.g., to the
-`mail` queue used for email delivery (`0` means no job limit):
+The worker processes all queues by default. Use `--queues` to restrict it, e.g., to the `mail` queue used for email
+delivery:
 
 ```bash
-php bin/worker.php 0 mail
+php bin/worker.php --queues=mail
 ```
 
-Recurring maintenance tasks (session cleanup, search index optimization, statistics aggregation, and backups) run
-via the task scheduler:
+The 4.2 form `php bin/worker.php [maxJobs] [queue]` still works. Without cron, the in-request fallback processes the
+queue after public page views if your PHP setup supports it, and `GET /api/cron/run` with the web cron token processes
+it on demand; see [Background jobs](administration.md#7612-background-jobs). The Background jobs page in the
+administration shows the queue, failed jobs, and the scheduled tasks.
+
+Recurring maintenance tasks (session cleanup, search index optimization, statistics aggregation, removal of old failed
+jobs, and backups) run via the task scheduler. Only the tasks that are due run; `--force` runs all of them:
 
 ```bash
 php bin/scheduler.php run
+php bin/scheduler.php run --force
 ```
+
+For your own jobs and tasks, see [Plugins](plugins.md#1412-queue-jobs).
 
 ### 12.6.5 How to get the phpMyFAQ source code?
 

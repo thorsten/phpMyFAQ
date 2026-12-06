@@ -394,3 +394,97 @@ See the `EnhancedExample` plugin for a complete working example demonstrating al
 - 0.1.0: Initial version, shipped with phpMyFAQ 4.0.0
 - 0.2.0: Added support for plugin configuration, stylesheets, JavaScript, and translations, shipped with phpMyFAQ 4.1.0
   and still the current plugin API version in phpMyFAQ 4.2
+
+## 14.11 Scheduled tasks
+
+A plugin can add recurring tasks to the task scheduler. The scheduler runs the tasks that are due whenever a background
+job runner runs, see [Background jobs](administration.md#7612-background-jobs).
+
+A task implements `phpMyFAQ\Scheduler\ScheduledTaskInterface`:
+
+| Method                    | Description                                                                              |
+|---------------------------|------------------------------------------------------------------------------------------|
+| `getName(): string`       | Unique name of 1 to 100 characters of `a-z`, `0-9`, `_`, `.` and `-`; prefix it with the plugin name |
+| `getIntervalSeconds(): int` | Minimum seconds between two runs, at least 60                                          |
+| `run(): TaskResult`       | Does the work and returns `new TaskResult(success: true)` or `TaskResult::failed($error)` |
+
+Register the task in `registerEvents()` with the event `scheduler.register_tasks`
+(`phpMyFAQ\Scheduler\TaskRegistry::REGISTER_EVENT`). The event data is a `phpMyFAQ\Scheduler\RegisterTasksEvent`:
+
+```php
+use phpMyFAQ\Plugin\PluginEvent;
+use phpMyFAQ\Scheduler\RegisterTasksEvent;
+use phpMyFAQ\Scheduler\TaskRegistry;
+
+public function registerEvents(EventDispatcherInterface $eventDispatcher): void
+{
+    $eventDispatcher->addListener(TaskRegistry::REGISTER_EVENT, function (PluginEvent $event): void {
+        $tasks = $event->getData();
+        if ($tasks instanceof RegisterTasksEvent) {
+            $tasks->add(new MySyncTask());
+        }
+    });
+}
+```
+
+A task with an invalid or duplicate name, or with an interval below 60 seconds, is skipped and the reason is written to
+the log; it does not stop the other tasks. A task must be quick, because a web request runs it: keep the work of one run
+small, or process a bounded batch per run.
+
+## 14.12 Queue jobs
+
+A job is a message class implementing `phpMyFAQ\Queue\Message\QueueMessageInterface` (`toArray()` and the static
+`fromArray()`), plus a handler that the worker knows. Handlers are registered with `Worker::registerHandler()` in
+`phpmyfaq/src/services.php`. Plugins have no event to register a handler yet, so this section applies to code that is
+part of phpMyFAQ. Everything in a job must be in its message, because a job never runs with the permissions of a
+logged-in user.
+
+Two rules apply to every job:
+
+- **Idempotent.** A job, or one chunk of it, may run twice, for example after a crash. Running it twice must not send a
+  second e-mail or write a second row. Check before you act, or write to a location derived from the job's own data.
+- **Time-budgeted and resumable.** A job that can take longer than a few seconds uses a handler implementing
+  `phpMyFAQ\Queue\Handler\ResumableHandler`. It works until `$context->timeLeft()` reaches zero and returns
+  `JobOutcome::continue($cursor, $done, $total)`. The next chunk receives the cursor in `$context->cursor`. Finish at
+  least one unit of work per chunk. A job that asks to continue more than 1000 times is marked as failed.
+
+```php
+use phpMyFAQ\Queue\Handler\ResumableHandler;
+use phpMyFAQ\Queue\JobContext;
+use phpMyFAQ\Queue\JobOutcome;
+use phpMyFAQ\Queue\Message\QueueMessageInterface;
+
+final class ReindexHandler implements ResumableHandler
+{
+    public function handle(QueueMessageInterface $message, JobContext $context): JobOutcome
+    {
+        $offset = (int) ($context->cursor ?? '0');
+        $total = $this->index->count();
+
+        do {
+            $this->index->reindexBatch($offset, 50);
+            $offset = min($offset + 50, $total);
+        } while ($offset < $total && $context->timeLeft() > 0.0);
+
+        return $offset >= $total
+            ? JobOutcome::finished()
+            : JobOutcome::continue((string) $offset, $offset, $total);
+    }
+}
+```
+
+A handler that is a plain callable receives only the message and runs in one piece. Besides `finished()` and
+`continue()`, a `ResumableHandler` can return `JobOutcome::retry()` or `JobOutcome::failed()`.
+
+A message sets its own retry policy by implementing `phpMyFAQ\Queue\Message\HasRetryPolicy`:
+
+```php
+public function retryPolicy(): RetryPolicy
+{
+    return new RetryPolicy(maxAttempts: 5, backoffSeconds: 30, multiplier: 2.0);
+}
+```
+
+Without it a job gets 3 attempts, 60 seconds apart. After the last attempt the job is kept as failed and shown on the
+Background jobs page. Dispatch a job with `DatabaseMessageBus::dispatch($message, $queue, $headers, $priority)`; jobs
+with a higher priority number run first.

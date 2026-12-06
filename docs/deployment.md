@@ -44,9 +44,10 @@ The application writes only below `content/`. These directories are volumes in t
 | `/var/www/html/content/user/attachments` | uploaded attachments                                |
 | `/var/www/html/content/user/images`      | uploaded images                                     |
 
-`content/core/exports` (generated exports, sent by e-mail) and `content/core/upgrades` (the updater's
-working directory) are also writable but transient, so they are not volumes. The FrankenPHP image runs
-the server as `www-data`; the entrypoint starts as root only to prepare the volumes and then drops
+`content/core/exports` (generated exports, sent by e-mail), `content/core/locks` (lock and throttle files of the
+background job runners), and `content/core/upgrades` (the updater's working directory) are also writable but
+transient, so they are not volumes. Backups are stored in `content/core/data/backups`, inside the data volume. The FrankenPHP image
+runs the server as `www-data`; the entrypoint starts as root only to prepare the volumes and then drops
 privileges. The Apache image keeps Apache's usual root master process with `www-data` workers.
 
 ## Prerequisites
@@ -273,17 +274,23 @@ The images contain the command line tools in `/var/www/bin/`. Run them inside th
 from a cron job on the host (replace `phpmyfaq-apache` with `phpmyfaq-frankenphp` for the FrankenPHP image):
 
 ```bash
-# Process the mail queue; only needed if "Use background worker queue for email delivery" is enabled
-docker exec -u www-data phpmyfaq-apache php /var/www/bin/worker.php
+# Process the queue: queued e-mails, backups, exports
+docker exec -u www-data phpmyfaq-apache php /var/www/bin/worker.php --time-limit=240
 
-# Maintenance tasks: session cleanup, search index optimization, statistics, data backup
+# Maintenance tasks that are due: session cleanup, search index optimization, statistics, failed job cleanup, data backup
 docker exec -u www-data phpmyfaq-apache php /var/www/bin/scheduler.php run
 ```
+
+Without cron on the host, call the web cron URL from an external service instead, or rely on the in-request fallback
+(the default), see [Background jobs](administration.md#7612-background-jobs). Set the runner under
+**Configuration >> Background jobs**.
 
 ## Monitoring and Troubleshooting
 
 Every image has a `HEALTHCHECK` on `GET /api/health`. The endpoint answers `{"status":"ok"}` when the
-application bootstrapped and reached its database, and it does not depend on the public API being enabled.
+application bootstrapped and reached its database, and it does not depend on the public API being enabled. It also
+reports the state of the job queue in `queue.status`; a stalled queue does not make the health check fail, see
+[Background jobs](administration.md#7612-background-jobs).
 
 ```bash
 docker compose -f docker-compose.prod.yml ps                 # health column
