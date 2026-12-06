@@ -148,19 +148,29 @@ readonly class Backup
         return false;
     }
 
+    public function backupHeader(string $tableNames): string
+    {
+        return implode(separator: "\r\n", array: $this->getBackupHeader($tableNames));
+    }
+
+    public function tableBackupQueries(string $tableName): string
+    {
+        return implode(separator: "\r\n", array: $this->databaseHelper->buildInsertQueries(
+            'SELECT * FROM ' . $tableName,
+            $tableName,
+        ));
+    }
+
     public function generateBackupQueries(string $tableNames): string
     {
-        $backup = implode(separator: "\r\n", array: $this->getBackupHeader($tableNames));
+        $backup = $this->backupHeader($tableNames);
 
         foreach (explode(separator: ' ', string: $tableNames) as $tableName) {
             if ('' === $tableName) {
                 continue;
             }
 
-            $backup .= implode(separator: "\r\n", array: $this->databaseHelper->buildInsertQueries(
-                'SELECT * FROM ' . $tableName,
-                $tableName,
-            ));
+            $backup .= $this->tableBackupQueries($tableName);
         }
 
         return $backup;
