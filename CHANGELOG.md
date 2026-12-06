@@ -6,6 +6,10 @@
 
 This is a log of major user-visible changes in each phpMyFAQ release.
 
+### phpMyFAQ v4.1.14 - unreleased
+
+- fixed bugs (Thorsten)
+
 ### phpMyFAQ v4.1.13 - 2026-12-13
 
 - updated third party dependencies (Thorsten)
