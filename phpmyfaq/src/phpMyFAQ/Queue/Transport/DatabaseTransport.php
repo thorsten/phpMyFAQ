@@ -85,6 +85,23 @@ readonly class DatabaseTransport
         return $rows;
     }
 
+    /**
+     * The drivers return timestamps as DateTime objects (sqlsrv), as 'Y-m-d H:i:s.000' (PDO SQL Server)
+     * or as 'Y-m-d H:i:s'; callers get the last form.
+     */
+    private function formatTimestamp(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d H:i:s');
+        }
+
+        return substr((string) $value, 0, 19);
+    }
+
     private function truncate(string $error): string
     {
         return mb_substr($error, 0, self::MAX_ERROR_LENGTH);
@@ -336,7 +353,7 @@ readonly class DatabaseTransport
                 queue: (string) $row['queue'],
                 messageClass: is_string($messageClass) ? $messageClass : 'unknown',
                 attempts: (int) $row['attempts'],
-                failedAt: (string) $row['failed_at'],
+                failedAt: $this->formatTimestamp($row['failed_at'] ?? null) ?? '',
                 lastError: (string) ($row['last_error'] ?? ''),
             );
         }
@@ -365,7 +382,7 @@ readonly class DatabaseTransport
 
         foreach ($this->fetchRows($result) as $row) {
             $pending[(string) $row['queue']] = (int) $row['total'];
-            $oldest[(string) $row['queue']] = $row['oldest'] === null ? null : (string) $row['oldest'];
+            $oldest[(string) $row['queue']] = $this->formatTimestamp($row['oldest'] ?? null);
         }
 
         $result = $db->query(sprintf(
