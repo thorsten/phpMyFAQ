@@ -32,7 +32,7 @@ class MigrationRegistryTest extends TestCase
     public function testRegisterMigration(): void
     {
         // Just test that register returns self and doesn't throw
-        $result = $this->registry->register('5.0.0', Versions\Migration320Alpha::class);
+        $result = $this->registry->register('5.0.0', Versions\Migration323::class);
 
         $this->assertSame($this->registry, $result);
     }
@@ -49,7 +49,7 @@ class MigrationRegistryTest extends TestCase
     {
         $versions = $this->registry->getVersions();
 
-        $this->assertContains('3.2.0-alpha', $versions);
+        $this->assertContains('3.2.3', $versions);
         $this->assertContains('4.0.0-alpha', $versions);
         $this->assertContains('4.2.0-alpha', $versions);
         $this->assertContains('4.2.0-alpha.2', $versions);
@@ -82,14 +82,14 @@ class MigrationRegistryTest extends TestCase
 
     public function testGetMigrationReturnsInstanceForKnownVersion(): void
     {
-        $migration = $this->registry->getMigration('3.2.0-alpha');
+        $migration = $this->registry->getMigration('3.2.3');
 
         $this->assertInstanceOf(MigrationInterface::class, $migration);
     }
 
     public function testHasMigrationReturnsTrueForKnownVersion(): void
     {
-        $this->assertTrue($this->registry->hasMigration('3.2.0-alpha'));
+        $this->assertTrue($this->registry->hasMigration('3.2.3'));
         $this->assertTrue($this->registry->hasMigration('4.0.0-alpha'));
     }
 
@@ -109,10 +109,10 @@ class MigrationRegistryTest extends TestCase
 
     public function testGetPendingMigrationsFromOldVersion(): void
     {
-        $pending = $this->registry->getPendingMigrations('3.1.0');
+        $pending = $this->registry->getPendingMigrations('3.2.0');
 
         $this->assertNotEmpty($pending);
-        $this->assertArrayHasKey('3.2.0-alpha', $pending);
+        $this->assertArrayHasKey('3.2.3', $pending);
     }
 
     public function testGetPendingMigrationsFromCurrentVersion(): void
@@ -138,7 +138,7 @@ class MigrationRegistryTest extends TestCase
         $this->assertArrayHasKey('4.2.0-RC.3', $pending);
 
         // Should not include versions before or equal to 4.0.0
-        $this->assertArrayNotHasKey('3.2.0-alpha', $pending);
+        $this->assertArrayNotHasKey('3.2.3', $pending);
         $this->assertArrayNotHasKey('4.0.0-alpha', $pending);
     }
 
@@ -151,12 +151,12 @@ class MigrationRegistryTest extends TestCase
 
     public function testGetUnappliedMigrationsWithSomeApplied(): void
     {
-        $appliedVersions = ['3.2.0-alpha', '3.2.0-beta'];
+        $appliedVersions = ['3.2.3', '4.0.0-alpha'];
         $unapplied = $this->registry->getUnappliedMigrations($appliedVersions);
 
-        $this->assertArrayNotHasKey('3.2.0-alpha', $unapplied);
-        $this->assertArrayNotHasKey('3.2.0-beta', $unapplied);
-        $this->assertArrayHasKey('3.2.0-beta.2', $unapplied);
+        $this->assertArrayNotHasKey('3.2.3', $unapplied);
+        $this->assertArrayNotHasKey('4.0.0-alpha', $unapplied);
+        $this->assertArrayHasKey('4.0.0-alpha.2', $unapplied);
     }
 
     public function testGetUnappliedMigrationsWithAllApplied(): void
@@ -197,7 +197,7 @@ class MigrationRegistryTest extends TestCase
         $migrations1 = $this->registry->getMigrations();
 
         // Register a new migration
-        $this->registry->register('5.0.0', Versions\Migration320Alpha::class);
+        $this->registry->register('5.0.0', Versions\Migration323::class);
 
         // Get migrations again - should rebuild
         $migrations2 = $this->registry->getMigrations();

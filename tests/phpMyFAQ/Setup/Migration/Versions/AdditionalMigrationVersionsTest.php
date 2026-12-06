@@ -45,10 +45,7 @@ class AdditionalMigrationVersionsTest extends TestCase
     public static function metadataProvider(): array
     {
         return [
-            '320beta' => [Migration320Beta::class, '3.2.0-beta', ['3.2.0-alpha'], 'SMTP TLS'],
-            '320beta2' => [Migration320Beta2::class, '3.2.0-beta.2', ['3.2.0-beta'], 'contact'],
-            '320rc' => [Migration320RC::class, '3.2.0-RC', ['3.2.0-beta.2'], 'mail address'],
-            '323' => [Migration323::class, '3.2.3', ['3.2.0-RC'], 'IPv6'],
+            '323' => [Migration323::class, '3.2.3', [], 'IPv6'],
             '400alpha' => [Migration400Alpha::class, '4.0.0-alpha', ['3.2.3'], 'bookmarks'],
             '400alpha2' => [Migration400Alpha2::class, '4.0.0-alpha.2', ['4.0.0-alpha'], 'Forms table'],
             '400alpha3' => [Migration400Alpha3::class, '4.0.0-alpha.3', ['4.0.0-alpha.2'], 'SEO table'],
@@ -64,22 +61,6 @@ class AdditionalMigrationVersionsTest extends TestCase
             '419' => [Migration419::class, '4.1.9', ['4.1.8'], 'faqvisits.visits'],
             '4111' => [Migration4111::class, '4.1.11', ['4.1.9'], 'session'],
         ];
-    }
-
-    public function testMigration320BetaRecordsSqliteRebuildOperations(): void
-    {
-        $this->setDatabaseState('sqlite3', 'pmf_');
-
-        $recorder = new OperationRecorder($this->createStub(Configuration::class));
-        new Migration320Beta($this->createStub(Configuration::class))->up($recorder);
-
-        $counts = $recorder->getOperationCounts();
-
-        $this->assertSame(1, $counts['config_add'] ?? 0);
-        $this->assertSame(1, $counts['config_delete'] ?? 0);
-        $this->assertGreaterThanOrEqual(12, $counts['sql'] ?? 0);
-        $this->assertStringContainsString('faqdata_new', implode("\n", $recorder->getSqlQueries()));
-        $this->assertStringContainsString('faqconfig_new', implode("\n", $recorder->getSqlQueries()));
     }
 
     public function testMigration323RecordsPostgresSpecificSql(): void
@@ -209,8 +190,6 @@ class AdditionalMigrationVersionsTest extends TestCase
         $this->setDatabaseState('pgsql');
 
         $migrationClasses = [
-            Migration320Alpha::class,
-            Migration320Beta::class,
             Migration400Alpha::class,
             Migration400Alpha2::class,
             Migration400Alpha3::class,
@@ -254,56 +233,6 @@ class AdditionalMigrationVersionsTest extends TestCase
                 'DROP COLUMN must be guarded with IF EXISTS: ' . $query,
             );
         }
-    }
-
-    public function testMigration320AlphaMovesTheLoginWithEmailAddressSettingToItsNewKey(): void
-    {
-        $this->setDatabaseState('sqlite3');
-
-        $recorder = new OperationRecorder($this->createStub(Configuration::class));
-        new Migration320Alpha($this->createStub(Configuration::class))->up($recorder);
-
-        $renames = array_values($recorder->getOperationsByType('config_rename'));
-        $this->assertCount(1, $renames);
-        $this->assertSame('main.loginWithEmailAddress', $renames[0]->getOldKey());
-        $this->assertSame('security.loginWithEmailAddress', $renames[0]->getNewKey());
-    }
-
-    /**
-     * T-SQL takes one ADD with a comma-separated column list; "ADD a ..., ADD b ..." is MySQL.
-     */
-    public function testMigration320AlphaAddsColumnsInTheSyntaxOfTheDatabase(): void
-    {
-        $this->setDatabaseState('pdo_sqlsrv', 'pmf_');
-        $recorder = new OperationRecorder($this->createStub(Configuration::class));
-        new Migration320Alpha($this->createStub(Configuration::class))->up($recorder);
-        $sqlServer = array_map(
-            static fn(string $query): string => (string) preg_replace('/\s+/', ' ', $query),
-            $recorder->getSqlQueries(),
-        );
-
-        $this->assertContains(
-            'ALTER TABLE pmf_faquser ADD refresh_token TEXT NULL DEFAULT NULL, access_token TEXT NULL DEFAULT NULL, '
-            . 'code_verifier VARCHAR(255) NULL DEFAULT NULL, jwt TEXT NULL DEFAULT NULL',
-            $sqlServer,
-        );
-        $this->assertContains(
-            'ALTER TABLE pmf_faquserdata ADD twofactor_enabled INT NULL DEFAULT 0, secret VARCHAR(128) NULL DEFAULT NULL',
-            $sqlServer,
-        );
-
-        $this->setDatabaseState('pdo_mysql', 'pmf_');
-        $recorder = new OperationRecorder($this->createStub(Configuration::class));
-        new Migration320Alpha($this->createStub(Configuration::class))->up($recorder);
-        $mysql = array_map(
-            static fn(string $query): string => (string) preg_replace('/\s+/', ' ', $query),
-            $recorder->getSqlQueries(),
-        );
-
-        $this->assertContains(
-            'ALTER TABLE pmf_faquserdata ADD twofactor_enabled INT NULL DEFAULT 0, ADD secret VARCHAR(128) NULL DEFAULT NULL',
-            $mysql,
-        );
     }
 
     private function setDatabaseState(string $type, string $tablePrefix = ''): void

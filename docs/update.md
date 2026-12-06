@@ -3,14 +3,13 @@
 First, please download the latest package of phpMyFAQ. Upgrading to phpMyFAQ 4.3 is possible from the following
 versions:
 
-- phpMyFAQ 3.1.x (3.1.1 and later)
 - phpMyFAQ 3.2.x
 - phpMyFAQ 4.0.x
 - phpMyFAQ 4.1.x
 - phpMyFAQ 4.2.x
 
 If you're running an older version of phpMyFAQ than listed above, we recommend a new and fresh installation. If you need
-support for updating an old FAQ from the 1.x, 2.x, or 3.0 series, [please email us](mailto:thorsten_AT_phpmyfaq_DOT_de).
+support for updating an old FAQ from the 1.x, 2.x, 3.0, or 3.1 series, [please email us](mailto:thorsten_AT_phpmyfaq_DOT_de).
 
 If you run phpMyFAQ with the official Docker images, follow the update steps in [Production Deployment](deployment.md)
 instead.
@@ -41,9 +40,9 @@ file once the database has been updated. The file cannot be read over HTTP.
 
 If phpMyFAQ can't create the token file, make the directory `content/core/config/` writable for your web server.
 
-## Upgrading from phpMyFAQ 3.1.x or 3.2.x
+## Upgrading from phpMyFAQ 3.2.x
 
-Upgrading from 3.1.x or 3.2.x is a major upgrade.
+Upgrading from 3.2.x is a major upgrade.
 Your existing templates will not work with phpMyFAQ 4.3.
 Please make a full backup before you run the upgrade!
 First, log in as admin into the admin section and enable the maintenance mode.
@@ -53,7 +52,7 @@ Second, you have to delete all files **except**:
 - in the directory **config/**
     - keep the file **database.php**
     - only if using LDAP/ActiveDirectory support also keep the file **ldap.php**
-    - only if using EntraID support (phpMyFAQ 3.2.x) also keep the file **azure.php**
+    - only if using EntraID support also keep the file **azure.php**
 - the directory **attachments/**
 - the directory **data/**
 - the directory **images/**
@@ -103,6 +102,16 @@ Then go to the "phpMyFAQ Upgrade" page in the configuration section and click th
 Note:
 Don't use the online update feature with the Docker images: the files it replaces are part of the image and would
 be reset when the container is recreated.
+
+### Updating from phpMyFAQ 4.2.x to 4.3
+
+Updating from 4.2.x follows the manual upgrade or the online update described above. The sections below about
+phpMyFAQ 4.2 only matter if you update from 4.0.x or 4.1.x and can be skipped.
+
+Changes to review when updating to phpMyFAQ 4.3:
+
+- **Minimum version for updates.** phpMyFAQ 4.3 can only be updated from phpMyFAQ 3.2.0 or later. Installations running
+  3.1.x have to be updated to 3.2.x or to 4.2.x first.
 
 ### Permission changes in phpMyFAQ 4.2
 

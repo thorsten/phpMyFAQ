@@ -29,11 +29,6 @@ readonly class Migration323 extends AbstractMigration
         return '3.2.3';
     }
 
-    public function getDependencies(): array
-    {
-        return ['3.2.0-RC'];
-    }
-
     public function getDescription(): string
     {
         return 'Increase IP column size for IPv6 support';

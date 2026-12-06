@@ -53,10 +53,6 @@ class MigrationRegistry
     private function registerDefaultMigrations(): void
     {
         $this->migrationClasses = [
-            '3.2.0-alpha' => Versions\Migration320Alpha::class,
-            '3.2.0-beta' => Versions\Migration320Beta::class,
-            '3.2.0-beta.2' => Versions\Migration320Beta2::class,
-            '3.2.0-RC' => Versions\Migration320RC::class,
             '3.2.3' => Versions\Migration323::class,
             '4.0.0-alpha' => Versions\Migration400Alpha::class,
             '4.0.0-alpha.2' => Versions\Migration400Alpha2::class,

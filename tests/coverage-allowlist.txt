@@ -211,10 +211,6 @@ phpMyFAQ\Setup\Migration\AbstractMigration
 phpMyFAQ\Setup\Migration\MigrationExecutor
 phpMyFAQ\Setup\Migration\MigrationTracker
 phpMyFAQ\Setup\Migration\Operations\PermissionBackfillOperation
-phpMyFAQ\Setup\Migration\Versions\Migration320Alpha
-phpMyFAQ\Setup\Migration\Versions\Migration320Beta
-phpMyFAQ\Setup\Migration\Versions\Migration320Beta2
-phpMyFAQ\Setup\Migration\Versions\Migration320RC
 phpMyFAQ\Setup\Migration\Versions\Migration323
 phpMyFAQ\Setup\Migration\Versions\Migration400Alpha
 phpMyFAQ\Setup\Migration\Versions\Migration400Alpha2

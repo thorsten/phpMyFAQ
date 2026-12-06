@@ -8,7 +8,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 
 ### phpMyFAQ v4.3.0-dev - unreleased
 
-- n/a
+- changed the minimum version for updates to phpMyFAQ 3.2.0 (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

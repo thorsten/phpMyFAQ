@@ -28,7 +28,7 @@ abstract class AbstractSetup
     /**
      * Oldest installed version that can be updated directly. The update steps for older versions were removed.
      */
-    public const string MINIMUM_UPDATE_VERSION = '3.1.1';
+    public const string MINIMUM_UPDATE_VERSION = '3.2.0';
 
     public function __construct(
         protected System $system,

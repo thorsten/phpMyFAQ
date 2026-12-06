@@ -19,7 +19,6 @@ use ReflectionProperty;
  * database, for every supported dialect, and pins the statement each dialect receives.
  */
 #[AllowMockObjectsWithoutExpectations]
-#[CoversClass(Migration320Alpha::class)]
 #[CoversClass(Migration323::class)]
 #[CoversClass(Migration400Alpha2::class)]
 #[CoversClass(Migration400Alpha3::class)]
@@ -54,12 +53,6 @@ final class MigrationVersionsDialectsTest extends TestCase
     public static function dialectStatementProvider(): iterable
     {
         $expectations = [
-            Migration320Alpha::class => [
-                'mysql' => ['ADD refresh_token TEXT NULL DEFAULT NULL', 'CREATE TABLE IF NOT EXISTS pmf_faqbackup'],
-                'pgsql' => ['ADD COLUMN IF NOT EXISTS twofactor_enabled', 'CREATE TABLE IF NOT EXISTS pmf_faqbackup'],
-                'sqlite' => ['CREATE TABLE IF NOT EXISTS pmf_faqbackup'],
-                'sqlsrv' => ['ADD refresh_token TEXT', 'CREATE TABLE pmf_faqbackup'],
-            ],
             Migration323::class => [
                 'mysql' => ['ALTER TABLE pmf_faquser CHANGE ip ip VARCHAR(64)'],
                 'pgsql' => ['ALTER TABLE pmf_faquser ALTER COLUMN ip TYPE VARCHAR(64)'],

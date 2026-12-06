@@ -78,7 +78,7 @@ class AbstractSetupTest extends TestCase
     {
         $setup = new class($this->createStub(System::class)) extends AbstractSetup {};
 
-        $this->assertFalse($setup->checkMinimumUpdateVersion('3.1.0'));
+        $this->assertFalse($setup->checkMinimumUpdateVersion('3.1.15'));
         $this->assertTrue($setup->checkMinimumUpdateVersion('3.2.0'));
     }
 
@@ -86,7 +86,7 @@ class AbstractSetupTest extends TestCase
     {
         $setup = new class($this->createStub(System::class)) extends AbstractSetup {};
 
-        $this->assertSame('3.1.1', AbstractSetup::MINIMUM_UPDATE_VERSION);
+        $this->assertSame('3.2.0', AbstractSetup::MINIMUM_UPDATE_VERSION);
         $this->assertTrue($setup->checkMinimumUpdateVersion(AbstractSetup::MINIMUM_UPDATE_VERSION));
     }
 
