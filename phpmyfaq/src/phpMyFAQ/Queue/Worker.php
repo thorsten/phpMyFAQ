@@ -22,6 +22,7 @@ namespace phpMyFAQ\Queue;
 use Closure;
 use DateTimeImmutable;
 use InvalidArgumentException;
+use JsonException;
 use phpMyFAQ\Core\Json;
 use phpMyFAQ\Queue\Handler\ResumableHandler;
 use phpMyFAQ\Queue\Message\QueueMessageInterface;
@@ -92,6 +93,22 @@ class Worker
     public function process(ReservedJob $job, ?float $deadline = null): JobOutcome
     {
         try {
+            return $this->processChunk($job, $deadline);
+        } catch (Throwable $throwable) {
+            // Settling the job failed; it stays reserved and runs again once its reservation is stale.
+            error_log(sprintf(
+                'Queue job %d could not be settled, it will run again once its reservation is stale: %s',
+                $job->id,
+                $this->describe($throwable),
+            ));
+
+            return JobOutcome::retry();
+        }
+    }
+
+    private function processChunk(ReservedJob $job, ?float $deadline): JobOutcome
+    {
+        try {
             $message = $this->decodeMessage($job->body);
         } catch (Throwable $throwable) {
             // Retrying cannot repair a body that does not decode.
@@ -111,12 +128,26 @@ class Worker
             return $this->retryOrFail($job, RetryPolicy::for($message), $this->describe($throwable));
         }
 
-        if ($outcome->isFinished()) {
-            $this->acknowledge($job->id);
-            return $outcome;
-        }
+        return match ($outcome->status) {
+            'finished' => $this->finish($job, $outcome),
+            'continue' => $this->continueLater($job, $outcome),
+            'retry' => $this->retryOrFail($job, RetryPolicy::for($message), 'The handler asked for a retry.'),
+            default => $this->failReported($job),
+        };
+    }
 
-        return $this->continueLater($job, $outcome);
+    private function finish(ReservedJob $job, JobOutcome $outcome): JobOutcome
+    {
+        $this->acknowledge($job->id);
+
+        return $outcome;
+    }
+
+    private function failReported(ReservedJob $job): JobOutcome
+    {
+        $this->fail($job, $job->attempts + 1, 'The handler reported the job as failed.');
+
+        return JobOutcome::failed();
     }
 
     private function invoke(
@@ -153,18 +184,31 @@ class Worker
             return JobOutcome::failed();
         }
 
-        $this->databaseTransport->release(
-            $job->id,
-            new DateTimeImmutable(),
-            [
-                'cursor' => $outcome->cursor,
-                'done' => $outcome->done,
-                'total' => $outcome->total,
-                'continuations' => $continuations + 1,
-            ],
-            $job->attempts,
-            null,
-        );
+        try {
+            $released = $this->databaseTransport->release(
+                $job->id,
+                new DateTimeImmutable(),
+                [
+                    'cursor' => $outcome->cursor,
+                    'done' => $outcome->done,
+                    'total' => $outcome->total,
+                    'continuations' => $continuations + 1,
+                ],
+                $job->attempts,
+                null,
+            );
+        } catch (JsonException $jsonException) {
+            $this->fail(
+                $job,
+                $job->attempts,
+                'The handler returned a cursor that cannot be encoded as JSON: ' . $jsonException->getMessage(),
+            );
+            return JobOutcome::failed();
+        }
+
+        if (!$released) {
+            return $this->releaseFailed($job);
+        }
 
         return $outcome;
     }
@@ -179,13 +223,23 @@ class Worker
         }
 
         $this->log($job, $attempts, $policy->maxAttempts, 'job will be retried', $reason);
-        $this->databaseTransport->release(
+        $released = $this->databaseTransport->release(
             $job->id,
             new DateTimeImmutable(sprintf('+%d seconds', $policy->delayAfter($attempts))),
             $job->headers,
             $attempts,
             $reason,
         );
+
+        return $released ? JobOutcome::retry() : $this->releaseFailed($job);
+    }
+
+    private function releaseFailed(ReservedJob $job): JobOutcome
+    {
+        error_log(sprintf(
+            'Queue job %d could not be released; it will run again once its reservation is stale.',
+            $job->id,
+        ));
 
         return JobOutcome::retry();
     }
@@ -300,7 +354,7 @@ class Worker
                     break;
                 }
             } catch (Throwable $exception) {
-                // reserve() itself failed; another round would fail the same way.
+                // reserve() itself failed (process() never throws); another round would fail the same way.
                 error_log('Queue worker error in run(): ' . $this->describe($exception));
                 break;
             }
