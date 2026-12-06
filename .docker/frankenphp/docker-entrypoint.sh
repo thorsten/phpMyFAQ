@@ -69,6 +69,7 @@ EOF
 mkdir -p /var/www/html/content/core/config
 mkdir -p /var/www/html/content/core/data
 mkdir -p /var/www/html/content/core/logs
+mkdir -p /var/www/html/content/core/locks
 mkdir -p /var/www/html/content/user/attachments
 mkdir -p /var/www/html/content/user/images
 

@@ -44,12 +44,13 @@ class InRequestRunnerListenerTest extends TestCase
         bool $throttlePasses = true,
         bool $otherRunnerSeen = false,
         ?RunState $state = null,
+        ?\Monolog\Logger $logger = null,
     ): InRequestRunnerListener {
         $configuration = $this->createStub(Configuration::class);
         $configuration->method('get')->willReturnCallback(static fn(string $key): ?string => $key === 'queue.runner'
             ? $mode
             : null);
-        $configuration->method('getLogger')->willReturn(new \Monolog\Logger('test'));
+        $configuration->method('getLogger')->willReturn($logger ?? new \Monolog\Logger('test'));
 
         if ($state === null) {
             $state = $this->createStub(RunState::class);
@@ -183,6 +184,17 @@ class InRequestRunnerListenerTest extends TestCase
         $runner->expects($this->never())->method('run');
 
         $this->listener($runner, throttlePasses: false, state: $state)->onKernelTerminate($this->event());
+    }
+
+    public function testAnUnavailableLockStoreIsAQuietNoOp(): void
+    {
+        $runner = $this->createMock(QueueRunner::class);
+        $runner->expects($this->once())->method('run')->willReturn(RunResult::unavailable());
+        $handler = new \Monolog\Handler\TestHandler();
+
+        $this->listener($runner, logger: new \Monolog\Logger('test', [$handler]))->onKernelTerminate($this->event());
+
+        $this->assertSame([], $handler->getRecords());
     }
 
     public function testAFailingRunIsSwallowed(): void

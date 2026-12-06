@@ -1842,6 +1842,7 @@ $PMF_LANG['msgJobsLastRun'] = 'Letzter Lauf';
 $PMF_LANG['msgJobsLastRunNever'] = 'Noch kein Lauf aufgezeichnet';
 $PMF_LANG['msgJobsLastRunBy'] = '%s durch %s';
 $PMF_LANG['msgJobsInRequestUnavailable'] = 'Dieser Server kann eine Antwort nicht vor dem Skriptende abschließen, daher läuft die Verarbeitung nach dem Seitenaufruf hier nicht. Bitte die Web-Cron-URL unten verwenden.';
+$PMF_LANG['msgJobsLockDirectoryUnusable'] = 'Das Verzeichnis %s existiert nicht und kann nicht angelegt werden, oder der Webserver kann nicht hineinschreiben. Web-Cron und die Verarbeitung nach dem Seitenaufruf laufen erst, wenn es beschreibbar ist.';
 $PMF_LANG['msgJobsQueueUnavailable'] = 'Die Job-Warteschlange kann gerade nicht gelesen werden. Bitte Datenbank und Fehlerlog prüfen.';
 $PMF_LANG['msgJobsQueue'] = 'Warteschlange';
 $PMF_LANG['msgJobsPending'] = 'Wartend';

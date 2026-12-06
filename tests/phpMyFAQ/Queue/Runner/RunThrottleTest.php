@@ -4,6 +4,7 @@ namespace phpMyFAQ\Queue\Runner;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 #[CoversClass(RunThrottle::class)]
 class RunThrottleTest extends TestCase
@@ -54,6 +55,41 @@ class RunThrottleTest extends TestCase
         } finally {
             unlink($blocker);
         }
+    }
+
+    public function testAFailedWriteIsLoggedOncePerCall(): void
+    {
+        $blocker = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($blocker);
+        $file = $blocker . '/sub/in-request.touch';
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger
+            ->expects($this->exactly(2))
+            ->method('error')
+            ->with(
+                $this->stringContains('throttle file cannot be written'),
+                $this->callback(static fn(array $context): bool => $context['file'] === $file),
+            );
+
+        try {
+            $throttle = new RunThrottle($file, 60, null, $logger);
+
+            $this->assertFalse($throttle->tryPass());
+            $this->assertFalse($throttle->tryPass());
+        } finally {
+            unlink($blocker);
+        }
+    }
+
+    public function testATurnedAwayCallIsNotLogged(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+        $throttle = new RunThrottle($this->file, 60, static fn(): int => 1_800_000_000, $logger);
+
+        $this->assertTrue($throttle->tryPass());
+        $this->assertFalse($throttle->tryPass());
     }
 
     public function testAFutureModificationTimePassesAndResetsTheInterval(): void

@@ -26,6 +26,10 @@
       <div class="alert alert-warning" role="alert">{{ 'msgJobsInRequestUnavailable' | translate }}</div>
     {% endif %}
 
+    {% if lockUnusable %}
+      <div class="alert alert-warning" role="alert">{{ lockUnusable }}</div>
+    {% endif %}
+
     <div class="card shadow mb-4">
       <div class="card-body">
         <dl class="row mb-0">

@@ -37,4 +37,17 @@ final readonly class RunResult
     {
         return new self('locked');
     }
+
+    /**
+     * The lock store cannot be used (for example its directory is not writable), so no run is possible.
+     */
+    public static function unavailable(): self
+    {
+        return new self('unavailable');
+    }
+
+    public function isUnavailable(): bool
+    {
+        return $this->status === 'unavailable';
+    }
 }

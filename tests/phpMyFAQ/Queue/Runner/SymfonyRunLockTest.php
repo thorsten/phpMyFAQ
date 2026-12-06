@@ -81,4 +81,65 @@ class SymfonyRunLockTest extends TestCase
             unlink($file);
         }
     }
+
+    public function testAHeldLockLeavesTheStoreUsable(): void
+    {
+        $first = new SymfonyRunLock($this->directory);
+        $second = new SymfonyRunLock($this->directory);
+
+        $this->assertTrue($first->acquire());
+        $this->assertFalse($second->acquire());
+        $this->assertTrue($second->isUsable());
+
+        $first->release();
+    }
+
+    public function testAMissingDirectoryIsCreatedAndUsable(): void
+    {
+        $this->assertDirectoryDoesNotExist($this->directory);
+
+        $this->assertTrue(new SymfonyRunLock($this->directory)->isUsable());
+        $this->assertDirectoryExists($this->directory);
+    }
+
+    public function testADirectoryThatCannotBeCreatedIsNotUsable(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($file);
+
+        try {
+            $this->assertFalse(new SymfonyRunLock($file . '/locks')->isUsable());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testAReadOnlyDirectoryIsNotUsable(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root can write to every directory.');
+        }
+
+        mkdir($this->directory, 0o500);
+
+        try {
+            $this->assertFalse(new SymfonyRunLock($this->directory)->isUsable());
+        } finally {
+            chmod($this->directory, 0o700);
+        }
+    }
+
+    public function testAStoreThatFailedOnAcquireIsNotUsable(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($file);
+        $lock = new SymfonyRunLock($file . '/locks');
+
+        try {
+            $this->assertFalse($lock->acquire());
+            $this->assertFalse($lock->isUsable());
+        } finally {
+            unlink($file);
+        }
+    }
 }

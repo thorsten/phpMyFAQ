@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Queue\Runner\RunLock;
 use phpMyFAQ\Queue\Runner\RunnerMode;
 use phpMyFAQ\Queue\Runner\RunState;
 use phpMyFAQ\Queue\Runner\WebCronToken;
@@ -41,6 +42,9 @@ final class JobsController extends AbstractAdministrationController
     /** Failed jobs keep up to 2000 characters of error text; the table shows the start of it. */
     private const int ERROR_PREVIEW_LENGTH = 300;
 
+    /** Where services.php puts the run lock, relative to the installation; never show the server path. */
+    private const string LOCK_DIRECTORY = 'content/core/locks';
+
     public function __construct(
         private readonly QueueStatus $queueStatus,
         private readonly RunState $runState,
@@ -48,6 +52,7 @@ final class JobsController extends AbstractAdministrationController
         private readonly WebCronToken $webCron,
         private readonly TaskRegistry $taskRegistry,
         private readonly TaskRunRepository $taskRuns,
+        private readonly RunLock $runLock,
     ) {
         parent::__construct();
     }
@@ -85,6 +90,9 @@ final class JobsController extends AbstractAdministrationController
             }),
             'lastRun' => $this->lastRun(),
             'inRequestUnavailable' => $this->queueStatus->inRequestUnavailable(),
+            'lockUnusable' => $this->runLock->isUsable()
+                ? null
+                : sprintf(Translation::getString(key: 'msgJobsLockDirectoryUnusable'), self::LOCK_DIRECTORY),
             'queues' => $queues,
             'failedJobs' => array_map($this->failedJob(...), $failedJobs),
             'tasks' => $this->tasks(),

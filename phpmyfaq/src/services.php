@@ -658,6 +658,9 @@ return static function (ContainerConfigurator $container): void {
         ]);
     $services->set('phpmyfaq.queue.runner.throttle', RunThrottle::class)->args([
         PMF_CONTENT_DIR . '/core/locks/in-request.touch',
+        60,
+        null,
+        service('phpmyfaq.logger'),
     ]);
     // Public: the Kernel fetches it from the compiled container
     $services
@@ -1258,6 +1261,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.queue.runner.web-cron-token'),
         service('phpmyfaq.scheduler.task-registry'),
         service('phpmyfaq.scheduler.task-run-repository'),
+        service('phpmyfaq.queue.runner.lock'),
     ]);
     $services->set(AdminCategoryController::class, AdminCategoryController::class)->args([
         service('phpmyfaq.admin.category'),

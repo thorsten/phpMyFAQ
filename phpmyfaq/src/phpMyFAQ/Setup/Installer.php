@@ -104,6 +104,7 @@ class Installer extends Setup
             '/content/core/config',
             '/content/core/data',
             '/content/core/logs',
+            '/content/core/locks',
             '/content/user/images',
             '/content/user/attachments',
         ];

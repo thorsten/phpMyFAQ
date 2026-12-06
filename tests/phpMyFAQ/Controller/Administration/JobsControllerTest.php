@@ -13,6 +13,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Queue\Runner\RunLock;
 use phpMyFAQ\Queue\Runner\RunnerMode;
 use phpMyFAQ\Queue\Runner\RunnerType;
 use phpMyFAQ\Queue\Runner\RunState;
@@ -151,6 +152,21 @@ final class JobsControllerTest extends TestCase
         $this->assertStringContainsString('No failed jobs.', $content);
     }
 
+    public function testIndexWarnsWhenTheLockDirectoryIsUnusableWithoutTheServerPath(): void
+    {
+        $content = $this->content($this->controller(lockUsable: false));
+
+        $this->assertStringContainsString('The directory content/core/locks does not exist', $content);
+        $this->assertStringNotContainsString(PMF_ROOT_DIR, $content);
+    }
+
+    public function testIndexShowsNoLockWarningWhenTheLockDirectoryIsUsable(): void
+    {
+        $content = $this->content($this->controller());
+
+        $this->assertStringNotContainsString('content/core/locks', $content);
+    }
+
     public function testIndexShowsANoticeInsteadOfFailingWhenTheQueueCannotBeRead(): void
     {
         $status = $this->createStub(QueueStatus::class);
@@ -241,6 +257,7 @@ final class JobsControllerTest extends TestCase
         ?RunState $runState = null,
         ?TaskRunRepository $taskRuns = null,
         ?TaskRegistry $registry = null,
+        bool $lockUsable = true,
     ): JobsController {
         if ($status === null) {
             $status = $this->createStub(QueueStatus::class);
@@ -275,10 +292,19 @@ final class JobsControllerTest extends TestCase
             $token,
             $registry ?? new TaskRegistry($this->configuration),
             $taskRuns,
+            $this->lock($lockUsable),
         );
         $controller->setContainer($this->container());
 
         return $controller;
+    }
+
+    private function lock(bool $usable): RunLock
+    {
+        $lock = $this->createStub(RunLock::class);
+        $lock->method('isUsable')->willReturn($usable);
+
+        return $lock;
     }
 
     private function container(): ContainerInterface

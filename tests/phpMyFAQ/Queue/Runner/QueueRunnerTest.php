@@ -22,16 +22,17 @@ class QueueRunnerTest extends TestCase
     /** @var list<string> */
     private array $calls = [];
 
-    private function lock(bool $free): RunLock
+    private function lock(bool $free, bool $usable = true): RunLock
     {
         $calls = &$this->calls;
 
-        return new class($free, $calls) implements RunLock {
+        return new class($free, $usable, $calls) implements RunLock {
             /**
              * @param list<string> $calls
              */
             public function __construct(
                 private readonly bool $free,
+                private readonly bool $usable,
                 private array &$calls,
             ) {
             }
@@ -43,6 +44,11 @@ class QueueRunnerTest extends TestCase
                 return $this->free;
             }
 
+            public function isUsable(): bool
+            {
+                return $this->usable;
+            }
+
             public function release(): void
             {
                 $this->calls[] = 'release';
@@ -50,8 +56,11 @@ class QueueRunnerTest extends TestCase
         };
     }
 
-    private function runner(bool $lockFree = true, ?\Throwable $workerThrows = null): QueueRunner
-    {
+    private function runner(
+        bool $lockFree = true,
+        ?\Throwable $workerThrows = null,
+        bool $lockUsable = true,
+    ): QueueRunner {
         $worker = $this->createStub(Worker::class);
         $worker->method('run')->willReturnCallback(function () use ($workerThrows): int {
             $this->calls[] = 'worker';
@@ -74,7 +83,7 @@ class QueueRunnerTest extends TestCase
             $this->calls[] = 'record:' . $type->value;
         });
 
-        return new QueueRunner($worker, $scheduler, $this->lock($lockFree), $state);
+        return new QueueRunner($worker, $scheduler, $this->lock($lockFree, $lockUsable), $state);
     }
 
     public function testWebCronLocksRunsTasksThenJobsAndRecords(): void
@@ -94,6 +103,15 @@ class QueueRunnerTest extends TestCase
         $this->assertSame(['acquire'], $this->calls);
         $this->assertSame('locked', $result->status);
         $this->assertSame(0, $result->jobs);
+    }
+
+    public function testAnUnusableLockStoreIsReportedAsUnavailableAndSkipsTheRun(): void
+    {
+        $result = $this->runner(lockFree: false, lockUsable: false)->run(RunnerType::WebCron, new RunBudget(maxJobs: 5));
+
+        $this->assertSame('unavailable', $result->status);
+        $this->assertTrue($result->isUnavailable());
+        $this->assertSame(['acquire'], $this->calls);
     }
 
     public function testTheCliWorkerNeitherLocksNorRunsTheScheduler(): void

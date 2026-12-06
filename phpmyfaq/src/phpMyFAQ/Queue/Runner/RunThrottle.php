@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Queue\Runner;
 
 use Closure;
+use Psr\Log\LoggerInterface;
 
 /**
  * Lets one caller pass per interval, tracked by the modification time of a file, so that a
@@ -37,6 +38,7 @@ class RunThrottle
         private readonly string $file,
         private readonly int $intervalSeconds = 60,
         ?Closure $now = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
         $this->now = $now ?? time(...);
     }
@@ -59,12 +61,28 @@ class RunThrottle
             // Another request may have created it in the meantime.
             clearstatcache(true, $directory);
             if (!is_dir($directory)) {
-                return false;
+                return $this->writeFailed();
             }
         }
 
         // Two requests may both pass here in the same second; the runner lock sorts them out.
-        return $this->quietly(fn(): bool => touch($this->file, $now));
+        if (!$this->quietly(fn(): bool => touch($this->file, $now))) {
+            return $this->writeFailed();
+        }
+
+        return true;
+    }
+
+    /**
+     * Without the throttle file no in-request run can start, so the failure must not stay silent.
+     */
+    private function writeFailed(): bool
+    {
+        $this->logger?->error('The in-request queue run was skipped because the throttle file cannot be written; make the lock directory writable.', [
+            'file' => $this->file,
+        ]);
+
+        return false;
     }
 
     /**

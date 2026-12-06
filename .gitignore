@@ -42,6 +42,8 @@ phpmyfaq/content/core/upgrades/*
 !phpmyfaq/content/core/upgrades/.gitkeep
 phpmyfaq/content/core/exports/*
 !phpmyfaq/content/core/exports/.gitkeep
+phpmyfaq/content/core/locks/*
+!phpmyfaq/content/core/locks/.gitkeep
 phpmyfaq/content/upgrades/*
 !phpmyfaq/content/upgrades/.gitkeep
 phpmyfaq/content/user/images/*
