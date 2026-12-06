@@ -33,7 +33,7 @@ final readonly class DatabaseMessageBus
      * @param array<string, mixed> $headers
      * @throws \JsonException
      */
-    public function dispatch(object $message, string $queue = 'default', array $headers = []): int
+    public function dispatch(object $message, string $queue = 'default', array $headers = [], int $priority = 0): int
     {
         $payload = $message instanceof QueueMessageInterface ? $message->toArray() : get_object_vars($message);
 
@@ -42,6 +42,6 @@ final readonly class DatabaseMessageBus
             'payload' => $payload,
         ], JSON_THROW_ON_ERROR);
 
-        return $this->databaseTransport->enqueue($encodedBody, $headers, $queue);
+        return $this->databaseTransport->enqueue($encodedBody, $headers, $queue, null, $priority);
     }
 }

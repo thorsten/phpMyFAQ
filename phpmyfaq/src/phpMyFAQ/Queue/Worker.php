@@ -61,16 +61,15 @@ class Worker
      */
     public function runOnce(?string $queue = null): bool
     {
-        $job = $this->databaseTransport->reserve($queue);
+        $job = $this->databaseTransport->reserve($queue === null ? [] : [$queue]);
         if ($job === null) {
             return false;
         }
 
-        $jobId = (int) $job['id'];
-        $headers = $job['headers'];
+        $jobId = $job->id;
 
         try {
-            $message = $this->decodeMessage($job['body']);
+            $message = $this->decodeMessage($job->body);
             $handler = $this->handlers[$message::class] ?? null;
 
             if (!is_callable($handler)) {
@@ -82,28 +81,29 @@ class Worker
 
             return true;
         } catch (Throwable $throwable) {
-            $attempts = (int) ($headers['attempts'] ?? 0) + 1;
-            $headers['attempts'] = $attempts;
-
-            $this->logFailedAttempt(
-                $jobId,
-                $job['body'],
-                $attempts,
-                sprintf(
-                    '%s: %s in %s:%d',
-                    $throwable::class,
-                    $throwable->getMessage(),
-                    $throwable->getFile(),
-                    $throwable->getLine(),
-                ),
+            $attempts = $job->attempts + 1;
+            $reason = sprintf(
+                '%s: %s in %s:%d',
+                $throwable::class,
+                $throwable->getMessage(),
+                $throwable->getFile(),
+                $throwable->getLine(),
             );
+
+            $this->logFailedAttempt($jobId, $job->body, $attempts, $reason);
 
             if ($attempts >= self::MAX_RETRIES) {
                 $this->acknowledge($jobId);
                 return true;
             }
 
-            $this->databaseTransport->release($jobId, new DateTimeImmutable('+60 seconds'), $headers);
+            $this->databaseTransport->release(
+                $jobId,
+                new DateTimeImmutable('+60 seconds'),
+                $job->headers,
+                $attempts,
+                $reason,
+            );
             return true;
         }
     }
@@ -122,26 +122,26 @@ class Worker
         $staleJobs = $this->databaseTransport->findStaleReservations($reservedBefore);
 
         foreach ($staleJobs as $job) {
-            $headers = $job['headers'];
-            $attempts = (int) ($headers['attempts'] ?? 0) + 1;
-            $headers['attempts'] = $attempts;
-
-            $this->logFailedAttempt(
-                $job['id'],
-                $job['body'],
-                $attempts,
-                sprintf(
-                    'the worker ended while handling it and the reservation is older than %d seconds',
-                    $this->reservationTimeout,
-                ),
+            $attempts = $job->attempts + 1;
+            $reason = sprintf(
+                'the worker ended while handling it and the reservation is older than %d seconds',
+                $this->reservationTimeout,
             );
 
+            $this->logFailedAttempt($job->id, $job->body, $attempts, $reason);
+
             if ($attempts >= self::MAX_RETRIES) {
-                $this->acknowledge($job['id']);
+                $this->acknowledge($job->id);
                 continue;
             }
 
-            $this->databaseTransport->releaseStaleReservation($job['id'], $reservedBefore, $headers);
+            $this->databaseTransport->releaseStaleReservation(
+                $job->id,
+                $reservedBefore,
+                $job->headers,
+                $attempts,
+                $reason,
+            );
         }
 
         return count($staleJobs);

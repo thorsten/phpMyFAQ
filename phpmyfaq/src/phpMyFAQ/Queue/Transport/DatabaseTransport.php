@@ -32,6 +32,77 @@ readonly class DatabaseTransport
     ) {
     }
 
+    private const int MAX_ERROR_LENGTH = 2000;
+
+    private const string COLUMNS = 'id, queue, body, headers, attempts, failed_at';
+
+    private function table(): string
+    {
+        return Database::getTablePrefix() . 'faqjobs';
+    }
+
+    private function now(): string
+    {
+        return new DateTimeImmutable()->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * @param array<array-key, mixed> $row
+     */
+    private function hydrate(array $row): ReservedJob
+    {
+        $headers = $this->decodeHeaders((string) ($row['headers'] ?? ''));
+        // Jobs written by 4.2 counted their attempts in the headers.
+        $legacyAttempts = (int) ($headers['attempts'] ?? 0);
+        unset($headers['attempts']);
+
+        return new ReservedJob(
+            id: (int) $row['id'],
+            queue: (string) $row['queue'],
+            body: (string) $row['body'],
+            headers: $headers,
+            attempts: max((int) ($row['attempts'] ?? 0), $legacyAttempts),
+            failed: ($row['failed_at'] ?? null) !== null,
+        );
+    }
+
+    /**
+     * @return list<array<array-key, mixed>>
+     */
+    private function fetchRows(mixed $result): array
+    {
+        $rows = [];
+        while (true) {
+            // The drivers disagree on the end of a result: null, false or an empty array.
+            $row = $this->configuration->getDb()->fetchArray($result);
+            if (!is_array($row) || $row === []) {
+                break;
+            }
+
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    private function truncate(string $error): string
+    {
+        return mb_substr($error, 0, self::MAX_ERROR_LENGTH);
+    }
+
+    private function claim(int $jobId, string $now): bool
+    {
+        $db = $this->configuration->getDb();
+        $claimed = $db->query(sprintf(
+            "UPDATE %s SET delivered_at = '%s' WHERE id = %d AND delivered_at IS NULL AND failed_at IS NULL",
+            $this->table(),
+            $now,
+            $jobId,
+        ));
+
+        return $claimed !== false && $db->affectedRows() === 1;
+    }
+
     /**
      * @param array<string, mixed> $headers
      */
@@ -40,24 +111,21 @@ readonly class DatabaseTransport
         array $headers = [],
         string $queue = 'default',
         ?DateTimeImmutable $availableAt = null,
+        int $priority = 0,
     ): int {
         $db = $this->configuration->getDb();
-        $table = Database::getTablePrefix() . 'faqjobs';
-
         $availableAt ??= new DateTimeImmutable();
-        $availableAtValue = $db->escape($availableAt->format('Y-m-d H:i:s'));
-        $queueValue = $db->escape($queue);
-        $bodyValue = $db->escape($body);
-        $headersValue = $db->escape(json_encode($headers, JSON_THROW_ON_ERROR));
 
         $query = sprintf(
-            "INSERT INTO %s (queue, body, headers, available_at, delivered_at, created) VALUES ('%s', '%s', '%s', '%s', NULL, %s)",
-            $table,
-            $queueValue,
-            $bodyValue,
-            $headersValue,
-            $availableAtValue,
+            'INSERT INTO %s (queue, body, headers, available_at, delivered_at, created, attempts, priority) '
+            . "VALUES ('%s', '%s', '%s', '%s', NULL, %s, 0, %d)",
+            $this->table(),
+            $db->escape($queue),
+            $db->escape($body),
+            $db->escape(json_encode($headers, JSON_THROW_ON_ERROR)),
+            $db->escape($availableAt->format('Y-m-d H:i:s')),
             $db->now(),
+            $priority,
         );
 
         if ($db->query($query) === false) {
@@ -68,142 +136,285 @@ readonly class DatabaseTransport
     }
 
     /**
-     * Reserves the next due job, from the given queue or from any queue if none is given.
+     * Reserves the next due job, highest priority first.
      *
-     * @return array{id: int, queue: string, body: string, headers: array<string, mixed>}|null
+     * @param list<string> $queues empty = every queue
      */
-    public function reserve(?string $queue = null): ?array
+    public function reserve(array $queues = []): ?ReservedJob
     {
         $db = $this->configuration->getDb();
-        $table = Database::getTablePrefix() . 'faqjobs';
-        $queueFilter = $queue === null ? '' : sprintf("queue = '%s' AND ", $db->escape($queue));
+        $queueFilter = '';
+        if ($queues !== []) {
+            $quoted = array_map(static fn(string $queue): string => "'" . $db->escape($queue) . "'", $queues);
+            $queueFilter = sprintf('queue IN (%s) AND ', implode(', ', $quoted));
+        }
 
-        $nowValue = $db->escape(new DateTimeImmutable()->format('Y-m-d H:i:s'));
-
-        $query = sprintf(
-            "SELECT id, queue, body, headers FROM %s WHERE %sdelivered_at IS NULL AND available_at <= '%s' ORDER BY available_at ASC, id ASC",
-            $table,
-            $queueFilter,
-            $nowValue,
+        // The reservation time comes from the same clock as available_at and as the cutoff in
+        // findStaleReservations(); the database clock may run in another time zone.
+        $now = $db->escape($this->now());
+        $result = $db->query(
+            sprintf(
+                'SELECT %s FROM %s WHERE %sdelivered_at IS NULL AND failed_at IS NULL '
+                . "AND available_at <= '%s' ORDER BY priority DESC, available_at ASC, id ASC",
+                self::COLUMNS,
+                $this->table(),
+                $queueFilter,
+                $now,
+            ),
+            0,
+            10,
         );
-
-        $result = $db->query($query, 0, 10);
         if ($result === false) {
             throw new RuntimeException('Unable to fetch queued jobs: ' . $db->error());
         }
 
-        while (true) {
-            // The drivers disagree on the end of a result: null, false or an empty array.
-            $row = $db->fetchArray($result);
-            if (!is_array($row) || $row === []) {
-                break;
+        foreach ($this->fetchRows($result) as $row) {
+            if ($this->claim((int) $row['id'], $now)) {
+                return $this->hydrate($row);
             }
-
-            $jobId = (int) $row['id'];
-            // The reservation time comes from the same clock as available_at and as the cutoff in
-            // findStaleReservations(); the database clock may run in another time zone.
-            $markDelivered = sprintf(
-                "UPDATE %s SET delivered_at = '%s' WHERE id = %d AND delivered_at IS NULL",
-                $table,
-                $nowValue,
-                $jobId,
-            );
-
-            if ($db->query($markDelivered) === false) {
-                continue;
-            }
-
-            if ($db->affectedRows() !== 1) {
-                continue;
-            }
-
-            return [
-                'id' => $jobId,
-                'queue' => (string) $row['queue'],
-                'body' => (string) $row['body'],
-                'headers' => $this->decodeHeaders((string) ($row['headers'] ?? '')),
-            ];
         }
 
         return null;
     }
 
-    public function acknowledge(int $jobId): bool
+    /**
+     * Reads a job in any state without reserving it.
+     */
+    public function find(int $jobId): ?ReservedJob
     {
         $db = $this->configuration->getDb();
-        $table = Database::getTablePrefix() . 'faqjobs';
-        $query = sprintf('DELETE FROM %s WHERE id = %d', $table, $jobId);
+        $result = $db->query(sprintf('SELECT %s FROM %s WHERE id = %d', self::COLUMNS, $this->table(), $jobId));
+        if ($result === false) {
+            throw new RuntimeException(sprintf('Unable to fetch queue job %d: %s', $jobId, $db->error()));
+        }
 
-        return $db->query($query) !== false;
+        $rows = $this->fetchRows($result);
+
+        return $rows === [] ? null : $this->hydrate($rows[0]);
     }
 
     /**
-     * @param array<string, mixed>|null $headers Updated headers to persist, or null to leave unchanged.
+     * Reserves the named job. Returns null when it is reserved, failed, not yet due or gone.
      */
-    public function release(int $jobId, ?DateTimeImmutable $availableAt = null, ?array $headers = null): bool
+    public function reserveById(int $jobId): ?ReservedJob
+    {
+        $job = $this->find($jobId);
+        if ($job === null) {
+            return null;
+        }
+
+        // Unlike reserve(), the caller names the job, so the due check has to happen here:
+        // a job that waits for its retry delay must not be run early by an impatient browser.
+        $db = $this->configuration->getDb();
+        $now = $db->escape($this->now());
+        $claimed = $db->query(sprintf(
+            "UPDATE %s SET delivered_at = '%s' WHERE id = %d AND delivered_at IS NULL AND failed_at IS NULL "
+            . "AND available_at <= '%s'",
+            $this->table(),
+            $now,
+            $jobId,
+            $now,
+        ));
+
+        return $claimed !== false && $db->affectedRows() === 1 ? $job : null;
+    }
+
+    public function acknowledge(int $jobId): bool
     {
         $db = $this->configuration->getDb();
-        $table = Database::getTablePrefix() . 'faqjobs';
-        $availableAt ??= new DateTimeImmutable('+60 seconds');
 
-        $query = sprintf(
-            "UPDATE %s SET delivered_at = NULL, available_at = '%s' WHERE id = %d",
-            $table,
-            $db->escape($availableAt->format('Y-m-d H:i:s')),
-            $jobId,
-        );
+        return $db->query(sprintf('DELETE FROM %s WHERE id = %d', $this->table(), $jobId)) !== false;
+    }
 
-        if ($headers !== null) {
-            $query = sprintf(
-                "UPDATE %s SET delivered_at = NULL, available_at = '%s', headers = '%s' WHERE id = %d",
-                $table,
+    /**
+     * @param array<string, mixed> $headers
+     */
+    public function release(
+        int $jobId,
+        DateTimeImmutable $availableAt,
+        array $headers,
+        int $attempts,
+        ?string $lastError = null,
+    ): bool {
+        $db = $this->configuration->getDb();
+
+        return (
+            $db->query(sprintf(
+                "UPDATE %s SET delivered_at = NULL, available_at = '%s', headers = '%s', attempts = %d, "
+                . 'last_error = %s WHERE id = %d',
+                $this->table(),
                 $db->escape($availableAt->format('Y-m-d H:i:s')),
                 $db->escape(json_encode($headers, JSON_THROW_ON_ERROR)),
+                $attempts,
+                $lastError === null ? 'NULL' : "'" . $db->escape($this->truncate($lastError)) . "'",
                 $jobId,
+            )) !== false
+        );
+    }
+
+    public function markFailed(int $jobId, int $attempts, string $error): bool
+    {
+        $db = $this->configuration->getDb();
+
+        return (
+            $db->query(sprintf(
+                "UPDATE %s SET delivered_at = NULL, failed_at = '%s', attempts = %d, last_error = '%s' WHERE id = %d",
+                $this->table(),
+                $db->escape($this->now()),
+                $attempts,
+                $db->escape($this->truncate($error)),
+                $jobId,
+            )) !== false
+        );
+    }
+
+    public function retryFailed(int $jobId): bool
+    {
+        $db = $this->configuration->getDb();
+        $updated = $db->query(sprintf(
+            "UPDATE %s SET failed_at = NULL, delivered_at = NULL, attempts = 0, available_at = '%s', "
+            . "headers = '{}' WHERE id = %d AND failed_at IS NOT NULL",
+            $this->table(),
+            $db->escape($this->now()),
+            $jobId,
+        ));
+
+        return $updated !== false && $db->affectedRows() === 1;
+    }
+
+    /**
+     * Deletes a failed job; jobs that have not failed stay.
+     */
+    public function discard(int $jobId): bool
+    {
+        $db = $this->configuration->getDb();
+        $deleted = $db->query(sprintf(
+            'DELETE FROM %s WHERE id = %d AND failed_at IS NOT NULL',
+            $this->table(),
+            $jobId,
+        ));
+
+        return $deleted !== false && $db->affectedRows() === 1;
+    }
+
+    public function deleteFailedBefore(DateTimeImmutable $cutoff): int
+    {
+        $db = $this->configuration->getDb();
+        $deleted = $db->query(sprintf(
+            "DELETE FROM %s WHERE failed_at IS NOT NULL AND failed_at < '%s'",
+            $this->table(),
+            $db->escape($cutoff->format('Y-m-d H:i:s')),
+        ));
+
+        return $deleted === false ? 0 : $db->affectedRows();
+    }
+
+    /**
+     * @return list<FailedJob>
+     */
+    public function findFailed(int $limit = 100): array
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query(
+            sprintf(
+                'SELECT id, queue, body, attempts, failed_at, last_error FROM %s '
+                . 'WHERE failed_at IS NOT NULL ORDER BY failed_at DESC, id DESC',
+                $this->table(),
+            ),
+            0,
+            $limit,
+        );
+        if ($result === false) {
+            throw new RuntimeException('Unable to fetch failed jobs: ' . $db->error());
+        }
+
+        $failed = [];
+        foreach ($this->fetchRows($result) as $row) {
+            $messageClass = Json::decodeAssoc((string) $row['body'])['class'] ?? null;
+            $failed[] = new FailedJob(
+                id: (int) $row['id'],
+                queue: (string) $row['queue'],
+                messageClass: is_string($messageClass) ? $messageClass : 'unknown',
+                attempts: (int) $row['attempts'],
+                failedAt: (string) $row['failed_at'],
+                lastError: (string) ($row['last_error'] ?? ''),
             );
         }
 
-        return $db->query($query) !== false;
+        return $failed;
+    }
+
+    /**
+     * @return list<QueueStatistics>
+     */
+    public function statistics(): array
+    {
+        $db = $this->configuration->getDb();
+        $pending = [];
+        $failed = [];
+        $oldest = [];
+
+        $result = $db->query(sprintf(
+            // available_at is written by PHP; created comes from the database clock, which may use another zone.
+            'SELECT queue, COUNT(*) AS total, MIN(available_at) AS oldest FROM %s WHERE failed_at IS NULL GROUP BY queue',
+            $this->table(),
+        ));
+        if ($result === false) {
+            throw new RuntimeException('Unable to count pending jobs: ' . $db->error());
+        }
+
+        foreach ($this->fetchRows($result) as $row) {
+            $pending[(string) $row['queue']] = (int) $row['total'];
+            $oldest[(string) $row['queue']] = $row['oldest'] === null ? null : (string) $row['oldest'];
+        }
+
+        $result = $db->query(sprintf(
+            'SELECT queue, COUNT(*) AS total FROM %s WHERE failed_at IS NOT NULL GROUP BY queue',
+            $this->table(),
+        ));
+        if ($result === false) {
+            throw new RuntimeException('Unable to count failed jobs: ' . $db->error());
+        }
+
+        foreach ($this->fetchRows($result) as $row) {
+            $failed[(string) $row['queue']] = (int) $row['total'];
+        }
+
+        $queues = array_unique([...array_keys($pending), ...array_keys($failed)]);
+        sort($queues);
+
+        return array_map(
+            static fn(string $queue): QueueStatistics => new QueueStatistics(
+                queue: $queue,
+                pending: $pending[$queue] ?? 0,
+                failed: $failed[$queue] ?? 0,
+                oldestPending: $oldest[$queue] ?? null,
+            ),
+            $queues,
+        );
     }
 
     /**
      * Returns the jobs reserved before the given time that were neither acknowledged nor released,
      * because the worker that reserved them ended while handling them.
      *
-     * @return list<array{id: int, queue: string, body: string, headers: array<string, mixed>}>
+     * @return list<ReservedJob>
      */
     public function findStaleReservations(DateTimeImmutable $reservedBefore): array
     {
         $db = $this->configuration->getDb();
-
-        $query = sprintf(
-            "SELECT id, queue, body, headers FROM %s WHERE delivered_at IS NOT NULL AND delivered_at < '%s' ORDER BY id ASC",
-            Database::getTablePrefix() . 'faqjobs',
+        $result = $db->query(sprintf(
+            "SELECT %s FROM %s WHERE delivered_at IS NOT NULL AND failed_at IS NULL AND delivered_at < '%s' "
+            . 'ORDER BY id ASC',
+            self::COLUMNS,
+            $this->table(),
             $db->escape($reservedBefore->format('Y-m-d H:i:s')),
-        );
-
-        $result = $db->query($query);
+        ));
         if ($result === false) {
             throw new RuntimeException('Unable to fetch stale job reservations: ' . $db->error());
         }
 
-        $jobs = [];
-        while (true) {
-            // The drivers disagree on the end of a result: null, false or an empty array.
-            $row = $db->fetchArray($result);
-            if (!is_array($row) || $row === []) {
-                break;
-            }
-
-            $jobs[] = [
-                'id' => (int) $row['id'],
-                'queue' => (string) $row['queue'],
-                'body' => (string) $row['body'],
-                'headers' => $this->decodeHeaders((string) ($row['headers'] ?? '')),
-            ];
-        }
-
-        return $jobs;
+        return array_map($this->hydrate(...), $this->fetchRows($result));
     }
 
     /**
@@ -213,20 +424,27 @@ readonly class DatabaseTransport
      *
      * @param array<string, mixed> $headers
      */
-    public function releaseStaleReservation(int $jobId, DateTimeImmutable $reservedBefore, array $headers): bool
-    {
+    public function releaseStaleReservation(
+        int $jobId,
+        DateTimeImmutable $reservedBefore,
+        array $headers,
+        int $attempts,
+        string $lastError,
+    ): bool {
         $db = $this->configuration->getDb();
-
-        $query = sprintf(
-            "UPDATE %s SET delivered_at = NULL, available_at = '%s', headers = '%s' WHERE id = %d AND delivered_at < '%s'",
-            Database::getTablePrefix() . 'faqjobs',
-            $db->escape(new DateTimeImmutable()->format('Y-m-d H:i:s')),
+        $released = $db->query(sprintf(
+            "UPDATE %s SET delivered_at = NULL, available_at = '%s', headers = '%s', attempts = %d, "
+            . "last_error = '%s' WHERE id = %d AND delivered_at < '%s'",
+            $this->table(),
+            $db->escape($this->now()),
             $db->escape(json_encode($headers, JSON_THROW_ON_ERROR)),
+            $attempts,
+            $db->escape($this->truncate($lastError)),
             $jobId,
             $db->escape($reservedBefore->format('Y-m-d H:i:s')),
-        );
+        ));
 
-        return $db->query($query) !== false && $db->affectedRows() === 1;
+        return $released !== false && $db->affectedRows() === 1;
     }
 
     /**
