@@ -17,6 +17,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Json::class)]
 #[UsesClass(Database::class)]
 #[UsesClass(ReservedJob::class)]
+#[UsesClass(FailedJob::class)]
+#[UsesClass(QueueStatistics::class)]
 class DatabaseTransportTest extends TestCase
 {
     protected function tearDown(): void
@@ -374,5 +376,62 @@ class DatabaseTransportTest extends TestCase
         $transport = new DatabaseTransport($configuration);
 
         $this->assertNull($transport->reserve(['mail']));
+    }
+
+    public function testFindFailedFormatsDateTimeObjectsReturnedByTheDriver(): void
+    {
+        $db = $this->createMock(DatabaseDriver::class);
+        $db->method('query')->willReturn('result-set');
+        $db->method('fetchArray')->willReturnOnConsecutiveCalls([
+            'id' => 3,
+            'queue' => 'mail',
+            'body' => '{"class":"X"}',
+            'attempts' => 3,
+            'failed_at' => new DateTimeImmutable('2026-12-06 09:15:30'),
+            'last_error' => 'boom',
+        ], false);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $failed = new DatabaseTransport($configuration)->findFailed();
+
+        $this->assertSame('2026-12-06 09:15:30', $failed[0]->failedAt);
+    }
+
+    public function testStatisticsFormatDateTimeObjectsReturnedByTheDriver(): void
+    {
+        $db = $this->createMock(DatabaseDriver::class);
+        $db->method('query')->willReturn('result-set');
+        $db->method('fetchArray')->willReturnOnConsecutiveCalls(
+            ['queue' => 'mail', 'total' => 2, 'oldest' => new \DateTime('2026-12-06 09:00:00')],
+            false,
+            false,
+        );
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $statistics = new DatabaseTransport($configuration)->statistics();
+
+        $this->assertSame('2026-12-06 09:00:00', $statistics[0]->oldestPending);
+    }
+
+    public function testStatisticsCutFractionalSecondsOffStringTimestamps(): void
+    {
+        $db = $this->createMock(DatabaseDriver::class);
+        $db->method('query')->willReturn('result-set');
+        $db->method('fetchArray')->willReturnOnConsecutiveCalls(
+            ['queue' => 'mail', 'total' => 1, 'oldest' => '2026-12-06 09:00:00.000'],
+            false,
+            false,
+        );
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $statistics = new DatabaseTransport($configuration)->statistics();
+
+        $this->assertSame('2026-12-06 09:00:00', $statistics[0]->oldestPending);
     }
 }
