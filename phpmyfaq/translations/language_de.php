@@ -2152,5 +2152,8 @@ $PMF_LANG['msgOAuth2ClientDeleted'] = 'Client gelöscht.';
 $PMF_LANG['msgOAuth2ScopeUnknown'] = 'Unbekannter Scope: %s';
 $PMF_LANG['msgOAuth2ScopesSaveFailed'] = 'Die Scopes konnten nicht gespeichert werden.';
 $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes gespeichert.';
+$PMF_LANG['msgQueueStalledWarning'] = 'Hintergrundjobs warten, aber die Warteschlange wurde in letzter Zeit nicht verarbeitet. Bitte die Web-Cron-URL oder den Worker einrichten.';
+$PMF_LANG['msgQueueStalledLink'] = 'Hintergrundjobs öffnen';
+$PMF_LANG['msgQueueNoRunnerForMail'] = 'E-Mails werden in die Warteschlange gestellt, aber in letzter Zeit war kein Runner aktiv. Bitte unter „Hintergrundjobs“ einen Runner einrichten, sonst wird keine E-Mail versendet.';
 
 return $PMF_LANG;

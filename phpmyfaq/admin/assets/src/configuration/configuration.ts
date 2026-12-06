@@ -14,7 +14,12 @@
  */
 
 import { Tab } from 'bootstrap';
-import { pushErrorNotification, pushNotification, TranslationService } from '../../../../assets/src/utils';
+import {
+  pushErrorNotification,
+  pushNotification,
+  pushWarningNotification,
+  TranslationService,
+} from '../../../../assets/src/utils';
 import {
   fetchConfiguration,
   fetchFaqsSortingKeys,
@@ -307,6 +312,9 @@ export const handleSaveConfiguration = async (): Promise<void> => {
 
       if (typeof response.success === 'string') {
         pushNotification(response.success);
+        if (typeof response.warning === 'string' && response.warning !== '') {
+          pushWarningNotification(response.warning);
+        }
       } else {
         pushErrorNotification(response.error as string);
       }

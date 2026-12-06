@@ -40,3 +40,16 @@ export const pushErrorNotification = (message: string): void => {
     notification.show();
   }
 };
+
+export const pushWarningNotification = (message: string): void => {
+  const toast = document.getElementById('pmf-notification-warning') as HTMLElement | null;
+  const notificationMessage = document.getElementById('pmf-notification-warning-message') as HTMLElement | null;
+
+  if (toast && notificationMessage) {
+    const notification = Toast.getOrCreateInstance(toast);
+    if (message) {
+      notificationMessage.innerText = message;
+    }
+    notification.show();
+  }
+};

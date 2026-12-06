@@ -2,6 +2,9 @@
 
 namespace phpMyFAQ\Controller\Api;
 
+use DateTimeImmutable;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\TestDatabaseTrait;
 
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -17,11 +20,13 @@ class HealthControllerTest extends TestCase
 {
     use TestDatabaseTrait;
 
+    private Configuration $configuration;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->createTestConfiguration();
+        $this->configuration = $this->createTestConfiguration();
     }
 
     public function testIndexReportsOk(): void
@@ -30,7 +35,8 @@ class HealthControllerTest extends TestCase
 
         $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(['status' => 'ok'], json_decode((string) $response->getContent(), true));
+        $body = json_decode((string) $response->getContent(), true);
+        $this->assertSame('ok', $body['status']);
     }
 
     public function testIndexIsNeverCached(): void
@@ -38,5 +44,31 @@ class HealthControllerTest extends TestCase
         $response = new HealthController()->index();
 
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function testIndexReportsTheQueueWithoutJobDetails(): void
+    {
+        $body = json_decode((string) new HealthController()->index()->getContent(), true);
+
+        $this->assertSame(['status', 'pending', 'failed'], array_keys($body['queue']));
+        $this->assertSame('ok', $body['queue']['status']);
+        $this->assertSame(0, $body['queue']['pending']);
+        $this->assertSame(0, $body['queue']['failed']);
+    }
+
+    public function testIndexReportsAStalledQueueWithCountsOnly(): void
+    {
+        new DatabaseTransport($this->configuration)->enqueue(
+            body: '{"secret":"payload"}',
+            queue: 'private-queue-name',
+            availableAt: new DateTimeImmutable('-2 days'),
+        );
+
+        $content = (string) new HealthController()->index()->getContent();
+        $body = json_decode($content, true);
+
+        $this->assertSame(['status' => 'stalled', 'pending' => 1, 'failed' => 0], $body['queue']);
+        $this->assertStringNotContainsString('payload', $content);
+        $this->assertStringNotContainsString('private-queue-name', $content);
     }
 }

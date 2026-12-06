@@ -38,8 +38,15 @@ import {
   sendTestMail,
   testRedisConnection,
 } from '../api';
+import { pushNotification, pushWarningNotification } from '../../../../assets/src/utils';
 
 vi.mock('../api');
+vi.mock('../../../../assets/src/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../assets/src/utils')>()),
+  pushNotification: vi.fn(),
+  pushErrorNotification: vi.fn(),
+  pushWarningNotification: vi.fn(),
+}));
 
 describe('Configuration Functions', () => {
   beforeEach(() => {
@@ -61,6 +68,36 @@ describe('Configuration Functions', () => {
       document.getElementById('save-configuration')?.dispatchEvent(event);
 
       expect(saveConfiguration).toHaveBeenCalled();
+    });
+
+    it('should show a warning toast when the response carries a warning', async () => {
+      document.body.innerHTML = `
+        <form id="configuration-list"></form>
+        <button id="save-configuration"></button>
+      `;
+
+      (saveConfiguration as Mock).mockResolvedValue({ success: 'Configuration saved', warning: 'No runner' });
+
+      await handleSaveConfiguration();
+      document.getElementById('save-configuration')?.dispatchEvent(new Event('click'));
+      await vi.waitFor(() => expect(pushWarningNotification).toHaveBeenCalledWith('No runner'));
+
+      expect(pushNotification).toHaveBeenCalledWith('Configuration saved');
+    });
+
+    it('should not show a warning toast when the warning is null', async () => {
+      document.body.innerHTML = `
+        <form id="configuration-list"></form>
+        <button id="save-configuration"></button>
+      `;
+
+      (saveConfiguration as Mock).mockResolvedValue({ success: 'Configuration saved', warning: null });
+
+      await handleSaveConfiguration();
+      document.getElementById('save-configuration')?.dispatchEvent(new Event('click'));
+      await vi.waitFor(() => expect(pushNotification).toHaveBeenCalledWith('Configuration saved'));
+
+      expect(pushWarningNotification).not.toHaveBeenCalled();
     });
   });
 

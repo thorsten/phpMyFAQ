@@ -2139,5 +2139,8 @@ $PMF_LANG['msgOAuth2ClientDeleted'] = 'Client deleted.';
 $PMF_LANG['msgOAuth2ScopeUnknown'] = 'Unknown scope: %s';
 $PMF_LANG['msgOAuth2ScopesSaveFailed'] = 'The scopes could not be saved.';
 $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes saved.';
+$PMF_LANG['msgQueueStalledWarning'] = 'Background jobs are waiting but no runner has processed the queue recently. Set up the web cron URL or the worker.';
+$PMF_LANG['msgQueueStalledLink'] = 'Open background jobs';
+$PMF_LANG['msgQueueNoRunnerForMail'] = 'E-mails will be queued, but no queue runner has been active recently. Set up a runner under "Background jobs", otherwise no e-mail is sent.';
 
 return $PMF_LANG;

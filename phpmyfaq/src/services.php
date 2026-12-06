@@ -192,6 +192,7 @@ use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\MessageBusFactory;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Queue\Runner\PostResponseCapability;
 use phpMyFAQ\Queue\Runner\QueueRunner;
 use phpMyFAQ\Queue\Runner\RunLock;
@@ -636,6 +637,17 @@ return static function (ContainerConfigurator $container): void {
         ]);
 
     $services->set('phpmyfaq.queue.runner.post-response-capability', PostResponseCapability::class);
+
+    // Public: the health controller fetches it from the container
+    $services
+        ->set('phpmyfaq.queue.status', QueueStatus::class)
+        ->public()
+        ->args([
+            service('phpmyfaq.configuration'),
+            service('phpmyfaq.queue.transport.database'),
+            service('phpmyfaq.queue.runner.state'),
+            service('phpmyfaq.queue.runner.post-response-capability'),
+        ]);
     $services->set('phpmyfaq.queue.runner.throttle', RunThrottle::class)->args([
         PMF_CONTENT_DIR . '/core/locks/in-request.touch',
     ]);
@@ -1033,6 +1045,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.language'),
         service('phpmyfaq.system'),
         service('phpmyfaq.template.theme-manager'),
+        service('phpmyfaq.queue.status'),
     ]);
     $services->set(AdminApiDashboardController::class, AdminApiDashboardController::class)->args([
         service('phpmyfaq.admin.session'),
@@ -1236,6 +1249,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.admin.faq'),
         service('phpmyfaq.admin.backup'),
         service('phpmyfaq.admin.recent-users'),
+        service('phpmyfaq.queue.status'),
     ]);
     $services->set(AdminExportController::class, AdminExportController::class)->args([
         service('phpmyfaq.helper.category-helper'),

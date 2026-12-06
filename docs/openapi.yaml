@@ -449,6 +449,28 @@ paths:
                         },
                     }
                   sorting: { field: id_comment, order: asc }
+  /api/cron/run:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: runCron
+      responses:
+        '200':
+          description: 'The run finished ("ok") or another run is active ("locked").'
+          content:
+            application/json:
+              schema: {}
+              example: '{"status": "ok"}'
+        '403':
+          description: 'The token is missing or wrong.'
+        '500':
+          description: 'The run failed.'
+          content:
+            application/json:
+              schema: {}
+              example: '{"status": "error"}'
+        '429':
+          description: 'Too many requests from this address.'
   '/api/v4.0/faqs/{categoryId}':
     get:
       tags:
@@ -1175,7 +1197,7 @@ paths:
           content:
             application/json:
               schema: {}
-              example: '{"status": "ok"}'
+              example: '{"status": "ok", "queue": {"status": "ok", "pending": 0, "failed": 0}}'
   /api/v4.0/language:
     get:
       tags:

@@ -16,6 +16,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
@@ -108,6 +109,7 @@ final class DashboardControllerTest extends TestCase
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
     }
 
@@ -148,6 +150,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -186,6 +189,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -224,6 +228,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -259,6 +264,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer(grantedPermissions: []));
 
@@ -302,6 +308,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer(
             $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::FAQ_EDIT]),
@@ -337,6 +344,7 @@ final class DashboardControllerTest extends TestCase
             new AdminFaq($this->configuration),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer(
             $this->createAuthenticatedContainer(
@@ -373,6 +381,7 @@ final class DashboardControllerTest extends TestCase
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $withoutEdit->setContainer(
             $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::STATISTICS_VIEWLOGS]),
@@ -390,6 +399,7 @@ final class DashboardControllerTest extends TestCase
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $withEdit->setContainer(
             $this->createAuthenticatedContainer(
@@ -416,6 +426,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer(
             $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::USER_EDIT]),
@@ -456,6 +467,7 @@ final class DashboardControllerTest extends TestCase
             $this->createStub(AdminFaq::class),
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer(
             $this->createAuthenticatedContainer(
@@ -611,6 +623,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -635,6 +648,7 @@ final class DashboardControllerTest extends TestCase
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: true));
 
@@ -644,6 +658,53 @@ final class DashboardControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('id="phpmyfaq-latest-version"', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexLinksToTheJobsPageWhenTheQueueIsStalled(): void
+    {
+        [$adminSession, $adminFaq, $backup] = $this->createQuietWidgets();
+        $queueStatus = $this->createStub(QueueStatus::class);
+        $queueStatus->method('isStalled')->willReturn(true);
+
+        $controller = new DashboardController(
+            $adminSession,
+            $adminFaq,
+            $backup,
+            new RecentUsers($this->configuration),
+            $queueStatus,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: true));
+
+        $request = new Request();
+        $request->attributes->set('_route', 'admin.dashboard');
+        $content = (string) $controller->index($request)->getContent();
+
+        self::assertStringContainsString('href="./jobs"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexHidesTheQueueWarningWhenTheQueueIsNotStalled(): void
+    {
+        [$adminSession, $adminFaq, $backup] = $this->createQuietWidgets();
+
+        $controller = new DashboardController(
+            $adminSession,
+            $adminFaq,
+            $backup,
+            new RecentUsers($this->configuration),
+            $this->createStub(QueueStatus::class),
+        );
+        $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: true));
+
+        $request = new Request();
+        $request->attributes->set('_route', 'admin.dashboard');
+
+        self::assertStringNotContainsString('href="./jobs"', (string) $controller->index($request)->getContent());
     }
 
     /**

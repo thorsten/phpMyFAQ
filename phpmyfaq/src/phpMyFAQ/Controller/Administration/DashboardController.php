@@ -29,6 +29,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Environment;
 use phpMyFAQ\Faq\EditScope;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
@@ -44,6 +45,7 @@ final class DashboardController extends AbstractAdministrationController
         private readonly AdminFaq $adminFaq,
         private readonly Backup $backup,
         private readonly RecentUsers $recentUsers,
+        private readonly QueueStatus $queueStatus,
     ) {
         parent::__construct();
     }
@@ -124,6 +126,13 @@ final class DashboardController extends AbstractAdministrationController
                 ...$templateVars,
                 'lastBackupDate' => $backupInfo['lastBackupDate'],
                 'isBackupOlderThan30Days' => $backupInfo['isBackupOlderThan30Days'],
+            ];
+        }
+
+        if ($canEditConfiguration) {
+            $templateVars = [
+                ...$templateVars,
+                'isQueueStalled' => $this->queueStatus->isStalled(),
             ];
         }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Toast } from 'bootstrap';
-import { pushNotification, pushErrorNotification } from './notifications';
+import { pushNotification, pushErrorNotification, pushWarningNotification } from './notifications';
 
 vi.mock('bootstrap', () => ({
   Toast: {
@@ -149,6 +149,33 @@ describe('notifications', (): void => {
       document.body.innerHTML = '';
 
       pushErrorNotification('Error message');
+
+      expect(mockGetOrCreateInstance).not.toHaveBeenCalled();
+      expect(mockToast.show).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pushWarningNotification', (): void => {
+    it('should show the warning toast with the message when elements exist', (): void => {
+      document.body.innerHTML = `
+        <div id="pmf-notification-warning"></div>
+        <div id="pmf-notification-warning-message"></div>
+      `;
+
+      const toast = document.getElementById('pmf-notification-warning');
+      const messageElement = document.getElementById('pmf-notification-warning-message');
+
+      pushWarningNotification('Warning message');
+
+      expect(mockGetOrCreateInstance).toHaveBeenCalledWith(toast);
+      expect(messageElement?.innerText).toBe('Warning message');
+      expect(mockToast.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not show the warning toast when the elements do not exist', (): void => {
+      document.body.innerHTML = '';
+
+      pushWarningNotification('Warning message');
 
       expect(mockGetOrCreateInstance).not.toHaveBeenCalled();
       expect(mockToast.show).not.toHaveBeenCalled();
