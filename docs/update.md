@@ -119,15 +119,29 @@ Changes to review when updating to phpMyFAQ 4.3:
   the old form `bin/worker.php [maxJobs] [queue]` still works. Set **Background job runner** to "Worker / system cron"
   so that the administration shows the right mode. See [Background jobs](administration.md#7612-background-jobs).
 - **Scheduler.** `php bin/scheduler.php run` now runs only the tasks that are due. Use `php bin/scheduler.php run
-  --force` to run every task, which is what the command did before.
-- **Backups.** The backup page and the scheduled backup create the backup as a background job, so a runner must be
-  active. Backups stay in `content/core/data/backups/` and are not deleted automatically.
+  --force` to run every task, which is what the command did before. A task counts as due a few minutes before its
+  interval has passed, so a daily or hourly cron entry keeps working; calling the scheduler every 5 minutes is the
+  recommended setup. The command no longer prints JSON, but one line per task with its status.
+- **Scheduled tasks run by themselves.** In the in-request and web cron modes, the scheduler tasks run without any cron
+  entry for `bin/scheduler.php`. This includes a **daily database backup**. phpMyFAQ keeps the newest 7 backups created
+  as background jobs and deletes older ones; set **Number of backups created as background jobs to keep**
+  (`queue.scheduledBackupsToKeep`) to change the number, or to `0` to switch the scheduled backup off. Backups that
+  were not created as background jobs, for example by 4.2, are never deleted.
+- **Backups.** The backup page and the scheduled backup create the backup as a background job. On the backup page the
+  browser drives the job itself, so it works without a runner as long as the page stays open. Backups are stored in
+  `content/core/data/backups/`. If a 4.2 cron job created this directory under another user, make it owned by, or
+  writable for, the web server user, otherwise backups fail.
+- **Limits of the runner settings.** **Seconds until a job taken by a crashed run is released again**
+  (`queue.reservationTimeout`) must be at least 60, and **Maximum seconds per web cron call**
+  (`queue.webCronMaxSeconds`) at most 300. Saving other values is rejected; a stored web cron value above 300 is used
+  as 300.
 - **E-mail queue.** Queued e-mail (`mail.useQueue`) is processed by every runner, so it no longer needs its own worker
   call. Without an active runner no e-mail is sent; saving the configuration with `mail.useQueue` enabled and no active
   runner shows a warning.
 - **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
   install from Git or with Composer, run `composer install`. The runners keep their lock files in
-  `content/core/locks/`, which must be writable.
+  `content/core/locks/`, which ships with the package and must be writable. If it is not, web cron answers with HTTP
+  500 and the Background jobs page shows a warning.
 
 ### Permission changes in phpMyFAQ 4.2
 

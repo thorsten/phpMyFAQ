@@ -342,10 +342,11 @@ configuration. See [Background jobs](administration.md#7612-background-jobs).
 | `queue.transport` | Queue transport | `database` | The message queue transport backend used for background tasks such as email delivery. Currently only `database` is implemented. Not available in the admin panel. |
 | `queue.runner` | Background job runner | `in-request` | How the queue is processed. Options: `in-request` (minimum), `web-cron` (recommended), `worker` (recommended). |
 | `queue.webCronMaxJobs` | Maximum jobs per web cron call | `50` | Limit of jobs of one call to `api/cron/run`. |
-| `queue.webCronMaxSeconds` | Maximum seconds per web cron call | `20` | Time limit of one call to `api/cron/run`. |
+| `queue.webCronMaxSeconds` | Maximum seconds per web cron call | `20` | Time limit of one call to `api/cron/run`. At most 300. |
 | `queue.stallWarningSeconds` | Warn when no job run happened for this many seconds | `3600` | After this time with waiting jobs and no run, the dashboard shows a warning and `GET /api/health` reports the queue as `stalled`. |
 | `queue.failedRetentionDays` | Delete failed jobs after this many days | `30` | A scheduled task deletes failed jobs older than this. |
-| `queue.reservationTimeout` | Seconds until a job taken by a crashed run is released again | `900` | At least 60. |
+| `queue.reservationTimeout` | Seconds until a job taken by a crashed run is released again | `900` | At least 60. Must be longer than the longest job that does not run in chunks. |
+| `queue.scheduledBackupsToKeep` | Number of backups created as background jobs to keep | `7` | Older backups created as background jobs are deleted. `0` switches the scheduled daily backup off; backups started on the backup page are then still limited to 7. |
 
 ## 8.6 Online update
 

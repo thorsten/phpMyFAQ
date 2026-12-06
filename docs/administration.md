@@ -777,12 +777,15 @@ created with the same major and minor version of phpMyFAQ (e.g., 4.2). Restoring
 contained in the backup. Creating backups requires the `backup` right, restoring requires the `restore` right.
 
 phpMyFAQ creates the backup as a background job. The backup page shows a progress bar while the job runs, and the
-download link appears when the file is ready; keep the page open, because the browser drives the progress. The job needs
-a working background job runner, see [Background jobs](#7612-background-jobs). If the backup fails, the error is
-listed on the Background jobs page. The download goes through the administration, not through a direct file link.
+download link appears when the file is ready; keep the page open, because the browser drives the job itself, so it does
+not need a background job runner. If the progress stands still for two minutes, the page reports the backup as failed.
+If the backup fails, the error is listed on the Background jobs page. The download goes through the administration,
+not through a direct file link.
 
-Finished backups are stored in `content/core/data/backups/` and are never removed automatically. Delete the files you
-no longer need, or the directory grows with every backup and every run of the scheduled backup.
+Finished backups are stored in `content/core/data/backups/`. phpMyFAQ keeps the newest backups created as background
+jobs, from the backup page and from the scheduled backup, and deletes older ones: 7 by default, set with **Number of
+backups created as background jobs to keep**. Files in that directory that were not created as background jobs, for
+example backups of phpMyFAQ 4.2, are never deleted.
 
 To move an installation to another server, use the native tools of your database (e.g., `mysqldump` or `pg_dump`)
 instead. To back up all files on your web server, you can run the backup script `scripts/backup.sh` from the phpMyFAQ
@@ -924,6 +927,11 @@ Choose how the queue is processed with the setting **Background job runner**:
 
 The in-request fallback is the default after the installation and after the update to 4.3.
 
+In the in-request and web cron modes, the scheduled tasks run by themselves, without a cron entry for
+`bin/scheduler.php`: session cleanup, search index optimization, statistics aggregation, removal of old failed jobs,
+and a **daily database backup**. The newest 7 of these backups are kept by default; set **Number of backups created as
+background jobs to keep** to change the number, or to 0 to switch the scheduled backup off.
+
 #### 7.6.12.1 In-request fallback (minimum)
 
 After a public page has been delivered, phpMyFAQ processes up to 5 jobs for at most 5 seconds, and at most once every
@@ -961,7 +969,7 @@ phpMyFAQ only allows logged-in users to see the FAQ.
 | 200 | `{"status":"locked"}` | Another run is in progress; nothing to do |
 | 403 | `{"status":"forbidden"}` | The token is missing or wrong |
 | 429 | `{"status":"rate-limited"}` | More than 6 calls per minute from one address |
-| 500 | `{"status":"error"}` | The run failed; see the error log |
+| 500 | `{"status":"error"}` | The run failed, or the lock directory `content/core/locks/` is not usable; see the error log |
 
 If the URL has leaked, use **Create a new token** on the Background jobs page. The old URL stops working at once, so
 update your cron service afterwards.
@@ -984,10 +992,11 @@ The worker does not run scheduler tasks, so you need both lines. The options of 
 |---|---|---|
 | Background job runner | In-request fallback | The mode, as described above |
 | Maximum jobs per web cron call | 50 | Limit of one web cron call |
-| Maximum seconds per web cron call | 20 | Time limit of one web cron call |
+| Maximum seconds per web cron call | 20 | Time limit of one web cron call; at most 300 |
 | Warn when no job run happened for this many seconds | 3600 | After this time with waiting jobs and no run, the dashboard and the health endpoint report a stalled queue |
 | Delete failed jobs after this many days | 30 | A scheduled task removes older failed jobs |
-| Seconds until a job taken by a crashed run is released again | 900 | At least 60. A job whose run ended abnormally is picked up again after this time |
+| Seconds until a job taken by a crashed run is released again | 900 | At least 60. A job whose run ended abnormally is picked up again after this time. Must be longer than the longest job that does not run in chunks |
+| Number of backups created as background jobs to keep | 7 | Older backups created as background jobs are deleted. 0 switches the scheduled daily backup off; backups started on the backup page are then still limited to 7 |
 
 If you save the configuration with "Use background worker queue for email delivery" enabled while no runner has been
 active recently, the configuration page shows a warning, because then no e-mail is sent. The dashboard shows a warning
@@ -1017,8 +1026,11 @@ Let your monitoring alert on `queue.status` other than `ok`, and on a `queue.fai
 #### 7.6.12.7 Directories
 
 The runners keep their lock and throttle files in `content/core/locks/`, and backups are stored in
-`content/core/data/backups/`. Both directories must be writable for the web server and for the user that runs the
-worker. Use the same user for both, or the files of one cannot be used by the other.
+`content/core/data/backups/`. `content/core/locks/` ships with the package. Both directories must be writable for the
+web server and for the user that runs the worker. Use the same user for both, or the files of one cannot be used by the
+other. If the lock directory cannot be created or written, web cron answers with HTTP 500, the in-request fallback does
+not run, and the Background jobs page shows a warning. A backup directory that a 4.2 cron job created under another
+user must be owned by, or writable for, the web server user.
 
 These directories must not be reachable from the web, because backups contain password hashes. On Apache,
 `content/core/.htaccess` already denies access. On nginx, IIS, or other web servers, block `content/core/` in the server
@@ -1169,12 +1181,18 @@ php bin/scheduler.php run
 php bin/scheduler.php run --force
 ```
 
-The web cron endpoint and the in-request fallback run the due tasks as well.
+The command prints one line per task with its status. A task counts as due up to 5 minutes (at most a tenth of its
+interval) before its interval has passed, so a cron entry that starts a second early does not skip a run. Calling the
+scheduler every 5 minutes is recommended.
+
+The web cron endpoint and the in-request fallback run the due tasks as well, without a cron entry.
 
 The scheduled backup is created by a background job, so a runner must be active. It is stored in
 `content/core/data/backups/` and is only readable by the owner of the file, because it contains password hashes. You can
-restore it in the backup administration like any other backup, as long as you keep the file name. Backups are not
-removed automatically, so prune old files yourself.
+restore it in the backup administration like any other backup, as long as you keep the file name. The newest 7
+backups created as background jobs are kept and older ones are deleted; change the number with **Number of backups
+created as background jobs to keep** (`queue.scheduledBackupsToKeep`), or set it to 0 to switch the scheduled backup
+off.
 
 ## 7.9 Troubleshooting
 
