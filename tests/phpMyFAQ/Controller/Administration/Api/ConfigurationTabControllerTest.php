@@ -12,6 +12,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -130,6 +131,7 @@ final class ConfigurationTabControllerTest extends TestCase
             $this->createStub(Language::class),
             $this->createSystemStub($isMasterInstance),
             $this->createStub(ThemeManager::class),
+            $this->createStub(QueueStatus::class),
         );
     }
 
@@ -139,6 +141,7 @@ final class ConfigurationTabControllerTest extends TestCase
             $this->createStub(Language::class),
             $this->createSystemStub(),
             $this->createStub(ThemeManager::class),
+            $this->createStub(QueueStatus::class),
             $validator,
         );
     }
@@ -149,6 +152,7 @@ final class ConfigurationTabControllerTest extends TestCase
             $this->createStub(Language::class),
             $this->createSystemStub(),
             $themeManager,
+            $this->createStub(QueueStatus::class),
         );
     }
 
@@ -158,6 +162,7 @@ final class ConfigurationTabControllerTest extends TestCase
             $language ?? $this->createStub(Language::class),
             $this->createSystemStub(),
             $this->createStub(ThemeManager::class),
+            $this->createStub(QueueStatus::class),
         );
     }
 
@@ -335,6 +340,7 @@ final class ConfigurationTabControllerTest extends TestCase
             $this->createStub(Language::class),
             $system,
             $this->createStub(ThemeManager::class),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -564,6 +570,56 @@ final class ConfigurationTabControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertArrayHasKey('success', $payload);
+        $this->removeCsrfCookie('configuration');
+    }
+
+    /**
+     * @return array<string, array{string, bool, bool}>
+     */
+    public static function mailQueueWarningCases(): array
+    {
+        return [
+            'queue on, no runner' => ['true', false, true],
+            'queue on, active runner' => ['true', true, false],
+            'queue off, no runner' => ['false', false, false],
+        ];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('mailQueueWarningCases')]
+    public function testSaveWarnsOnlyWhenTheMailQueueHasNoRunner(
+        string $useQueue,
+        bool $hasActiveRunner,
+        bool $expectWarning,
+    ): void {
+        $this->configuration->set('mail.useQueue', $useQueue);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+        $this->setCsrfCookie('configuration', $csrfToken);
+
+        $queueStatus = $this->createStub(QueueStatus::class);
+        $queueStatus->method('hasActiveRunner')->willReturn($hasActiveRunner);
+
+        $controller = new ConfigurationTabController(
+            $this->createStub(Language::class),
+            $this->createSystemStub(),
+            $this->createStub(ThemeManager::class),
+            $queueStatus,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->save(new Request([], [
+            'pmf-csrf-token' => $csrfToken,
+            'availableFields' => json_encode([], JSON_THROW_ON_ERROR),
+            'edit' => [],
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame($expectWarning ? Translation::get(key: 'msgQueueNoRunnerForMail') : null, $payload['warning']);
         $this->removeCsrfCookie('configuration');
     }
 

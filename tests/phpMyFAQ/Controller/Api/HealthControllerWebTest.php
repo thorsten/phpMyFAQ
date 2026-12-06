@@ -59,7 +59,10 @@ final class HealthControllerWebTest extends ControllerWebTestCase
         $response = $this->requestApi('GET', '/health');
 
         self::assertSame(200, $response->getStatusCode());
-        self::assertSame(['status' => 'ok'], json_decode((string) $response->getContent(), true));
+        $body = json_decode((string) $response->getContent(), true);
+        self::assertSame('ok', $body['status']);
+        self::assertSame(['status', 'pending', 'failed'], array_keys($body['queue']));
+        self::assertSame('ok', $body['queue']['status']);
     }
 
     public function testHealthEndpointIsNotCacheable(): void

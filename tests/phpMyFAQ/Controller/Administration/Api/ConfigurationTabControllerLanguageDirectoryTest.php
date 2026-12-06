@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -66,6 +67,7 @@ final class ConfigurationTabControllerLanguageDirectoryTest extends TestCase
             $requestLanguage,
             $this->createStub(System::class),
             $this->createStub(ThemeManager::class),
+            $this->createStub(QueueStatus::class),
         );
         $controller->setContainer($this->createAuthenticatedContainer($configuration));
 

@@ -31,6 +31,7 @@ use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Helper\PermissionHelper;
 use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -74,6 +75,7 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         private readonly Language $language,
         private readonly System $faqSystem,
         private readonly ThemeManager $themeManager,
+        private readonly QueueStatus $queueStatus,
         ?UrlSafetyValidator $urlSafetyValidator = null,
     ) {
         parent::__construct();
@@ -327,7 +329,15 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         // Specific security-related configuration change logs
         $this->logSecurityConfigChanges($changedKeys, $oldConfigurationData, $newConfigValues);
 
-        return $this->json(['success' => Translation::get(key: 'ad_config_saved')], Response::HTTP_OK);
+        $warning = null;
+        if ($this->configuration->get('mail.useQueue') && !$this->queueStatus->hasActiveRunner()) {
+            $warning = Translation::get(key: 'msgQueueNoRunnerForMail');
+        }
+
+        return $this->json([
+            'success' => Translation::get(key: 'ad_config_saved'),
+            'warning' => $warning,
+        ], Response::HTTP_OK);
     }
 
     /**

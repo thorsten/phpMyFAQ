@@ -26,6 +26,18 @@
     </section>
   {% endif %}
 
+  {% if isQueueStalled %}
+    <section class="row">
+      <div class="col-12">
+        <div class="alert alert-warning" role="alert">
+          <i aria-hidden="true" class="bi bi-hourglass-split"></i>
+          {{ 'msgQueueStalledWarning' | translate }}
+          <a class="alert-link" href="./jobs">{{ 'msgQueueStalledLink' | translate }}</a>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
   {% if hasVersionConflict %}
     <section class="row mb-3">
       <div class="col-12">
