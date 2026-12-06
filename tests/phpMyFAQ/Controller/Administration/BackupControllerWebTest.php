@@ -20,5 +20,8 @@ final class BackupControllerWebTest extends ControllerWebTestCase
 
         self::assertResponseIsSuccessful($response);
         self::assertResponseContains('./backup/export/content', $response);
+        self::assertResponseContains('data-pmf-backup-type="logs"', $response);
+        self::assertResponseContains('id="pmf-backup-progress"', $response);
+        self::assertResponseContains('Creating the backup', $response);
     }
 }

@@ -16,11 +16,23 @@
       <div class="card-body">
         <p>{{ adminBackupCardBody }}</p>
         <div class="d-flex justify-content-center">
-          <a class="btn btn-primary btn-lg m-2" href="./backup/export/content">
+          <a class="btn btn-primary btn-lg m-2 pmf-backup-start" href="./backup/export/content" data-pmf-backup-type="content">
             <i aria-hidden="true" class="bi bi-download"></i> {{ adminBackupLinkData }}
           </a>
-          <a class="btn btn-primary btn-lg m-2" href="./backup/export/logs">
+          <a class="btn btn-primary btn-lg m-2 pmf-backup-start" href="./backup/export/logs" data-pmf-backup-type="logs">
             <i aria-hidden="true" class="bi bi-download"></i> {{ adminBackupLinkLogs }}
+          </a>
+        </div>
+        <div id="pmf-backup-progress" class="d-none mt-3" data-pmf-csrf="{{ jobsCsrfToken }}">
+          <p id="pmf-backup-status" role="status" aria-live="polite" data-pmf-failed="{{ 'msgBackupFailed' | translate }}">
+            {{ 'msgBackupInProgress' | translate }}
+          </p>
+          <div class="progress" style="height: 1.5rem">
+            <div id="pmf-backup-progress-bar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 aria-valuenow="0" aria-labelledby="pmf-backup-status" style="width: 0%">0%</div>
+          </div>
+          <a id="pmf-backup-download" class="btn btn-success mt-3 d-none" href="#">
+            <i aria-hidden="true" class="bi bi-download"></i> {{ 'msgBackupDownload' | translate }}
           </a>
         </div>
       </div>

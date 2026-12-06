@@ -24,10 +24,13 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Queue\Handler\BackupHandler;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
+use SensitiveParameter;
 use SodiumException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,6 +45,7 @@ final class BackupController extends AbstractAdministrationController
 {
     public function __construct(
         private readonly Backup $backup,
+        private readonly string $backupDirectory,
     ) {
         parent::__construct();
     }
@@ -65,6 +69,7 @@ final class BackupController extends AbstractAdministrationController
             'adminBackupLinkData' => Translation::get(key: 'ad_csv_linkdat'),
             'adminBackupLinkLogs' => Translation::get(key: 'ad_csv_linklog'),
             'csrfToken' => Token::getInstance($this->session)->getTokenString(page: 'restore'),
+            'jobsCsrfToken' => Token::getInstance($this->session)->getTokenString(page: 'jobs'),
             'adminRestoreCardHeader' => Translation::get(key: 'ad_csv_head2'),
             'adminRestoreCardBody' => Translation::get(key: 'ad_csv_restore'),
             'adminRestoreLabel' => Translation::get(key: 'ad_csv_file'),
@@ -100,6 +105,37 @@ final class BackupController extends AbstractAdministrationController
 
         $response->headers->set(key: 'Content-Type', values: 'application/octet-stream; charset=UTF-8');
         $response->headers->set(key: 'Content-Disposition', values: $disposition);
+
+        return $response;
+    }
+
+    #[Route(path: '/backup/download/{token<[a-f0-9]{32}>}', name: 'admin.backup.download', methods: ['GET'])]
+    public function download(Request $request, #[SensitiveParameter] string $token): Response
+    {
+        $this->userHasPermission(PermissionType::BACKUP);
+
+        if (preg_match('/^[a-f0-9]{32}$/', $token) !== 1) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
+
+        $pointerFile = BackupHandler::pointerFile($this->backupDirectory, $token);
+        $pointer = is_file($pointerFile) ? file_get_contents($pointerFile) : false;
+        if ($pointer === false) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
+
+        // The pointer is written by the backup job; still never let it name a path.
+        $fileName = basename(trim($pointer));
+        $file = $this->backupDirectory . '/' . $fileName;
+        if ($fileName !== trim($pointer) || !str_ends_with($fileName, '.sql') || !is_file($file)) {
+            return new Response(status: Response::HTTP_NOT_FOUND);
+        }
+
+        $this->adminLog->log($this->currentUser, AdminLogType::BACKUP_EXPORT->value);
+
+        $response = new BinaryFileResponse($file);
+        $response->headers->set(key: 'Content-Type', values: 'application/octet-stream; charset=UTF-8');
+        $response->setContentDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $fileName);
 
         return $response;
     }

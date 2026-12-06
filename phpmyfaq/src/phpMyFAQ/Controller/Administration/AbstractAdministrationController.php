@@ -405,6 +405,7 @@ abstract class AbstractAdministrationController extends AbstractController
                 break;
             case 'admin.backup':
             case 'admin.backup.export':
+            case 'admin.backup.download':
             case 'admin.backup.restore':
                 $backupPage = true;
                 break;
