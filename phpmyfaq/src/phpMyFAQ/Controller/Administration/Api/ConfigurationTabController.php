@@ -31,8 +31,8 @@ use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Helper\PermissionHelper;
 use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
+use phpMyFAQ\Queue\QueueSettings;
 use phpMyFAQ\Queue\QueueStatus;
-use phpMyFAQ\Queue\Runner\RunnerMode;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -218,12 +218,10 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         $configurationData = array_diff_key($configurationData, array_flip(self::QUEUE_MANAGED_KEYS));
         $availableFields = array_values(array_diff($availableFields, self::QUEUE_MANAGED_KEYS));
 
-        if (
-            array_key_exists('queue.runner', $configurationData)
-            && RunnerMode::tryFrom((string) $configurationData['queue.runner']) === null
-        ) {
+        $invalidQueueKey = QueueSettings::findInvalidKey($configurationData);
+        if ($invalidQueueKey !== null) {
             return $this->json([
-                'error' => sprintf(Translation::getString(key: 'msgInvalidConfigurationValue'), 'queue.runner'),
+                'error' => sprintf(Translation::getString(key: 'msgInvalidConfigurationValue'), $invalidQueueKey),
             ], Response::HTTP_BAD_REQUEST);
         }
 
@@ -312,7 +310,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         // Keep all values that were not in the available fields (from other tabs);
         // runtime objects under core.* keys are never part of the form payload.
         foreach ($oldConfigurationData as $key => $value) {
-            if (array_key_exists($key, $newConfigValues)) {
+            // The queue writes these itself; re-adding the snapshot would revert a run or a token
+            // rotation that happened since it was taken. update() leaves keys it is not given alone.
+            if (array_key_exists($key, $newConfigValues) || in_array($key, self::QUEUE_MANAGED_KEYS, strict: true)) {
                 continue;
             }
 

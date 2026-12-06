@@ -18,13 +18,42 @@ import { pushErrorNotification, pushNotification } from '../../../../assets/src/
 
 type RowAction = (jobId: number, csrf: string) => Promise<{ success?: boolean; error?: string }>;
 
+const firstActionButton = (row: Element | null | undefined): HTMLElement | null =>
+  row?.querySelector<HTMLElement>('button') ?? null;
+
+/**
+ * Removes a failed-job row and moves keyboard focus on deliberately: to the next row, else the
+ * previous one, else the empty-state text (the table is hidden then).
+ */
+const removeRow = (root: HTMLElement, row: Element | null): void => {
+  if (!row) {
+    return;
+  }
+
+  const target = firstActionButton(row.nextElementSibling) ?? firstActionButton(row.previousElementSibling);
+  row.remove();
+
+  if (target) {
+    target.focus();
+    return;
+  }
+
+  root.querySelector('#pmf-jobs-failed')?.closest('.table-responsive')?.classList.add('d-none');
+  const empty = document.getElementById('pmf-jobs-no-failed');
+  if (empty) {
+    empty.textContent = empty.dataset.pmfEmptyText ?? '';
+    empty.focus();
+  }
+};
+
 const bindRowAction = (
   root: HTMLElement,
   selector: string,
   action: RowAction,
   confirmMessage: string | undefined,
   successMessage: string,
-  showFailure: () => void
+  showFailure: () => void,
+  hideFailure: () => void
 ): void => {
   root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
     button.addEventListener('click', async () => {
@@ -49,10 +78,8 @@ const bindRowAction = (
           return;
         }
 
-        row?.remove();
-        if (!root.querySelector('#pmf-jobs-failed tbody tr')) {
-          document.getElementById('pmf-jobs-no-failed')?.classList.remove('d-none');
-        }
+        removeRow(root, row);
+        hideFailure();
         pushNotification(successMessage);
       } catch {
         showFailure();
@@ -75,15 +102,20 @@ export const handleJobs = (): void => {
     alert.classList.remove('d-none');
     pushErrorNotification(message);
   };
+  const hideFailure = (): void => {
+    alert.textContent = '';
+    alert.classList.add('d-none');
+  };
 
-  bindRowAction(root, '.pmf-job-retry', retryJob, undefined, root.dataset.pmfRetried ?? '', showFailure);
+  bindRowAction(root, '.pmf-job-retry', retryJob, undefined, root.dataset.pmfRetried ?? '', showFailure, hideFailure);
   bindRowAction(
     root,
     '.pmf-job-discard',
     discardJob,
     root.dataset.pmfConfirmDiscard ?? '',
     root.dataset.pmfDiscarded ?? '',
-    showFailure
+    showFailure,
+    hideFailure
   );
 
   const rotateButton = document.getElementById('pmf-jobs-rotate-token') as HTMLButtonElement | null;
@@ -102,6 +134,7 @@ export const handleJobs = (): void => {
         return;
       }
 
+      hideFailure();
       input.value = `${input.dataset.pmfUrlPrefix ?? ''}${token}`;
       input.focus();
       input.select();

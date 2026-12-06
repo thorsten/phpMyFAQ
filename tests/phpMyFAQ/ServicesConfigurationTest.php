@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ;
 
+use phpMyFAQ\Queue\WorkerFactory;
 use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Scheduler\TaskScheduler;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -94,6 +95,20 @@ class ServicesConfigurationTest extends TestCase
         }
 
         $this->assertSame([], $surplus);
+    }
+
+    public function test_the_worker_is_built_by_the_factory_that_reads_the_reservation_timeout(): void
+    {
+        $container = new ContainerBuilder();
+        $loader = new PhpFileLoader($container, new FileLocator(dirname($this->servicesFile)));
+        $loader->load(basename($this->servicesFile));
+
+        $definition = $container->getDefinition('phpmyfaq.queue.worker');
+        $this->assertSame([WorkerFactory::class, 'create'], $definition->getFactory());
+        $this->assertSame(
+            ['phpmyfaq.queue.transport.database', 'phpmyfaq.configuration'],
+            array_map('strval', $definition->getArguments()),
+        );
     }
 
     public function test_service_configuration_classes_exist_and_factories_are_callable(): void

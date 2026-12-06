@@ -72,9 +72,8 @@
     <div class="card shadow mb-4">
       <h2 class="h5 card-header py-3">{{ 'msgJobsFailedJobs' | translate }}</h2>
       <div class="card-body">
-        <p id="pmf-jobs-no-failed" class="mb-0 {{ failedJobs is empty ? '' : 'd-none' }}" role="status">
-          {{ 'msgJobsNoFailedJobs' | translate }}
-        </p>
+        <p id="pmf-jobs-no-failed" class="mb-0" role="status" tabindex="-1"
+           data-pmf-empty-text="{{ 'msgJobsNoFailedJobs' | translate }}">{{ failedJobs is empty ? ('msgJobsNoFailedJobs' | translate) : '' }}</p>
         {% if failedJobs is not empty %}
           <div class="table-responsive">
             <table class="table align-middle mb-0" id="pmf-jobs-failed">
