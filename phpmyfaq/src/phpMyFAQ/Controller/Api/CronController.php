@@ -97,6 +97,11 @@ final class CronController extends AbstractController
             return $this->status('error', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
+        // The lock store is unusable (the lock logged why): no run can happen until it is fixed.
+        if ($result->isUnavailable()) {
+            return $this->status('error', Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
         return $this->status($result->status, Response::HTTP_OK);
     }
 

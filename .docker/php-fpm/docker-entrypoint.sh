@@ -11,7 +11,7 @@ if [ ! -e "/var/www/phpmyfaq" ]; then
 fi
 
 #=== Set folder permissions ===
-folders="content/core/config content/core/data content/core/logs content/user/attachments content/user/images"
+folders="content/core/config content/core/data content/core/logs content/core/locks content/user/attachments content/user/images"
 
 mkdir -vp $folders
 

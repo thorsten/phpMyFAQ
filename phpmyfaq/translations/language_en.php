@@ -1824,6 +1824,7 @@ $PMF_LANG['msgJobsLastRun'] = 'Last run';
 $PMF_LANG['msgJobsLastRunNever'] = 'No run recorded yet';
 $PMF_LANG['msgJobsLastRunBy'] = '%s by %s';
 $PMF_LANG['msgJobsInRequestUnavailable'] = 'This server cannot finish a response before the script ends, so the in-request fallback does not run here. Use the web cron URL below.';
+$PMF_LANG['msgJobsLockDirectoryUnusable'] = 'The directory %s does not exist and cannot be created, or the web server cannot write to it. Web cron and the in-request fallback cannot run until it is writable.';
 $PMF_LANG['msgJobsQueueUnavailable'] = 'The job queue cannot be read right now. Check the database and the error log.';
 $PMF_LANG['msgJobsQueue'] = 'Queue';
 $PMF_LANG['msgJobsPending'] = 'Pending';

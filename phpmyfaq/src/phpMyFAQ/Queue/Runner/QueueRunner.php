@@ -45,7 +45,7 @@ class QueueRunner
         }
 
         if (!$this->lock->acquire()) {
-            return RunResult::locked();
+            return $this->lock->isUsable() ? RunResult::locked() : RunResult::unavailable();
         }
 
         try {

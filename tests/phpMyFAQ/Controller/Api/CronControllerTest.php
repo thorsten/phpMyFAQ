@@ -146,6 +146,14 @@ class CronControllerTest extends TestCase
         $this->assertSame(['status' => 'locked'], json_decode((string) $response->getContent(), true));
     }
 
+    public function testAnUnusableLockStoreAnswers500WithoutDetails(): void
+    {
+        $response = $this->controller(RunResult::unavailable())->run($this->request(self::TOKEN));
+
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertSame(['status' => 'error'], json_decode((string) $response->getContent(), true));
+    }
+
     public function testAWrongOrMissingTokenIsForbiddenAndNothingRuns(): void
     {
         $runner = $this->createMock(QueueRunner::class);

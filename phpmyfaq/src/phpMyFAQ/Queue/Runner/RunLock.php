@@ -29,5 +29,12 @@ interface RunLock
      */
     public function acquire(): bool;
 
+    /**
+     * Whether the lock store can be used: false when its directory is missing and cannot be
+     * created or is not writable, or when the last acquire() failed on the store itself. Tells an
+     * unusable store apart from a lock that another run holds.
+     */
+    public function isUsable(): bool;
+
     public function release(): void;
 }

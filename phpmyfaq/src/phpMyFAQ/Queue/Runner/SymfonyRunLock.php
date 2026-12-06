@@ -31,6 +31,8 @@ final class SymfonyRunLock implements RunLock
 
     private ?SharedLockInterface $lock = null;
 
+    private bool $storeFailed = false;
+
     public function __construct(
         private readonly string $directory,
         private readonly ?LoggerInterface $logger = null,
@@ -46,6 +48,7 @@ final class SymfonyRunLock implements RunLock
                 return false;
             }
         } catch (Throwable $throwable) {
+            $this->storeFailed = true;
             // Without a lock the run is skipped: running unlocked could process tasks twice.
             $this->logger?->error('The queue run was skipped because the lock store is unusable; make the lock directory writable.', [
                 'directory' => $this->directory,
@@ -55,9 +58,35 @@ final class SymfonyRunLock implements RunLock
             return false;
         }
 
+        $this->storeFailed = false;
         $this->lock = $lock;
 
         return true;
+    }
+
+    public function isUsable(): bool
+    {
+        if ($this->storeFailed) {
+            return false;
+        }
+
+        if (!is_dir($this->directory) && !$this->createDirectory()) {
+            return false;
+        }
+
+        return is_writable($this->directory);
+    }
+
+    private function createDirectory(): bool
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            // FlockStore would create it the same way on the first run.
+            return mkdir($this->directory, permissions: 0o777, recursive: true) || is_dir($this->directory);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function release(): void

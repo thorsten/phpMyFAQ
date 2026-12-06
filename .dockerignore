@@ -27,6 +27,8 @@ phpmyfaq/content/core/data/*
 !phpmyfaq/content/core/data/.gitkeep
 phpmyfaq/content/core/logs/*
 !phpmyfaq/content/core/logs/.gitkeep
+phpmyfaq/content/core/locks/*
+!phpmyfaq/content/core/locks/.gitkeep
 phpmyfaq/content/upgrades/*
 !phpmyfaq/content/upgrades/.gitkeep
 phpmyfaq/content/core/config/database.php

@@ -81,7 +81,7 @@ RUN set -eu \
     && find phpmyfaq/content/core/config -name '*.bak.php' -delete \
     && find phpmyfaq/content/core/config -name '*.zip' -delete \
     && find phpmyfaq/content/core/data phpmyfaq/content/core/logs phpmyfaq/content/core/exports \
-            phpmyfaq/content/core/upgrades phpmyfaq/content/upgrades \
+            phpmyfaq/content/core/locks phpmyfaq/content/core/upgrades phpmyfaq/content/upgrades \
             -mindepth 1 -not -name '.gitkeep' -not -name '.htaccess' -delete \
     && find . -name '.DS_Store' -delete \
     && chmod -R u+rwX,go+rX,go-w phpmyfaq bin \
