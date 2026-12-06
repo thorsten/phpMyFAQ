@@ -191,6 +191,13 @@ use phpMyFAQ\Queue\MessageBusFactory;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Rating;
+use phpMyFAQ\Scheduler\Task\BackupTask;
+use phpMyFAQ\Scheduler\Task\FailedJobCleanupTask;
+use phpMyFAQ\Scheduler\Task\SearchOptimizationTask;
+use phpMyFAQ\Scheduler\Task\SessionCleanupTask;
+use phpMyFAQ\Scheduler\Task\StatisticsAggregationTask;
+use phpMyFAQ\Scheduler\TaskRegistry;
+use phpMyFAQ\Scheduler\TaskRunRepository;
 use phpMyFAQ\Scheduler\TaskScheduler;
 use phpMyFAQ\Search;
 use phpMyFAQ\Seo;
@@ -540,15 +547,48 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.queue.handler.export'),
         ]);
 
+    $services->set('phpmyfaq.scheduler.task.session-cleanup', SessionCleanupTask::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.admin.session'),
+    ]);
+    $services->set('phpmyfaq.scheduler.task.search-optimization', SearchOptimizationTask::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+    $services->set('phpmyfaq.scheduler.task.statistics-aggregation', StatisticsAggregationTask::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.admin.session'),
+        service('phpmyfaq.faq.statistics'),
+    ]);
+    $services->set('phpmyfaq.scheduler.task.backup', BackupTask::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.admin.backup'),
+    ]);
+    $services->set('phpmyfaq.scheduler.task.failed-job-cleanup', FailedJobCleanupTask::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.queue.transport.database'),
+    ]);
+
+    $services
+        ->set('phpmyfaq.scheduler.task-registry', TaskRegistry::class)
+        ->args([service('phpmyfaq.configuration')])
+        ->call('register', [service('phpmyfaq.scheduler.task.session-cleanup')])
+        ->call('register', [service('phpmyfaq.scheduler.task.search-optimization')])
+        ->call('register', [service('phpmyfaq.scheduler.task.statistics-aggregation')])
+        ->call('register', [service('phpmyfaq.scheduler.task.backup')])
+        ->call('register', [service('phpmyfaq.scheduler.task.failed-job-cleanup')]);
+
+    $services->set('phpmyfaq.scheduler.task-run-repository', TaskRunRepository::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
     // Public: bin/scheduler.php fetches it from a compiled container, which removes private services
     $services
         ->set('phpmyfaq.scheduler.task-scheduler', TaskScheduler::class)
         ->public()
         ->args([
+            service('phpmyfaq.scheduler.task-registry'),
+            service('phpmyfaq.scheduler.task-run-repository'),
             service('phpmyfaq.configuration'),
-            service('phpmyfaq.admin.session'),
-            service('phpmyfaq.admin.backup'),
-            service('phpmyfaq.faq.statistics'),
         ]);
 
     $services->set('phpmyfaq.helper.category-helper', CategoryHelper::class);

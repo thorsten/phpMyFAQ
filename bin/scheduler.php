@@ -26,8 +26,9 @@ require __DIR__ . '/../phpmyfaq/src/Bootstrap.php';
 require __DIR__ . '/../phpmyfaq/src/autoload.php';
 
 $command = $argv[1] ?? '';
-if ($command !== 'run') {
-    fwrite(stream: STDERR, data: "Usage: php bin/scheduler.php run\n");
+$force = ($argv[2] ?? '') === '--force';
+if ($command !== 'run' || (isset($argv[2]) && !$force)) {
+    fwrite(stream: STDERR, data: "Usage: php bin/scheduler.php run [--force]\n");
     exit(1);
 }
 
@@ -37,7 +38,9 @@ $loader->load('../phpmyfaq/src/services.php');
 $container->compile();
 
 $scheduler = $container->get('phpmyfaq.scheduler.task-scheduler');
-$results = $scheduler->run();
+$results = $force ? $scheduler->runAll() : $scheduler->runDue();
 
-echo "Task scheduler finished.\n";
-echo json_encode($results, JSON_PRETTY_PRINT) . PHP_EOL;
+echo sprintf("Task scheduler finished, %d task(s) ran.\n", count($results));
+foreach ($results as $name => $result) {
+    echo sprintf("  %s: %s\n", $name, $result->status());
+}

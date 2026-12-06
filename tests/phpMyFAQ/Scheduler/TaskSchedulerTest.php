@@ -2,445 +2,149 @@
 
 namespace phpMyFAQ\Scheduler;
 
-use Elastic\Elasticsearch\ClientBuilder;
-use GuzzleHttp\Psr7\Response;
-use Monolog\Logger;
-use OpenSearch\Client as OpenSearchClient;
-use OpenSearch\Namespaces\IndicesNamespace;
-use phpMyFAQ\Administration\Backup;
-use phpMyFAQ\Administration\Backup\BackupExportResult;
-use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
-use phpMyFAQ\Configuration\ElasticsearchConfiguration;
-use phpMyFAQ\Configuration\OpenSearchConfiguration;
-use phpMyFAQ\Enums\BackupType;
-use phpMyFAQ\Faq\Statistics;
+use phpMyFAQ\Plugin\PluginManager;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Client\ClientInterface;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
+#[AllowMockObjectsWithoutExpectations]
 #[CoversClass(TaskScheduler::class)]
-#[UsesClass(BackupExportResult::class)]
+#[UsesClass(TaskRegistry::class)]
+#[UsesClass(RegisterTasksEvent::class)]
+#[UsesClass(TaskResult::class)]
+#[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginEvent::class)]
 class TaskSchedulerTest extends TestCase
 {
-    private string $backupDirectory;
+    /** @var list<string> */
+    private array $ran = [];
 
-    protected function setUp(): void
+    private function task(string $name, int $interval, ?\Throwable $throws = null, bool $success = true): ScheduledTaskInterface
     {
-        $this->backupDirectory = sys_get_temp_dir() . '/pmf-scheduler-backups-' . bin2hex(random_bytes(6));
-    }
+        $ran = &$this->ran;
 
-    protected function tearDown(): void
-    {
-        foreach (glob($this->backupDirectory . '/*') ?: [] as $file) {
-            unlink($file);
-        }
-
-        if (is_dir($this->backupDirectory)) {
-            rmdir($this->backupDirectory);
-        }
-    }
-
-    public function testCreateBackupWritesBackupContentToBackupDirectory(): void
-    {
-        $backup = $this->createStub(Backup::class);
-        $backup->method('export')->willReturn(new BackupExportResult('phpmyfaq-data.sql', '-- sql --'));
-
-        $scheduler = new TaskScheduler(
-            $this->createConfigurationStub([]),
-            $this->createStub(Session::class),
-            $backup,
-            $this->createStub(Statistics::class),
-            $this->backupDirectory,
-        );
-        $result = $scheduler->createBackup();
-
-        $backupFile = $this->backupDirectory . '/phpmyfaq-data.sql';
-        $this->assertTrue($result['success']);
-        $this->assertSame($backupFile, $result['filePath']);
-        $this->assertSame('-- sql --', file_get_contents($backupFile));
-        $this->assertSame(0o600, fileperms($backupFile) & 0o777);
-    }
-
-    public function testCreateBackupReturnsFailureWhenBackupDirectoryIsNotWritable(): void
-    {
-        file_put_contents($this->backupDirectory, 'not a directory');
-
-        $backup = $this->createStub(Backup::class);
-        $backup->method('export')->willReturn(new BackupExportResult('phpmyfaq-data.sql', '-- sql --'));
-
-        $configuration = $this->createConfigurationStub([]);
-        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
-
-        $scheduler = new TaskScheduler(
-            $configuration,
-            $this->createStub(Session::class),
-            $backup,
-            $this->createStub(Statistics::class),
-            $this->backupDirectory,
-        );
-        $result = $scheduler->createBackup();
-
-        unlink($this->backupDirectory);
-        $this->assertFalse($result['success']);
-        $this->assertNull($result['fileName']);
-    }
-
-    public function testRunExecutesTasksAndReturnsSummary(): void
-    {
-        $configuration = $this->createConfigurationStub([
-            'session.scheduler.retentionSeconds' => 3600,
-            'search.enableElasticsearch' => false,
-            'search.enableOpenSearch' => false,
-        ]);
-
-        $session = $this->createMock(Session::class);
-        $session->expects($this->once())->method('deleteSessions')->with(0, $this->greaterThan(0))->willReturn(true);
-        $session->expects($this->once())->method('getNumberOfSessions')->willReturn(12);
-
-        $statistics = $this->createMock(Statistics::class);
-        $statistics->expects($this->once())->method('totalFaqs')->willReturn(99);
-
-        $backup = $this->createStub(Backup::class);
-        $backup->method('export')->willReturn(new BackupExportResult('phpmyfaq-data.sql', '-- sql --'));
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->run();
-
-        $this->assertTrue($result['sessionCleanup']['success']);
-        $this->assertTrue($result['searchOptimization']['skipped']);
-        $this->assertFalse($result['searchOptimization']['success']);
-        $this->assertSame(99, $result['statisticsAggregation']['totalFaqs']);
-        $this->assertSame(12, $result['statisticsAggregation']['totalSessions']);
-        $this->assertTrue($result['backupCreation']['success']);
-        $this->assertSame('phpmyfaq-data.sql', $result['backupCreation']['fileName']);
-    }
-
-    public function testRunIsolatesTaskFailuresAndContinuesRemaining(): void
-    {
-        $configuration = $this->createConfigurationStub([
-            'session.scheduler.retentionSeconds' => 3600,
-            'search.enableElasticsearch' => false,
-            'search.enableOpenSearch' => false,
-        ]);
-
-        $logger = $this->createStub(Logger::class);
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $session->method('deleteSessions')->willThrowException(new RuntimeException('DB connection lost'));
-        $session->method('getNumberOfSessions')->willReturn(5);
-
-        $statistics = $this->createMock(Statistics::class);
-        $statistics->expects($this->once())->method('totalFaqs')->willReturn(42);
-
-        $backup = $this->createStub(Backup::class);
-        $backup->method('export')->willReturn(new BackupExportResult('phpmyfaq-data.sql', '-- sql --'));
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->run();
-
-        $this->assertIsArray($result['sessionCleanup']);
-        $this->assertFalse($result['sessionCleanup']['success']);
-        $this->assertIsArray($result['searchOptimization']);
-        $this->assertTrue($result['searchOptimization']['skipped']);
-        $this->assertSame(42, $result['statisticsAggregation']['totalFaqs']);
-        $this->assertTrue($result['backupCreation']['success']);
-    }
-
-    public function testRunCatchesThrownTaskExceptionsAndReturnsNullResults(): void
-    {
-        $configuration = $this->createConfigurationStub([]);
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->exactly(4))
-            ->method('error')
-            ->with(
-                $this->callback(
-                    static fn(string $message): bool => (
-                        str_contains($message, 'Scheduled ') && str_contains($message, 'threw an exception')
-                    ),
-                ),
-                $this->callback(static fn(array $context): bool => isset($context['message'], $context['trace'])),
-            );
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
-
-        $scheduler = new class($configuration, $session, $backup, $statistics) extends TaskScheduler {
-            public function cleanupSessions(): array
-            {
-                throw new RuntimeException('cleanup boom');
+        return new class($name, $interval, $throws, $success, $ran) implements ScheduledTaskInterface {
+            /**
+             * @param list<string> $ran
+             */
+            public function __construct(
+                private readonly string $name,
+                private readonly int $interval,
+                private readonly ?\Throwable $throws,
+                private readonly bool $success,
+                private array &$ran,
+            ) {
             }
 
-            public function optimizeSearchIndex(): array
+            public function getName(): string
             {
-                throw new RuntimeException('optimize boom');
+                return $this->name;
             }
 
-            public function aggregateStatistics(): array
+            public function getIntervalSeconds(): int
             {
-                throw new RuntimeException('aggregate boom');
+                return $this->interval;
             }
 
-            public function createBackup(): array
+            public function run(): TaskResult
             {
-                throw new RuntimeException('backup boom');
+                $this->ran[] = $this->name;
+                if ($this->throws !== null) {
+                    throw $this->throws;
+                }
+
+                return new TaskResult($this->success);
             }
         };
-
-        $result = $scheduler->run();
-
-        $this->assertNull($result['sessionCleanup']);
-        $this->assertNull($result['searchOptimization']);
-        $this->assertNull($result['statisticsAggregation']);
-        $this->assertNull($result['backupCreation']);
-    }
-
-    public function testCleanupSessionsReturnsFailureWhenDeleteSessionsThrows(): void
-    {
-        $configuration = $this->createConfigurationStub([
-            'session.scheduler.retentionSeconds' => 7200,
-        ]);
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with(
-                $this->stringContains('session cleanup threw an exception'),
-                $this->callback(
-                    static fn(array $context): bool => isset(
-                        $context['message'],
-                        $context['trace'],
-                        $context['cutoffTimestamp'],
-                        $context['retentionSeconds'],
-                    ),
-                ),
-            );
-        $logger->expects($this->once())->method('warning');
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $session->method('deleteSessions')->willThrowException(new RuntimeException('DB gone'));
-
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->cleanupSessions();
-
-        $this->assertFalse($result['success']);
-        $this->assertArrayHasKey('cutoffTimestamp', $result);
-        $this->assertSame(7200, $result['retentionSeconds']);
-    }
-
-    public function testOptimizeSearchIndexHandlesElasticsearchFailure(): void
-    {
-        $configuration = $this->createConfigurationStub([
-            'search.enableElasticsearch' => true,
-            'search.enableOpenSearch' => false,
-        ]);
-        $configuration->method('getElasticsearch')->willThrowException(new RuntimeException('Missing client'));
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with($this->stringContains('Elasticsearch optimization failed'), $this->arrayHasKey('message'));
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->optimizeSearchIndex();
-
-        $this->assertFalse($result['success']);
-        $this->assertFalse($result['skipped']);
-        $this->assertFalse($result['elasticsearch']);
-        $this->assertNull($result['opensearch']);
-    }
-
-    public function testOptimizeSearchIndexForceMergesElasticsearchIndex(): void
-    {
-        $httpClient = new class implements ClientInterface {
-            /** @var list<RequestInterface> */
-            public array $requests = [];
-
-            public function sendRequest(RequestInterface $request): ResponseInterface
-            {
-                $this->requests[] = $request;
-
-                return new Response(
-                    200,
-                    ['X-Elastic-Product' => 'Elasticsearch', 'Content-Type' => 'application/json'],
-                    '{"_shards":{"total":1,"successful":1,"failed":0}}',
-                );
-            }
-        };
-        $elasticsearch = ClientBuilder::create()
-            ->setHosts(['http://localhost:9200'])
-            ->setHttpClient($httpClient)
-            ->build();
-
-        $elasticsearchConfiguration = $this->createStub(ElasticsearchConfiguration::class);
-        $elasticsearchConfiguration->method('getIndex')->willReturn('phpmyfaq-test');
-
-        $configuration = $this->createConfigurationStub([
-            'search.enableElasticsearch' => true,
-            'search.enableOpenSearch' => false,
-        ]);
-        $configuration->method('getElasticsearch')->willReturn($elasticsearch);
-        $configuration->method('getElasticsearchConfig')->willReturn($elasticsearchConfiguration);
-
-        $scheduler = new TaskScheduler(
-            $configuration,
-            $this->createStub(Session::class),
-            $this->createStub(Backup::class),
-            $this->createStub(Statistics::class),
-            $this->backupDirectory,
-        );
-        $result = $scheduler->optimizeSearchIndex();
-
-        $this->assertTrue($result['success']);
-        $this->assertTrue($result['elasticsearch']);
-        $this->assertNull($result['opensearch']);
-        $this->assertCount(1, $httpClient->requests);
-        $this->assertSame('/phpmyfaq-test/_forcemerge', $httpClient->requests[0]->getUri()->getPath());
-        $this->assertSame('max_num_segments=1', $httpClient->requests[0]->getUri()->getQuery());
-    }
-
-    public function testOptimizeSearchIndexForceMergesOpenSearchIndex(): void
-    {
-        $indices = $this->createMock(IndicesNamespace::class);
-        $indices
-            ->expects($this->once())
-            ->method('forcemerge')
-            ->with(['index' => 'phpmyfaq-test', 'max_num_segments' => 1])
-            ->willReturn([]);
-
-        $openSearch = $this->createStub(OpenSearchClient::class);
-        $openSearch->method('indices')->willReturn($indices);
-
-        $openSearchConfiguration = $this->createStub(OpenSearchConfiguration::class);
-        $openSearchConfiguration->method('getIndex')->willReturn('phpmyfaq-test');
-
-        $configuration = $this->createConfigurationStub([
-            'search.enableElasticsearch' => false,
-            'search.enableOpenSearch' => true,
-        ]);
-        $configuration->method('getOpenSearch')->willReturn($openSearch);
-        $configuration->method('getOpenSearchConfig')->willReturn($openSearchConfiguration);
-
-        $scheduler = new TaskScheduler(
-            $configuration,
-            $this->createStub(Session::class),
-            $this->createStub(Backup::class),
-            $this->createStub(Statistics::class),
-            $this->backupDirectory,
-        );
-        $result = $scheduler->optimizeSearchIndex();
-
-        $this->assertTrue($result['success']);
-        $this->assertNull($result['elasticsearch']);
-        $this->assertTrue($result['opensearch']);
-    }
-
-    public function testOptimizeSearchIndexHandlesOpenSearchFailure(): void
-    {
-        $configuration = $this->createConfigurationStub([
-            'search.enableElasticsearch' => false,
-            'search.enableOpenSearch' => true,
-        ]);
-        $configuration->method('getOpenSearch')->willThrowException(new RuntimeException('Missing client'));
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with($this->stringContains('OpenSearch optimization failed'), $this->arrayHasKey('message'));
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $scheduler = new TaskScheduler(
-            $configuration,
-            $this->createStub(Session::class),
-            $this->createStub(Backup::class),
-            $this->createStub(Statistics::class),
-            $this->backupDirectory,
-        );
-        $result = $scheduler->optimizeSearchIndex();
-
-        $this->assertFalse($result['success']);
-        $this->assertNull($result['elasticsearch']);
-        $this->assertFalse($result['opensearch']);
-    }
-
-    public function testAggregateStatisticsReturnsFailureWhenExceptionThrown(): void
-    {
-        $configuration = $this->createConfigurationStub([]);
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with($this->stringContains('statistics aggregation failed'), $this->arrayHasKey('message'));
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $backup = $this->createStub(Backup::class);
-        $statistics = $this->createStub(Statistics::class);
-        $statistics->method('totalFaqs')->willThrowException(new RuntimeException('Query failed'));
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->aggregateStatistics();
-
-        $this->assertFalse($result['success']);
-        $this->assertArrayHasKey('generatedAt', $result);
-        $this->assertNull($result['totalFaqs']);
-        $this->assertNull($result['totalSessions']);
-        $this->assertSame('Query failed', $result['error']);
-    }
-
-    public function testCreateBackupReturnsFailureWhenExportThrows(): void
-    {
-        $configuration = $this->createConfigurationStub([]);
-
-        $logger = $this->createMock(Logger::class);
-        $logger
-            ->expects($this->once())
-            ->method('error')
-            ->with($this->stringContains('backup creation failed'), $this->arrayHasKey('message'));
-        $configuration->method('getLogger')->willReturn($logger);
-
-        $session = $this->createStub(Session::class);
-        $statistics = $this->createStub(Statistics::class);
-        $backup = $this->createStub(Backup::class);
-        $backup->method('export')->willThrowException(new RuntimeException('Cannot export backup'));
-
-        $scheduler = new TaskScheduler($configuration, $session, $backup, $statistics, $this->backupDirectory);
-        $result = $scheduler->createBackup();
-
-        $this->assertFalse($result['success']);
-        $this->assertNull($result['fileName']);
     }
 
     /**
-     * @param array<string, mixed> $values
+     * @param array<string, int|null> $lastRuns
+     * @param list<ScheduledTaskInterface> $tasks
+     * @return array{TaskScheduler, TaskRunRepository&\PHPUnit\Framework\MockObject\MockObject}
      */
-    private function createConfigurationStub(array $values): Configuration
+    private function scheduler(array $tasks, array $lastRuns, int $now = 100_000): array
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('get')->willReturnCallback(static fn(string $item): mixed => $values[$item] ?? null);
+        $configuration->method('getPluginManager')->willReturn(new PluginManager());
+        $configuration->method('getLogger')->willReturn(new \Monolog\Logger('test'));
 
-        return $configuration;
+        $registry = new TaskRegistry($configuration);
+        foreach ($tasks as $task) {
+            $registry->register($task);
+        }
+
+        $runs = $this->createMock(TaskRunRepository::class);
+        $runs->method('lastRunAt')->willReturnCallback(static fn(string $name): ?int => $lastRuns[$name] ?? null);
+
+        return [new TaskScheduler($registry, $runs, $configuration, static fn(): int => $now), $runs];
+    }
+
+    public function testRunDueRunsOnlyTasksWhoseIntervalHasElapsed(): void
+    {
+        [$scheduler] = $this->scheduler(
+            [$this->task('never_ran', 3600), $this->task('due', 3600), $this->task('fresh', 3600)],
+            ['due' => 100_000 - 3600, 'fresh' => 100_000 - 3599],
+        );
+
+        $results = $scheduler->runDue();
+
+        $this->assertSame(['never_ran', 'due'], $this->ran);
+        $this->assertSame(['never_ran', 'due'], array_keys($results));
+    }
+
+    public function testEachRunIsRecordedWithItsStatus(): void
+    {
+        [$scheduler, $runs] = $this->scheduler(
+            [$this->task('good', 3600), $this->task('bad', 3600, success: false)],
+            [],
+        );
+        $recorded = [];
+        $runs->method('record')->willReturnCallback(static function (string $name, int $at, string $status) use (
+            &$recorded,
+        ): void {
+            $recorded[] = [$name, $at, $status];
+        });
+
+        $scheduler->runDue();
+
+        $this->assertSame([['good', 100_000, 'ok'], ['bad', 100_000, 'failed']], $recorded);
+    }
+
+    public function testAThrowingTaskIsRecordedAsFailedAndTheRestStillRun(): void
+    {
+        [$scheduler] = $this->scheduler(
+            [$this->task('explodes', 3600, new RuntimeException('boom')), $this->task('after', 3600)],
+            [],
+        );
+
+        $results = $scheduler->runDue();
+
+        $this->assertSame(['explodes', 'after'], $this->ran);
+        $this->assertSame('failed', $results['explodes']->status());
+        $this->assertSame('boom', $results['explodes']->details['error']);
+        $this->assertSame('ok', $results['after']->status());
+    }
+
+    public function testRunAllIgnoresTheSchedule(): void
+    {
+        [$scheduler] = $this->scheduler([$this->task('fresh', 3600)], ['fresh' => 100_000 - 10]);
+
+        $scheduler->runAll();
+
+        $this->assertSame(['fresh'], $this->ran);
+    }
+
+    public function testAClockThatWentBackwardsDoesNotBlockATaskForEver(): void
+    {
+        // last run lies in the future (server clock was corrected): treat the task as due
+        [$scheduler] = $this->scheduler([$this->task('skewed', 3600)], ['skewed' => 100_000 + 86_400]);
+
+        $scheduler->runDue();
+
+        $this->assertSame(['skewed'], $this->ran);
     }
 }
