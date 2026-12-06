@@ -24,10 +24,20 @@ use ReflectionProperty;
 #[CoversClass(Migration400Alpha3::class)]
 #[CoversClass(Migration400Beta2::class)]
 #[CoversClass(Migration405::class)]
+#[CoversClass(Migration430Dev::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class MigrationVersionsDialectsTest extends TestCase
 {
-    private const array DIALECTS = ['mysqli', 'pdo_mysql', 'pgsql', 'pdo_pgsql', 'sqlite3', 'pdo_sqlite', 'sqlsrv', 'pdo_sqlsrv'];
+    private const array DIALECTS = [
+        'mysqli',
+        'pdo_mysql',
+        'pgsql',
+        'pdo_pgsql',
+        'sqlite3',
+        'pdo_sqlite',
+        'sqlsrv',
+        'pdo_sqlsrv',
+    ];
 
     private mixed $previousDatabaseType = null;
 
@@ -56,7 +66,11 @@ final class MigrationVersionsDialectsTest extends TestCase
             Migration323::class => [
                 'mysql' => ['ALTER TABLE pmf_faquser CHANGE ip ip VARCHAR(64)'],
                 'pgsql' => ['ALTER TABLE pmf_faquser ALTER COLUMN ip TYPE VARCHAR(64)'],
-                'sqlite' => ['CREATE TABLE pmf_faquser_new', 'INSERT INTO pmf_faquser_new SELECT * FROM pmf_faquser', 'ALTER TABLE pmf_faquser_new RENAME TO pmf_faquser'],
+                'sqlite' => [
+                    'CREATE TABLE pmf_faquser_new',
+                    'INSERT INTO pmf_faquser_new SELECT * FROM pmf_faquser',
+                    'ALTER TABLE pmf_faquser_new RENAME TO pmf_faquser',
+                ],
                 'sqlsrv' => ['ALTER TABLE pmf_faquser ALTER COLUMN ip VARCHAR(64)'],
             ],
             Migration400Alpha2::class => [
@@ -79,9 +93,42 @@ final class MigrationVersionsDialectsTest extends TestCase
             ],
             Migration405::class => [
                 'mysql' => ['ALTER TABLE pmf_faqforms CHANGE input_label input_label VARCHAR(500) NOT NULL'],
-                'pgsql' => ['ALTER TABLE pmf_faqforms ALTER COLUMN input_label TYPE VARCHAR(500)', 'ALTER COLUMN input_label SET NOT NULL'],
+                'pgsql' => [
+                    'ALTER TABLE pmf_faqforms ALTER COLUMN input_label TYPE VARCHAR(500)',
+                    'ALTER COLUMN input_label SET NOT NULL',
+                ],
                 'sqlite' => ['ALTER TABLE pmf_faqforms RENAME TO pmf_faqforms_old', 'DROP TABLE pmf_faqforms_old'],
                 'sqlsrv' => ['ALTER TABLE pmf_faqforms ALTER COLUMN input_label NVARCHAR(500) NOT NULL'],
+            ],
+            Migration430Dev::class => [
+                'mysql' => [
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN attempts INT NOT NULL DEFAULT 0',
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN failed_at TIMESTAMP NULL',
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN last_error TEXT NULL',
+                    'CREATE INDEX idx_faqjobs_failed_at ON pmf_faqjobs (failed_at)',
+                    'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                ],
+                'pgsql' => [
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0',
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN failed_at TIMESTAMP NULL',
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN last_error TEXT NULL',
+                    'CREATE INDEX IF NOT EXISTS idx_faqjobs_failed_at_pmf_ ON pmf_faqjobs (failed_at)',
+                    'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                ],
+                'sqlite' => [
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0',
+                    'ALTER TABLE pmf_faqjobs ADD COLUMN failed_at TIMESTAMP NULL',
+                    'CREATE INDEX IF NOT EXISTS idx_faqjobs_failed_at_pmf_ ON pmf_faqjobs (failed_at)',
+                    'CREATE TABLE IF NOT EXISTS pmf_faqscheduler_tasks (name VARCHAR(100) NOT NULL',
+                ],
+                'sqlsrv' => [
+                    'ALTER TABLE pmf_faqjobs ADD attempts INTEGER NOT NULL DEFAULT 0',
+                    'ALTER TABLE pmf_faqjobs ADD failed_at DATETIME NULL',
+                    'ALTER TABLE pmf_faqjobs ADD last_error NVARCHAR(MAX) NULL',
+                    "name = 'idx_faqjobs_failed_at' AND object_id = OBJECT_ID('pmf_faqjobs')",
+                    'CREATE INDEX idx_faqjobs_failed_at ON pmf_faqjobs (failed_at)',
+                    'CREATE TABLE pmf_faqscheduler_tasks (name NVARCHAR(100) NOT NULL',
+                ],
             ],
         ];
 
