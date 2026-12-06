@@ -55,4 +55,38 @@ class RunThrottleTest extends TestCase
             unlink($blocker);
         }
     }
+
+    public function testAFutureModificationTimePassesAndResetsTheInterval(): void
+    {
+        $now = 1_800_000_000;
+        $throttle = new RunThrottle($this->file, 60, static function () use (&$now): int {
+            return $now;
+        });
+        $this->assertTrue($throttle->tryPass());
+
+        // The clock went backwards: the stored time lies in the future.
+        $now -= 3_600;
+        $this->assertTrue($throttle->tryPass());
+        $this->assertFalse($throttle->tryPass());
+        $this->assertSame($now, filemtime($this->file));
+    }
+
+    public function testThePreviousErrorHandlerIsActiveAgainAfterAFailedPass(): void
+    {
+        $blocker = tempnam(sys_get_temp_dir(), 'pmf-not-a-dir-');
+        $this->assertNotFalse($blocker);
+        $previous = static fn(): bool => false;
+        set_error_handler($previous);
+
+        try {
+            new RunThrottle($blocker . '/sub/in-request.touch')->tryPass();
+
+            $current = set_error_handler(static fn(): bool => false);
+            restore_error_handler();
+            $this->assertSame($previous, $current);
+        } finally {
+            restore_error_handler();
+            unlink($blocker);
+        }
+    }
 }

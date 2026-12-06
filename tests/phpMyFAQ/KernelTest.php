@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionProperty;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,32 +40,10 @@ use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\RouteCollection;
 
 #[CoversClass(Kernel::class)]
-#[UsesClass(\phpMyFAQ\Administration\Backup::class)]
-#[UsesClass(\phpMyFAQ\Administration\Backup\BackupRepository::class)]
-#[UsesClass(\phpMyFAQ\Administration\Session::class)]
-#[UsesClass(\phpMyFAQ\Administration\SessionRepository::class)]
-#[UsesClass(\phpMyFAQ\Database\DatabaseHelper::class)]
 #[UsesClass(\phpMyFAQ\EventListener\InRequestRunnerListener::class)]
-#[UsesClass(\phpMyFAQ\Faq\Statistics::class)]
-#[UsesClass(\phpMyFAQ\Language\Plurals::class)]
-#[UsesClass(\phpMyFAQ\Queue\Handler\ExportHandler::class)]
-#[UsesClass(\phpMyFAQ\Queue\Handler\IndexFaqHandler::class)]
-#[UsesClass(\phpMyFAQ\Queue\Handler\SendMailHandler::class)]
 #[UsesClass(\phpMyFAQ\Queue\Runner\PostResponseCapability::class)]
-#[UsesClass(\phpMyFAQ\Queue\Runner\QueueRunner::class)]
 #[UsesClass(\phpMyFAQ\Queue\Runner\RunState::class)]
 #[UsesClass(\phpMyFAQ\Queue\Runner\RunThrottle::class)]
-#[UsesClass(\phpMyFAQ\Queue\Runner\SymfonyRunLock::class)]
-#[UsesClass(\phpMyFAQ\Queue\Transport\DatabaseTransport::class)]
-#[UsesClass(\phpMyFAQ\Queue\Worker::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\TaskRegistry::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\TaskRunRepository::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\TaskScheduler::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\Task\BackupTask::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\Task\FailedJobCleanupTask::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\Task\SearchOptimizationTask::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\Task\SessionCleanupTask::class)]
-#[UsesClass(\phpMyFAQ\Scheduler\Task\StatisticsAggregationTask::class)]
 #[UsesClass(Configuration::class)]
 #[UsesClass(ContainerControllerResolver::class)]
 #[UsesClass(ApiExceptionListener::class)]
@@ -186,6 +165,39 @@ class KernelTest extends TestCase
 
         $this->assertSame($container, $reflection->getProperty('container')->getValue($kernel));
         $this->assertSame($httpKernel, $reflection->getProperty('httpKernel')->getValue($kernel));
+    }
+
+    public function testBootBuildsNeitherTheQueueRunnerNorTheSchedulerForAPublicRequest(): void
+    {
+        $kernel = new Kernel(routingContext: 'public', debug: true);
+
+        $container = $kernel->getContainer();
+
+        $this->assertTrue($container->has('phpmyfaq.queue.in-request-listener'));
+        $this->assertFalse($container->initialized('phpmyfaq.queue.runner'));
+        $this->assertFalse($container->initialized('phpmyfaq.scheduler.task-scheduler'));
+        $this->assertFalse($container->initialized('phpmyfaq.faq.statistics'));
+    }
+
+    public function testBootOfThePublicKernelWorksFromTheDocumentRootBeforeALanguageIsSet(): void
+    {
+        // Web servers run the front controller with phpmyfaq/ as the working directory, where the
+        // relative translations directory resolves; PHPUnit runs from the repository root.
+        $workingDirectory = getcwd();
+        $translation = new ReflectionProperty(Translation::class, 'translation');
+        $savedTranslation = $translation->getValue();
+        chdir(PMF_ROOT_DIR);
+        Translation::resetInstance();
+
+        try {
+            $kernel = new Kernel(routingContext: 'public', debug: true);
+            $kernel->boot();
+
+            $this->assertSame($kernel, $kernel->getContainer()->get('kernel'));
+        } finally {
+            $translation->setValue(null, $savedTranslation);
+            chdir((string) $workingDirectory);
+        }
     }
 
     public function testHandleRejectsABootedKernelWithoutAnHttpKernel(): void

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\EventListener;
 
+use Closure;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Queue\RunBudget;
 use phpMyFAQ\Queue\Runner\PostResponseCapability;
@@ -41,9 +42,13 @@ final readonly class InRequestRunnerListener
 
     public const int MAX_SECONDS = 5;
 
+    /**
+     * @param Closure(): QueueRunner $runner builds the runner only once every check has passed, so a
+     *                                       request that does not run jobs never builds the scheduler tasks
+     */
     public function __construct(
         private Configuration $configuration,
-        private QueueRunner $runner,
+        private Closure $runner,
         private RunState $state,
         private PostResponseCapability $capability,
         private RunThrottle $throttle,
@@ -57,7 +62,9 @@ final readonly class InRequestRunnerListener
                 return;
             }
 
-            $this->runner->run(RunnerType::InRequest, new RunBudget(self::MAX_JOBS, self::MAX_SECONDS));
+            $this->releaseSession($event);
+
+            ($this->runner)()->run(RunnerType::InRequest, new RunBudget(self::MAX_JOBS, self::MAX_SECONDS));
         } catch (Throwable $throwable) {
             // The response is out; nobody can be told. Log and let a later request try again.
             $this->log($throwable);
@@ -81,6 +88,22 @@ final readonly class InRequestRunnerListener
 
         // A worker or web cron is doing the job; stay out of its way.
         return !$this->state->hasRecentRunBy(RunnerType::Worker, RunnerType::WebCron);
+    }
+
+    /**
+     * The session stays locked until it is written; the visitor's next request would wait for the run.
+     * A session is never started here.
+     */
+    private function releaseSession(TerminateEvent $event): void
+    {
+        $request = $event->getRequest();
+        if ($request->hasSession(skipIfUninitialized: true) && $request->getSession()->isStarted()) {
+            $request->getSession()->save();
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
     }
 
     private function log(Throwable $throwable): void

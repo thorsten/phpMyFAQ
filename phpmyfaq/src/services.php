@@ -253,6 +253,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container): void {
     // Parameters
@@ -567,7 +568,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.scheduler.task.statistics-aggregation', StatisticsAggregationTask::class)->args([
         service('phpmyfaq.configuration'),
         service('phpmyfaq.admin.session'),
-        service('phpmyfaq.faq.statistics'),
+        // Lazy: Statistics needs the translations when it is constructed
+        service_closure('phpmyfaq.faq.statistics'),
     ]);
     $services->set('phpmyfaq.scheduler.task.backup', BackupTask::class)->args([
         service('phpmyfaq.configuration'),
@@ -626,7 +628,7 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set('phpmyfaq.queue.runner.post-response-capability', PostResponseCapability::class);
     $services->set('phpmyfaq.queue.runner.throttle', RunThrottle::class)->args([
-        PMF_ROOT_DIR . '/cache/locks/in-request.touch',
+        PMF_CONTENT_DIR . '/core/locks/in-request.touch',
     ]);
     // Public: the Kernel fetches it from the compiled container
     $services
@@ -634,7 +636,8 @@ return static function (ContainerConfigurator $container): void {
         ->public()
         ->args([
             service('phpmyfaq.configuration'),
-            service('phpmyfaq.queue.runner'),
+            // Lazy: building the runner builds the scheduler tasks, which is not free on every request
+            service_closure('phpmyfaq.queue.runner'),
             service('phpmyfaq.queue.runner.state'),
             service('phpmyfaq.queue.runner.post-response-capability'),
             service('phpmyfaq.queue.runner.throttle'),

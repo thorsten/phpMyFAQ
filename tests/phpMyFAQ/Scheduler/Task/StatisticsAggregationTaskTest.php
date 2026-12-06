@@ -7,15 +7,36 @@ use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\TaskResult;
+use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use RuntimeException;
 
 #[CoversClass(StatisticsAggregationTask::class)]
 #[UsesClass(TaskResult::class)]
+#[UsesClass(Translation::class)]
 class StatisticsAggregationTaskTest extends TestCase
 {
+    private ?Translation $savedTranslation = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $property = new ReflectionProperty(Translation::class, 'translation');
+        $this->savedTranslation = $property->getValue();
+        Translation::resetInstance();
+    }
+
+    protected function tearDown(): void
+    {
+        new ReflectionProperty(Translation::class, 'translation')->setValue(null, $this->savedTranslation);
+
+        parent::tearDown();
+    }
+
     public function testAggregateStatisticsReturnsFailureWhenExceptionThrown(): void
     {
         $configuration = $this->createConfigurationStub([]);
@@ -31,7 +52,7 @@ class StatisticsAggregationTaskTest extends TestCase
         $statistics = $this->createStub(Statistics::class);
         $statistics->method('totalFaqs')->willThrowException(new RuntimeException('Query failed'));
 
-        $task = new StatisticsAggregationTask($configuration, $session, $statistics);
+        $task = new StatisticsAggregationTask($configuration, $session, static fn(): Statistics => $statistics);
         $result = $task->run();
 
         $this->assertFalse($result->success);
@@ -39,6 +60,60 @@ class StatisticsAggregationTaskTest extends TestCase
         $this->assertNull($result->details['totalFaqs']);
         $this->assertNull($result->details['totalSessions']);
         $this->assertSame('Query failed', $result->details['error']);
+    }
+
+    public function testStatisticsAreNotBuiltBeforeTheTaskRuns(): void
+    {
+        $built = false;
+        $task = new StatisticsAggregationTask(
+            $this->createConfigurationStub([]),
+            $this->createStub(Session::class),
+            function () use (&$built): Statistics {
+                $built = true;
+
+                return $this->createStub(Statistics::class);
+            },
+        );
+
+        $this->assertFalse($built);
+
+        $task->run();
+
+        $this->assertTrue($built);
+    }
+
+    public function testRunWithoutARequestLanguageFallsBackToTheDefaultLanguage(): void
+    {
+        $session = $this->createStub(Session::class);
+        $session->method('getNumberOfSessions')->willReturn(3);
+        $statistics = $this->createStub(Statistics::class);
+        $statistics->method('totalFaqs')->willReturn(7);
+
+        $result = new StatisticsAggregationTask(
+            $this->createConfigurationStub([]),
+            $session,
+            static fn(): Statistics => $statistics,
+        )->run();
+
+        $this->assertTrue($result->success);
+        $this->assertSame(7, $result->details['totalFaqs']);
+        $this->assertSame('en', Translation::getInstance()->getCurrentLanguage());
+    }
+
+    public function testRunKeepsTheLanguageOfTheRequest(): void
+    {
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage(defaultLanguage: 'en')
+            ->setCurrentLanguage(currentLanguage: 'de');
+
+        new StatisticsAggregationTask(
+            $this->createConfigurationStub([]),
+            $this->createStub(Session::class),
+            fn(): Statistics => $this->createStub(Statistics::class),
+        )->run();
+
+        $this->assertSame('de', Translation::getInstance()->getCurrentLanguage());
     }
 
     /**

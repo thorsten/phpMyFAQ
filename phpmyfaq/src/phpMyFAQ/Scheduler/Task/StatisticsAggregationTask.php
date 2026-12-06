@@ -19,19 +19,26 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Scheduler\Task;
 
+use Closure;
 use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskResult;
+use phpMyFAQ\Translation;
 use Throwable;
 
 final class StatisticsAggregationTask implements ScheduledTaskInterface
 {
+    /**
+     * @param Closure(): Statistics $statistics resolved when the task runs, because Statistics reads the
+     *                                          translations in its constructor and the task is built
+     *                                          before a request language exists
+     */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly AdminSession $adminSession,
-        private readonly Statistics $statistics,
+        private readonly Closure $statistics,
     ) {
     }
 
@@ -48,10 +55,13 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
     public function run(): TaskResult
     {
         try {
+            $this->ensureTranslations();
+            $statistics = ($this->statistics)();
+
             return new TaskResult(true, [
                 'success' => true,
                 'generatedAt' => time(),
-                'totalFaqs' => $this->statistics->totalFaqs(),
+                'totalFaqs' => $statistics->totalFaqs(),
                 'totalSessions' => $this->adminSession->getNumberOfSessions(),
                 'error' => null,
             ]);
@@ -69,5 +79,22 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
                 'error' => $throwable->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Command line and web cron runs have no request language; fall back to the default one.
+     * A language set by the request is left alone.
+     */
+    private function ensureTranslations(): void
+    {
+        $translation = Translation::getInstance();
+        if ($translation->getCurrentLanguage() !== '') {
+            return;
+        }
+
+        $translation
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage(defaultLanguage: 'en')
+            ->setCurrentLanguage(currentLanguage: 'en');
     }
 }
