@@ -469,6 +469,31 @@ readonly class DatabaseTransport
     }
 
     /**
+     * Marks a stale reservation as failed. Like releaseStaleReservation(), the update only applies
+     * while the reservation is still older than the given time.
+     */
+    public function markStaleReservationFailed(
+        int $jobId,
+        DateTimeImmutable $reservedBefore,
+        int $attempts,
+        string $error,
+    ): bool {
+        $db = $this->configuration->getDb();
+        $failed = $db->query(sprintf(
+            "UPDATE %s SET delivered_at = NULL, failed_at = '%s', attempts = %d, last_error = '%s' "
+            . "WHERE id = %d AND delivered_at < '%s'",
+            $this->table(),
+            $db->escape($this->now()),
+            $attempts,
+            $db->escape($this->truncate($error)),
+            $jobId,
+            $db->escape($reservedBefore->format('Y-m-d H:i:s')),
+        ));
+
+        return $failed !== false && $db->affectedRows() === 1;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function decodeHeaders(string $rawHeaders): array

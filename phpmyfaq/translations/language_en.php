@@ -1864,8 +1864,8 @@ $LANG_CONF['queue.runner'] = ['select', 'Background job runner'];
 $LANG_CONF['queue.stallWarningSeconds'] = ['input', 'Warn when no job run happened for this many seconds'];
 $LANG_CONF['queue.failedRetentionDays'] = ['input', 'Delete failed jobs after this many days'];
 $LANG_CONF['queue.webCronMaxJobs'] = ['input', 'Maximum jobs per web cron call'];
-$LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximum seconds per web cron call'];
-$LANG_CONF['queue.reservationTimeout'] = ['input', 'Seconds until a job taken by a crashed run is released again', 'At least 60, default 900'];
+$LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximum seconds per web cron call', 'At most 300, default 20; 0 uses the default'];
+$LANG_CONF['queue.reservationTimeout'] = ['input', 'Seconds until a job taken by a crashed run is released again', 'At least 60, default 900. Must be longer than the longest job that does not run in chunks'];
 
 $LANG_CONF['storage.useRedisForConfiguration'] = [
     'checkbox',

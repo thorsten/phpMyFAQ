@@ -84,7 +84,7 @@ class TaskScheduler
         // A cron entry that fires exactly one interval later starts a second or two early or late;
         // without a tolerance an "early" start would skip the task until the next interval.
         $interval = $task->getIntervalSeconds();
-        $tolerance = min(self::MAX_TOLERANCE_SECONDS, intdiv($interval, 10));
+        $tolerance = min(self::MAX_TOLERANCE_SECONDS, intdiv(num1: $interval, num2: 10));
 
         return ($now - $lastRunAt) >= ($interval - $tolerance);
     }

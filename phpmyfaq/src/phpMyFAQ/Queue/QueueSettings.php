@@ -32,8 +32,16 @@ final class QueueSettings
     ];
 
     /**
-     * The runner must be one of the known modes, the numeric settings non-negative whole numbers.
-     * Only keys that are part of the submitted data are checked.
+     * Lower and upper limits beyond "non-negative". The reservation timeout must stay well above the
+     * longest chunk (20 s); a web cron run is a web request and stays short.
+     */
+    private const array MINIMUM = ['queue.reservationTimeout' => 60];
+
+    private const array MAXIMUM = ['queue.webCronMaxSeconds' => 300];
+
+    /**
+     * The runner must be one of the known modes, the numeric settings non-negative whole numbers
+     * within their limits. Only keys that are part of the submitted data are checked.
      *
      * @param array<array-key, mixed> $submitted
      * @return string|null the first invalid key, or null when everything submitted is valid
@@ -57,8 +65,17 @@ final class QueueSettings
             if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
                 return $key;
             }
+
+            if (!self::isWithinLimits($key, (int) $value)) {
+                return $key;
+            }
         }
 
         return null;
+    }
+
+    private static function isWithinLimits(string $key, int $value): bool
+    {
+        return $value >= (self::MINIMUM[$key] ?? 0) && $value <= (self::MAXIMUM[$key] ?? PHP_INT_MAX);
     }
 }

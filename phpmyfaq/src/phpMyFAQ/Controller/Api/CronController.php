@@ -47,6 +47,9 @@ final class CronController extends AbstractController
 
     private const int DEFAULT_MAX_SECONDS = 20;
 
+    /** Upper bound for queue.webCronMaxSeconds, also for a value stored before the limit existed. */
+    private const int MAX_SECONDS = 300;
+
     public function __construct(
         private readonly QueueRunner $runner,
         #[\SensitiveParameter]
@@ -119,7 +122,7 @@ final class CronController extends AbstractController
         // A web request must always be bounded; 0 ("unlimited") is not accepted here.
         return new RunBudget(
             $maxJobs > 0 ? $maxJobs : self::DEFAULT_MAX_JOBS,
-            $maxSeconds > 0 ? $maxSeconds : self::DEFAULT_MAX_SECONDS,
+            $maxSeconds > 0 ? min($maxSeconds, self::MAX_SECONDS) : self::DEFAULT_MAX_SECONDS,
         );
     }
 

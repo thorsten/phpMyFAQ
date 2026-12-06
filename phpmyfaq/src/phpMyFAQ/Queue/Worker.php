@@ -35,7 +35,11 @@ class Worker
 {
     private const int MAX_CONTINUATIONS = 1000;
 
-    private const float DEFAULT_CHUNK_SECONDS = 20.0;
+    /**
+     * Longest time one chunk of a resumable job may take, also within a longer run. It stays well
+     * below the shortest reservation timeout (60 s), so a healthy chunk is never taken for stale.
+     */
+    private const float MAX_CHUNK_SECONDS = 20.0;
 
     /** @var array<string, callable|ResumableHandler> */
     private array $handlers = [];
@@ -162,12 +166,13 @@ class Worker
         }
 
         $cursor = $job->headers['cursor'] ?? null;
+        $chunkDeadline = ($this->now)() + self::MAX_CHUNK_SECONDS;
 
         return $handler->handle(
             $message,
             new JobContext(
                 cursor: is_string($cursor) ? $cursor : null,
-                deadline: $deadline ?? (($this->now)() + self::DEFAULT_CHUNK_SECONDS),
+                deadline: $deadline === null ? $chunkDeadline : min($deadline, $chunkDeadline),
             ),
         );
     }
@@ -304,7 +309,7 @@ class Worker
             $policy = $this->policyOf($job);
 
             if ($policy->isExhausted($attempts)) {
-                $this->fail($job, $attempts, $reason);
+                $this->failStale($job, $reservedBefore, $attempts, $reason);
                 continue;
             }
 
@@ -319,6 +324,19 @@ class Worker
         }
 
         return count($staleJobs);
+    }
+
+    /**
+     * Marks a stale job failed only while its reservation is still the stale one: another runner
+     * may have released it and a third reserved it again since the stale list was read.
+     */
+    private function failStale(ReservedJob $job, DateTimeImmutable $reservedBefore, int $attempts, string $reason): void
+    {
+        if (!$this->databaseTransport->markStaleReservationFailed($job->id, $reservedBefore, $attempts, $reason)) {
+            return;
+        }
+
+        $this->log($job, $attempts, $attempts, 'job marked as failed', $reason);
     }
 
     private function policyOf(ReservedJob $job): RetryPolicy

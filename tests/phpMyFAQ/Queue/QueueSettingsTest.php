@@ -39,4 +39,27 @@ final class QueueSettingsTest extends TestCase
             );
         }
     }
+
+    public function testTheReservationTimeoutMustBeAtLeastOneMinute(): void
+    {
+        foreach (['0', '59', 30] as $tooShort) {
+            $this->assertSame(
+                'queue.reservationTimeout',
+                QueueSettings::findInvalidKey(['queue.reservationTimeout' => $tooShort]),
+                var_export($tooShort, true),
+            );
+        }
+
+        $this->assertNull(QueueSettings::findInvalidKey(['queue.reservationTimeout' => '60']));
+    }
+
+    public function testTheWebCronRunTimeIsAtMostFiveMinutes(): void
+    {
+        $this->assertSame(
+            'queue.webCronMaxSeconds',
+            QueueSettings::findInvalidKey(['queue.webCronMaxSeconds' => '301']),
+        );
+        $this->assertNull(QueueSettings::findInvalidKey(['queue.webCronMaxSeconds' => '300']));
+        $this->assertNull(QueueSettings::findInvalidKey(['queue.webCronMaxSeconds' => '0']));
+    }
 }
