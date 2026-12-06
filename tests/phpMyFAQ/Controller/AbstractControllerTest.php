@@ -557,6 +557,7 @@ class AbstractControllerTest extends TestCase
             'OAuth2 server metadata' => ['public', '/index.php', '/.well-known/oauth-authorization-server'],
             'captcha image' => ['api', '/api/index.php', '/api/captcha?gen=img&ck=1'],
             'contact form submission' => ['api', '/api/index.php', '/api/contact'],
+            'web cron endpoint' => ['api', '/api/index.php', '/api/cron/run?token=x'],
             'contact form submission in a subdirectory' => ['api', '/faq/api/index.php', '/faq/api/contact'],
         ];
     }
@@ -595,6 +596,7 @@ class AbstractControllerTest extends TestCase
             'captcha path on the frontend' => ['public', '/index.php', '/captcha'],
             'contact endpoint on the frontend' => ['public', '/index.php', '/contact'],
             'OAuth2 token path on the frontend' => ['public', '/index.php', '/oauth/token'],
+            'web cron path on the frontend' => ['public', '/index.php', '/cron/run'],
             'contact page on the API' => ['api', '/api/index.php', '/api/contact.html'],
             'user control panel' => ['public', '/index.php', '/user/ucp'],
             'OAuth2 token path on the admin API' => ['admin-api', '/admin/api/index.php', '/admin/api/oauth/token'],
