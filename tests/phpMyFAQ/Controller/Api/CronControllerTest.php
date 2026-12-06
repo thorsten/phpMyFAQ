@@ -38,6 +38,7 @@ class CronControllerTest extends TestCase
         bool $rateLimited = false,
         ?\Throwable $throws = null,
         ?QueueRunner $runner = null,
+        bool $tokenMustNotBeChecked = false,
     ): CronController {
         if ($runner === null) {
             $runner = $this->createStub(QueueRunner::class);
@@ -48,8 +49,15 @@ class CronControllerTest extends TestCase
             }
         }
 
-        $token = $this->createStub(WebCronToken::class);
-        $token->method('matches')->willReturnCallback(static fn(string $candidate): bool => $candidate === self::TOKEN);
+        if ($tokenMustNotBeChecked) {
+            $token = $this->createMock(WebCronToken::class);
+            $token->expects($this->never())->method('matches');
+        } else {
+            $token = $this->createStub(WebCronToken::class);
+            $token
+                ->method('matches')
+                ->willReturnCallback(static fn(string $candidate): bool => $candidate === self::TOKEN);
+        }
 
         // RateLimiter is final: use a real one on in-memory storage and exhaust the client's budget.
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
@@ -99,6 +107,30 @@ class CronControllerTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
     }
 
+    public function testAnArrayValuedTokenIsForbiddenLikeAWrongToken(): void
+    {
+        $request = Request::create('/api/cron/run', 'GET', ['token' => ['x']]);
+
+        $response = $this->controller()->run($request);
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(['status' => 'forbidden'], json_decode((string) $response->getContent(), true));
+    }
+
+    public function testAnEmptyHeaderFallsBackToTheQueryToken(): void
+    {
+        $response = $this->controller()->run($this->request(self::TOKEN, ''));
+
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    public function testANonEmptyHeaderWinsOverTheQueryToken(): void
+    {
+        $response = $this->controller()->run($this->request(self::TOKEN, 'wrong'));
+
+        $this->assertSame(403, $response->getStatusCode());
+    }
+
     public function testTheResponseCarriesNoJobDetails(): void
     {
         $response = $this->controller(RunResult::completed(7, 2))->run($this->request(self::TOKEN));
@@ -129,7 +161,7 @@ class CronControllerTest extends TestCase
 
     public function testRateLimitedRequestsGet429BeforeTheTokenIsChecked(): void
     {
-        $response = $this->controller(rateLimited: true)->run($this->request(self::TOKEN));
+        $response = $this->controller(rateLimited: true, tokenMustNotBeChecked: true)->run($this->request(self::TOKEN));
 
         $this->assertSame(429, $response->getStatusCode());
         $this->assertGreaterThanOrEqual(1, (int) $response->headers->get('Retry-After'));

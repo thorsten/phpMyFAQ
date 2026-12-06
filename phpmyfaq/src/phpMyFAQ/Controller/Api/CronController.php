@@ -63,6 +63,11 @@ final class CronController extends AbstractController
         content: new OA\MediaType\Json(example: '{"status": "ok"}'),
     )]
     #[OA\Response(response: 403, description: 'The token is missing or wrong.')]
+    #[OA\Response(
+        response: 500,
+        description: 'The run failed.',
+        content: new OA\MediaType\Json(example: '{"status": "error"}'),
+    )]
     #[OA\Response(response: 429, description: 'Too many requests from this address.')]
     #[Route(path: 'cron/run', name: 'api.cron.run', methods: ['GET'])]
     public function run(Request $request): JsonResponse
@@ -72,7 +77,7 @@ final class CronController extends AbstractController
             return $this->status('rate-limited', Response::HTTP_TOO_MANY_REQUESTS, $this->rateLimiter->getHeaders());
         }
 
-        $candidate = $request->headers->get('X-Cron-Token') ?? $request->query->get('token');
+        $candidate = $this->candidate($request);
         if (!is_string($candidate) || !$this->token->matches($candidate)) {
             return $this->status('forbidden', Response::HTTP_FORBIDDEN);
         }
@@ -90,6 +95,20 @@ final class CronController extends AbstractController
         }
 
         return $this->status($result->status, Response::HTTP_OK);
+    }
+
+    /**
+     * An empty header counts as absent. The query value is read raw: the typed accessor throws
+     * on an array value, which would answer 400 instead of the uniform 403.
+     */
+    private function candidate(Request $request): mixed
+    {
+        $header = $request->headers->get('X-Cron-Token');
+        if (is_string($header) && $header !== '') {
+            return $header;
+        }
+
+        return $request->query->all()['token'] ?? null;
     }
 
     private function budget(): RunBudget
