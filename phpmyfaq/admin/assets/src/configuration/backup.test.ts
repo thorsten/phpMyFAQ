@@ -116,6 +116,18 @@ describe('handleBackup', () => {
     expect(document.getElementById('pmf-backup-download')?.classList.contains('d-none')).toBe(true);
   });
 
+  it('shows neither failure nor download when the page is left while the job runs', async () => {
+    vi.spyOn(jobsApi, 'startBackup').mockResolvedValue({ jobId: 9, token: 'abc123' });
+    vi.spyOn(driver, 'driveJob').mockResolvedValue('stopped');
+
+    handleBackup();
+    await click('[data-pmf-backup-type="content"]');
+
+    await vi.waitFor(() => expect(controlsDisabled()).toEqual([false, false]));
+    expect(document.getElementById('pmf-backup-status')?.textContent).toBe('Working');
+    expect(document.getElementById('pmf-backup-download')?.classList.contains('d-none')).toBe(true);
+  });
+
   it('shows the failure text when the backup cannot be started', async () => {
     vi.spyOn(jobsApi, 'startBackup').mockResolvedValue({ error: 'nope' } as never);
 

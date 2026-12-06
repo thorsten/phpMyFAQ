@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
  * them. They run against a real SQLite database, because the bug is in what the queries select.
  */
 #[CoversClass(DatabaseTransport::class)]
+#[CoversClass(JobDriver::class)]
 #[CoversClass(Worker::class)]
 #[UsesClass(Database::class)]
 #[UsesClass(JobContext::class)]
@@ -204,6 +205,23 @@ class StaleReservationTest extends TestCase
         $worker = new Worker($transport, reservationTimeout: 900);
 
         $this->assertSame(1, $worker->releaseStaleReservations());
+    }
+
+    public function testTheBrowserDriverReleasesAndAdvancesAJobWhoseChunkDied(): void
+    {
+        $jobId = $this->enqueueMail();
+        $this->interruptWorkerWhileHandling($jobId, reservedSecondsAgo: 901);
+
+        $handled = 0;
+        $worker = $this->createWorker(static function () use (&$handled): void {
+            ++$handled;
+        });
+
+        $progress = new JobDriver($this->transport, $worker)->advance($jobId);
+
+        $this->assertSame('finished', $progress['status']);
+        $this->assertSame(1, $handled);
+        $this->assertSame(0, $this->countJobs());
     }
 
     /**

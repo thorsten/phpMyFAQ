@@ -41,6 +41,52 @@ class JobDriverTest extends TestCase
         $this->assertSame(['status' => 'continue', 'done' => 2, 'total' => 9], $driver->advance(4));
     }
 
+    public function testStaleReservationsAreReleasedBeforeTheJobIsReserved(): void
+    {
+        $calls = [];
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturnCallback(static function () use (&$calls): ?ReservedJob {
+            $calls[] = 'reserve';
+
+            return null;
+        });
+        $transport->method('find')->willReturn(null);
+
+        $worker = $this->createMock(Worker::class);
+        $worker
+            ->expects($this->once())
+            ->method('releaseStaleReservations')
+            ->willReturnCallback(static function () use (&$calls): int {
+                $calls[] = 'release';
+
+                return 1;
+            });
+
+        new JobDriver($transport, $worker)->advance(4);
+
+        $this->assertSame(['release', 'reserve'], $calls);
+    }
+
+    public function testAFailingStaleReleaseStillAdvancesTheJob(): void
+    {
+        $job = $this->job();
+        $transport = $this->createStub(DatabaseTransport::class);
+        $transport->method('reserveById')->willReturn($job);
+
+        $worker = $this->createStub(Worker::class);
+        $worker->method('releaseStaleReservations')->willThrowException(new \RuntimeException('locked'));
+        $worker->method('process')->willReturn(JobOutcome::finished());
+
+        $previous = ini_set('error_log', '/dev/null');
+        try {
+            $progress = new JobDriver($transport, $worker)->advance(4);
+        } finally {
+            ini_set('error_log', (string) $previous);
+        }
+
+        $this->assertSame('finished', $progress['status']);
+    }
+
     public function testAJobHeldByAWorkerReportsItsStoredProgressAndRunsNothing(): void
     {
         $transport = $this->createStub(DatabaseTransport::class);

@@ -22,6 +22,7 @@ namespace phpMyFAQ\Queue;
 use Closure;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Transport\ReservedJob;
+use Throwable;
 
 /**
  * Lets an administrator's browser push one job forward in short chunks while a progress bar
@@ -50,12 +51,27 @@ class JobDriver
      */
     public function advance(int $jobId): array
     {
+        $this->releaseStaleReservations();
+
         $job = $this->databaseTransport->reserveById($jobId);
         if ($job === null) {
             return $this->progress($jobId);
         }
 
         return $this->worker->process($job, ($this->now)() + self::CHUNK_SECONDS)->toArray();
+    }
+
+    /**
+     * A chunk that died (fatal error, memory or time limit) leaves its job reserved. Without a
+     * runner nothing else would release it, and the browser would wait for it forever.
+     */
+    private function releaseStaleReservations(): void
+    {
+        try {
+            $this->worker->releaseStaleReservations();
+        } catch (Throwable $throwable) {
+            error_log('Queue job driver could not release stale reservations: ' . $throwable->getMessage());
+        }
     }
 
     /**

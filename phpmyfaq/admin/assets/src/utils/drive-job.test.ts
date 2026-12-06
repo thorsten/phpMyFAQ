@@ -75,6 +75,96 @@ describe('driveJob', () => {
     expect(jobsApi.advanceJob).toHaveBeenCalledTimes(1);
   });
 
+  it('gives up when the job stands still for the stall timeout', async () => {
+    vi.spyOn(jobsApi, 'advanceJob').mockResolvedValue({ status: 'continue', done: 3, total: 4 });
+    let clock = 0;
+    const wait = vi.fn((ms: number): Promise<void> => {
+      clock += ms;
+      return Promise.resolve();
+    });
+
+    const result = await driveJob(5, 'csrf', () => undefined, {
+      wait,
+      pauseMs: 500,
+      stallTimeoutMs: 120000,
+      now: () => clock,
+    });
+
+    expect(result).toBe('failed');
+    expect(clock).toBe(120000);
+    expect(jobsApi.advanceJob).toHaveBeenCalledTimes(241);
+  });
+
+  it('counts the time of failed requests towards the stall timeout', async () => {
+    const advance = vi.spyOn(jobsApi, 'advanceJob');
+    advance.mockResolvedValueOnce({ status: 'continue', done: 3, total: 4 });
+    advance.mockRejectedValueOnce(new Error('500'));
+    advance.mockResolvedValue({ status: 'continue', done: 3, total: 4 });
+    let clock = 0;
+    const wait = (ms: number): Promise<void> => {
+      clock += ms;
+      return Promise.resolve();
+    };
+
+    const result = await driveJob(5, 'csrf', () => undefined, {
+      wait,
+      pauseMs: 60000,
+      stallTimeoutMs: 120000,
+      now: () => clock,
+    });
+
+    expect(result).toBe('failed');
+    expect(clock).toBe(120000);
+  });
+
+  it('keeps driving a job that progresses slowly', async () => {
+    const advance = vi.spyOn(jobsApi, 'advanceJob');
+    for (let done = 1; done <= 5; done += 1) {
+      advance.mockResolvedValueOnce({ status: 'continue', done, total: 6 });
+    }
+    advance.mockResolvedValueOnce({ status: 'finished', done: 0, total: 0 });
+    let clock = 0;
+    const wait = (ms: number): Promise<void> => {
+      clock += ms;
+      return Promise.resolve();
+    };
+
+    const result = await driveJob(5, 'csrf', () => undefined, {
+      wait,
+      pauseMs: 100000,
+      stallTimeoutMs: 120000,
+      now: () => clock,
+    });
+
+    expect(result).toBe('finished');
+    expect(clock).toBe(500000);
+  });
+
+  it('stops polling when the page is left', async () => {
+    const advance = vi.spyOn(jobsApi, 'advanceJob').mockResolvedValue({ status: 'continue', done: 1, total: 4 });
+    const wait = vi.fn((): Promise<void> => {
+      window.dispatchEvent(new Event('pagehide'));
+      return Promise.resolve();
+    });
+
+    expect(await driveJob(5, 'csrf', () => undefined, { wait })).toBe('stopped');
+    expect(advance).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes its page listener when the loop ends', async () => {
+    vi.spyOn(jobsApi, 'advanceJob').mockResolvedValue({ status: 'finished', done: 0, total: 0 });
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+
+    await driveJob(5, 'csrf', () => undefined, { wait: noWait });
+
+    const listener = add.mock.calls.find(([type]) => type === 'pagehide')?.[1];
+    expect(listener).toBeDefined();
+    expect(remove).toHaveBeenCalledWith('pagehide', listener);
+    add.mockRestore();
+    remove.mockRestore();
+  });
+
   it('waits between steps', async () => {
     vi.spyOn(jobsApi, 'advanceJob')
       .mockResolvedValueOnce({ status: 'continue', done: 1, total: 2 })
