@@ -19,48 +19,83 @@ import { JobRequestError } from '../api/job-request-error';
 export interface DriveJobOptions {
   pauseMs?: number;
   maxConsecutiveErrors?: number;
+  /** Give up when neither the status nor the done counter changed for this long. */
+  stallTimeoutMs?: number;
   wait?: (ms: number) => Promise<void>;
+  /** Current time in milliseconds; injected by tests. */
+  now?: () => number;
 }
+
+/** 'stopped' means the page was left before the job ended; the job itself goes on. */
+export type DriveJobResult = 'finished' | 'failed' | 'stopped';
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Pushes a queued job forward chunk by chunk until it has finished or failed.
  * A running worker may process the same job; the server decides who runs each chunk.
+ * A job whose progress stands still for stallTimeoutMs counts as failed, and leaving the page stops the loop.
  */
 export const driveJob = async (
   jobId: number,
   csrf: string,
   onProgress: (progress: JobProgress) => void,
   options: DriveJobOptions = {}
-): Promise<'finished' | 'failed'> => {
+): Promise<DriveJobResult> => {
   const pauseMs = options.pauseMs ?? 500;
   const maxConsecutiveErrors = options.maxConsecutiveErrors ?? 5;
+  const stallTimeoutMs = options.stallTimeoutMs ?? 120000;
   const wait = options.wait ?? sleep;
+  const now = options.now ?? Date.now;
   let consecutiveErrors = 0;
+  let lastStatus: string | null = null;
+  let lastDone: number | null = null;
+  let lastChangeAt = now();
+  let pageLeft = false;
+  const onPageHide = (): void => {
+    pageLeft = true;
+  };
 
-  for (;;) {
-    let progress: JobProgress;
-    try {
-      progress = await advanceJob(jobId, csrf);
-      consecutiveErrors = 0;
-    } catch (error) {
-      consecutiveErrors += 1;
-      if ((error instanceof JobRequestError && error.fatal) || consecutiveErrors >= maxConsecutiveErrors) {
-        throw error;
+  window.addEventListener('pagehide', onPageHide);
+
+  try {
+    for (;;) {
+      if (pageLeft) {
+        return 'stopped';
+      }
+
+      let progress: JobProgress;
+      try {
+        progress = await advanceJob(jobId, csrf);
+        consecutiveErrors = 0;
+      } catch (error) {
+        consecutiveErrors += 1;
+        if ((error instanceof JobRequestError && error.fatal) || consecutiveErrors >= maxConsecutiveErrors) {
+          throw error;
+        }
+
+        await wait(pauseMs);
+        continue;
+      }
+
+      onProgress(progress);
+
+      if (progress.status === 'finished' || progress.status === 'failed') {
+        return progress.status;
+      }
+
+      if (progress.status !== lastStatus || progress.done !== lastDone) {
+        lastStatus = progress.status;
+        lastDone = progress.done;
+        lastChangeAt = now();
+      } else if (now() - lastChangeAt >= stallTimeoutMs) {
+        return 'failed';
       }
 
       await wait(pauseMs);
-      continue;
     }
-
-    onProgress(progress);
-
-    if (progress.status === 'finished' || progress.status === 'failed') {
-      return progress.status;
-    }
-
-    await wait(pauseMs);
+  } finally {
+    window.removeEventListener('pagehide', onPageHide);
   }
 };
 

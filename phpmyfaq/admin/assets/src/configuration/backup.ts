@@ -59,6 +59,10 @@ const runBackup = async (type: 'content' | 'logs', area: HTMLElement): Promise<v
     }
 
     const result = await driveJob(jobId, csrf, (progress) => renderProgress(bar, progress));
+    if (result === 'stopped') {
+      return;
+    }
+
     if (result === 'failed') {
       showFailure();
       return;
