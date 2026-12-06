@@ -256,6 +256,7 @@ class Migration430DevTest extends TestCase
                 'queue.stallWarningSeconds' => '3600',
                 'queue.failedRetentionDays' => '30',
                 'queue.reservationTimeout' => '900',
+                'queue.scheduledBackupsToKeep' => '7',
             ],
             $added,
         );

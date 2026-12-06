@@ -460,7 +460,7 @@ class Client extends Instance
      * The tenant starts from a copy of the master faqconfig. Everything that would let the
      * tenant admin reach the master instance is reset: the shared Redis configuration storage
      * stays off until the tenant opts in, every secret is blanked and the tenant gets its own
-     * phpMyFAQ token.
+     * phpMyFAQ token and web cron token. The last-run state of the job runners starts empty.
      *
      * @return list<string>
      */
@@ -482,6 +482,14 @@ class Client extends Instance
                 $targetPrefix,
                 bin2hex(random_bytes(16)),
             ),
+            // The web cron token is a secret like the one above; the run state belongs to the master.
+            sprintf(
+                "UPDATE %sfaqconfig SET config_value = '%s' WHERE config_name = 'queue.webCronToken'",
+                $targetPrefix,
+                bin2hex(random_bytes(32)),
+            ),
+            sprintf("UPDATE %sfaqconfig SET config_value = '0' WHERE config_name = 'queue.lastRunAt'", $targetPrefix),
+            sprintf("UPDATE %sfaqconfig SET config_value = '' WHERE config_name = 'queue.lastRunBy'", $targetPrefix),
         ];
     }
 

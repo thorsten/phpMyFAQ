@@ -40,6 +40,18 @@ final class QueueSettingsTest extends TestCase
         }
     }
 
+    public function testTheNumberOfScheduledBackupsIsANonNegativeWholeNumber(): void
+    {
+        $this->assertNull(QueueSettings::findInvalidKey(['queue.scheduledBackupsToKeep' => '0']));
+        $this->assertNull(QueueSettings::findInvalidKey(['queue.scheduledBackupsToKeep' => '14']));
+        foreach (['-1', 'many', '1.5'] as $invalid) {
+            $this->assertSame(
+                'queue.scheduledBackupsToKeep',
+                QueueSettings::findInvalidKey(['queue.scheduledBackupsToKeep' => $invalid]),
+            );
+        }
+    }
+
     public function testTheReservationTimeoutMustBeAtLeastOneMinute(): void
     {
         foreach (['0', '59', 30] as $tooShort) {

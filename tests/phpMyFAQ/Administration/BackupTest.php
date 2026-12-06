@@ -220,6 +220,25 @@ class BackupTest extends TestCase
     /**
      * @throws SodiumException
      */
+    public function testDeleteBackupRecordRemovesTheMetadataRowOfTheFile(): void
+    {
+        $queries = [];
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
+
+            return true;
+        });
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $deleted = new Backup($configuration, $this->mockDatabaseHelper)->deleteBackupRecord('phpmyfaq-data.sql');
+
+        $this->assertTrue($deleted);
+        $this->assertSame(["DELETE FROM faqbackup WHERE filename = 'phpmyfaq-data.sql'"], $queries);
+    }
+
     public function testVerifyBackupWithNonExistentFile(): void
     {
         $this->mockDb->method('escape')->willReturnArgument(0);

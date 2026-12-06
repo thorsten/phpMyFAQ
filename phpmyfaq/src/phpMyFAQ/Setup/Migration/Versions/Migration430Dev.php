@@ -204,6 +204,7 @@ readonly class Migration430Dev extends AbstractMigration
             'queue.stallWarningSeconds' => '3600',
             'queue.failedRetentionDays' => '30',
             'queue.reservationTimeout' => '900',
+            'queue.scheduledBackupsToKeep' => '7',
         ];
 
         foreach ($defaults as $key => $value) {

@@ -29,6 +29,7 @@ final class QueueSettings
         'queue.webCronMaxJobs',
         'queue.webCronMaxSeconds',
         'queue.reservationTimeout',
+        'queue.scheduledBackupsToKeep',
     ];
 
     /**

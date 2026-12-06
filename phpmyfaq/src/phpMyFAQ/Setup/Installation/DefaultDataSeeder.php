@@ -369,6 +369,7 @@ class DefaultDataSeeder
             'queue.stallWarningSeconds' => '3600',
             'queue.failedRetentionDays' => '30',
             'queue.reservationTimeout' => '900',
+            'queue.scheduledBackupsToKeep' => '7',
             'session.handler' => 'files',
             'session.redisDsn' => 'tcp://redis:6379?database=0',
             'storage.useRedisForConfiguration' => 'false',

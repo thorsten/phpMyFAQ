@@ -22,13 +22,16 @@ namespace phpMyFAQ\Queue\Handler;
 use Closure;
 use InvalidArgumentException;
 use phpMyFAQ\Administration\Backup;
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Queue\JobContext;
 use phpMyFAQ\Queue\JobOutcome;
 use phpMyFAQ\Queue\Message\BackupMessage;
 use phpMyFAQ\Queue\Message\QueueMessageInterface;
 use RuntimeException;
 use SensitiveParameter;
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
+use Throwable;
 
 /**
  * Exports the database table by table. Each table goes to its own chunk file, so repeating a
@@ -39,18 +42,28 @@ final class BackupHandler implements ResumableHandler
     /** Work files of a job that died are removed after this many seconds. */
     private const int STALE_WORK_FILE_SECONDS = 86_400;
 
+    /** Finished backups kept when queue.scheduledBackupsToKeep is missing or 0. */
+    private const int DEFAULT_BACKUPS_TO_KEEP = 7;
+
     /** @var Closure(): int */
     private readonly Closure $now;
 
+    private readonly Filesystem $filesystem;
+
     /**
      * @param (Closure(): int)|null $now unix time; injected by tests
+     * @param Configuration|null $configuration number of backups to keep and the logger; without
+     *   it the default number is kept and nothing is logged
      */
     public function __construct(
         private readonly Backup $backup,
         private readonly string $directory,
         ?Closure $now = null,
+        private readonly ?Configuration $configuration = null,
+        ?Filesystem $filesystem = null,
     ) {
         $this->now = $now ?? time(...);
+        $this->filesystem = $filesystem ?? new Filesystem();
     }
 
     public static function pointerFile(string $directory, #[SensitiveParameter] string $token): string
@@ -74,7 +87,7 @@ final class BackupHandler implements ResumableHandler
 
         $previousUmask = umask(0o077);
         try {
-            return $this->export($message, $context, new Filesystem());
+            return $this->export($message, $context, $this->filesystem);
         } finally {
             umask($previousUmask);
         }
@@ -83,8 +96,7 @@ final class BackupHandler implements ResumableHandler
     private function export(BackupMessage $message, JobContext $context, Filesystem $filesystem): JobOutcome
     {
         $filesystem->mkdir($this->directory, mode: 0o700);
-        // An existing directory may have been created with wider permissions.
-        $filesystem->chmod($this->directory, mode: 0o700);
+        $this->tightenDirectory($filesystem);
 
         if ($context->cursor === null) {
             $this->sweepStaleWorkFiles($filesystem);
@@ -117,6 +129,29 @@ final class BackupHandler implements ResumableHandler
         }
 
         return $this->finish($filesystem, $message, $tableNames, $total);
+    }
+
+    /**
+     * An existing directory may have been created with wider permissions, for example by a 4.2
+     * cron job. A directory owned by another user cannot be changed; the backup still works as
+     * long as it is writable, so that is only a warning.
+     */
+    private function tightenDirectory(Filesystem $filesystem): void
+    {
+        clearstatcache(true, $this->directory);
+        $permissions = fileperms($this->directory);
+        if ($permissions === false || ($permissions & 0o077) === 0) {
+            return;
+        }
+
+        try {
+            $filesystem->chmod($this->directory, mode: 0o700);
+        } catch (IOException $exception) {
+            $this->configuration?->getLogger()->warning('The backup directory could not be restricted to its owner; backups stay readable for others.', [
+                'directory' => $this->directory,
+                'message' => $exception->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -171,7 +206,99 @@ final class BackupHandler implements ResumableHandler
         $this->write($filesystem, self::pointerFile($this->directory, $message->token), $fileName);
         $filesystem->remove([...$chunkFiles, $workFile]);
 
+        $this->pruneFinishedBackups($filesystem);
+
         return JobOutcome::finished();
+    }
+
+    /**
+     * Keeps the newest finished backups of this handler and deletes older ones. A backup belongs
+     * to this handler when its pointer file <token>.name exists; files without one are never
+     * touched. A failure is logged and never fails the job: the backup itself is complete.
+     */
+    private function pruneFinishedBackups(Filesystem $filesystem): void
+    {
+        $candidates = glob($this->directory . '/*.name');
+        $pointers = array_values(array_filter(
+            $candidates === false ? [] : $candidates,
+            static fn(string $file): bool => preg_match('/^[a-f0-9]{32}\.name$/', basename($file)) === 1,
+        ));
+        $modified = [];
+        foreach ($pointers as $pointer) {
+            $modified[$pointer] = (int) filemtime($pointer);
+        }
+
+        // Newest first; the file name breaks ties so the order is stable.
+        uksort(
+            $modified,
+            static fn(string $left, string $right): int => (
+                [$modified[$right], $left] <=> [
+                    $modified[$left],
+                    $right,
+                ]
+            ),
+        );
+
+        foreach (array_slice(array_keys($modified), $this->backupsToKeep()) as $pointer) {
+            try {
+                $this->removeFinishedBackup($filesystem, $pointer);
+            } catch (Throwable $throwable) {
+                $this->configuration?->getLogger()->warning('An old backup could not be deleted.', [
+                    'pointer' => basename($pointer),
+                    'message' => $throwable->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    private function removeFinishedBackup(Filesystem $filesystem, string $pointer): void
+    {
+        $fileName = $this->backupFileNamedBy($pointer);
+        if ($fileName !== null) {
+            $filesystem->remove($this->directory . '/' . $fileName);
+            $this->backup->deleteBackupRecord($fileName);
+        }
+
+        $filesystem->remove($pointer);
+    }
+
+    /**
+     * The same checks as the download route: a bare .sql file name that resolves inside the
+     * backup directory. Anything else is left alone.
+     */
+    private function backupFileNamedBy(string $pointer): ?string
+    {
+        $content = file_get_contents($pointer);
+        if ($content === false) {
+            throw new RuntimeException(sprintf('The backup pointer %s cannot be read.', basename($pointer)));
+        }
+
+        $fileName = basename(trim($content));
+        $file = $this->directory . '/' . $fileName;
+        if ($fileName !== trim($content) || !str_ends_with($fileName, '.sql') || !is_file($file)) {
+            return null;
+        }
+
+        $directory = realpath($this->directory);
+        $resolved = realpath($file);
+        if (
+            $directory === false
+            || $resolved === false
+            || !str_starts_with($resolved, $directory . DIRECTORY_SEPARATOR)
+        ) {
+            return null;
+        }
+
+        return $fileName;
+    }
+
+    private function backupsToKeep(): int
+    {
+        $configured = $this->configuration?->get('queue.scheduledBackupsToKeep');
+        $keep = is_numeric($configured) ? (int) $configured : 0;
+
+        // 0 only switches the scheduled backup off; backups started by an administrator are still pruned.
+        return $keep > 0 ? $keep : self::DEFAULT_BACKUPS_TO_KEEP;
     }
 
     /**

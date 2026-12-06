@@ -548,6 +548,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.queue.handler.backup', BackupHandler::class)->args([
         service('phpmyfaq.admin.backup'),
         param('phpmyfaq.backup_directory'),
+        null,
+        service('phpmyfaq.configuration'),
     ]);
 
     // Public: bin/worker.php fetches it from a compiled container, which removes private services
@@ -592,6 +594,8 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set('phpmyfaq.scheduler.task.backup', BackupTask::class)->args([
         service('phpmyfaq.queue.message-bus'),
+        service('phpmyfaq.queue.transport.database'),
+        service('phpmyfaq.configuration'),
     ]);
     $services->set('phpmyfaq.scheduler.task.failed-job-cleanup', FailedJobCleanupTask::class)->args([
         service('phpmyfaq.configuration'),

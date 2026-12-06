@@ -2,7 +2,10 @@
 
 namespace phpMyFAQ\Queue\Handler;
 
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use phpMyFAQ\Administration\Backup;
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Queue\JobContext;
 use phpMyFAQ\Queue\JobOutcome;
@@ -10,6 +13,7 @@ use phpMyFAQ\Queue\Message\BackupMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
 use phpMyFAQ\Queue\RetryPolicy;
 use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -285,6 +289,213 @@ class BackupHandlerTest extends TestCase
             BackupMessage::create(BackupType::BACKUP_TYPE_DATA),
             new JobContext(null, $this->farDeadline()),
         );
+    }
+
+    private function configuration(mixed $backupsToKeep, ?TestHandler $logHandler = null): Configuration
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration
+            ->method('get')
+            ->willReturnCallback(static fn(string $key): mixed => $key === 'queue.scheduledBackupsToKeep'
+                ? $backupsToKeep
+                : null);
+        $configuration->method('getLogger')->willReturn(new Logger('test', [$logHandler ?? new TestHandler()]));
+
+        return $configuration;
+    }
+
+    /**
+     * A finished backup of an earlier job: the backup file and its pointer, both $age seconds old.
+     *
+     * @return array{string, string} backup file and pointer file
+     */
+    private function finishedBackup(string $tokenCharacter, int $age): array
+    {
+        $fileName = sprintf('phpmyfaq-data.old-%s.sql', $tokenCharacter);
+        $backup = $this->touchOld($fileName, $age);
+        $pointer = $this->directory . '/' . str_repeat($tokenCharacter, 32) . '.name';
+        file_put_contents($pointer, $fileName);
+        touch($pointer, time() - $age);
+
+        return [$backup, $pointer];
+    }
+
+    private function runBackup(Backup $backup, ?Configuration $configuration, ?Filesystem $filesystem = null): JobOutcome
+    {
+        $message = BackupMessage::create(BackupType::BACKUP_TYPE_DATA);
+
+        return new BackupHandler($backup, $this->directory, null, $configuration, $filesystem)->handle(
+            $message,
+            new JobContext(null, $this->farDeadline()),
+        );
+    }
+
+    public function testOnlyTheNewestFinishedBackupsAreKept(): void
+    {
+        mkdir($this->directory, 0o700);
+        [$newerBackup, $newerPointer] = $this->finishedBackup('a', 3600);
+        [$olderBackup, $olderPointer] = $this->finishedBackup('b', 7200);
+        [$oldestBackup, $oldestPointer] = $this->finishedBackup('c', 10_800);
+
+        $backup = $this->createMock(Backup::class);
+        $backup->method('getBackupTableNames')->willReturn('faqconfig ');
+        $backup->method('backupHeader')->willReturn('-- ');
+        $backup->method('tableBackupQueries')->willReturn('[faqconfig]');
+        $backup->method('createBackup')->willReturn('phpmyfaq-data.new.sql');
+        $deleted = [];
+        $backup
+            ->expects($this->exactly(2))
+            ->method('deleteBackupRecord')
+            ->willReturnCallback(static function (string $fileName) use (&$deleted): bool {
+                $deleted[] = $fileName;
+
+                return true;
+            });
+
+        $outcome = $this->runBackup($backup, $this->configuration('2'));
+
+        $this->assertTrue($outcome->isFinished());
+        $this->assertFileExists($this->directory . '/phpmyfaq-data.new.sql');
+        $this->assertFileExists($newerBackup);
+        $this->assertFileExists($newerPointer);
+        $this->assertFileDoesNotExist($olderBackup);
+        $this->assertFileDoesNotExist($olderPointer);
+        $this->assertFileDoesNotExist($oldestBackup);
+        $this->assertFileDoesNotExist($oldestPointer);
+        $this->assertSame(['phpmyfaq-data.old-b.sql', 'phpmyfaq-data.old-c.sql'], $deleted);
+    }
+
+    public function testZeroKeepsTheDefaultOfSevenForAdminStartedBackups(): void
+    {
+        mkdir($this->directory, 0o700);
+        $pointers = [];
+        foreach (range(1, 8) as $age) {
+            $pointers[] = $this->finishedBackup(dechex($age), $age * 3600)[1];
+        }
+
+        $this->assertTrue($this->runBackup($this->backup(), $this->configuration('0'))->isFinished());
+
+        // The new backup and the six newest old ones stay.
+        foreach (array_slice($pointers, 0, 6) as $kept) {
+            $this->assertFileExists($kept);
+        }
+
+        $this->assertFileDoesNotExist($pointers[6]);
+        $this->assertFileDoesNotExist($pointers[7]);
+    }
+
+    public function testBackupsWithoutAPointerAndForeignFilesAreNeverTouched(): void
+    {
+        mkdir($this->directory, 0o700);
+        $cronBackup = $this->touchOld('phpmyfaq-data.2025-01-01-02-00-00.sql', 900_000);
+        $notes = $this->touchOld('notes.txt', 900_000);
+        $oddPointer = $this->touchOld('readme.name', 900_000);
+        [$queueBackup, $queuePointer] = $this->finishedBackup('e', 900_000);
+
+        $this->runBackup($this->backup(), $this->configuration('1'));
+
+        $this->assertFileExists($cronBackup);
+        $this->assertFileExists($notes);
+        $this->assertFileExists($oddPointer);
+        $this->assertFileDoesNotExist($queueBackup);
+        $this->assertFileDoesNotExist($queuePointer);
+    }
+
+    public function testAPointerNamingAPathOutsideTheDirectoryOnlyLosesThePointer(): void
+    {
+        mkdir($this->directory, 0o700);
+        $outside = tempnam(sys_get_temp_dir(), 'pmf-outside-') . '.sql';
+        file_put_contents($outside, 'keep me');
+        $pointer = $this->directory . '/' . str_repeat('f', 32) . '.name';
+        file_put_contents($pointer, '../' . basename($outside));
+        touch($pointer, time() - 3600);
+        $symlink = $this->directory . '/phpmyfaq-data.link.sql';
+        symlink($outside, $symlink);
+        $linkPointer = $this->directory . '/' . str_repeat('9', 32) . '.name';
+        file_put_contents($linkPointer, 'phpmyfaq-data.link.sql');
+        touch($linkPointer, time() - 7200);
+
+        try {
+            $this->runBackup($this->backup(), $this->configuration('1'));
+
+            $this->assertFileDoesNotExist($pointer);
+            $this->assertFileDoesNotExist($linkPointer);
+            $this->assertSame('keep me', file_get_contents($outside));
+        } finally {
+            @unlink($symlink);
+            unlink($outside);
+        }
+    }
+
+    public function testAPruningErrorIsLoggedAndDoesNotFailTheJob(): void
+    {
+        mkdir($this->directory, 0o700);
+        [, $oldPointer] = $this->finishedBackup('a', 7200);
+
+        $backup = $this->createStub(Backup::class);
+        $backup->method('getBackupTableNames')->willReturn('faqconfig ');
+        $backup->method('backupHeader')->willReturn('-- ');
+        $backup->method('tableBackupQueries')->willReturn('[faqconfig]');
+        $backup->method('createBackup')->willReturn('phpmyfaq-data.new.sql');
+        $backup->method('deleteBackupRecord')->willThrowException(new \RuntimeException('database gone'));
+        $log = new TestHandler();
+
+        $outcome = $this->runBackup($backup, $this->configuration('1', $log));
+
+        $this->assertTrue($outcome->isFinished());
+        $this->assertFileExists($this->directory . '/phpmyfaq-data.new.sql');
+        $this->assertFileExists($oldPointer, 'The pointer stays when its backup could not be removed completely.');
+        $this->assertTrue($log->hasWarningThatContains('An old backup could not be deleted.'));
+    }
+
+    public function testADirectoryThatCannotBeTightenedIsLoggedAndTheBackupStillRuns(): void
+    {
+        mkdir($this->directory, 0o755);
+        chmod($this->directory, 0o755);
+        $directory = $this->directory;
+        $filesystem = new class($directory) extends Filesystem {
+            public function __construct(
+                private readonly string $directory,
+            ) {
+            }
+
+            public function chmod(string|iterable $files, int $mode, int $umask = 0o000, bool $recursive = false): void
+            {
+                if ($files === $this->directory) {
+                    throw new IOException('Operation not permitted');
+                }
+
+                parent::chmod($files, $mode, $umask, $recursive);
+            }
+        };
+        $log = new TestHandler();
+
+        $outcome = $this->runBackup($this->backup(), $this->configuration('7', $log), $filesystem);
+
+        $this->assertTrue($outcome->isFinished());
+        $this->assertTrue($log->hasWarningThatContains('could not be restricted to its owner'));
+    }
+
+    public function testADirectoryWithoutWiderPermissionsIsNotChanged(): void
+    {
+        mkdir($this->directory, 0o700);
+        $filesystem = new class extends Filesystem {
+            /** @var list<string> */
+            public array $changed = [];
+
+            public function chmod(string|iterable $files, int $mode, int $umask = 0o000, bool $recursive = false): void
+            {
+                foreach (is_string($files) ? [$files] : $files as $file) {
+                    $this->changed[] = (string) $file;
+                }
+
+                parent::chmod($files, $mode, $umask, $recursive);
+            }
+        };
+
+        $this->assertTrue($this->runBackup($this->backup(), null, $filesystem)->isFinished());
+        $this->assertNotContains($this->directory, $filesystem->changed);
+        $this->assertNotSame([], $filesystem->changed, 'The backup files themselves are still restricted.');
     }
 
     public function testRejectsForeignMessages(): void

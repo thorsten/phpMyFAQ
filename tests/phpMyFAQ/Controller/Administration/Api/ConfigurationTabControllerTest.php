@@ -1468,6 +1468,7 @@ final class ConfigurationTabControllerTest extends TestCase
         self::assertStringContainsString('<option value="in-request" selected>', $content);
         self::assertStringNotContainsString('<option value="web-cron" selected>', $content);
         self::assertStringContainsString('data-config-key="queue.reservationTimeout"', $content);
+        self::assertStringContainsString('data-config-key="queue.scheduledBackupsToKeep"', $content);
     }
 
     /**
