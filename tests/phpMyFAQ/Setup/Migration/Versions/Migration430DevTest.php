@@ -149,6 +149,54 @@ class Migration430DevTest extends TestCase
         );
     }
 
+    public function testTheSchedulerTableIsCreatedWithAnIntegerRunTime(): void
+    {
+        $db = $this->configuration->getDb();
+        $this->createCurrentFaqUserTable();
+        $db->query(
+            'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
+            . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
+        );
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        foreach ($recorder->getSqlQueries() as $query) {
+            $this->assertNotFalse($db->query($query), $query);
+        }
+
+        $result = $db->query("SELECT type FROM pragma_table_info('faqscheduler_tasks') WHERE name = 'last_run_at'");
+        $this->assertSame('INTEGER', $db->fetchArray($result)['type'] ?? null);
+    }
+
+    public function testASchedulerTableWithATimestampRunTimeIsRecreated(): void
+    {
+        $db = $this->configuration->getDb();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentQueueTables();
+        $db->query('DROP TABLE faqscheduler_tasks');
+        $db->query(
+            'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
+            . 'last_status VARCHAR(20))',
+        );
+        $db->query("INSERT INTO faqscheduler_tasks VALUES ('backup', '2027-01-15 08:00:00', 'ok')");
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        $queries = $recorder->getSqlQueries();
+        $this->assertSame('DROP TABLE faqscheduler_tasks', $queries[0] ?? null);
+        foreach ($queries as $query) {
+            $this->assertNotFalse($db->query($query), $query);
+        }
+
+        $result = $db->query("SELECT type FROM pragma_table_info('faqscheduler_tasks') WHERE name = 'last_run_at'");
+        $this->assertSame('INTEGER', $db->fetchArray($result)['type'] ?? null);
+        $this->assertSame(0, $db->numRows($db->query('SELECT name FROM faqscheduler_tasks')));
+
+        $again = new OperationRecorder($this->configuration);
+        $this->migration->up($again);
+        $this->assertSame([], $again->getSqlQueries());
+    }
+
     public function testExistingJobsGetZeroAttemptsAndPriority(): void
     {
         $db = $this->configuration->getDb();
@@ -222,10 +270,8 @@ class Migration430DevTest extends TestCase
             . 'priority INTEGER, failed_at TIMESTAMP, last_error TEXT)',
         );
         $db->query('CREATE INDEX idx_faqjobs_failed_at ON faqjobs (failed_at)');
-        $db->query(
-            'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
-            . 'last_status VARCHAR(20))',
-        );
+        $db->query('CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at INTEGER, '
+        . 'last_status VARCHAR(20))');
     }
 
     private function createCurrentFaqUserTable(): void

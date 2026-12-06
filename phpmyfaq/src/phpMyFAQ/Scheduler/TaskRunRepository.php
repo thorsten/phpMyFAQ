@@ -19,9 +19,6 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Scheduler;
 
-use DateTimeImmutable;
-use DateTimeInterface;
-use DateTimeZone;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use RuntimeException;
@@ -42,14 +39,13 @@ class TaskRunRepository
     {
         $db = $this->configuration->getDb();
         $table = $this->table();
-        $ranAtValue = $db->escape(new DateTimeImmutable('@' . $ranAt)->format('Y-m-d H:i:s'));
         $nameValue = $db->escape($name);
         $statusValue = $db->escape($status);
 
         $updated = $db->query(sprintf(
-            "UPDATE %s SET last_run_at = '%s', last_status = '%s' WHERE name = '%s'",
+            "UPDATE %s SET last_run_at = %d, last_status = '%s' WHERE name = '%s'",
             $table,
-            $ranAtValue,
+            $ranAt,
             $statusValue,
             $nameValue,
         ));
@@ -58,10 +54,10 @@ class TaskRunRepository
         }
 
         $inserted = $db->query(sprintf(
-            "INSERT INTO %s (name, last_run_at, last_status) VALUES ('%s', '%s', '%s')",
+            "INSERT INTO %s (name, last_run_at, last_status) VALUES ('%s', %d, '%s')",
             $table,
             $nameValue,
-            $ranAtValue,
+            $ranAt,
             $statusValue,
         ));
         if ($inserted === false) {
@@ -93,7 +89,7 @@ class TaskRunRepository
             }
 
             $runs[(string) $row['name']] = [
-                'lastRunAt' => $this->toTimestamp($row['last_run_at'] ?? null),
+                'lastRunAt' => $this->toUnixTime($row['last_run_at'] ?? null),
                 'lastStatus' => ($row['last_status'] ?? null) === null ? null : (string) $row['last_status'],
             ];
         }
@@ -102,26 +98,15 @@ class TaskRunRepository
     }
 
     /**
-     * Drivers return timestamp cells as DateTime objects, plain strings or strings with fractions.
-     * Stored in UTC by record().
+     * last_run_at holds the Unix time; drivers return integer cells as int or numeric string.
      */
-    private function toTimestamp(mixed $value): ?int
+    private function toUnixTime(mixed $value): ?int
     {
-        if ($value === null || $value === '') {
+        if (!is_int($value) && !is_numeric($value)) {
             return null;
         }
 
-        if ($value instanceof DateTimeInterface) {
-            $value = $value->format('Y-m-d H:i:s');
-        }
-
-        $parsed = DateTimeImmutable::createFromFormat(
-            'Y-m-d H:i:s',
-            substr(string: (string) $value, offset: 0, length: 19),
-            new DateTimeZone('UTC'),
-        );
-
-        return $parsed === false ? null : $parsed->getTimestamp();
+        return (int) $value;
     }
 
     private function table(): string

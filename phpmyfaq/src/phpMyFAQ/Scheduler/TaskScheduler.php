@@ -25,6 +25,9 @@ use Throwable;
 
 class TaskScheduler
 {
+    /** Upper bound of the early-start tolerance, so a daily task may start at most five minutes early. */
+    private const int MAX_TOLERANCE_SECONDS = 300;
+
     /** @var Closure(): int */
     private readonly Closure $now;
 
@@ -78,7 +81,12 @@ class TaskScheduler
             return true;
         }
 
-        return ($now - $lastRunAt) >= $task->getIntervalSeconds();
+        // A cron entry that fires exactly one interval later starts a second or two early or late;
+        // without a tolerance an "early" start would skip the task until the next interval.
+        $interval = $task->getIntervalSeconds();
+        $tolerance = min(self::MAX_TOLERANCE_SECONDS, intdiv($interval, 10));
+
+        return ($now - $lastRunAt) >= ($interval - $tolerance);
     }
 
     /**
