@@ -28,16 +28,19 @@ use Symfony\Component\HttpFoundation\Request;
 trait CurrentUserSessionLookupTrait
 {
     /**
-     * Returns the current user object from cookie or session
+     * Returns the current user object from the session, or from the remember-me cookie when
+     * there is no valid session. The cookie must stay the fallback: a cookie login replaces
+     * the remember-me token and the session ID, which a request with a valid session must
+     * not do.
      *
      * @throws Exception
      */
     public static function getCurrentUser(Configuration $configuration): CurrentUser
     {
-        $user = self::getFromCookie($configuration);
+        $user = self::getFromSession($configuration);
 
         if (!$user instanceof CurrentUser) {
-            $user = self::getFromSession($configuration);
+            $user = self::getFromCookie($configuration);
         }
 
         if (!$user instanceof CurrentUser) {
@@ -146,6 +149,10 @@ trait CurrentUserSessionLookupTrait
      * but there is no user found in the user table, false will be returned.
      * On success, a valid CurrentUser object is returned.
      *
+     * A token that logs a user in is replaced by a new one. The token it replaced keeps
+     * working for a short grace period, without being replaced again; after that its use
+     * revokes every persistent login of the user.
+     *
      * @throws Exception
      */
     public static function getFromCookie(Configuration $configuration): ?CurrentUser
@@ -155,12 +162,17 @@ trait CurrentUserSessionLookupTrait
             return null;
         }
 
+        $token = $request->cookies->get(UserSession::COOKIE_NAME_REMEMBER_ME, '');
+
         // create a new CurrentUser object
         $user = new CurrentUser($configuration);
-        $user->getUserByCookie($request->cookies->get(UserSession::COOKIE_NAME_REMEMBER_ME, ''));
-
-        if (-1 === $user->getUserId()) {
+        $isCurrentToken = $user->getUserByCookie($token);
+        if (!$isCurrentToken && !$user->getUserByReplacedRememberMeToken($token)) {
             return null;
+        }
+
+        if ($isCurrentToken) {
+            $user->rotateRememberMeToken($token);
         }
 
         // sessionId needs to be updated

@@ -2,6 +2,7 @@
 
 namespace phpMyFAQ\User;
 
+use Monolog\Handler\TestHandler;
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
@@ -204,6 +205,146 @@ class CurrentUserTraitsTest extends TestCase
         $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
 
         $this->assertNull(CurrentUser::getFromCookie($this->configuration));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetFromCookieReplacesTheTokenItWasGiven(): void
+    {
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+
+        $this->assertInstanceOf(CurrentUser::class, CurrentUser::getFromCookie($this->configuration));
+
+        $row = $this->readAdminRow();
+        $this->assertNotSame('', (string) $row['remember_me']);
+        $this->assertNotSame(hash('sha256', 'cookie-token'), $row['remember_me']);
+        $this->assertSame(hash('sha256', 'cookie-token'), $row['remember_me_previous']);
+        $this->assertSame($_SERVER['REQUEST_TIME'], (int) $row['remember_me_rotated']);
+        $this->assertSame($_SERVER['REQUEST_TIME'] + 1_209_600, (int) $row['remember_me_expires']);
+    }
+
+    /**
+     * Several tabs restoring at once all present the token the first of them replaces.
+     *
+     * @throws Exception
+     */
+    public function testGetFromCookieAcceptsTheReplacedTokenWithinTheGracePeriod(): void
+    {
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+        CurrentUser::getFromCookie($this->configuration);
+        $tokenAfterRotation = $this->readAdminRow()['remember_me'];
+
+        $_SERVER['REQUEST_TIME'] += 60;
+        $result = CurrentUser::getFromCookie($this->configuration);
+
+        $this->assertInstanceOf(CurrentUser::class, $result);
+        $this->assertTrue($result->isLoggedIn());
+        $this->assertSame(1, $result->getUserId());
+        $this->assertSame($tokenAfterRotation, $this->readAdminRow()['remember_me']);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetFromCookieRevokesAllPersistentLoginsWhenAReplacedTokenIsReused(): void
+    {
+        $logHandler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($logHandler);
+
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+        CurrentUser::getFromCookie($this->configuration);
+
+        $_SERVER['REQUEST_TIME'] += 61;
+        $this->assertNull(CurrentUser::getFromCookie($this->configuration));
+
+        $row = $this->readAdminRow();
+        $this->assertNull($row['remember_me']);
+        $this->assertNull($row['remember_me_expires']);
+        $this->assertNull($row['remember_me_previous']);
+        $this->assertNull($row['remember_me_rotated']);
+        $this->assertNull($row['session_id']);
+        $this->assertTrue($logHandler->hasWarningThatContains('remember-me token was reused'));
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetFromCookieRejectsAnUnknownTokenWithoutRevokingAnything(): void
+    {
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'some-other-token';
+
+        $this->assertNull(CurrentUser::getFromCookie($this->configuration));
+        $this->assertSame(hash('sha256', 'cookie-token'), $this->readAdminRow()['remember_me']);
+    }
+
+    /**
+     * @throws Exception
+     * @throws \Exception
+     */
+    public function testGetCurrentUserPrefersTheSessionAndLeavesTheRememberMeTokenAlone(): void
+    {
+        $currentUser = new CurrentUser($this->configuration);
+        $currentUser->login('admin', 'password');
+        $currentUser->setRememberMe(hash('sha256', 'cookie-token'));
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+        $before = $this->readAdminRow();
+
+        $_SERVER['REQUEST_TIME'] += 30;
+        $result = CurrentUser::getCurrentUser($this->configuration);
+
+        $this->assertTrue($result->isLoggedIn());
+        $this->assertSame(1, $result->getUserId());
+        $this->assertSame($before, $this->readAdminRow());
+    }
+
+    /**
+     * @throws Exception
+     * @throws \Exception
+     */
+    public function testGetCurrentUserFallsBackToTheCookieWithoutAValidSession(): void
+    {
+        $this->issueRememberMeToken('cookie-token');
+        $_COOKIE[UserSession::COOKIE_NAME_REMEMBER_ME] = 'cookie-token';
+
+        $result = CurrentUser::getCurrentUser($this->configuration);
+
+        $this->assertTrue($result->isLoggedIn());
+        $this->assertSame(1, $result->getUserId());
+    }
+
+    /**
+     * Logs the admin in, stores the hash of the given remember-me token and drops the session,
+     * so only the cookie can restore the login.
+     *
+     * @throws Exception
+     */
+    private function issueRememberMeToken(string $token): void
+    {
+        $currentUser = new CurrentUser($this->configuration);
+        $currentUser->login('admin', 'password');
+        $currentUser->setRememberMe(hash('sha256', $token));
+        $currentUser->deleteFromSession();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readAdminRow(): array
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query(
+            'SELECT remember_me, remember_me_expires, remember_me_previous, remember_me_rotated, session_id, '
+            . 'session_timestamp, last_login FROM faquser WHERE user_id = 1',
+        );
+        $row = $db->fetchArray($result);
+        self::assertNotEmpty($row, 'The rotation columns must exist in faquser.');
+
+        return $row;
     }
 
     /**

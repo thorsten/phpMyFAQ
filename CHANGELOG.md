@@ -9,6 +9,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 ### phpMyFAQ v4.3.0-dev - unreleased
 
 - changed the minimum version for updates to phpMyFAQ 3.2.0 (Thorsten)
+- improved the remember-me login: the token is replaced on every use, a reused old token revokes all persistent logins (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

@@ -1066,14 +1066,15 @@ class User
     }
 
     /**
-     * Revokes the remember-me token, the stored session and any outstanding password-reset
-     * token of the user, so that every device that was logged in before has to authenticate
+     * Revokes the remember-me token (and the one it replaced), the stored session and any
+     * outstanding password-reset token of the user, so that every device that was logged in before has to authenticate
      * again and a reset link issued before the change cannot be replayed.
      */
     public function revokePersistentLogins(): bool
     {
         $update = sprintf(
-            'UPDATE %sfaquser SET remember_me = NULL, remember_me_expires = NULL, session_id = NULL, '
+            'UPDATE %sfaquser SET remember_me = NULL, remember_me_expires = NULL, '
+            . 'remember_me_previous = NULL, remember_me_rotated = NULL, session_id = NULL, '
             . 'password_reset_token = NULL, password_reset_expires = NULL WHERE user_id = %d',
             Database::getTablePrefix(),
             $this->userId,

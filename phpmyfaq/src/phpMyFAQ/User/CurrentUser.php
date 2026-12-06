@@ -66,6 +66,12 @@ class CurrentUser extends User
 
     private const int PMF_REMEMBER_ME_EXPIRED_TIME = 1_209_600; // 2 weeks
 
+    /**
+     * Seconds a replaced remember-me token still logs in. Requests sent at the same time
+     * (several tabs restoring at once) all carry the token the first of them replaces.
+     */
+    private const int PMF_REMEMBER_ME_ROTATION_GRACE_TIME = 60;
+
     private bool $loggedIn = false;
 
     /**
@@ -525,7 +531,10 @@ class CurrentUser extends User
             WHERE
                 user_id = %d',
             Database::getTablePrefix(),
-            $deleteCookie ? ', remember_me = NULL, remember_me_expires = NULL' : '',
+            $deleteCookie
+                ? ', remember_me = NULL, remember_me_expires = NULL, remember_me_previous = NULL, '
+                . 'remember_me_rotated = NULL'
+                : '',
             $this->getUserId(),
         );
 
@@ -607,15 +616,105 @@ class CurrentUser extends User
     }
 
     /**
+     * Replaces the remember-me token that was just used for a login with a new one and sends
+     * the new one as cookie, so a copied token stops working with the next cookie login.
+     *
+     * The replacement is a compare-and-swap on the used token: of several requests that
+     * present the same token only one replaces it. The others get false and no cookie; they
+     * stay logged in through the grace period of the replaced token.
+     */
+    public function rotateRememberMeToken(#[SensitiveParameter] string $usedToken): bool
+    {
+        $requestTime = (int) Request::createFromGlobals()->server->get('REQUEST_TIME');
+        $usedTokenHash = hash('sha256', $usedToken);
+        $newToken = bin2hex(random_bytes(32));
+        $db = $this->configuration->getDb();
+
+        $update = sprintf(
+            "UPDATE %sfaquser SET remember_me = '%s', remember_me_expires = %d, remember_me_previous = '%s', "
+            . "remember_me_rotated = %d WHERE user_id = %d AND remember_me = '%s'",
+            Database::getTablePrefix(),
+            hash('sha256', $newToken),
+            $requestTime + self::PMF_REMEMBER_ME_EXPIRED_TIME,
+            $usedTokenHash,
+            $requestTime,
+            $this->getUserId(),
+            $usedTokenHash,
+        );
+
+        if (!$db->query($update) || $db->affectedRows() !== 1) {
+            return false;
+        }
+
+        $this->userSession->setCookie(
+            UserSession::COOKIE_NAME_REMEMBER_ME,
+            $newToken,
+            self::PMF_REMEMBER_ME_EXPIRED_TIME,
+        );
+
+        return true;
+    }
+
+    /**
+     * Loads the user whose remember-me token was replaced by the given one's successor.
+     *
+     * Within the grace period the replaced token still identifies its user. After it, nobody
+     * but a second party holding a copy presents that token: every persistent login of the
+     * user is revoked, so the copy and the token that replaced it both stop working.
+     */
+    public function getUserByReplacedRememberMeToken(#[SensitiveParameter] string $token): bool
+    {
+        $db = $this->configuration->getDb();
+        $select = sprintf(
+            "SELECT user_id, remember_me_rotated FROM %sfaquser WHERE remember_me_previous = '%s' "
+            . "AND account_status != 'blocked'",
+            Database::getTablePrefix(),
+            $db->escape(hash('sha256', $token)),
+        );
+
+        $res = $db->query($select);
+        if ($db->numRows($res) !== 1) {
+            return false;
+        }
+
+        $row = $db->fetchArray($res);
+        if (!is_array($row) || (int) $row['user_id'] <= 0) {
+            return false;
+        }
+
+        if (!$this->getUserById((int) $row['user_id'])) {
+            return false;
+        }
+
+        $request = Request::createFromGlobals();
+        $replacedFor = (int) $request->server->get('REQUEST_TIME') - (int) $row['remember_me_rotated'];
+        if ($replacedFor <= self::PMF_REMEMBER_ME_ROTATION_GRACE_TIME) {
+            return true;
+        }
+
+        $this->revokePersistentLogins();
+        $this->userSession->setCookie(UserSession::COOKIE_NAME_REMEMBER_ME, '');
+        $this->configuration->getLogger()->warning('A replaced remember-me token was reused; all persistent logins of the user were revoked.', [
+            'userId' => $this->getUserId(),
+            'ip' => $request->getClientIp(),
+            'secondsSinceRotation' => $replacedFor,
+        ]);
+
+        return false;
+    }
+
+    /**
      * Saves the remember-me token in the database together with its server-side expiry,
-     * which matches the lifetime of the cookie handed to the browser.
+     * which matches the lifetime of the cookie handed to the browser. This starts a new
+     * token chain, so the token replaced by an earlier rotation is forgotten.
      */
     public function setRememberMe(string $rememberMe): bool
     {
         $expires = (int) Request::createFromGlobals()->server->get('REQUEST_TIME') + self::PMF_REMEMBER_ME_EXPIRED_TIME;
 
         $update = sprintf(
-            "UPDATE %sfaquser SET remember_me = '%s', remember_me_expires = %d WHERE user_id = %d",
+            "UPDATE %sfaquser SET remember_me = '%s', remember_me_expires = %d, remember_me_previous = NULL, "
+            . 'remember_me_rotated = NULL WHERE user_id = %d',
             Database::getTablePrefix(),
             $this->configuration->getDb()->escape($rememberMe),
             $expires,
