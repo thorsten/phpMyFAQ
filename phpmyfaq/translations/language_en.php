@@ -2144,5 +2144,8 @@ $PMF_LANG['msgQueueStalledLink'] = 'Open background jobs';
 $PMF_LANG['msgQueueNoRunnerForMail'] = 'E-mails will be queued, but no queue runner has been active recently. Set up a runner under "Background jobs", otherwise no e-mail is sent.';
 $PMF_LANG['msgQueueJobNotFailed'] = 'Job %d is not in the failed state; reload the list.';
 $PMF_LANG['msgBackupTypeInvalid'] = 'The backup type must be "content" or "logs".';
+$PMF_LANG['msgBackupInProgress'] = 'Creating the backup …';
+$PMF_LANG['msgBackupFailed'] = 'The backup failed. See "Background jobs" for the error.';
+$PMF_LANG['msgBackupDownload'] = 'Download the backup';
 
 return $PMF_LANG;

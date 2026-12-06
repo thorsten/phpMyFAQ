@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,6 +43,7 @@ final class BackupControllerTest extends TestCase
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
+    private string $backupDirectory;
 
     /** @var list<string> */
     private array $temporaryFiles = [];
@@ -66,6 +68,10 @@ final class BackupControllerTest extends TestCase
         $configurationProperty = $configurationReflection->getProperty('configuration');
         $this->previousConfiguration = $configurationProperty->getValue();
         $configurationProperty->setValue(null, null);
+
+        $backupDirectory = sys_get_temp_dir() . '/pmf-backup-dir-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($backupDirectory . '/nested', 0o700, true));
+        $this->backupDirectory = $backupDirectory . '/nested';
 
         $databasePath = tempnam(sys_get_temp_dir(), 'pmf-admin-backup-page-controller-');
         self::assertNotFalse($databasePath);
@@ -105,6 +111,13 @@ final class BackupControllerTest extends TestCase
         $dbTypeProperty->setValue(null, '');
         @unlink($this->databasePath);
 
+        foreach (glob($this->backupDirectory . '/*') ?: [] as $leftover) {
+            unlink($leftover);
+        }
+        @unlink(dirname($this->backupDirectory) . '/outside.sql');
+        rmdir($this->backupDirectory);
+        rmdir(dirname($this->backupDirectory));
+
         foreach ($this->temporaryFiles as $temporaryFile) {
             if (is_file($temporaryFile)) {
                 unlink($temporaryFile);
@@ -118,7 +131,7 @@ final class BackupControllerTest extends TestCase
 
     private function createController(): BackupController
     {
-        return new BackupController($this->createStub(Backup::class));
+        return new BackupController($this->createStub(Backup::class), $this->backupDirectory);
     }
 
     /**
@@ -202,7 +215,7 @@ final class BackupControllerTest extends TestCase
     public function testRestoreReturnsErrorWhenNoFileWasUploaded(): void
     {
         $container = $this->createControllerContainer();
-        $controller = new BackupController($this->createStub(Backup::class));
+        $controller = new BackupController($this->createStub(Backup::class), $this->backupDirectory);
         $controller->setContainer($container);
 
         $session = $container->get('session');
@@ -393,9 +406,81 @@ final class BackupControllerTest extends TestCase
         self::assertStringContainsString('alert-success', (string) $response->getContent());
     }
 
+    public function testDownloadServesTheFinishedBackupOfAToken(): void
+    {
+        $token = str_repeat('ab', 16);
+        file_put_contents($this->backupDirectory . '/phpmyfaq-data.2026-12-06-10-00-00.sql', '-- backup');
+        file_put_contents($this->backupDirectory . '/' . $token . '.name', 'phpmyfaq-data.2026-12-06-10-00-00.sql');
+
+        $response = $this->createAuthenticatedController()->download(Request::create('/'), $token);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertInstanceOf(BinaryFileResponse::class, $response);
+        self::assertStringContainsString('attachment;', (string) $response->headers->get('Content-Disposition'));
+        self::assertStringContainsString(
+            'phpmyfaq-data.2026-12-06-10-00-00.sql',
+            (string) $response->headers->get('Content-Disposition'),
+        );
+        self::assertStringNotContainsString($this->backupDirectory, (string) $response->headers->get('Content-Disposition'));
+    }
+
+    #[DataProvider('unusableTokens')]
+    public function testDownloadWithAnUnusableTokenIs404(string $token): void
+    {
+        file_put_contents($this->backupDirectory . '/evil.name', '../../../etc/passwd');
+
+        $response = $this->createAuthenticatedController()->download(Request::create('/'), $token);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unusableTokens(): array
+    {
+        return [
+            'unknown token' => [str_repeat('cd', 16)],
+            'not hexadecimal' => ['evil'],
+            'path traversal' => ['../../etc/passwd'],
+        ];
+    }
+
+    #[DataProvider('hostilePointers')]
+    public function testAPointerThatLeavesTheDirectoryIsNotFollowed(string $pointer): void
+    {
+        $token = str_repeat('ef', 16);
+        file_put_contents(dirname($this->backupDirectory) . '/outside.sql', '-- secret');
+        file_put_contents($this->backupDirectory . '/' . $token . '.name', $pointer);
+
+        $response = $this->createAuthenticatedController()->download(Request::create('/'), $token);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function hostilePointers(): array
+    {
+        return [
+            'parent directory' => ['../outside.sql'],
+            'absolute path' => ['/etc/passwd'],
+            'not a backup file' => ['something.txt'],
+            'missing file' => ['gone.sql'],
+        ];
+    }
+
+    public function testDownloadRequiresAnAuthenticatedUser(): void
+    {
+        $this->expectException(UnauthorizedHttpException::class);
+
+        $this->createController()->download(Request::create('/'), str_repeat('ab', 16));
+    }
+
     private function createAuthenticatedController(?Backup $backup = null): BackupController
     {
-        $controller = new BackupController($backup ?? $this->createStub(Backup::class));
+        $controller = new BackupController($backup ?? $this->createStub(Backup::class), $this->backupDirectory);
         $controller->setContainer($this->createControllerContainer());
 
         return $controller;

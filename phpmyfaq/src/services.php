@@ -257,12 +257,13 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container): void {
     // Parameters
-    $container->parameters();
+    $container->parameters()->set('phpmyfaq.backup_directory', PMF_CONTENT_DIR . '/core/data/backups');
 
     // Services builder
     $services = $container->services();
@@ -544,7 +545,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set('phpmyfaq.queue.handler.backup', BackupHandler::class)->args([
         service('phpmyfaq.admin.backup'),
-        PMF_CONTENT_DIR . '/core/data/backups',
+        param('phpmyfaq.backup_directory'),
     ]);
 
     // Public: bin/worker.php fetches it from a compiled container, which removes private services
@@ -1243,6 +1244,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminBackupController::class, AdminBackupController::class)->args([
         service('phpmyfaq.backup'),
+        param('phpmyfaq.backup_directory'),
     ]);
     $services->set(AdminCategoryController::class, AdminCategoryController::class)->args([
         service('phpmyfaq.admin.category'),

@@ -40,6 +40,7 @@ import {
   handleConfiguration,
   handleInstances,
   handleStopWords,
+  handleBackup,
   handleElasticsearch,
   handleCheckForUpdates,
   handleLdap,
@@ -233,6 +234,9 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
 
   // Configuration → Stop Words
   handleStopWords();
+
+  // Backup
+  handleBackup();
 
   // Configuration → OAuth 2.0 clients and scopes
   handleOAuth2();
