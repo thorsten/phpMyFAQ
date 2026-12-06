@@ -18,6 +18,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -34,6 +35,8 @@ final class JobsControllerTest extends TestCase
 {
     private Session $session;
 
+    private bool $nativeSessionWasActive = false;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,12 +50,16 @@ final class JobsControllerTest extends TestCase
             ->setMultiByteLanguage();
 
         $this->session = new Session(new MockArraySessionStorage());
+        $this->nativeSessionWasActive = session_status() === PHP_SESSION_ACTIVE;
     }
 
     protected function tearDown(): void
     {
         Token::resetInstanceForTests();
         unset($_COOKIE['pmf-csrf-token-' . substr(md5('jobs'), 0, 10)]);
+        if (!$this->nativeSessionWasActive && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
 
         parent::tearDown();
     }
@@ -168,6 +175,71 @@ final class JobsControllerTest extends TestCase
         }
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function stateChangingRoutes(): array
+    {
+        return ['retry' => ['retry'], 'discard' => ['discard'], 'rotate' => ['rotateToken'], 'backup' => ['startBackup']];
+    }
+
+    #[DataProvider('stateChangingRoutes')]
+    public function testAMissingCsrfKeyIsRejectedOnEveryStateChangingRoute(string $route): void
+    {
+        $transport = $this->createMock(DatabaseTransport::class);
+        $transport->expects($this->never())->method('retryFailed');
+        $transport->expects($this->never())->method('discard');
+        $transport->expects($this->never())->method('enqueue');
+        $token = $this->createMock(WebCronToken::class);
+        $token->expects($this->never())->method('rotate');
+        $controller = $this->controller(
+            transport: $transport,
+            token: $token,
+            messageBus: new DatabaseMessageBus($transport),
+        );
+        $request = $this->jsonRequest(['type' => 'logs']);
+
+        $response = in_array($route, ['retry', 'discard'], true)
+            ? $controller->{$route}($request, 12)
+            : $controller->{$route}($request);
+
+        $this->assertSame(401, $response->getStatusCode());
+    }
+
+    public function testTheSessionIsSavedBeforeTheDriverRuns(): void
+    {
+        $events = [];
+        $requestSession = $this->createMock(Session::class);
+        $requestSession->method('isStarted')->willReturn(true);
+        $requestSession->method('save')->willReturnCallback(static function () use (&$events): void {
+            $events[] = 'save';
+        });
+        $driver = $this->createStub(JobDriver::class);
+        $driver->method('advance')->willReturnCallback(static function () use (&$events): array {
+            $events[] = 'advance';
+
+            return ['status' => 'finished', 'done' => 0, 'total' => 0];
+        });
+        $request = $this->jsonRequest(['csrf' => $this->csrf()]);
+        $request->setSession($requestSession);
+
+        $this->controller(driver: $driver)->advance($request, 12);
+
+        $this->assertSame(['save', 'advance'], $events);
+    }
+
+    public function testAdvanceDoesNotStartASessionForARequestWithout(): void
+    {
+        $driver = $this->createStub(JobDriver::class);
+        $driver->method('advance')->willReturn(['status' => 'finished', 'done' => 0, 'total' => 0]);
+        $request = $this->jsonRequest(['csrf' => $this->csrf()]);
+
+        $this->controller(driver: $driver)->advance($request, 12);
+
+        $this->assertFalse($request->hasSession(skipIfUninitialized: true));
+        $this->assertSame($this->nativeSessionWasActive, session_status() === PHP_SESSION_ACTIVE);
+    }
+
     public function testNoRouteIsOpenToAnAnonymousUser(): void
     {
         $driver = $this->createMock(JobDriver::class);
@@ -222,6 +294,11 @@ final class JobsControllerTest extends TestCase
         $response = $this->controller(transport: $transport)->retry($this->jsonRequest(['csrf' => $this->csrf()]), 12);
 
         $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(
+            ['error' => sprintf(Translation::getString(key: 'msgQueueJobNotFailed'), 12)],
+            $this->decode($response),
+        );
+        $this->assertStringContainsString('12', $this->decode($response)['error']);
     }
 
     public function testDiscardDeletesAFailedJob(): void
@@ -345,5 +422,6 @@ final class JobsControllerTest extends TestCase
         );
 
         $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(['error' => Translation::get(key: 'msgBackupTypeInvalid')], $this->decode($response));
     }
 }

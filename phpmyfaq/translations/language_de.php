@@ -2155,5 +2155,7 @@ $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes gespeichert.';
 $PMF_LANG['msgQueueStalledWarning'] = 'Hintergrundjobs warten, aber die Warteschlange wurde in letzter Zeit nicht verarbeitet. Bitte die Web-Cron-URL oder den Worker einrichten.';
 $PMF_LANG['msgQueueStalledLink'] = 'Hintergrundjobs öffnen';
 $PMF_LANG['msgQueueNoRunnerForMail'] = 'E-Mails werden in die Warteschlange gestellt, aber in letzter Zeit war kein Runner aktiv. Bitte unter „Hintergrundjobs“ einen Runner einrichten, sonst wird keine E-Mail versendet.';
+$PMF_LANG['msgQueueJobNotFailed'] = 'Job %d befindet sich nicht im Status „fehlgeschlagen“; bitte die Liste neu laden.';
+$PMF_LANG['msgBackupTypeInvalid'] = 'Der Sicherungstyp muss „content“ oder „logs“ sein.';
 
 return $PMF_LANG;

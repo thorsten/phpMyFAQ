@@ -153,6 +153,36 @@ class DatabaseTransportSqliteTest extends TestCase
         $this->assertFalse($this->transport->find($id)?->failed);
     }
 
+    public function testReserveByIdReturnsTheRowAsItIsAfterTheClaim(): void
+    {
+        $id = $this->transport->enqueue($this->body());
+        $this->transport->reserve();
+        $this->transport->release($id, new DateTimeImmutable('-1 second'), ['cursor' => '9', 'done' => 9], 1, 'x');
+
+        // The first read returns what a worker had written before it ran a further chunk.
+        $reads = new \ArrayObject();
+        $transport = new readonly class($this->configuration, $reads) extends DatabaseTransport {
+            public function __construct(Configuration $configuration, private \ArrayObject $reads)
+            {
+                parent::__construct($configuration);
+            }
+
+            public function find(int $jobId): ?ReservedJob
+            {
+                $this->reads[] = $jobId;
+                if (count($this->reads) === 1) {
+                    return new ReservedJob($jobId, 'default', '{}', ['cursor' => '3', 'done' => 3], 1);
+                }
+
+                return parent::find($jobId);
+            }
+        };
+
+        $job = $transport->reserveById($id);
+
+        $this->assertSame(['cursor' => '9', 'done' => 9], $job?->headers);
+    }
+
     public function testFindReportsTheFailedState(): void
     {
         $id = $this->transport->enqueue($this->body());

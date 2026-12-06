@@ -2142,5 +2142,7 @@ $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes saved.';
 $PMF_LANG['msgQueueStalledWarning'] = 'Background jobs are waiting but no runner has processed the queue recently. Set up the web cron URL or the worker.';
 $PMF_LANG['msgQueueStalledLink'] = 'Open background jobs';
 $PMF_LANG['msgQueueNoRunnerForMail'] = 'E-mails will be queued, but no queue runner has been active recently. Set up a runner under "Background jobs", otherwise no e-mail is sent.';
+$PMF_LANG['msgQueueJobNotFailed'] = 'Job %d is not in the failed state; reload the list.';
+$PMF_LANG['msgBackupTypeInvalid'] = 'The backup type must be "content" or "logs".';
 
 return $PMF_LANG;
