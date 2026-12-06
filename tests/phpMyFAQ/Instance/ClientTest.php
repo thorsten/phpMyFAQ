@@ -236,6 +236,21 @@ class ClientTest extends TestCase
             ))),
             'The tenant must get its own main.phpMyFAQToken',
         );
+        $this->assertTrue(
+            $this->queryMatches($queries, sprintf("/^UPDATE %sfaqconfig SET config_value = '[0-9a-f]{64}' WHERE config_name = 'queue.webCronToken'\$/", preg_quote(
+                $targetPrefix,
+                '/',
+            ))),
+            'The tenant must get its own queue.webCronToken',
+        );
+        $this->assertContains(
+            sprintf("UPDATE %sfaqconfig SET config_value = '0' WHERE config_name = 'queue.lastRunAt'", $targetPrefix),
+            $queries,
+        );
+        $this->assertContains(
+            sprintf("UPDATE %sfaqconfig SET config_value = '' WHERE config_name = 'queue.lastRunBy'", $targetPrefix),
+            $queries,
+        );
     }
 
     /**

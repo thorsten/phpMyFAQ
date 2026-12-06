@@ -1884,6 +1884,7 @@ $LANG_CONF['queue.stallWarningSeconds'] = ['input', 'Warnen, wenn so viele Sekun
 $LANG_CONF['queue.failedRetentionDays'] = ['input', 'Fehlgeschlagene Jobs nach so vielen Tagen löschen'];
 $LANG_CONF['queue.webCronMaxJobs'] = ['input', 'Maximale Jobs pro Web-Cron-Aufruf'];
 $LANG_CONF['queue.webCronMaxSeconds'] = ['input', 'Maximale Sekunden pro Web-Cron-Aufruf', 'Höchstens 300, Standard 20; 0 verwendet den Standard'];
+$LANG_CONF['queue.scheduledBackupsToKeep'] = ['input', 'Anzahl der als Hintergrundjob erstellten Backups, die aufbewahrt werden', 'Ältere werden gelöscht. 0 schaltet das geplante tägliche Backup ab.'];
 $LANG_CONF['queue.reservationTimeout'] = ['input', 'Sekunden, bis ein Job eines abgebrochenen Laufs wieder freigegeben wird', 'Mindestens 60, Standard 900. Muss länger sein als der längste Job, der nicht in Abschnitten läuft'];
 
 $LANG_CONF['storage.useRedisForConfiguration'] = [

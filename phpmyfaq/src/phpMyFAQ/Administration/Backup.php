@@ -132,6 +132,14 @@ readonly class Backup
     }
 
     /**
+     * Removes the stored metadata of a backup file that was deleted.
+     */
+    public function deleteBackupRecord(string $fileName): bool
+    {
+        return $this->getRepository()->deleteByFilename($fileName);
+    }
+
+    /**
      * @throws SodiumException
      */
     public function verifyBackup(string $backup, string $backupFileName): bool
