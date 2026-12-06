@@ -123,7 +123,8 @@ Changes to review when updating to phpMyFAQ 4.3:
 - **Backups.** The backup page and the scheduled backup create the backup as a background job, so a runner must be
   active. Backups stay in `content/core/data/backups/` and are not deleted automatically.
 - **E-mail queue.** Queued e-mail (`mail.useQueue`) is processed by every runner, so it no longer needs its own worker
-  call. Without an active runner no e-mail is sent, and the dashboard warns about it.
+  call. Without an active runner no e-mail is sent; saving the configuration with `mail.useQueue` enabled and no active
+  runner shows a warning.
 - **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
   install from Git or with Composer, run `composer install`. The runners keep their lock files in
   `content/core/locks/`, which must be writable.
