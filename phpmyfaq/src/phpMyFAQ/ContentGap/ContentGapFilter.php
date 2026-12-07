@@ -90,16 +90,15 @@ final readonly class ContentGapFilter
      */
     private static function stringOrNull(array $query, string $key): ?string
     {
-        $value = $query[$key] ?? null;
-        if ($value === null || $value === '') {
+        if (!array_key_exists($key, $query) || $query[$key] === null || $query[$key] === '') {
             return null;
         }
 
-        if (!is_scalar($value)) {
+        if (!is_scalar($query[$key])) {
             throw new InvalidArgumentException(sprintf('Invalid "%s" filter: expected a single value.', $key));
         }
 
-        return trim((string) $value);
+        return trim((string) $query[$key]);
     }
 
     private static function toInteger(string $value, string $key): int
