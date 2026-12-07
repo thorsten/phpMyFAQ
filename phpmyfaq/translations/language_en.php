@@ -523,6 +523,7 @@ $LANG_CONF['main.contactInformation'] = ['area', 'Contact information'];
 $LANG_CONF['records.maxAttachmentSize'] = ['input', 'Maximum size for attachments in bytes (max. %s bytes)'];
 $LANG_CONF['records.disableAttachments'] = ['checkbox', 'Enable visibility of attachments'];
 $LANG_CONF['main.enableUserTracking'] = ['checkbox', 'Enable user tracking'];
+$LANG_CONF['main.contentGapRetentionDays'] = ['input', 'Delete content gap data (searches without results, rating feedback) after this many days, 0 keeps it forever'];
 $LANG_CONF['main.enableAdminLog'] = ['checkbox', 'Use admin log?'];
 $LANG_CONF['main.enableCategoryRestrictions'] = ['checkbox', 'Enable category restrictions'];
 $LANG_CONF['security.ipCheck'] = ['checkbox', 'Check the IP in administration'];

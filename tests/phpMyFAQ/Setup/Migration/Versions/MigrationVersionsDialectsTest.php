@@ -182,7 +182,7 @@ final class MigrationVersionsDialectsTest extends TestCase
 
         foreach ($queries as $query) {
             $this->assertDoesNotMatchRegularExpression(
-                '/(?<![\w.])faq[a-z_]+/',
+                '/(?<![\w.])faq(?!_id\b)[a-z_]+/',
                 $query,
                 'Every table is addressed with the prefix: ' . $query,
             );

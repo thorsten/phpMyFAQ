@@ -64,6 +64,6 @@ final class Migration430DevMysqlTest extends TestCase
         $queries = $recorder->getSqlQueries();
         $this->assertCount(1, $queries);
         $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS faqscheduler_tasks (', $queries[0]);
-        $this->assertCount(10, $recorder->getOperationsByType('config_add'));
+        $this->assertCount(11, $recorder->getOperationsByType('config_add'));
     }
 }

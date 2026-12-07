@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 class DatabaseSchemaTest extends TestCase
 {
-    private const EXPECTED_TABLE_COUNT = 57;
+    private const EXPECTED_TABLE_COUNT = 58;
 
     /**
      * @return array<string, array{DialectInterface}>
@@ -142,7 +142,38 @@ class DatabaseSchemaTest extends TestCase
         $schema = new DatabaseSchema(new PostgresDialect());
         $builder = $schema->faqsearches();
         $indexStatements = $builder->buildIndexStatements();
-        $this->assertCount(3, $indexStatements);
+        $this->assertCount(4, $indexStatements);
+    }
+
+    public function testFaqsearchesRecordsResultCountAndCategory(): void
+    {
+        $sql = new DatabaseSchema(new SqliteDialect())->faqsearches()->build();
+
+        $this->assertMatchesRegularExpression('/\bresults\b[^,]*NULL/i', $sql);
+        $this->assertDoesNotMatchRegularExpression('/\bresults\b[^,]*NOT NULL/i', $sql);
+        $this->assertMatchesRegularExpression('/\bcategory_id\b/i', $sql);
+    }
+
+    #[DataProvider('dialectProvider')]
+    public function testFaqratingFeedbackStoresNoPersonalData(DialectInterface $dialect): void
+    {
+        $schema = new DatabaseSchema($dialect);
+        $sql = $schema->faqratingFeedback()->build();
+
+        $this->assertContains('faqrating_feedback', $schema->getTableNames());
+        foreach (['faq_id', 'lang', 'reason', 'comment', 'created'] as $column) {
+            $this->assertStringContainsString($column, $sql);
+        }
+        foreach (['ip', 'user_id', 'usr', 'session'] as $forbidden) {
+            $this->assertDoesNotMatchRegularExpression('/\b' . $forbidden . '\b/i', $sql);
+        }
+
+        // MySQL inlines indexes into CREATE TABLE, the other dialects need a separate statement.
+        $isMysql = in_array($dialect->getType(), ['mysqli', 'pdo_mysql'], true);
+        $this->assertCount($isMysql ? 0 : 1, $schema->faqratingFeedback()->buildIndexStatements());
+        $this->assertStringContainsString('idx_faqrating_feedback_faq', $isMysql
+            ? $sql
+            : $schema->faqratingFeedback()->buildIndexStatements()[0]);
     }
 
     public function testFaqcategoryrelationsHasIndex(): void

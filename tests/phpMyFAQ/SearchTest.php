@@ -585,7 +585,7 @@ class SearchTest extends TestCase
 
     public function testDeleteSearchTermById(): void
     {
-        $this->dbHandle->query("INSERT INTO faqsearches VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
+        $this->dbHandle->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
 
         $result = $this->search->deleteSearchTermById(1);
 
@@ -595,7 +595,7 @@ class SearchTest extends TestCase
 
     public function testDeleteAllSearchTermsSuccess(): void
     {
-        $this->dbHandle->query("INSERT INTO faqsearches VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
+        $this->dbHandle->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
 
         $this->assertTrue($this->search->deleteAllSearchTerms());
     }
@@ -603,7 +603,7 @@ class SearchTest extends TestCase
     public function testGetMostPopularSearches(): void
     {
         $this->dbHandle->query(
-            "INSERT INTO faqsearches VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'foo', '2023-01-01 12:00:00')",
+            "INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'foo', '2023-01-01 12:00:00')",
         );
 
         $actualSearches = $this->search->getMostPopularSearches(2);
@@ -616,7 +616,7 @@ class SearchTest extends TestCase
     public function testGetMostPopularSearchesWithLimit(): void
     {
         $this->dbHandle->query(
-            "INSERT INTO faqsearches VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'baz', '2023-01-01 12:00:00'), (4, 'en', 'foo', '2023-01-01 12:00:00')",
+            "INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'baz', '2023-01-01 12:00:00'), (4, 'en', 'foo', '2023-01-01 12:00:00')",
         );
 
         $actualSearches = $this->search->getMostPopularSearches(1);
@@ -629,7 +629,7 @@ class SearchTest extends TestCase
     public function testGetMostPopularSearchesBackwardCompatibility(): void
     {
         $this->dbHandle->query(
-            "INSERT INTO faqsearches VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'foo', '2023-01-01 12:00:00')",
+            "INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', '2023-01-01 12:00:00'), (2, 'en', 'bar', '2023-01-01 12:00:00'), (3, 'en', 'foo', '2023-01-01 12:00:00')",
         );
 
         // Test existing signature still works (backward compatibility)
@@ -642,7 +642,7 @@ class SearchTest extends TestCase
 
     public function testGetSearchesCount(): void
     {
-        $this->dbHandle->query("INSERT INTO faqsearches VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
+        $this->dbHandle->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'foo', ''), (2, 'en', 'bar', '')");
 
         $actualCount = $this->search->getSearchesCount();
 

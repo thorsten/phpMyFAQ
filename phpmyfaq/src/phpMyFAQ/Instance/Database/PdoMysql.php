@@ -282,6 +282,15 @@ class PdoMysql extends Database implements DriverInterface
             created VARCHAR(20) NOT NULL,
             PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faqquestion_history_idx' => 'CREATE INDEX idx_faqquestion_history ON %sfaqquestion_history (question_id, question_lang)',
+        'faqrating_feedback' => 'CREATE TABLE %sfaqrating_feedback (
+            id INT(11) NOT NULL,
+            faq_id INT(11) NOT NULL,
+            lang VARCHAR(5) NOT NULL,
+            reason VARCHAR(32) NOT NULL,
+            comment TEXT NULL,
+            created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
+        'faqrating_feedback_idx' => 'CREATE INDEX idx_faqrating_feedback_faq ON %sfaqrating_feedback (faq_id, lang)',
         'faqright' => 'CREATE TABLE %sfaqright (
             right_id INT(11) NOT NULL,
             name VARCHAR(50) NULL,
@@ -295,6 +304,8 @@ class PdoMysql extends Database implements DriverInterface
             lang VARCHAR(5) NOT NULL ,
             searchterm VARCHAR(255) NOT NULL ,
             searchdate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            results INT(11) NULL,
+            category_id INT(11) NULL,
             PRIMARY KEY (id, lang)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faqseo' => 'CREATE TABLE %sfaqseo (
             id INT(11) NOT NULL,
@@ -316,6 +327,7 @@ class PdoMysql extends Database implements DriverInterface
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang ON %sfaqsearches (searchdate, searchterm, lang)',
+        'faqsearches_results_date_idx' => 'CREATE INDEX idx_faqsearches_results_date ON %sfaqsearches (results, searchdate)',
         'faqstopwords' => 'CREATE TABLE %sfaqstopwords (
             id INT(11) NOT NULL,
             lang VARCHAR(5) NOT NULL,

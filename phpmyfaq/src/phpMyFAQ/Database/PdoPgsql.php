@@ -274,6 +274,7 @@ class PdoPgsql implements DatabaseDriver
             $prefix . 'faqpush_subscriptions',
             $prefix . 'faqquestions',
             $prefix . 'faqquestion_history',
+            $prefix . 'faqrating_feedback',
             $prefix . 'faqright',
             $prefix . 'faqsearches',
             $prefix . 'faqseo',
