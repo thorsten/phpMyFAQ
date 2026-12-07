@@ -80,6 +80,7 @@ use phpMyFAQ\Controller\Administration\Api\OpenSearchController as AdminApiOpenS
 use phpMyFAQ\Controller\Administration\Api\PageController as AdminApiPageController;
 use phpMyFAQ\Controller\Administration\Api\QuestionController as AdminApiQuestionController;
 use phpMyFAQ\Controller\Administration\Api\SessionController as AdminApiSessionController;
+use phpMyFAQ\Controller\Administration\Api\ContentGapController as AdminApiContentGapController;
 use phpMyFAQ\Controller\Administration\Api\StatisticsController as AdminApiStatisticsController;
 use phpMyFAQ\Controller\Administration\Api\TagController as AdminApiTagController;
 use phpMyFAQ\Controller\Administration\Api\TranslationController as AdminApiTranslationController;
@@ -1133,6 +1134,9 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminApiSessionController::class, AdminApiSessionController::class)->args([
         service('phpmyfaq.admin.session'),
+    ]);
+    $services->set(AdminApiContentGapController::class, AdminApiContentGapController::class)->args([
+        service('phpmyfaq.content-gap.service'),
     ]);
     $services->set(AdminApiStatisticsController::class, AdminApiStatisticsController::class)->args([
         service('phpmyfaq.helper.statistics'),

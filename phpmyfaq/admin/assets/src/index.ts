@@ -25,6 +25,7 @@ import {
 import { handleDashboardLayout } from './dashboard-layout';
 import {
   handleClearRatings,
+  handleClearContentGaps,
   handleClearVisits,
   handleCreateReport,
   handleDeleteAdminLog,
@@ -221,6 +222,7 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
   handleStatistics();
   handleCreateReport();
   handleTruncateSearchTerms();
+  handleClearContentGaps();
   handleClearRatings();
   handleClearVisits();
   handleDeleteSessions();

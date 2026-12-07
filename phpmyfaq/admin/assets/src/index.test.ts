@@ -34,6 +34,7 @@ vi.mock('./statistics', () => ({
   handleSessionsFilter: vi.fn(() => trackCall('handleSessionsFilter')),
   handleStatistics: vi.fn(() => trackCall('handleStatistics')),
   handleTruncateSearchTerms: vi.fn(() => trackCall('handleTruncateSearchTerms')),
+  handleClearContentGaps: vi.fn(() => trackCall('handleClearContentGaps')),
   handleVerifyAdminLog: vi.fn(async () => trackCall('handleVerifyAdminLog')),
 }));
 
@@ -226,6 +227,7 @@ describe('admin index.ts', () => {
     expect(calls).toContain('handleStatistics');
     expect(calls).toContain('handleCreateReport');
     expect(calls).toContain('handleTruncateSearchTerms');
+    expect(calls).toContain('handleClearContentGaps');
     expect(calls).toContain('handleClearRatings');
     expect(calls).toContain('handleClearVisits');
     expect(calls).toContain('handleDeleteSessions');
