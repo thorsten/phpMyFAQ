@@ -11,10 +11,12 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
+    # PHP 8.7 is still in development: its job reports failures without failing the build.
+    continue-on-error: ${{ matrix.php-versions == '8.7' }}
     strategy:
       matrix:
         operating-system: ['ubuntu-latest']
-        php-versions: ['8.5', '8.6']
+        php-versions: ['8.5', '8.6', '8.7']
     name: phpMyFAQ ${{ matrix.php-versions }} Test on ${{ matrix.operating-system }}
 
     steps:
