@@ -26,6 +26,7 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Category\CategoryTreeRestrictionFilter;
 use phpMyFAQ\Category\Relation;
 use phpMyFAQ\Comments;
+use phpMyFAQ\ContentGap\ContentGapFilter;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -144,6 +145,20 @@ final class FaqController extends AbstractAdministrationController
             'comment' => $this->configuration->get(item: 'records.defaultAllowComments') ? 'checked' : null,
         ];
 
+        // A FAQ created from a search without results (content gaps) starts with that search term.
+        $prefilledQuestion = $this->queryString($request, 'question');
+        if ($prefilledQuestion !== '') {
+            $faqData['title'] = mb_substr(trim(strip_tags($prefilledQuestion)), start: 0, length: 255);
+        }
+
+        $prefilledLanguage = $this->queryString($request, 'lang');
+        if (
+            preg_match(ContentGapFilter::LANGUAGE_PATTERN, $prefilledLanguage) === 1
+            && $this->userHoldsRightInLanguage(PermissionType::FAQ_ADD, $prefilledLanguage)
+        ) {
+            $faqData['lang'] = $prefilledLanguage;
+        }
+
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(UserNameTwigExtension::class));
         $this->addExtension(new AttributeExtension(FormatBytesTwigExtension::class));
@@ -179,6 +194,14 @@ final class FaqController extends AbstractAdministrationController
             'nextSolutionId' => $this->faq->getNextSolutionId(),
             'nextFaqId' => $this->configuration->getDb()->nextId(Database::getTablePrefix() . 'faqdata', 'id'),
         ]);
+    }
+
+    /**
+     * A query parameter as a string; an absent or non-string value (such as "question[]=x") counts as empty.
+     */
+    private function queryString(Request $request, string $name): string
+    {
+        return is_string($request->query->all()[$name] ?? null) ? (string) $request->query->all()[$name] : '';
     }
 
     #[Route(path: '/faq/add/{categoryId}/{categoryLanguage}', name: 'admin.faq.add.category', methods: ['GET'])]

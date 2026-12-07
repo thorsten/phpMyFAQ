@@ -105,6 +105,7 @@ use phpMyFAQ\Controller\Administration\PageController as AdminPageController;
 use phpMyFAQ\Controller\Administration\PasswordChangeController as AdminPasswordChangeController;
 use phpMyFAQ\Controller\Administration\PluginController as AdminPluginController;
 use phpMyFAQ\Controller\Administration\RatingController as AdminRatingController;
+use phpMyFAQ\Controller\Administration\ContentGapsController as AdminContentGapsController;
 use phpMyFAQ\Controller\Administration\StatisticsSearchController as AdminStatisticsSearchController;
 use phpMyFAQ\Controller\Administration\StatisticsSessionsController as AdminStatisticsSessionsController;
 use phpMyFAQ\Controller\Administration\StickyFaqsController as AdminStickyFaqsController;
@@ -1351,6 +1352,9 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminRatingController::class, AdminRatingController::class)->args([
         service('phpmyfaq.admin.rating-statistics'),
+    ]);
+    $services->set(AdminContentGapsController::class, AdminContentGapsController::class)->args([
+        service('phpmyfaq.content-gap.service'),
     ]);
     $services->set(AdminStatisticsSearchController::class, AdminStatisticsSearchController::class)->args([
         service('phpmyfaq.search'),
