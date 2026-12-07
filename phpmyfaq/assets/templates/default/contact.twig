@@ -20,9 +20,11 @@
       {% endif %}
       <p>
         {{ 'msgContactPrivacyNote' | translate }}
+        {% if privacyURL %}
         <a title="{{ 'msgPrivacyNote' | translate }}" href="{{ privacyURL }}" target="_blank" rel="noopener">
           {{ msgPrivacyNote }}
         </a>
+        {% endif %}
       </p>
     </div>
     <div class="col-lg-6 offset-xl-1 offset-xxl-2 mb-4">

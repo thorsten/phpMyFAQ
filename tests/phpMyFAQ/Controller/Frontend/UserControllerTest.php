@@ -113,6 +113,41 @@ final class UserControllerTest extends TestCase
         self::assertStringContainsString('name="userId" id="userId" value="1"', (string) $response->getContent());
     }
 
+    private function renderRequestRemovalWithPrivacyUrl(string $privacyUrl): string
+    {
+        // Stored in the database: a configuration reload must not drop the value again
+        $this->configuration->update(['main.privacyURL' => $privacyUrl]);
+        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
+
+        $controller = $this->createController();
+        $this->setCurrentUser($controller, $this->createLoggedInCurrentUser());
+
+        return (string) $controller->requestRemoval(Request::create('/user/request-removal', 'GET'))->getContent();
+    }
+
+    public function testRequestRemovalLinksTheConfiguredPrivacyUrl(): void
+    {
+        $content = $this->renderRequestRemovalWithPrivacyUrl('https://localhost/privacy-note');
+
+        self::assertStringContainsString('href="https://localhost/privacy-note"', $content);
+    }
+
+    public function testRequestRemovalLinksThePrivacyRouteForACustomPageReference(): void
+    {
+        $content = $this->renderRequestRemovalWithPrivacyUrl('page:privacy');
+
+        self::assertStringNotContainsString('href="page:privacy"', $content);
+        self::assertStringContainsString('privacy.html" target="_blank"', $content);
+    }
+
+    public function testRequestRemovalOmitsThePrivacyLinkForANonHttpUrl(): void
+    {
+        $content = $this->renderRequestRemovalWithPrivacyUrl('javascript:alert(1)');
+
+        self::assertStringNotContainsString('javascript:alert', $content);
+        self::assertStringNotContainsString('title="Privacy', $content);
+    }
+
     public function testBookmarksRendersForLoggedInUser(): void
     {
         $this->overrideConfigurationValues(['main.enableUserTracking' => false]);

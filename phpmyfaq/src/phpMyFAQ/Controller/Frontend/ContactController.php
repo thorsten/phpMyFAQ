@@ -57,7 +57,7 @@ final class ContactController extends AbstractFrontController
             ...$this->getHeader($request),
             'title' => sprintf('%s - %s', Translation::getString(key: 'msgContact'), $this->configuration->getTitle()),
             'msgContactOwnText' => $contactText,
-            'privacyURL' => $this->configuration->getPrivacyUrl(),
+            'privacyURL' => $this->getPrivacyLinkUrl(),
             'lang' => $this->configuration->getLanguage()->getLanguage(),
             'defaultContentMail' => $this->currentUser->getUserId() > 0 ? $this->currentUser->getUserData('email') : '',
             'defaultContentName' => $this->currentUser->getUserId() > 0

@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend;
 
 use LogicException;
+use phpMyFAQ\Configuration\UrlSettings;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Frontend\Api\PushController;
 use phpMyFAQ\Core\Exception;
@@ -254,6 +255,19 @@ abstract class AbstractFrontController extends AbstractController
     }
 
     /**
+     * Returns the URL the privacy note links to, or an empty string if no privacy note is configured.
+     * A custom page reference ("page:slug") is not a URL: it is resolved by the privacy route.
+     */
+    protected function getPrivacyLinkUrl(): string
+    {
+        if (str_starts_with((string) $this->configuration->get('main.privacyURL'), 'page:')) {
+            return $this->configuration->getDefaultUrl() . 'privacy.html';
+        }
+
+        return $this->configuration->getPrivacyUrl();
+    }
+
+    /**
      * Handles static page redirects (cookie policy, imprint, terms, privacy).
      * Checks if the URL is a reference to a custom page or external URL.
      *
@@ -283,8 +297,9 @@ abstract class AbstractFrontController extends AbstractController
             $url = '';
         }
 
-        // Default behavior: redirect to external URL
-        if ($url !== '') {
+        // Default behavior: redirect to external URL. Only absolute http(s) URLs are redirect
+        // targets, a stored "javascript:" or "data:" URL must never be handed out.
+        if (UrlSettings::isAllowedReferenceUrl($url)) {
             return new RedirectResponse($url);
         }
 
