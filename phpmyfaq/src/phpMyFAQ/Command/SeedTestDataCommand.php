@@ -99,7 +99,7 @@ class SeedTestDataCommand extends Command
 
         /** @var string $localeOption */
         $localeOption = $input->getOption('locale');
-        $locales = array_values(array_filter(array_map('trim', explode(',', $localeOption))));
+        $locales = array_values(array_filter(array_map(trim(...), explode(',', $localeOption))));
         if ($locales === []) {
             $io->error('No valid locales provided.');
             return Command::FAILURE;

@@ -92,7 +92,7 @@ readonly class Question
     public function getAll(bool $showAll = true, ?string $language = null): array
     {
         $questions = [];
-        $targetLang = $language === null ? $this->configuration->getLanguage()->getLanguage() : $language;
+        $targetLang = $language ?? $this->configuration->getLanguage()->getLanguage();
         $rows = $this->questionRepository->getAll($targetLang, $showAll);
 
         foreach ($rows as $row) {

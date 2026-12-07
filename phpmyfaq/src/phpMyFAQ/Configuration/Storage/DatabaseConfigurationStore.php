@@ -136,7 +136,7 @@ readonly class DatabaseConfigurationStore implements ConfigurationStoreInterface
             return [];
         }
 
-        $trimmedNames = array_values(array_unique(array_map(static fn(string $name): string => trim($name), $names)));
+        $trimmedNames = array_values(array_unique(array_map(trim(...), $names)));
         $quotedNames = array_map(
             fn(string $name): string => "'" . $this->databaseDriver->escape($name) . "'",
             $trimmedNames,

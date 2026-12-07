@@ -777,14 +777,13 @@ final class FaqController extends AbstractAdministrationApiController
     private function categoriesExist(array $categoryIds): bool
     {
         $language = $this->configuration->getLanguage();
-
-        foreach (array_unique($categoryIds) as $categoryId) {
-            if ($categoryId > 0 && $language->isLanguageAvailable($categoryId, table: 'faqcategories') === []) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            array_unique($categoryIds),
+            fn($categoryId) => !(
+                $categoryId > 0
+                && $language->isLanguageAvailable($categoryId, table: 'faqcategories') === []
+            ),
+        );
     }
 
     /**

@@ -28,12 +28,12 @@ use phpMyFAQ\Queue\Transport\QueueStatistics;
 use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskResult;
 
-final class BackupTask implements ScheduledTaskInterface
+final readonly class BackupTask implements ScheduledTaskInterface
 {
     public function __construct(
-        private readonly DatabaseMessageBus $messageBus,
-        private readonly DatabaseTransport $databaseTransport,
-        private readonly Configuration $configuration,
+        private DatabaseMessageBus $messageBus,
+        private DatabaseTransport $databaseTransport,
+        private Configuration $configuration,
     ) {
     }
 

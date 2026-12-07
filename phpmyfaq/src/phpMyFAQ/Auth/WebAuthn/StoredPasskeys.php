@@ -74,13 +74,7 @@ final readonly class StoredPasskeys
 
     public function has(string $credentialId): bool
     {
-        foreach ($this->keys as $key) {
-            if (hash_equals($this->credentialId($key), $credentialId)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->keys, fn($key) => hash_equals($this->credentialId($key), $credentialId));
     }
 
     public function without(string $credentialId): self

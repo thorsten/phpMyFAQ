@@ -303,9 +303,7 @@ readonly class QueryHelper
     {
         $sqlWhereFilter = '';
 
-        if ($category === null) {
-            $category = new Category($this->configuration);
-        }
+        $category ??= new Category($this->configuration);
 
         $aChildren = array_values($category->getChildren($categoryId));
 

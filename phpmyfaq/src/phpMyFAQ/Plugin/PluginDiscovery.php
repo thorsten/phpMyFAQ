@@ -32,11 +32,11 @@ namespace phpMyFAQ\Plugin;
  * a directory mtime; that is a development workflow, where callers should
  * pass no cache file.
  */
-final class PluginDiscovery
+final readonly class PluginDiscovery
 {
     public function __construct(
-        private readonly string $pluginDir,
-        private readonly ?string $cacheFile = null,
+        private string $pluginDir,
+        private ?string $cacheFile = null,
     ) {
     }
 

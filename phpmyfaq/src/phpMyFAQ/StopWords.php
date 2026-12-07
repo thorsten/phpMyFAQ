@@ -131,7 +131,7 @@ class StopWords
      */
     public function getByLang(?string $lang = null, bool $wordsOnly = false): array
     {
-        $lang = is_null($lang) ? $this->configuration->getLanguage()->getLanguage() : $lang;
+        $lang ??= $this->configuration->getLanguage()->getLanguage();
         $sql = sprintf(
             "SELECT id, lang, LOWER(stopword) AS stopword FROM %s WHERE lang = '%s'",
             $this->getTableName(),

@@ -193,9 +193,7 @@ class Category
      */
     private function getTreeFacade(): CategoryTreeFacade
     {
-        if ($this->categoryTreeFacade === null) {
-            $this->categoryTreeFacade = new CategoryTreeFacade();
-        }
+        $this->categoryTreeFacade ??= new CategoryTreeFacade();
 
         return $this->categoryTreeFacade;
     }

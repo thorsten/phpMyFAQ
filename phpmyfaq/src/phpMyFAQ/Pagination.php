@@ -41,29 +41,20 @@ class Pagination
         }
     }
 
-    public int $total {
-        set => $this->total = max(0, $value);
-    }
-
-    public int $perPage {
-        set => $this->perPage = max(1, $value);
-    }
-
-    public int $adjacent {
-        set => $this->adjacent = max(1, $value);
-    }
-
     public function __construct(
         string $baseUrl = '',
-        int $total = 0,
-        int $perPage = 10,
+        public int $total = 0 {
+            set => $this->total = max(0, $value);
+        },
+        public int $perPage = 10 {
+            set => $this->perPage = max(1, $value);
+        },
         public readonly PaginationTemplates $templates = new PaginationTemplates(),
         public readonly UrlConfig $urlConfig = new UrlConfig(),
-        int $adjacent = 4,
+        public int $adjacent = 4 {
+            set => $this->adjacent = max(1, $value);
+        },
     ) {
-        $this->adjacent = $adjacent;
-        $this->perPage = $perPage;
-        $this->total = $total;
         $this->baseUrl = $baseUrl;
     }
 

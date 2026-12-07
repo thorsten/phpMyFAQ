@@ -37,7 +37,7 @@ use Throwable;
  * Exports the database table by table. Each table goes to its own chunk file, so repeating a
  * chunk overwrites it instead of duplicating rows; the last chunk joins and signs the files.
  */
-final class BackupHandler implements ResumableHandler
+final readonly class BackupHandler implements ResumableHandler
 {
     /** Work files of a job that died are removed after this many seconds. */
     private const int STALE_WORK_FILE_SECONDS = 86_400;
@@ -46,9 +46,9 @@ final class BackupHandler implements ResumableHandler
     private const int DEFAULT_BACKUPS_TO_KEEP = 7;
 
     /** @var Closure(): int */
-    private readonly Closure $now;
+    private Closure $now;
 
-    private readonly Filesystem $filesystem;
+    private Filesystem $filesystem;
 
     /**
      * @param (Closure(): int)|null $now unix time; injected by tests
@@ -56,10 +56,10 @@ final class BackupHandler implements ResumableHandler
      *   it the default number is kept and nothing is logged
      */
     public function __construct(
-        private readonly Backup $backup,
-        private readonly string $directory,
+        private Backup $backup,
+        private string $directory,
         ?Closure $now = null,
-        private readonly ?Configuration $configuration = null,
+        private ?Configuration $configuration = null,
         ?Filesystem $filesystem = null,
     ) {
         $this->now = $now ?? time(...);

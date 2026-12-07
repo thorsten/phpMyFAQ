@@ -171,9 +171,7 @@ class RedisConfigurationStore implements ConfigurationStoreInterface
 
     private function getRedisClient(): Redis
     {
-        if ($this->redisClient === null) {
-            $this->redisClient = $this->createRedisClient();
-        }
+        $this->redisClient ??= $this->createRedisClient();
 
         return $this->redisClient;
     }

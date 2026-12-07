@@ -61,9 +61,7 @@ class Configuration
         $this->layoutSettings = new LayoutSettings($this);
         $this->urlSettings = new UrlSettings($this);
 
-        if (is_null(self::$configuration)) {
-            self::$configuration = $this;
-        }
+        self::$configuration ??= $this;
     }
 
     public static function getConfigurationInstance(): Configuration

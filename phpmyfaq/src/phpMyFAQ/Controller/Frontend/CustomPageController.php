@@ -91,7 +91,7 @@ final class CustomPageController extends AbstractFrontController
 
             $seoDescription = $seoEntity->getDescription();
             $metaDescription = $seoDescription !== '' && $seoDescription !== '0' ? $seoDescription : '';
-        } catch (Exception $e) {
+        } catch (Exception) {
             // SEO data aren't found, use page defaults
             $metaTitle = $pageEntity->getPageTitle();
             $metaDescription = '';

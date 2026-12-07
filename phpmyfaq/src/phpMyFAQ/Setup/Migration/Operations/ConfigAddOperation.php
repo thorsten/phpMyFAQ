@@ -92,7 +92,7 @@ readonly class ConfigAddOperation implements OperationInterface
             if ($json !== false && strlen($json) <= 50) {
                 return "'" . $json . "'";
             }
-            return "'[object " . get_class($value) . "]'";
+            return "'[object " . $value::class . "]'";
         }
         return (string) $value;
     }

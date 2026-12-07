@@ -173,7 +173,7 @@ final class ClientRepository extends AbstractRepository implements ClientReposit
         $entity->setRedirectUri((string) ($row->redirect_uri ?? ''));
         $entity->setConfidential((int) ($row->is_confidential ?? 1) === 1);
 
-        $grants = array_filter(array_map('trim', explode(',', (string) ($row->grants ?? ''))));
+        $grants = array_filter(array_map(trim(...), explode(',', (string) ($row->grants ?? ''))));
         $entity->allowedGrants = array_values($grants);
 
         return $entity;

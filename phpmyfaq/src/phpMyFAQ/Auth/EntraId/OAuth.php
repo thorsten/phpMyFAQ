@@ -49,21 +49,18 @@ class OAuth
 
     private ?string $accessToken = null;
 
-    private ?JwksProvider $jwksProvider;
-
     /**
      * Constructor.
      */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly EntraIdSession $entraIdSession,
-        ?JwksProvider $jwksProvider = null,
+        private ?JwksProvider $jwksProvider = null,
     ) {
         $this->httpClient = HttpClient::create([
             'timeout' => self::HTTP_TIMEOUT,
             'max_redirects' => self::HTTP_MAX_REDIRECTS,
         ]);
-        $this->jwksProvider = $jwksProvider;
     }
 
     public function setJwksProvider(?JwksProvider $jwksProvider): OAuth

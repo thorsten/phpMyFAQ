@@ -212,9 +212,7 @@ final class ApiKeyController extends AbstractAdministrationApiController
 
         $csrf = $request->headers->get('X-CSRF-Token') ?? $request->query->get('csrf');
 
-        if ($csrf === null) {
-            $csrf = $this->decodeJsonObject($request)->csrf ?? null;
-        }
+        $csrf ??= $this->decodeJsonObject($request)->csrf ?? null;
 
         $csrf = Filter::filterVar((string) ($csrf ?? ''), FILTER_SANITIZE_SPECIAL_CHARS, '');
         if (!$this->verifySessionCsrfToken('api-key-delete', $csrf)) {

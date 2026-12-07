@@ -107,9 +107,7 @@ final class AuthorizationServer
             );
 
             $body = Json::decodeAssoc((string) $leagueResponse->getBody());
-            if ($body === null) {
-                $body = ['error' => 'server_error', 'error_description' => 'Invalid OAuth2 token response body'];
-            }
+            $body ??= ['error' => 'server_error', 'error_description' => 'Invalid OAuth2 token response body'];
 
             $headers = [];
             foreach ($leagueResponse->getHeaders() as $headerName => $values) {
@@ -216,12 +214,10 @@ final class AuthorizationServer
             }
 
             $body = Json::decodeAssoc((string) $response->getBody());
-            if ($body === null) {
-                $body = [
-                    'error' => 'server_error',
-                    'error_description' => 'Invalid OAuth2 authorization response body',
-                ];
-            }
+            $body ??= [
+                'error' => 'server_error',
+                'error_description' => 'Invalid OAuth2 authorization response body',
+            ];
 
             return [
                 'body' => $body,
@@ -254,7 +250,7 @@ final class AuthorizationServer
             if ($value !== '') {
                 return new DateInterval($value);
             }
-        } catch (\Throwable $exception) {
+        } catch (\Throwable) {
             $this->configuration
                 ->getLogger()
                 ->notice(sprintf('Invalid OAuth interval "%s", using fallback "%s".', $value, $fallback));

@@ -36,11 +36,6 @@ use Symfony\Component\HttpFoundation\Request;
 class AuthSso extends Auth implements AuthDriverInterface
 {
     private readonly Request $request;
-    /** @var (Closure(): AuthLdap)|null */
-    private readonly ?Closure $ldapFactory;
-
-    /** @var (Closure(): User)|null */
-    private readonly ?Closure $userFactory;
 
     /**
      * @param (Closure(): AuthLdap)|null $ldapFactory
@@ -49,14 +44,12 @@ class AuthSso extends Auth implements AuthDriverInterface
     public function __construct(
         Configuration $configuration,
         ?Request $request = null,
-        ?Closure $ldapFactory = null,
-        ?Closure $userFactory = null,
+        private readonly ?Closure $ldapFactory = null,
+        private readonly ?Closure $userFactory = null,
     ) {
         parent::__construct($configuration);
 
         $this->request = $request ?? Request::createFromGlobals();
-        $this->ldapFactory = $ldapFactory;
-        $this->userFactory = $userFactory;
     }
 
     /**

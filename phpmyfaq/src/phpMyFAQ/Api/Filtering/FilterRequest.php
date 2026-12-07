@@ -32,20 +32,18 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class FilterRequest
 {
-    private array $filters = [] {
-        get {
-            return $this->filters;
-        }
-    }
-
     /**
      * Constructor
      *
      * @param array $filters Parsed and validated filters
      */
-    private function __construct(array $filters)
-    {
-        $this->filters = $filters;
+    private function __construct(
+        private array $filters {
+            get {
+                return $this->filters;
+            }
+        },
+    ) {
     }
 
     /**

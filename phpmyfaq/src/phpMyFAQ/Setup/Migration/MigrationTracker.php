@@ -25,7 +25,7 @@ use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
 
 class MigrationTracker
 {
-    private const TABLE_NAME = 'faqmigrations';
+    private const string TABLE_NAME = 'faqmigrations';
 
     public function __construct(
         private readonly Configuration $configuration,

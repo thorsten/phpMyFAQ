@@ -493,13 +493,10 @@ class System
         // host. All of them are checked, whatever host was requested: otherwise a deployment
         // without a master configuration could be installed again by an unauthenticated request.
         $multisiteInstances = new MultisiteInstances((string) PMF_ROOT_DIR . '/multisite');
-        foreach ($multisiteInstances->configDirectories() as $instanceConfigDir) {
-            if (self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null)) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all(
+            $multisiteInstances->configDirectories(),
+            fn($instanceConfigDir) => !self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null),
+        );
     }
 
     /**

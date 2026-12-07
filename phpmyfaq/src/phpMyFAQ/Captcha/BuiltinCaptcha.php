@@ -515,9 +515,7 @@ class BuiltinCaptcha implements CaptchaInterface
      */
     private function removeCaptcha(?string $captchaCode = null): void
     {
-        if ($captchaCode === null) {
-            $captchaCode = $this->code;
-        }
+        $captchaCode ??= $this->code;
 
         $query = sprintf(
             "DELETE FROM %sfaqcaptcha WHERE id = '%s'",

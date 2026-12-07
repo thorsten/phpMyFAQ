@@ -79,13 +79,7 @@ class AdminMenuBuilder
     private function evaluatePermission(string $restrictions): bool
     {
         if (str_contains($restrictions, '+')) {
-            foreach (explode('+', $restrictions) as $restriction) {
-                if ($this->evaluatePermission($restriction)) {
-                    return true;
-                }
-            }
-
-            return false;
+            return array_any(explode('+', $restrictions), fn($restriction) => $this->evaluatePermission($restriction));
         }
 
         if (str_contains($restrictions, '*')) {

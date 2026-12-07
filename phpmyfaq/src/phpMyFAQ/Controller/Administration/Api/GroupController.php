@@ -219,7 +219,7 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         $categoryIds = array_values(array_unique(array_filter(
-            array_map('intval', $rawCategoryIds),
+            array_map(intval(...), $rawCategoryIds),
             static fn(int $id): bool => $id > 0,
         )));
 
@@ -343,7 +343,7 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         $languages = array_values(array_filter(
-            array_map('strval', $rawLanguages),
+            array_map(strval(...), $rawLanguages),
             Language::isASupportedLanguage(...),
         ));
 
@@ -518,7 +518,7 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         $memberIds = array_values(array_filter(
-            array_map('intval', $rawMemberIds),
+            array_map(intval(...), $rawMemberIds),
             static fn(int $id): bool => $id > 0,
         ));
 
@@ -601,7 +601,10 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'rightIds must be an array.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $rightIds = array_values(array_filter(array_map('intval', $rawRightIds), static fn(int $id): bool => $id > 0));
+        $rightIds = array_values(array_filter(
+            array_map(intval(...), $rawRightIds),
+            static fn(int $id): bool => $id > 0,
+        ));
 
         // A non-SuperAdmin may only assign rights they hold themselves. This prevents an
         // administrator with the delegable GROUP_EDIT right from granting privileges they do not

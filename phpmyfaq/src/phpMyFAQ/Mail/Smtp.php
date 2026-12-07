@@ -142,7 +142,7 @@ class Smtp implements MailUserAgentInterface
     private function splitAddresses(string $addresses): array
     {
         return array_filter(
-            array_map('trim', explode(',', $addresses)),
+            array_map(trim(...), explode(',', $addresses)),
             static fn(string $address): bool => $address !== '',
         );
     }

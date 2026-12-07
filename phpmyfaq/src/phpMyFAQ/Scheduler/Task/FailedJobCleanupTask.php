@@ -25,13 +25,13 @@ use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskResult;
 
-final class FailedJobCleanupTask implements ScheduledTaskInterface
+final readonly class FailedJobCleanupTask implements ScheduledTaskInterface
 {
     private const int DEFAULT_RETENTION_DAYS = 30;
 
     public function __construct(
-        private readonly Configuration $configuration,
-        private readonly DatabaseTransport $databaseTransport,
+        private Configuration $configuration,
+        private DatabaseTransport $databaseTransport,
     ) {
     }
 

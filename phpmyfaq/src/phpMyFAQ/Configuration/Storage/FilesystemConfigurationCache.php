@@ -26,13 +26,13 @@ namespace phpMyFAQ\Configuration\Storage;
 
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 
-final class FilesystemConfigurationCache
+final readonly class FilesystemConfigurationCache
 {
     private const string CACHE_KEY = 'configuration-rows';
 
     private const int DEFAULT_TTL = 300;
 
-    private readonly FilesystemAdapter $adapter;
+    private FilesystemAdapter $adapter;
 
     /**
      * @param string $identity Distinguishes tenants sharing one cache directory

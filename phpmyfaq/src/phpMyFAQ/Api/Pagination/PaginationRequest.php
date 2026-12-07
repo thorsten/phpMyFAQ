@@ -30,42 +30,6 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class PaginationRequest
 {
-    public int $limit {
-        get {
-            return $this->limit;
-        }
-    }
-
-    public int $offset {
-        get {
-            return $this->offset;
-        }
-    }
-
-    public int $page {
-        get {
-            return $this->page;
-        }
-    }
-
-    public int $perPage {
-        get {
-            return $this->perPage;
-        }
-    }
-
-    public bool $isPageBased {
-        get {
-            return $this->isPageBased;
-        }
-    }
-
-    public bool $isOffsetBased {
-        get {
-            return $this->isOffsetBased;
-        }
-    }
-
     /**
      * Constructor
      *
@@ -77,19 +41,37 @@ class PaginationRequest
      * @param bool $isOffsetBased Whether offset-based pagination was used
      */
     private function __construct(
-        int $limit,
-        int $offset,
-        int $page,
-        int $perPage,
-        bool $isPageBased,
-        bool $isOffsetBased,
+        public int $limit {
+            get {
+                return $this->limit;
+            }
+        },
+        public int $offset {
+            get {
+                return $this->offset;
+            }
+        },
+        public int $page {
+            get {
+                return $this->page;
+            }
+        },
+        public int $perPage {
+            get {
+                return $this->perPage;
+            }
+        },
+        public bool $isPageBased {
+            get {
+                return $this->isPageBased;
+            }
+        },
+        public bool $isOffsetBased {
+            get {
+                return $this->isOffsetBased;
+            }
+        },
     ) {
-        $this->limit = $limit;
-        $this->offset = $offset;
-        $this->page = $page;
-        $this->perPage = $perPage;
-        $this->isPageBased = $isPageBased;
-        $this->isOffsetBased = $isOffsetBased;
     }
 
     /**

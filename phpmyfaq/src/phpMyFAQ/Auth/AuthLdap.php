@@ -39,11 +39,6 @@ use SensitiveParameter;
 class AuthLdap extends Auth implements AuthDriverInterface
 {
     private LdapCore $ldapCore;
-    /** @var (Closure(): User)|null */
-    private readonly ?Closure $userFactory;
-
-    /** @var (Closure(): MediumPermission)|null */
-    private readonly ?Closure $mediumPermissionFactory;
 
     /** @var array<int, array<string, mixed>> Array of LDAP servers */
     private readonly array $ldapServer;
@@ -63,15 +58,13 @@ class AuthLdap extends Auth implements AuthDriverInterface
     public function __construct(
         Configuration $configuration,
         ?LdapCore $ldapCore = null,
-        ?Closure $userFactory = null,
-        ?Closure $mediumPermissionFactory = null,
+        private readonly ?Closure $userFactory = null,
+        private readonly ?Closure $mediumPermissionFactory = null,
     ) {
         $this->configuration = $configuration;
         $this->ldapServer = $this->configuration->getLdapServer();
         $this->multipleServers = true === $this->configuration->get(item: 'ldap.ldap_use_multiple_servers');
         $this->ldapCore = $ldapCore ?? new LdapCore($configuration);
-        $this->userFactory = $userFactory;
-        $this->mediumPermissionFactory = $mediumPermissionFactory;
 
         parent::__construct($this->configuration);
 

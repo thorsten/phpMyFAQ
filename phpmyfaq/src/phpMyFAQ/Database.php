@@ -67,9 +67,7 @@ class Database
      */
     public static function getInstance(): DatabaseDriver
     {
-        if (null === self::$databaseDriver) {
-            self::$databaseDriver = self::factory(self::$dbType !== '' ? self::$dbType : 'sqlite3');
-        }
+        self::$databaseDriver ??= self::factory(self::$dbType !== '' ? self::$dbType : 'sqlite3');
 
         return self::$databaseDriver;
     }

@@ -27,13 +27,10 @@ use Throwable;
 
 final class SesProvider implements MailProviderInterface
 {
-    private ?SesClient $sesClient;
-
     public function __construct(
         private readonly Configuration $configuration,
-        ?SesClient $sesClient = null,
+        private ?SesClient $sesClient = null,
     ) {
-        $this->sesClient = $sesClient;
     }
 
     /**

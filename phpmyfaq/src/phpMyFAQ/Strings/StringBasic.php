@@ -80,7 +80,7 @@ class StringBasic extends AbstractString
      */
     public function substr(string $str, int $start, ?int $length = null): string
     {
-        $length = null === $length ? strlen($str) : $length;
+        $length ??= strlen($str);
 
         return substr($str, $start, $length);
     }

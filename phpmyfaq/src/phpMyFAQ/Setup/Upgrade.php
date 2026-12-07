@@ -545,14 +545,11 @@ class Upgrade extends AbstractSetup
     public static function isProtectedPackagePath(string $relativePath): bool
     {
         $normalizedPath = str_replace(search: '\\', replace: '/', subject: $relativePath);
-
-        foreach (self::PROTECTED_PACKAGE_PATHS as $protectedPath) {
-            if ($normalizedPath === $protectedPath || str_starts_with($normalizedPath, $protectedPath . '/')) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any(
+            self::PROTECTED_PACKAGE_PATHS,
+            fn($protectedPath) => $normalizedPath === $protectedPath
+            || str_starts_with($normalizedPath, $protectedPath . '/'),
+        );
     }
 
     /**

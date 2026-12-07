@@ -35,7 +35,7 @@ class PushSubscriptionEntity
 
     public string $authToken;
 
-    public ?string $contentEncoding;
+    public ?string $contentEncoding = null;
 
     public DateTimeImmutable $createdAt;
 

@@ -47,17 +47,17 @@ final class DashboardController extends AbstractController
     /**
      * How long a cached remote response is considered fresh, in seconds.
      */
-    private const REMOTE_CACHE_TTL = 3600;
+    private const int REMOTE_CACHE_TTL = 3600;
 
     /**
      * How long a cached remote response is retained for stale-on-error fallback, in seconds.
      */
-    private const REMOTE_CACHE_RETENTION = 86_400;
+    private const int REMOTE_CACHE_RETENTION = 86_400;
 
     /**
      * Widget keys that may appear in a stored dashboard layout. Anything else is dropped.
      */
-    private const ALLOWED_WIDGETS = [
+    private const array ALLOWED_WIDGETS = [
         'inactive-faqs',
         'recent-users',
         'content-health',

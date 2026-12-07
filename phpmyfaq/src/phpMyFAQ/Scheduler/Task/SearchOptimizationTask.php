@@ -24,10 +24,10 @@ use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskResult;
 use Throwable;
 
-final class SearchOptimizationTask implements ScheduledTaskInterface
+final readonly class SearchOptimizationTask implements ScheduledTaskInterface
 {
     public function __construct(
-        private readonly Configuration $configuration,
+        private Configuration $configuration,
     ) {
     }
 

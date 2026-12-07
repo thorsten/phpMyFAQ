@@ -179,7 +179,7 @@ readonly class PushSubscriptionRepository
         }
 
         $db = $this->configuration->getDb();
-        $ids = implode(',', array_map('intval', $userIds));
+        $ids = implode(',', array_map(intval(...), $userIds));
         $query = sprintf('SELECT * FROM %s WHERE user_id IN (%s) ORDER BY created_at DESC', $this->table, $ids);
 
         $result = $db->query($query);

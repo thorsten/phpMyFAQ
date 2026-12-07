@@ -30,11 +30,11 @@ use Throwable;
  * Deletes searches without results and rating feedback once they are older than
  * main.contentGapRetentionDays. A value of 0 (or no usable value) keeps the data forever.
  */
-final class ContentGapCleanupTask implements ScheduledTaskInterface
+final readonly class ContentGapCleanupTask implements ScheduledTaskInterface
 {
     public function __construct(
-        private readonly Configuration $configuration,
-        private readonly ContentGapService $contentGapService,
+        private Configuration $configuration,
+        private ContentGapService $contentGapService,
     ) {
     }
 

@@ -30,20 +30,16 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class SortRequest
 {
-    private ?string $field;
-
-    private string $order;
-
     /**
      * Constructor
      *
      * @param string|null $field Sort field name
      * @param string $order Sort order (asc or desc)
      */
-    private function __construct(?string $field, string $order)
-    {
-        $this->field = $field;
-        $this->order = $order;
+    private function __construct(
+        private ?string $field,
+        private string $order,
+    ) {
     }
 
     /**

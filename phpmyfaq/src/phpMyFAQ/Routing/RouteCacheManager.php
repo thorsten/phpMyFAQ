@@ -31,12 +31,12 @@ use Symfony\Component\Routing\RouteCollection;
 class RouteCacheManager
 {
     private string $cacheDir;
-    private bool $debug;
 
-    public function __construct(string $cacheDir, bool $debug = false)
-    {
+    public function __construct(
+        string $cacheDir,
+        private bool $debug = false,
+    ) {
         $this->cacheDir = rtrim(string: $cacheDir, characters: '/');
-        $this->debug = $debug;
 
         // Create a cache directory if it doesn't exist
         if (!is_dir($this->cacheDir)) {

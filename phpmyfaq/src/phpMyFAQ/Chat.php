@@ -400,7 +400,7 @@ readonly class Chat
             return [];
         }
 
-        $idList = implode(',', array_map('intval', $userIds));
+        $idList = implode(',', array_map(intval(...), $userIds));
         $query = sprintf(
             'SELECT user_id, display_name FROM %sfaquserdata WHERE user_id IN (%s)',
             Database::getTablePrefix(),

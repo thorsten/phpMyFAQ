@@ -48,7 +48,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
-final class UnauthorizedUserController
+final readonly class UnauthorizedUserController
 {
     private const int ISSUE_LIMIT_PER_IP = 5;
     private const int ISSUE_LIMIT_INTERVAL = 900;
@@ -59,17 +59,17 @@ final class UnauthorizedUserController
     private const int RESET_TOKEN_LIFETIME_SECONDS = 3600;
     private const int MIN_PASSWORD_LENGTH = 8;
 
-    private readonly Configuration $configuration;
-    private readonly PasswordResetTokenService $tokenService;
-    private readonly RateLimiter $rateLimiter;
+    private Configuration $configuration;
+    private PasswordResetTokenService $tokenService;
+    private RateLimiter $rateLimiter;
 
     /**
      * @param ?Closure(Configuration): CurrentUser $currentUserFactory
      * @param ?Closure(Configuration): Mail $mailFactory
      */
     public function __construct(
-        private readonly ?Closure $currentUserFactory = null,
-        private readonly ?Closure $mailFactory = null,
+        private ?Closure $currentUserFactory = null,
+        private ?Closure $mailFactory = null,
         ?PasswordResetTokenService $tokenService = null,
         ?RateLimiter $rateLimiter = null,
         ?Configuration $configuration = null,

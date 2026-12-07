@@ -28,7 +28,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\Visits\DailyVisits;
 use Throwable;
 
-final class StatisticsAggregationTask implements ScheduledTaskInterface
+final readonly class StatisticsAggregationTask implements ScheduledTaskInterface
 {
     /**
      * @param Closure(): Statistics $statistics resolved when the task runs, because Statistics reads the
@@ -36,9 +36,9 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
      *                                          before a request language exists
      */
     public function __construct(
-        private readonly Configuration $configuration,
-        private readonly DailyVisits $dailyVisits,
-        private readonly Closure $statistics,
+        private Configuration $configuration,
+        private DailyVisits $dailyVisits,
+        private Closure $statistics,
     ) {
     }
 

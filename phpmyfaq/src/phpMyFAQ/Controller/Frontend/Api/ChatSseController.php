@@ -95,8 +95,8 @@ final class ChatSseController extends AbstractController
                 })('X-Accel-Buffering: no');
 
                 $currentLastId = $lastId;
-                $lastHeartbeat = ($this->timeProvider ?? static fn(): int => time())();
-                $startTime = ($this->timeProvider ?? static fn(): int => time())();
+                $lastHeartbeat = ($this->timeProvider ?? time(...))();
+                $startTime = ($this->timeProvider ?? time(...))();
 
                 while (true) {
                     $messages = $chat->getNewMessages($userId, $currentLastId);
@@ -111,14 +111,11 @@ final class ChatSseController extends AbstractController
                         $currentLastId = $lastMessage->getId();
                     }
 
-                    if (
-                        (($this->timeProvider ?? static fn(): int => time())() - $lastHeartbeat)
-                        >= $this->heartbeatInterval
-                    ) {
+                    if ((($this->timeProvider ?? time(...))() - $lastHeartbeat) >= $this->heartbeatInterval) {
                         ($this->outputEmitter ?? static function (string $chunk): void {
                             echo $chunk;
                         })(": heartbeat\n\n");
-                        $lastHeartbeat = ($this->timeProvider ?? static fn(): int => time())();
+                        $lastHeartbeat = ($this->timeProvider ?? time(...))();
                     }
 
                     if (ob_get_level() > 0) {
@@ -132,7 +129,7 @@ final class ChatSseController extends AbstractController
                         break;
                     }
 
-                    if ((($this->timeProvider ?? static fn(): int => time())() - $startTime) >= $this->maxRuntime) {
+                    if ((($this->timeProvider ?? time(...))() - $startTime) >= $this->maxRuntime) {
                         ($this->outputEmitter ?? static function (string $chunk): void {
                             echo $chunk;
                         })("event: reconnect\n");

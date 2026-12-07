@@ -245,7 +245,7 @@ class AuthWebAuthn extends Auth
         }
 
         $rpIdHash = substr(string: $byteString, offset: 0, length: 32);
-        $flags = ord(substr(string: $byteString, offset: 32, length: 1));
+        $flags = ord(substr(string: $byteString, offset: 32, length: 1)[0]);
 
         $hashId = hash(algo: 'sha256', data: $this->appId, binary: true);
         if ($hashId !== $rpIdHash) {
@@ -460,7 +460,7 @@ class AuthWebAuthn extends Auth
         }
 
         $rpIdHash = substr(string: $authDataString, offset: 0, length: 32);
-        $flags = ord(substr(string: $authDataString, offset: 32, length: 1));
+        $flags = ord(substr(string: $authDataString, offset: 32, length: 1)[0]);
         $counter = substr(string: $authDataString, offset: 33, length: 4);
 
         $hashId = hash(algo: 'sha256', data: $this->appId, binary: true);

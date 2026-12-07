@@ -117,13 +117,13 @@ foreach ($routeDefinitions as $name => [$path, $controller, $action, $methods]) 
 $dispatcher = new EventDispatcher();
 
 $routerListener = new RouterListener($routes);
-$dispatcher->addListener(KernelEvents::REQUEST, [$routerListener, 'onKernelRequest'], 256);
+$dispatcher->addListener(KernelEvents::REQUEST, $routerListener->onKernelRequest(...), 256);
 
 $webExceptionListener = new WebExceptionListener();
-$dispatcher->addListener(KernelEvents::EXCEPTION, [$webExceptionListener, 'onKernelException'], -10);
+$dispatcher->addListener(KernelEvents::EXCEPTION, $webExceptionListener->onKernelException(...), -10);
 
 $securityHeadersListener = new SecurityHeadersListener();
-$dispatcher->addListener(KernelEvents::RESPONSE, [$securityHeadersListener, 'onKernelResponse'], -100);
+$dispatcher->addListener(KernelEvents::RESPONSE, $securityHeadersListener->onKernelResponse(...), -100);
 
 $kernel = new HttpKernel($dispatcher, new ControllerResolver(), new RequestStack(), new ArgumentResolver());
 
