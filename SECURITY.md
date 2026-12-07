@@ -11,16 +11,22 @@ documented in [docs/security-process.md](docs/security-process.md).
 
 The following branches are supported for security fixes:
 
-| Version | Status              | Minimum PHP | Supported until       |
-|---------|---------------------|-------------|-----------------------|
-| 4.3.x   | In development      | 8.5         | —                     |
-| 4.2.x   | Active support      | 8.4         | Until 4.3.0 + 6 months |
-| 4.1.x   | Security fixes only | 8.3         | 2027-06-30            |
-| < 4.1   | End of life (EOL)   | 8.2         | Unsupported           |
+| Version | Status             | Security fixes until | PHP  |
+|---------|--------------------|----------------------|------|
+| 4.3.x   | Active development | —                    | 8.5+ |
+| 4.2.x   | Release candidate  | —                    | 8.4+ |
+| 4.1.x   | Active support     | 2027-03-12           | 8.3+ |
+| 4.0.x   | End of life        | ended 2026-03-12     | 8.2+ |
+| 3.2.x   | End of life        | ended 2024-11-09     | —    |
 
-We may backport critical fixes at our discretion. Users should keep up to date with the latest
-minor/patch releases. Running an EOL version is not a supported configuration; reports affecting
-only EOL versions will be closed with an upgrade recommendation.
+Our policy: every stable release receives security fixes for at least 12 months from its release
+date, and until at least 3 months after the following minor release reaches stable — whichever is
+later. This rule applies from 4.1.x onwards; releases that reached the end of life earlier predate
+it. Releases past end of life receive no fixes of any kind, including for critical vulnerabilities.
+
+Users should keep up to date with the latest minor/patch releases. Running an end-of-life version is
+not a supported configuration; reports affecting only end-of-life versions will be closed with an
+upgrade recommendation.
 
 ## Report a Vulnerability (private)
 
