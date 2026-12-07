@@ -318,7 +318,7 @@ describe('handleUserVoting rating feedback', () => {
     [3, false],
     [5, false],
   ])('asks for a reason after a %i star vote: %s', async (star, expected) => {
-    vi.mocked(saveVoting).mockResolvedValue({ success: 'Thanks' });
+    vi.mocked(saveVoting).mockResolvedValue({ success: 'Thanks', feedbackEligible: expected });
     renderVotingForm();
     handleUserVoting();
 
@@ -327,6 +327,20 @@ describe('handleUserVoting rating feedback', () => {
 
     expect(vi.mocked(showRatingFeedbackForm).mock.calls.length > 0).toBe(expected);
   });
+
+  it.each([[false], [undefined]])(
+    'does not ask for a reason after a negative vote when the server reports eligibility %s',
+    async (feedbackEligible) => {
+      vi.mocked(saveVoting).mockResolvedValue({ success: 'Thanks', feedbackEligible });
+      renderVotingForm();
+      handleUserVoting();
+
+      submitVote(1);
+      await vi.waitFor(() => expect(pushNotification).toHaveBeenCalled());
+
+      expect(showRatingFeedbackForm).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not ask for a reason when the vote was rejected', async () => {
     vi.mocked(saveVoting).mockResolvedValue({ error: 'Already voted' });

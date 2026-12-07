@@ -458,8 +458,8 @@ paths:
       parameters:
         - name: x-pmf-token
           in: header
-          description: 'phpMyFAQ client API Token, generated in admin backend'
-          required: true
+          description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a bearer credential (API key or OAuth2 access token) in the "Authorization" header.'
+          required: false
           schema:
             type: string
         - name: language
@@ -508,13 +508,13 @@ paths:
     get:
       tags:
         - 'Endpoints with Authentication'
-      description: 'Returns the FAQs with the lowest average rating and, per FAQ, how often each reason was given. The time range restricts the reason counts. Requires the "x-pmf-token" or a bearer credential with the "statistics.read" scope.'
+      description: 'Returns the FAQs with the lowest average rating and, per FAQ, how often each reason was given. Only FAQs the credential may read are listed. The time range restricts the reason counts. Requires the "x-pmf-token" or a bearer credential with the "statistics.read" scope.'
       operationId: getContentGapRatings
       parameters:
         - name: x-pmf-token
           in: header
-          description: 'phpMyFAQ client API Token, generated in admin backend'
-          required: true
+          description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a bearer credential (API key or OAuth2 access token) in the "Authorization" header.'
+          required: false
           schema:
             type: string
         - name: language

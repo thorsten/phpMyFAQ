@@ -22,11 +22,11 @@ namespace phpMyFAQ\Controller\Administration;
 use InvalidArgumentException;
 use phpMyFAQ\Category;
 use phpMyFAQ\ContentGap\ContentGapFilter;
-use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\RatingFeedbackReason;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Twig\Extensions\FormatDateTwigExtension;
@@ -75,17 +75,14 @@ final class ContentGapsController extends AbstractAdministrationController
         $category->setUser($currentAdminUser);
         $category->setGroups($currentAdminGroups);
 
-        $lowRatedFaqs = $this->contentGapService->getLowestRatedFaqs($filter);
-        $feedbackComments = [];
-        foreach ($lowRatedFaqs as $faq) {
-            $feedbackComments[ContentGapRepository::feedbackKey(
-                $faq->faqId,
-                $faq->language,
-            )] = $this->contentGapService->getFeedbackComments($faq->faqId, $faq->language, self::COMMENTS_PER_FAQ);
-        }
+        // Only FAQs the admin may read are listed, and comments are read for the listed FAQs only.
+        $lowRatedFaqs = $this->contentGapService->getLowestRatedFaqs(
+            $filter,
+            QueryHelper::forCurrentUser($this->currentUser),
+        );
 
         $filterQuery = array_filter(
-            array_intersect_key($query, array_flip(['language', 'category', 'from', 'to'])),
+            array_intersect_key($query, array_flip(['language', 'category', 'from', 'to', 'limit'])),
             static fn(mixed $value): bool => is_string($value) && $value !== '',
         );
 
@@ -101,7 +98,7 @@ final class ContentGapsController extends AbstractAdministrationController
             'zeroResultSearches' => $this->contentGapService->getZeroResultSearches($filter),
             'categoryNames' => $category->getCategoryNames(),
             'lowRatedFaqs' => $lowRatedFaqs,
-            'feedbackComments' => $feedbackComments,
+            'feedbackComments' => $this->contentGapService->getFeedbackComments($lowRatedFaqs, self::COMMENTS_PER_FAQ),
             'unansweredQuestions' => $this->contentGapService->getUnansweredQuestions($filter),
             'canAddFaq' => $this->userMay(PermissionType::FAQ_ADD),
             'canEditFaq' => $this->userMay(PermissionType::FAQ_EDIT),

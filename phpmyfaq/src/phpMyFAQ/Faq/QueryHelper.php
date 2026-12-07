@@ -24,6 +24,7 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\Utils;
 
 readonly class QueryHelper
@@ -63,6 +64,21 @@ readonly class QueryHelper
         // restrictive record ACL there is. Resolving a scope here instead would make query
         // building issue its own permission lookups.
         $this->readScope = $readScope ?? ReadScope::unrestricted();
+    }
+
+    /**
+     * The helper for a requester a controller already holds: the user's groups and, for a
+     * logged-in user, the FAQ read scope from the permissions that are already loaded.
+     */
+    public static function forCurrentUser(CurrentUser $currentUser): self
+    {
+        [$userId, $groups] = CurrentUser::getCurrentUserGroupId($currentUser);
+
+        return new self(
+            $userId,
+            $groups,
+            $userId > 0 ? ReadScope::forUser($currentUser->perm, $userId) : ReadScope::unrestricted(),
+        );
     }
 
     /**

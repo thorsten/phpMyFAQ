@@ -235,6 +235,21 @@ final class FaqControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testAddSelectsAPrefilledLanguageWrittenInUpperCase(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller
+            ->add(Request::create('https://localhost/admin/faq/add?question=sso&lang=DE'))
+            ->getContent();
+
+        self::assertMatchesRegularExpression('/<option value="de"[^>]*selected/', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testAddIgnoresAnOverlongOrNonStringQuestion(): void
     {
         $controller = $this->createController();

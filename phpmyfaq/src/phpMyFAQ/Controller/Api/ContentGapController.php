@@ -25,6 +25,7 @@ use OpenApi\Spec as OA;
 use phpMyFAQ\ContentGap\ContentGapFilter;
 use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Enums\ApiKeyScope;
+use phpMyFAQ\Faq\QueryHelper;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,8 +51,9 @@ final class ContentGapController extends AbstractApiController
     )]
     #[OA\Parameter\Header(
         name: 'x-pmf-token',
-        description: 'phpMyFAQ client API Token, generated in admin backend',
-        required: true,
+        description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a '
+        . 'bearer credential (API key or OAuth2 access token) in the "Authorization" header.',
+        required: false,
         schema: new OA\Schema(type: 'string'),
     )]
     #[OA\Parameter(
@@ -109,14 +111,15 @@ final class ContentGapController extends AbstractApiController
         path: '/api/v4.0/content-gaps/ratings',
         operationId: 'getContentGapRatings',
         description: 'Returns the FAQs with the lowest average rating and, per FAQ, how often each reason was given. '
-        . 'The time range restricts the reason counts. '
+        . 'Only FAQs the credential may read are listed. The time range restricts the reason counts. '
         . 'Requires the "x-pmf-token" or a bearer credential with the "statistics.read" scope.',
         tags: ['Endpoints with Authentication'],
     )]
     #[OA\Parameter\Header(
         name: 'x-pmf-token',
-        description: 'phpMyFAQ client API Token, generated in admin backend',
-        required: true,
+        description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a '
+        . 'bearer credential (API key or OAuth2 access token) in the "Authorization" header.',
+        required: false,
         schema: new OA\Schema(type: 'string'),
     )]
     #[OA\Parameter(
@@ -166,7 +169,11 @@ final class ContentGapController extends AbstractApiController
     {
         $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::STATISTICS_READ);
 
-        return $this->listFor($request, $this->contentGapService->getLowestRatedFaqs(...));
+        $requester = QueryHelper::forCurrentUser($this->currentUser);
+
+        return $this->listFor($request, fn(
+            ContentGapFilter $filter,
+        ): array => $this->contentGapService->getLowestRatedFaqs($filter, $requester));
     }
 
     /**

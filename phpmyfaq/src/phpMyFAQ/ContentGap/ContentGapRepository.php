@@ -25,8 +25,10 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\RatingFeedbackReason;
+use phpMyFAQ\Faq\QueryHelper;
 use RuntimeException;
 use stdClass;
+use Throwable;
 
 /**
  * Every SQL statement of the content gap analytics. Dates are compared against literals
@@ -39,6 +41,9 @@ final readonly class ContentGapRepository
 
     /** faqquestions.created is a "YmdHis" string */
     private const string QUESTION_DATE_FORMAT = 'YmdHis';
+
+    /** How often addFeedback() tries to insert before it gives up */
+    private const int INSERT_ATTEMPTS = 3;
 
     public function __construct(
         private Configuration $configuration,
@@ -84,11 +89,12 @@ final readonly class ContentGapRepository
     /**
      * Published FAQs that have votes, worst average first. faqvoting keeps one aggregated row per
      * FAQ (vote = sum of stars, usr = number of votes) without a per-vote date, so the time
-     * range of the filter cannot apply here.
+     * range of the filter cannot apply here. Only FAQs the requester may read are listed: the
+     * record ACL and the FAQ read right apply as in Faq\Statistics.
      *
      * @return list<array{faqId: int, language: string, question: string, averageRating: float, votes: int}>
      */
-    public function findLowestRatedFaqs(ContentGapFilter $filter): array
+    public function findLowestRatedFaqs(ContentGapFilter $filter, QueryHelper $requester): array
     {
         $prefix = Database::getTablePrefix();
         $conditions = ['fv.usr > 0', sprintf("fd.status = '%s'", FaqStatus::Published->value)];
@@ -108,10 +114,12 @@ final readonly class ContentGapRepository
         $query = sprintf(
             'SELECT fd.id AS id, fd.lang AS lang, fd.thema AS question, (fv.vote * 1.0 / fv.usr) AS average, '
             . 'fv.usr AS votes FROM %sfaqvoting fv INNER JOIN %sfaqdata fd ON fd.id = fv.artikel '
-            . 'WHERE %s ORDER BY average ASC, votes DESC, fd.id ASC %s',
+            . 'WHERE %s %s%s ORDER BY average ASC, votes DESC, fd.id ASC %s',
             $prefix,
             $prefix,
             implode(' AND ', $conditions),
+            $requester->queryPermissionExistsAll($this->configuration->get(item: 'security.permLevel') !== 'basic'),
+            $requester->queryReadScope(),
             $this->limitClause($filter->limit),
         );
 
@@ -162,23 +170,47 @@ final readonly class ContentGapRepository
     }
 
     /**
-     * @return list<string>
+     * The latest comments of each FAQ, newest first, read with one query for all FAQs.
+     *
+     * @param list<array{int, string}> $faqs FAQ id and language pairs
+     * @return array<string, list<string>> at most $limit comments keyed by "<faqId>:<language>"
      */
-    public function findFeedbackComments(int $faqId, string $language, int $limit): array
+    public function findFeedbackComments(array $faqs, int $limit): array
     {
+        if ($faqs === []) {
+            return [];
+        }
+
+        $requested = [];
+        foreach ($faqs as [$faqId, $language]) {
+            $requested[self::feedbackKey($faqId, $language)] = true;
+        }
+
+        // A comment is among the latest $limit of its FAQ when fewer than $limit newer ones exist.
+        // The query matches on the FAQ id alone; other languages of a listed id are dropped below.
+        $table = Database::getTablePrefix() . 'faqrating_feedback';
         $query = sprintf(
-            "SELECT comment FROM %sfaqrating_feedback WHERE faq_id = %d AND lang = '%s' AND comment IS NOT NULL "
-            . 'ORDER BY created DESC, id DESC %s',
-            Database::getTablePrefix(),
-            $faqId,
-            $this->configuration->getDb()->escape($language),
-            $this->limitClause($limit),
+            'SELECT f.faq_id, f.lang, f.comment FROM %s f WHERE f.comment IS NOT NULL AND f.faq_id IN (%s) '
+            . 'AND (SELECT COUNT(*) FROM %s n WHERE n.faq_id = f.faq_id AND n.lang = f.lang '
+            . 'AND n.comment IS NOT NULL AND (n.created > f.created OR (n.created = f.created AND n.id > f.id))) < %d '
+            . 'ORDER BY f.created DESC, f.id DESC',
+            $table,
+            implode(', ', array_map(intval(...), array_column($faqs, 0))),
+            $table,
+            $limit,
         );
 
-        return array_map(
-            static fn(stdClass $row): string => (string) $row->comment,
-            $this->fetchRows($query, 'feedback comments'),
-        );
+        $comments = [];
+        foreach ($this->fetchRows($query, 'feedback comments') as $row) {
+            $key = self::feedbackKey((int) $row->faq_id, (string) $row->lang);
+            if (!array_key_exists($key, $requested)) {
+                continue;
+            }
+
+            $comments[$key][] = (string) $row->comment;
+        }
+
+        return $comments;
     }
 
     /**
@@ -216,21 +248,44 @@ final readonly class ContentGapRepository
         );
     }
 
+    /**
+     * The id comes from nextId(), so two visitors submitting at the same moment can be given the
+     * same one and the later INSERT hits the primary key. It is repeated with a fresh id.
+     *
+     * @throws RuntimeException if the feedback could not be stored
+     */
     public function addFeedback(int $faqId, string $language, RatingFeedbackReason $reason, ?string $comment): void
     {
         $db = $this->configuration->getDb();
         $table = Database::getTablePrefix() . 'faqrating_feedback';
 
-        $db->query(sprintf(
-            "INSERT INTO %s (id, faq_id, lang, reason, comment, created) VALUES (%d, %d, '%s', '%s', %s, '%s')",
-            $table,
-            $db->nextId($table, 'id'),
-            $faqId,
-            $db->escape($language),
-            $db->escape($reason->value),
-            $comment === null ? 'NULL' : "'" . $db->escape($comment) . "'",
-            new DateTimeImmutable()->format(self::DATE_FORMAT),
-        ));
+        for ($attempt = 1; $attempt <= self::INSERT_ATTEMPTS; $attempt++) {
+            try {
+                $stored = $db->query(sprintf(
+                    "INSERT INTO %s (id, faq_id, lang, reason, comment, created) VALUES (%d, %d, '%s', '%s', %s, '%s')",
+                    $table,
+                    $db->nextId($table, 'id'),
+                    $faqId,
+                    $db->escape($language),
+                    $db->escape($reason->value),
+                    $comment === null ? 'NULL' : "'" . $db->escape($comment) . "'",
+                    new DateTimeImmutable()->format(self::DATE_FORMAT),
+                ));
+            } catch (Throwable $throwable) {
+                // Some drivers throw instead of returning false; the last failure is the caller's.
+                if ($attempt === self::INSERT_ATTEMPTS) {
+                    throw $throwable;
+                }
+
+                continue;
+            }
+
+            if ($stored !== false) {
+                return;
+            }
+        }
+
+        throw new RuntimeException('Storing the rating feedback failed: ' . $db->error());
     }
 
     /**

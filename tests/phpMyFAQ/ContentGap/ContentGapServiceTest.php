@@ -7,6 +7,11 @@ namespace phpMyFAQ\ContentGap;
 use DateTimeImmutable;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Enums\RatingFeedbackReason;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\ReadScope;
+use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -33,7 +38,15 @@ final class ContentGapServiceTest extends TestCase
         $this->configuration = $this->createTestConfiguration();
         $this->service = new ContentGapService(new ContentGapRepository($this->configuration));
 
-        foreach (['faqsearches', 'faqrating_feedback', 'faqvoting', 'faqquestions', 'faqdata'] as $table) {
+        foreach ([
+            'faqsearches',
+            'faqrating_feedback',
+            'faqvoting',
+            'faqquestions',
+            'faqdata',
+            'faqdata_user',
+            'faqdata_group',
+        ] as $table) {
             $this->configuration->getDb()->query('DELETE FROM ' . $table);
         }
     }
@@ -51,8 +64,17 @@ final class ContentGapServiceTest extends TestCase
         ));
     }
 
-    private function createFaq(int $id, string $lang, string $status = 'published'): void
+    /** A visitor who is not logged in: sees the FAQs open to everyone */
+    private function anonymous(): QueryHelper
     {
+        return new QueryHelper(-1, [-1]);
+    }
+
+    private function createFaq(int $id, string $lang, string $status = 'published', int $userId = -1): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)', $id, $userId));
+        $db->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $id));
         $this->configuration->getDb()->query(sprintf(
             "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, "
             . "email, comment, updated, date_start, date_end, notes, sticky_order) VALUES (%d, '%s', %d, 0, '%s', 0, '', "
@@ -142,7 +164,7 @@ final class ContentGapServiceTest extends TestCase
         $this->service->recordFeedback($faqId, $lang, RatingFeedbackReason::Outdated, '   ');
         $this->service->recordFeedback($faqId, $lang, RatingFeedbackReason::Incomplete, str_repeat('ä', 600));
 
-        $rows = $this->service->getLowestRatedFaqs(new ContentGapFilter(language: $lang));
+        $rows = $this->service->getLowestRatedFaqs(new ContentGapFilter(language: $lang), $this->anonymous());
 
         $this->assertCount(1, $rows);
         $this->assertSame($faqId, $rows[0]->faqId);
@@ -153,7 +175,7 @@ final class ContentGapServiceTest extends TestCase
             $rows[0]->reasons,
         );
 
-        $comments = $this->service->getFeedbackComments($faqId, $lang);
+        $comments = $this->service->getFeedbackComments($rows)[ContentGapRepository::feedbackKey($faqId, $lang)];
         $this->assertCount(2, $comments, 'An empty comment is stored as NULL and not listed.');
         $this->assertContains('Prices changed', $comments);
         $this->assertContains(str_repeat('ä', 500), $comments);
@@ -175,12 +197,77 @@ final class ContentGapServiceTest extends TestCase
         $db->query(sprintf("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, %d, 8, 2, '0', '')", $ids[0]));
         $db->query(sprintf("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (2, %d, 2, 2, '0', '')", $ids[1]));
 
-        $rows = $this->service->getLowestRatedFaqs(new ContentGapFilter());
+        $rows = $this->service->getLowestRatedFaqs(new ContentGapFilter(), $this->anonymous());
 
         $this->assertCount(2, $rows, 'FAQs without votes and unpublished FAQs are skipped.');
         $this->assertSame($ids[1], $rows[0]->faqId);
         $this->assertSame(1.0, $rows[0]->averageRating);
         $this->assertSame(4.0, $rows[array_key_last($rows)]->averageRating);
+    }
+
+    public function testLowestRatedFaqsHideFaqsTheRequesterMayNotRead(): void
+    {
+        $db = $this->configuration->getDb();
+        $this->createFaq(21, 'en');
+        $this->createFaq(22, 'de');
+        $this->createFaq(23, 'en', userId: 5);
+        foreach ([21, 22, 23] as $voteId => $faqId) {
+            $db->query(sprintf(
+                "INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (%d, %d, 1, 1, '0', '')",
+                $voteId + 1,
+                $faqId,
+            ));
+        }
+
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant(languages: ['en'])));
+        $englishReader = new QueryHelper(5, [-1], ReadScope::forUser($permission, 5));
+
+        $faqIds = static fn(array $rows): array => array_map(static fn(LowRatedFaq $faq): int => $faq->faqId, $rows);
+
+        $this->assertSame(
+            [21, 22],
+            $faqIds($this->service->getLowestRatedFaqs(new ContentGapFilter(), $this->anonymous())),
+            'The record ACL hides a FAQ restricted to one user.',
+        );
+        $this->assertSame(
+            [21, 23],
+            $faqIds($this->service->getLowestRatedFaqs(new ContentGapFilter(), $englishReader)),
+            'The FAQ read scope hides languages outside the grant.',
+        );
+    }
+
+    public function testFeedbackCommentsAreCappedPerFaqAndReadOnlyForTheListedLanguages(): void
+    {
+        $db = $this->configuration->getDb();
+        $rows = [
+            [1, 31, 'en', 'en oldest', '2026-12-01 10:00:00'],
+            [2, 31, 'en', 'en middle', '2026-12-02 10:00:00'],
+            [3, 31, 'en', 'en newest', '2026-12-02 10:00:00'],
+            [4, 32, 'de', 'de only', '2026-12-01 10:00:00'],
+            [5, 31, 'de', 'other language of a listed id', '2026-12-03 10:00:00'],
+            [6, 33, 'en', 'not listed', '2026-12-03 10:00:00'],
+        ];
+        foreach ($rows as [$id, $faqId, $lang, $comment, $created]) {
+            $db->query(sprintf(
+                "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
+                . "VALUES (%d, %d, '%s', 'outdated', '%s', '%s')",
+                $id,
+                $faqId,
+                $lang,
+                $comment,
+                $created,
+            ));
+        }
+
+        $comments = $this->service->getFeedbackComments([
+            new LowRatedFaq(31, 'en', 'Question', 1.0, 1, []),
+            new LowRatedFaq(32, 'de', 'Question', 1.0, 1, []),
+        ], limit: 2);
+
+        $this->assertSame(['31:en' => ['en newest', 'en middle'], '32:de' => ['de only']], $comments);
+        $this->assertSame([], $this->service->getFeedbackComments([]));
     }
 
     public function testUnansweredQuestionsExcludeAnsweredOnesAndExposeNoAuthor(): void

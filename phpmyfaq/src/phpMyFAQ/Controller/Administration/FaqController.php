@@ -151,7 +151,8 @@ final class FaqController extends AbstractAdministrationController
             $faqData['title'] = mb_substr(trim(strip_tags($prefilledQuestion)), start: 0, length: 255);
         }
 
-        $prefilledLanguage = $this->queryString($request, 'lang');
+        // Language codes are lower case everywhere: in the permission scopes and in the language select.
+        $prefilledLanguage = strtolower($this->queryString($request, 'lang'));
         if (
             preg_match(ContentGapFilter::LANGUAGE_PATTERN, $prefilledLanguage) === 1
             && $this->userHoldsRightInLanguage(PermissionType::FAQ_ADD, $prefilledLanguage)

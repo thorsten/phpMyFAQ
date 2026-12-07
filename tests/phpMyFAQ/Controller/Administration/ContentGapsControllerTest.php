@@ -12,6 +12,8 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Search;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -37,6 +39,9 @@ final class ContentGapsControllerTest extends TestCase
     private string $databasePath;
     private ?Configuration $previousConfiguration = null;
 
+    /** The FAQ read scope of the admin; a test narrows it */
+    private RightScope $faqReadScope;
+
     /**
      * @throws Exception
      */
@@ -44,6 +49,7 @@ final class ContentGapsControllerTest extends TestCase
     {
         parent::setUp();
 
+        $this->faqReadScope = RightScope::unrestricted();
         Strings::init();
 
         Translation::create()
@@ -155,6 +161,10 @@ final class ContentGapsControllerTest extends TestCase
             . "'00000000000000', '99991231235959', '', 0)",
         );
         $this->dbHandle->query("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, 7, 1, 1, '0', '')");
+        $this->dbHandle->query('DELETE FROM faqdata_user');
+        $this->dbHandle->query('DELETE FROM faqdata_group');
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (7, -1)');
+        $this->dbHandle->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (7, -1)');
         $this->dbHandle->query(
             "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
             . "VALUES (1, 7, 'en', 'outdated', NULL, '2026-12-01 10:00:00')",
@@ -209,6 +219,10 @@ final class ContentGapsControllerTest extends TestCase
             . "'00000000000000', '99991231235959', '', 0)",
         );
         $this->dbHandle->query("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, 7, 1, 1, '0', '')");
+        $this->dbHandle->query('DELETE FROM faqdata_user');
+        $this->dbHandle->query('DELETE FROM faqdata_group');
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (7, -1)');
+        $this->dbHandle->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (7, -1)');
     }
 
     /**
@@ -273,6 +287,40 @@ final class ContentGapsControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testTheExportLinkKeepsTheRowLimitOfThePage(): void
+    {
+        $this->seed();
+
+        $content = (string) $this->controller()
+            ->index(Request::create('https://localhost/admin/statistics/content-gaps?language=de&limit=5'))
+            ->getContent();
+
+        self::assertStringContainsString('api/content-gaps/export?language=de&amp;limit=5', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testALowRatedFaqOutsideTheReadScopeOfTheAdminIsHiddenWithItsComments(): void
+    {
+        $this->seedRatedFaq();
+        $this->dbHandle->query(
+            "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
+            . "VALUES (1, 7, 'en', 'outdated', 'Out of scope comment', '2026-12-01 10:00:00')",
+        );
+        $this->faqReadScope = RightScope::ofGrants(new RightGrant(languages: ['de']));
+
+        $content = (string) $this->controller()
+            ->index(Request::create('https://localhost/admin/statistics/content-gaps'))
+            ->getContent();
+
+        self::assertStringNotContainsString('Rated badly', $content);
+        self::assertStringNotContainsString('Out of scope comment', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testIndexFallsBackToTheUnfilteredViewOnAnInvalidFilter(): void
     {
         $this->seed();
@@ -306,6 +354,7 @@ final class ContentGapsControllerTest extends TestCase
     {
         $permission = $this->createMock(PermissionInterface::class);
         $permission->method('hasPermission')->willReturn(true);
+        $permission->method('getScopeForRight')->willReturnCallback(fn(): RightScope => $this->faqReadScope);
 
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;

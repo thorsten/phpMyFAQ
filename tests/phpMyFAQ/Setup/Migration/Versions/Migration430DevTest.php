@@ -319,6 +319,22 @@ class Migration430DevTest extends TestCase
         $this->assertSame([], $recorder->getSqlQueries());
     }
 
+    public function testUpAddsTheFeedbackIndexToAnExistingTableWithoutIt(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->configuration->getDb()->query('DROP INDEX idx_faqrating_feedback_faq');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $queries = array_values($recorder->getSqlQueries());
+        $this->assertCount(1, $queries);
+        $this->assertStringContainsString('idx_faqrating_feedback_faq', $queries[0]);
+        $this->assertStringStartsWith('CREATE INDEX', $queries[0]);
+    }
+
     public function testUpAddsTheRetentionSettingOnlyWhenMissing(): void
     {
         $this->createCurrentQueueTables();

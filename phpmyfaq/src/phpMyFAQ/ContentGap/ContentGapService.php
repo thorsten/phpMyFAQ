@@ -21,6 +21,7 @@ namespace phpMyFAQ\ContentGap;
 
 use DateTimeImmutable;
 use phpMyFAQ\Enums\RatingFeedbackReason;
+use phpMyFAQ\Faq\QueryHelper;
 
 /**
  * What visitors looked for and did not find, and which FAQs disappoint them.
@@ -43,11 +44,13 @@ final readonly class ContentGapService
     }
 
     /**
+     * The lowest rated FAQs among those the requester may read.
+     *
      * @return list<LowRatedFaq>
      */
-    public function getLowestRatedFaqs(ContentGapFilter $filter): array
+    public function getLowestRatedFaqs(ContentGapFilter $filter, QueryHelper $requester): array
     {
-        $faqs = $this->repository->findLowestRatedFaqs($filter);
+        $faqs = $this->repository->findLowestRatedFaqs($filter, $requester);
         $counts = $this->repository->countFeedbackReasons(array_column($faqs, 'faqId'), $filter);
 
         return array_map(
@@ -90,6 +93,8 @@ final readonly class ContentGapService
 
     /**
      * Stores why a visitor found a FAQ not helpful. Nothing about the visitor is stored.
+     *
+     * @throws \RuntimeException if the feedback could not be stored
      */
     public function recordFeedback(int $faqId, string $language, RatingFeedbackReason $reason, ?string $comment): void
     {
@@ -100,11 +105,17 @@ final readonly class ContentGapService
     }
 
     /**
-     * @return list<string>
+     * The latest comments of each of the given FAQs, newest first.
+     *
+     * @param list<LowRatedFaq> $faqs
+     * @return array<string, list<string>> at most $limit comments keyed by "<faqId>:<language>"
      */
-    public function getFeedbackComments(int $faqId, string $language, int $limit = 20): array
+    public function getFeedbackComments(array $faqs, int $limit = 20): array
     {
-        return $this->repository->findFeedbackComments($faqId, $language, max(1, $limit));
+        return $this->repository->findFeedbackComments(
+            array_map(static fn(LowRatedFaq $faq): array => [$faq->faqId, $faq->language], $faqs),
+            max(1, $limit),
+        );
     }
 
     /**

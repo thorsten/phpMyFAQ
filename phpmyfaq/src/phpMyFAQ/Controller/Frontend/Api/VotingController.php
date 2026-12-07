@@ -111,26 +111,29 @@ final class VotingController extends AbstractController
         $votingData = new Vote();
         $votingData->setFaqId($faqId)->setVote($vote)->setIp($userIp);
 
-        $numberOfVotings = $this->rating->getNumberOfVotings($faqId);
-        if ($numberOfVotings === 0) {
-            $this->rating->create($votingData);
-        }
+        $voteStored = $this->rating->getNumberOfVotings($faqId) === 0
+            ? $this->rating->create($votingData)
+            : $this->rating->update($votingData);
 
-        if ($numberOfVotings !== 0) {
-            $this->rating->update($votingData);
-        }
-
-        if ($vote <= self::NEGATIVE_RATING_THRESHOLD) {
+        // Only a stored negative vote makes the session eligible for feedback().
+        $votedDown = $voteStored && $vote <= self::NEGATIVE_RATING_THRESHOLD;
+        if ($votedDown) {
             $this->session->set(self::SESSION_NEGATIVE_VOTE, [
                 ...$this->faqIdsInSession(self::SESSION_NEGATIVE_VOTE),
                 $faqId,
             ]);
         }
 
-        return $this->json([
-            'success' => Translation::get(key: 'msgVoteThanks'),
-            'rating' => $this->rating->get($faqId),
-        ], Response::HTTP_OK);
+        return $this->json(
+            [
+                'success' => Translation::get(key: 'msgVoteThanks'),
+                'rating' => $this->rating->get($faqId),
+                // Whether feedback() would accept a reason for this vote: one feedback per FAQ and session.
+                'feedbackEligible' =>
+                    $votedDown && !in_array($faqId, $this->faqIdsInSession(self::SESSION_FEEDBACK_GIVEN), strict: true),
+            ],
+            Response::HTTP_OK,
+        );
     }
 
     /**
