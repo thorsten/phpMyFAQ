@@ -90,7 +90,7 @@
     "@types/node": "26.6.11",
     "@types/sortablejs": "1.15.9",
     "@vitest/coverage-istanbul": "5.0.5",
-    "autoprefixer": "10.7.0",
+    "autoprefixer": "10.7.1",
     "husky": "9.1.7",
     "jsdom": "31.0.1",
     "oxfmt": "0.80.0",
