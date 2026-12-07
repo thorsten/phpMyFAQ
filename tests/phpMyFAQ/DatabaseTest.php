@@ -127,7 +127,8 @@ class DatabaseTest extends TestCase
         $output = ob_get_clean();
 
         $this->assertEquals(503, http_response_code());
-        if (function_exists('xdebug_get_headers')) {
+        // Xdebug records the headers only in "develop" mode, otherwise the list is always empty
+        if (function_exists('xdebug_info') && in_array('develop', xdebug_info('mode'), strict: true)) {
             $this->assertContains('Retry-After: 60', xdebug_get_headers());
         }
         $this->assertStringContainsString('<title>Fatal phpMyFAQ Error</title>', $output);
