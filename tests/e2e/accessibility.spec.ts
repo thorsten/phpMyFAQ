@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 import { withLang } from './fixtures/seeded-data';
 
 type AxeBuilderPage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
