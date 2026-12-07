@@ -27,6 +27,7 @@ class Token
 {
     final public const string PMF_SESSION_NAME = 'pmf-csrf-token';
 
+    /** @var int */
     private const int PMF_SESSION_EXPIRY = PMF_AUTH_TIMEOUT * 60;
 
     private string $page;
