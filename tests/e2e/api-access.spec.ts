@@ -1,4 +1,4 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures/test';
 import { ADMIN } from './fixtures/seeded-data';
 
 const login = async (page: Page): Promise<void> => {
