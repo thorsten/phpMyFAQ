@@ -29,6 +29,7 @@ const mockHandleShareLinkButton = vi.fn();
 const mockHandleShowFaq = vi.fn();
 const mockHandleSidebarToggle = vi.fn();
 const mockHandleUserVoting = vi.fn();
+const mockHandleRatingFeedback = vi.fn();
 const mockRenderFaqEditor = vi.fn();
 
 vi.mock('./faq', () => ({
@@ -39,6 +40,7 @@ vi.mock('./faq', () => ({
   handleShowFaq: () => mockHandleShowFaq(),
   handleSidebarToggle: () => mockHandleSidebarToggle(),
   handleUserVoting: () => mockHandleUserVoting(),
+  handleRatingFeedback: () => mockHandleRatingFeedback(),
   renderFaqEditor: () => mockRenderFaqEditor(),
 }));
 
@@ -122,6 +124,7 @@ describe('frontend.ts', () => {
     expect(mockHandlePasswordToggle).toHaveBeenCalled();
     expect(mockHandlePasswordStrength).toHaveBeenCalled();
     expect(mockHandleUserVoting).toHaveBeenCalled();
+    expect(mockHandleRatingFeedback).toHaveBeenCalled();
     expect(mockHandleSaveComment).toHaveBeenCalled();
     expect(mockHandleComments).toHaveBeenCalled();
     expect(mockHandleAddFaq).toHaveBeenCalled();

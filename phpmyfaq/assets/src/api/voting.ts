@@ -40,3 +40,30 @@ export const saveVoting = async (
 
   return await parseJsonResponse(response);
 };
+
+export const saveRatingFeedback = async (
+  faqId: string,
+  language: string,
+  reason: string,
+  comment: string,
+  csrfToken: string
+): Promise<ApiResponse> => {
+  const response: Response = await fetch('api/voting/feedback', {
+    method: 'POST',
+    cache: 'no-cache',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      id: faqId,
+      lang: language,
+      reason: reason,
+      comment: comment,
+      csrfToken: csrfToken,
+    }),
+    redirect: 'follow',
+    referrerPolicy: 'no-referrer',
+  });
+
+  return await parseJsonResponse(response);
+};

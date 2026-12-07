@@ -2223,5 +2223,10 @@ $PMF_LANG['msgRatingFeedbackReasonDidNotAnswer'] = 'Meine Frage wurde nicht bean
 
 $PMF_LANG['msgRatingFeedbackThanks'] = 'Vielen Dank, Ihr Feedback hilft uns, diese Antwort zu verbessern.';
 $PMF_LANG['msgRatingFeedbackInvalid'] = 'Ihr Feedback konnte nicht gespeichert werden. Bitte wählen Sie einen der Gründe; Feedback ist einmal pro Antwort möglich.';
+$PMF_LANG['msgRatingFeedbackTitle'] = 'Was hat an dieser Antwort nicht gepasst?';
+$PMF_LANG['msgRatingFeedbackComment'] = 'Noch etwas? (optional)';
+$PMF_LANG['msgRatingFeedbackPrivacy'] = 'Bitte keine personenbezogenen Daten eingeben. Ihr Feedback wird ohne Namen und IP-Adresse gespeichert.';
+$PMF_LANG['msgRatingFeedbackSend'] = 'Feedback senden';
+$PMF_LANG['msgRatingFeedbackSkip'] = 'Überspringen';
 
 return $PMF_LANG;

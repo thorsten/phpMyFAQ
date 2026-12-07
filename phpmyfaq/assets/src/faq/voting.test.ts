@@ -9,9 +9,36 @@ vi.mock('../api', () => ({
   saveVoting: vi.fn(),
 }));
 
+vi.mock('./rating-feedback', () => ({
+  NEGATIVE_RATING_THRESHOLD: 2,
+  showRatingFeedbackForm: vi.fn(),
+}));
+
 import { handleUserVoting } from './voting';
+import { showRatingFeedbackForm } from './rating-feedback';
 import { saveVoting } from '../api';
 import { pushNotification, pushErrorNotification } from '../utils';
+
+const renderVotingForm = (): void => {
+  document.body.innerHTML = `
+    <form class="pmf-voting-form">
+      <button class="pmf-voting-star star" data-star="1" type="submit">★</button>
+      <button class="pmf-voting-star star" data-star="2" type="submit">★</button>
+      <button class="pmf-voting-star star" data-star="3" type="submit">★</button>
+      <button class="pmf-voting-star star" data-star="4" type="submit">★</button>
+      <button class="pmf-voting-star star" data-star="5" type="submit">★</button>
+      <input type="hidden" id="voting-id" value="42" />
+      <input type="hidden" id="voting-language" value="en" />
+      <input type="hidden" id="csrf-token-voting" value="test-csrf-token" />
+    </form>
+  `;
+};
+
+const submitVote = (star: number): void => {
+  const button = document.querySelectorAll('.pmf-voting-star')[star - 1] as HTMLButtonElement;
+  const form = document.querySelector('.pmf-voting-form') as HTMLFormElement;
+  form.dispatchEvent(new SubmitEvent('submit', { submitter: button, cancelable: true }));
+};
 
 describe('handleUserVoting', () => {
   beforeEach(() => {
@@ -276,6 +303,40 @@ describe('handleUserVoting', () => {
     const stars = document.querySelectorAll('.pmf-voting-star');
     expect(stars[0].getAttribute('aria-pressed')).toBeNull();
     expect(stars[2].getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('handleUserVoting rating feedback', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it.each([
+    [1, true],
+    [2, true],
+    [3, false],
+    [5, false],
+  ])('asks for a reason after a %i star vote: %s', async (star, expected) => {
+    vi.mocked(saveVoting).mockResolvedValue({ success: 'Thanks' });
+    renderVotingForm();
+    handleUserVoting();
+
+    submitVote(star);
+    await vi.waitFor(() => expect(pushNotification).toHaveBeenCalled());
+
+    expect(vi.mocked(showRatingFeedbackForm).mock.calls.length > 0).toBe(expected);
+  });
+
+  it('does not ask for a reason when the vote was rejected', async () => {
+    vi.mocked(saveVoting).mockResolvedValue({ error: 'Already voted' });
+    renderVotingForm();
+    handleUserVoting();
+
+    submitVote(1);
+    await vi.waitFor(() => expect(pushErrorNotification).toHaveBeenCalled());
+
+    expect(showRatingFeedbackForm).not.toHaveBeenCalled();
   });
 });
 

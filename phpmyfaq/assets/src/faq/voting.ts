@@ -15,6 +15,7 @@
 
 import { pushErrorNotification, pushNotification } from '../utils';
 import { saveVoting } from '../api';
+import { NEGATIVE_RATING_THRESHOLD, showRatingFeedbackForm } from './rating-feedback';
 
 export const handleUserVoting = (): void => {
   const votingForm = document.querySelector('.pmf-voting-form') as HTMLFormElement | null;
@@ -80,6 +81,10 @@ export const handleUserVoting = (): void => {
 
           if (response.success) {
             pushNotification(response.success);
+
+            if (selectedIndex <= NEGATIVE_RATING_THRESHOLD) {
+              showRatingFeedbackForm();
+            }
           }
 
           if (response.error) {
