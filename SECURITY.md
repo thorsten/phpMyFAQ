@@ -9,17 +9,19 @@ documented in [docs/security-process.md](docs/security-process.md).
 
 ## Supported Versions
 
-The following branches are supported for security fixes:
+Our policy: every stable release receives security fixes for at least 12 months from its release
+date, and until at least 3 months after the following minor release reaches stable — whichever is
+later. This rule applies from 4.1.x onwards; releases that reached the end of life earlier predate
+it. Releases past end of life receive no fixes of any kind, including for critical vulnerabilities.
 
-| Version | Status              | Minimum PHP | Supported until       |
-|---------|---------------------|-------------|-----------------------|
-| 4.2.x   | Active support      | 8.4         | Until 4.3.0 + 6 months |
-| 4.1.x   | Security fixes only | 8.3         | 2027-06-30            |
-| < 4.1   | End of life (EOL)   | 8.2         | Unsupported           |
+| Version | Status            | Minimum PHP | Supported until |
+|---------|-------------------|-------------|-----------------|
+| 4.1.x   | Active support    | 8.3         | 2027-03-12      |
+| < 4.1   | End of life (EOL) | 8.2         | Unsupported     |
 
-We may backport critical fixes at our discretion. Users should keep up to date with the latest
-minor/patch releases. Running an EOL version is not a supported configuration; reports affecting
-only EOL versions will be closed with an upgrade recommendation.
+Users should keep up to date with the latest minor/patch releases. Running an EOL version is not a
+supported configuration; reports affecting only EOL versions will be closed with an upgrade
+recommendation.
 
 ## Report a Vulnerability (private)
 
