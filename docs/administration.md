@@ -616,7 +616,43 @@ reported as well.
 On the search statistics page, you'll get a report about which keywords and how often your users are searching. This
 information is split into keywords, the number of searches for this term, the language, and the overall percentage.
 
-### 7.3.5 Reports
+### 7.3.5 Content gaps
+
+The page **Statistics → Content gaps** shows what visitors were looking for but did not find. It needs the right to
+view the logs and statistics. It has three lists:
+
+- **Searches without results**: every search on the public search page that returned nothing, grouped by search term
+  and language, with the number of searches and the time of the last one. **Create FAQ** opens the FAQ editor with the
+  search term as the question.
+- **FAQs with the lowest helpfulness**: rated FAQs, worst average first. After a rating of one or two stars, visitors
+  can say why: the information is outdated, the answer is incomplete, the answer is hard to understand, or it did not
+  answer the question. They can add a short comment, and they can give this feedback once per FAQ and session. The page
+  shows how often each reason was given.
+- **Open questions without an answer**: questions from visitors that nobody has answered yet.
+
+The lists can be filtered by language, category and time range and exported as CSV. The time range does not restrict
+the list of lowest rated FAQs itself, because ratings are stored as one total per FAQ; it restricts the reason counts.
+
+**Privacy.** A search without results is stored like every other search term: term, language, time, plus the number of
+results and the category filter. Feedback on a rating is stored with the FAQ, the language, the reason, the optional
+comment and the time, without IP address and without the user. The comment is limited to 500 characters and HTML tags
+are removed. Visitors are asked not to enter personal data in the comment.
+
+**Retention.** The setting `main.contentGapRetentionDays` (default 180, `0` keeps the data forever) is applied once a
+day by the scheduler task `content_gap_cleanup`. It deletes searches without results and rating feedback only; the
+search statistics keep all other search terms. **Delete content gap data** on the page removes the same data
+immediately. See [Background jobs](#7612-background-jobs) for running the scheduler.
+
+**REST API.** `GET /api/v4.0/content-gaps/searches` and `GET /api/v4.0/content-gaps/ratings` return the first two
+lists with the same filters (`language`, `category`, `from`, `to`, `limit`). Both accept either a bearer API key with
+the scope `statistics.read` (see [API keys](#716-api-keys); the key owner needs the right to view the logs and
+statistics when the key is created) or the installation-wide API client token in the header `x-pmf-token`. Every client
+that holds the API client token can therefore read zero-result search terms and rating data. Open questions are
+available from `GET /api/v4.0/open-questions`.
+
+Searches recorded before the update to 4.3 have no result count and never appear as searches without results.
+
+### 7.3.6 Reports
 
 On the report page, you can select various data columns to generate a report about content and usage of your FAQ
 installation. You can export the report then as a CSV file.
