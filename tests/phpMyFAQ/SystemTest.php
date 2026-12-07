@@ -93,6 +93,38 @@ class SystemTest extends TestCase
         }
     }
 
+    /**
+     * The release package is built from the tracked files. A tracked database.php
+     * makes the installer report "already installed" on a fresh installation.
+     *
+     * @see https://github.com/thorsten/phpMyFAQ/issues/5003
+     */
+    public function testSourcesShipNoDatabaseConfiguration(): void
+    {
+        $repositoryRoot = dirname(__DIR__, 2);
+        $output = [];
+        $exitCode = 1;
+        exec(
+            sprintf(
+                'git -C %s ls-files -- phpmyfaq/multisite phpmyfaq/config phpmyfaq/content/core/config 2>/dev/null',
+                escapeshellarg($repositoryRoot),
+            ),
+            $output,
+            $exitCode,
+        );
+
+        if ($exitCode !== 0) {
+            $this->markTestSkipped('Not a git checkout.');
+        }
+
+        $databaseFiles = array_filter(
+            $output,
+            static fn(string $file): bool => basename($file) === 'database.php',
+        );
+
+        $this->assertSame([], array_values($databaseFiles));
+    }
+
     public function testIsSqlite(): void
     {
         $this->assertTrue(System::isSqlite('sqlite3'));
