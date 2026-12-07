@@ -837,6 +837,7 @@ $PMF_LANG['msgContentGapsFilterInvalid'] = 'The filter was ignored:';
 $PMF_LANG['msgContentGapsLastSearched'] = 'Last searched';
 $PMF_LANG['msgContentGapsAverage'] = 'Average rating';
 $PMF_LANG['msgContentGapsVotes'] = 'Votes';
+$PMF_LANG['msgContentGapsComments'] = 'Latest comments';
 $PMF_LANG['msgContentGapsAction'] = 'Action';
 $PMF_LANG['msgContentGapsCreateFaq'] = 'Create FAQ';
 $PMF_LANG['msgContentGapsEditFaq'] = 'Edit FAQ';

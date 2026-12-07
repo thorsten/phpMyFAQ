@@ -16,8 +16,6 @@
 import { clearContentGaps } from '../api';
 import { pushErrorNotification, pushNotification } from '../../../../assets/src/utils';
 
-const TABLE_IDS = ['pmf-table-zero-result-searches', 'pmf-table-low-rated-faqs'];
-
 export const handleClearContentGaps = (): void => {
   const button = document.getElementById('pmf-button-clear-content-gaps') as HTMLButtonElement | null;
   if (!button) {
@@ -41,8 +39,12 @@ export const handleClearContentGaps = (): void => {
       const response = await clearContentGaps(csrfToken);
 
       if (response.success) {
-        TABLE_IDS.forEach((id: string): void => document.getElementById(id)?.remove());
         pushNotification(response.success);
+
+        // The lowest-rated list keeps its vote data, so the server renders the page again
+        setTimeout((): void => {
+          window.location.reload();
+        }, 2000);
       } else if (response.error) {
         pushErrorNotification(response.error);
       }
