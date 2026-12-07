@@ -48,6 +48,9 @@ readonly class Network
     public function isBanned(string $ipAddress): bool
     {
         $bannedIps = explode(separator: ' ', string: (string) $this->configuration->get(item: 'security.bannedIPs'));
+        // An empty list or a double space leaves empty entries, which PHP 8.7 rejects as an IP address
+        $bannedIps = array_values(array_filter($bannedIps, static fn(string $bannedIp): bool => $bannedIp !== ''));
+
         return IpUtils::checkIp($ipAddress, $bannedIps);
     }
 }

@@ -124,6 +124,14 @@ class NetworkTest extends TestCase
         $this->assertFalse($this->network->isBanned('2001:db8::1'));
     }
 
+    public function testIsBannedIgnoresEmptyEntriesBetweenBannedAddresses(): void
+    {
+        $this->config->method('get')->willReturn(' 192.168.1.1  10.0.0.1 ');
+
+        $this->assertTrue($this->network->isBanned('10.0.0.1'));
+        $this->assertFalse($this->network->isBanned('192.168.1.2'));
+    }
+
     /**
      * Test isBanned with null configuration value
      */
