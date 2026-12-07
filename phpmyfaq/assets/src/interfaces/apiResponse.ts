@@ -10,4 +10,5 @@ export interface ApiResponse {
   error?: string;
   result?: string;
   commentData?: CommentData;
+  feedbackEligible?: boolean;
 }

@@ -201,12 +201,15 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
         self::assertSame(0, $this->storedRows());
     }
 
-    private function vote(int $value): void
+    /**
+     * @return array<string, mixed> the decoded response
+     */
+    private function vote(int $value, bool $stored = true): array
     {
         $rating = $this->createStub(Rating::class);
         $rating->method('check')->willReturn(true);
         $rating->method('getNumberOfVotings')->willReturn(0);
-        $rating->method('create')->willReturn(true);
+        $rating->method('create')->willReturn($stored);
 
         $controller = new VotingController(
             $rating,
@@ -228,6 +231,28 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
             ], JSON_THROW_ON_ERROR),
         ));
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    public function testANegativeVoteThatWasNotStoredDoesNotUnlockFeedback(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+
+        self::assertFalse($this->vote(1, stored: false)['feedbackEligible']);
+        self::assertSame(Response::HTTP_BAD_REQUEST, $this->controller()->feedback($this->request())->getStatusCode());
+        self::assertSame(0, $this->storedRows());
+    }
+
+    public function testTheVoteResponseTellsWhetherFeedbackWouldBeAccepted(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+
+        self::assertFalse($this->vote(3)['feedbackEligible']);
+        self::assertTrue($this->vote(2)['feedbackEligible']);
+
+        self::assertSame(Response::HTTP_OK, $this->controller()->feedback($this->request())->getStatusCode());
+        self::assertFalse($this->vote(1)['feedbackEligible'], 'Feedback was already given in this session.');
     }
 
     public function testAFiveStarVoteDoesNotUnlockFeedback(): void

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace phpMyFAQ\ContentGap;
 
 use DateTime;
+use LogicException;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
+use phpMyFAQ\Enums\RatingFeedbackReason;
+use phpMyFAQ\Faq\QueryHelper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -81,8 +84,56 @@ final class ContentGapRepositoryTest extends TestCase
 
         match ($method) {
             'countFeedbackReasons' => $repository->countFeedbackReasons([1], new ContentGapFilter()),
-            'findFeedbackComments' => $repository->findFeedbackComments(1, 'en', 5),
+            'findFeedbackComments' => $repository->findFeedbackComments([[1, 'en']], 5),
+            'findLowestRatedFaqs' => $repository->findLowestRatedFaqs(new ContentGapFilter(), new QueryHelper(-1, [-1])),
             default => $repository->$method(new ContentGapFilter()),
         };
+    }
+
+    public function testFeedbackIsInsertedAgainWithAFreshIdWhenTheFirstIdIsTaken(): void
+    {
+        $queries = [];
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('nextId')->willReturnOnConsecutiveCalls(7, 8);
+        $db
+            ->method('query')
+            ->willReturnCallback(static function (string $query) use (&$queries): bool {
+                $queries[] = $query;
+
+                // The first id was taken by a concurrent submission.
+                return count($queries) > 1;
+            });
+
+        $this->repository($db)->addFeedback(1, 'en', RatingFeedbackReason::Outdated, null);
+
+        $this->assertCount(2, $queries);
+        $this->assertStringContainsString('VALUES (7, 1,', $queries[0]);
+        $this->assertStringContainsString('VALUES (8, 1,', $queries[1]);
+    }
+
+    public function testFeedbackThatCannotBeStoredThrows(): void
+    {
+        $db = $this->createMock(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('error')->willReturn('disk full');
+        $db->expects($this->exactly(3))->method('query')->willReturn(false);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Storing the rating feedback failed: disk full');
+
+        $this->repository($db)->addFeedback(1, 'en', RatingFeedbackReason::Outdated, 'comment');
+    }
+
+    public function testTheExceptionOfADriverThatThrowsReachesTheCaller(): void
+    {
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('query')->willThrowException(new LogicException('constraint violated'));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('constraint violated');
+
+        $this->repository($db)->addFeedback(1, 'en', RatingFeedbackReason::Outdated, null);
     }
 }

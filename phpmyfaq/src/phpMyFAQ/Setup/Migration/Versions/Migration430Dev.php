@@ -234,6 +234,10 @@ readonly class Migration430Dev extends AbstractMigration
                 sprintf('CREATE TABLE %s (%s)', $this->table('faqrating_feedback'), $columns),
                 'Create faqrating_feedback',
             );
+        }
+
+        // Checked on its own: a run that stopped after creating the table still gets the index.
+        if (!$this->hasIndex('faqrating_feedback', 'idx_faqrating_feedback_faq')) {
             $recorder->addSql(
                 $this->createIndex('faqrating_feedback', 'idx_faqrating_feedback_faq', ['faq_id', 'lang']),
                 'Index rating feedback by FAQ',

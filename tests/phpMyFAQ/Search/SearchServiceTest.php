@@ -616,6 +616,31 @@ class SearchServiceTest extends TestCase
      * @throws Exception
      * @throws \Exception
      */
+    public function testProcessSearchLogsAnUnknownResultCountWhenTheSearchFailed(): void
+    {
+        $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
+
+        $faqSearch = $this->createMock(Search::class);
+        $faqSearch->method('search')->willThrowException(new \Exception('search backend unavailable'));
+        $faqSearch->expects($this->once())->method('logSearchTerm')->with('phpmyfaq', null, 0);
+
+        new \ReflectionProperty(SearchService::class, 'faqSearch')->setValue($searchService, $faqSearch);
+
+        $result = $searchService->processSearch(
+            inputSearchTerm: 'phpmyfaq',
+            inputTag: '',
+            inputCategory: 0,
+            allLanguages: false,
+            page: 1,
+        );
+
+        $this->assertSame(0, $result['numberOfSearchResults']);
+    }
+
+    /**
+     * @throws Exception
+     * @throws \Exception
+     */
     public function testProcessSearchSurvivesFailingSearchAndLogging(): void
     {
         $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);

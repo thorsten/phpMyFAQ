@@ -299,9 +299,11 @@ final class SearchService
         $this->faqSearch->setCategory($this->category);
         $this->faqSearch->setCategoryId($inputCategory);
 
+        $searchSucceeded = true;
         try {
             $searchResults = $this->faqSearch->search($inputSearchTerm, $allLanguages);
         } catch (Exception $exception) {
+            $searchSucceeded = false;
             $this->configuration->getLogger()->debug($exception->getMessage());
         }
 
@@ -327,7 +329,8 @@ final class SearchService
         $numOfResults = $this->searchResultSet->getNumberOfResults();
 
         try {
-            $this->faqSearch->logSearchTerm($inputSearchTerm, $numOfResults, $inputCategory);
+            // A failed search has an unknown result count; logging 0 would report a content gap.
+            $this->faqSearch->logSearchTerm($inputSearchTerm, $searchSucceeded ? $numOfResults : null, $inputCategory);
         } catch (Exception $exception) {
             $this->configuration->getLogger()->debug($exception->getMessage());
         }

@@ -23,8 +23,10 @@ use InvalidArgumentException;
 use phpMyFAQ\ContentGap\ContentGapCsvExporter;
 use phpMyFAQ\ContentGap\ContentGapFilter;
 use phpMyFAQ\ContentGap\ContentGapService;
+use phpMyFAQ\ContentGap\LowRatedFaq;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -60,7 +62,7 @@ final class ContentGapController extends AbstractController
     {
         $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
 
-        return $this->listFor($request, $this->contentGapService->getLowestRatedFaqs(...));
+        return $this->listFor($request, $this->lowestRatedFaqs(...));
     }
 
     /**
@@ -90,7 +92,7 @@ final class ContentGapController extends AbstractController
 
         $response = new Response(ContentGapCsvExporter::export(
             $this->contentGapService->getZeroResultSearches($filter),
-            $this->contentGapService->getLowestRatedFaqs($filter),
+            $this->lowestRatedFaqs($filter),
             $this->contentGapService->getUnansweredQuestions($filter),
         ));
         $response->headers->set('Content-Type', 'text/csv; charset=UTF-8');
@@ -129,6 +131,16 @@ final class ContentGapController extends AbstractController
         }
 
         return $this->json(['success' => Translation::get(key: 'msgContentGapsCleared')], Response::HTTP_OK);
+    }
+
+    /**
+     * The lowest rated FAQs among those the current admin may read.
+     *
+     * @return list<LowRatedFaq>
+     */
+    private function lowestRatedFaqs(ContentGapFilter $filter): array
+    {
+        return $this->contentGapService->getLowestRatedFaqs($filter, QueryHelper::forCurrentUser($this->currentUser));
     }
 
     /**

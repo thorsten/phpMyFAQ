@@ -82,7 +82,8 @@ export const handleUserVoting = (): void => {
           if (response.success) {
             pushNotification(response.success);
 
-            if (selectedIndex <= NEGATIVE_RATING_THRESHOLD) {
+            // The server knows whether it would still accept feedback for this FAQ in this session.
+            if (selectedIndex <= NEGATIVE_RATING_THRESHOLD && response.feedbackEligible === true) {
               showRatingFeedbackForm();
             }
           }

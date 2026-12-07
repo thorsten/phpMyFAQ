@@ -123,6 +123,10 @@ final class ContentGapControllerTest extends TestCase
         );
         $db->query('DELETE FROM faqvoting');
         $db->query("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, 1, 1, 1, '0', '')");
+        $db->query('DELETE FROM faqdata_user');
+        $db->query('DELETE FROM faqdata_group');
+        $db->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $db->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (1, -1)');
 
         $response = $this->controller()->ratings($this->authenticatedRequest(['language' => 'en']));
         $data = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
