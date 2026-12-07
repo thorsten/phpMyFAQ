@@ -172,6 +172,74 @@ final class ContentGapsControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testShowsTheLatestFeedbackCommentsEscapedAndCapsThemAtFive(): void
+    {
+        $this->seedRatedFaq();
+        for ($i = 1; $i <= 6; $i++) {
+            $comment = $i === 6 ? '<script>alert(1)</script>' : sprintf('Comment number %d', $i);
+            $this->dbHandle->query(sprintf(
+                "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
+                . "VALUES (%d, 7, 'en', 'outdated', '%s', '2026-12-0%d 10:00:00')",
+                $i,
+                $this->dbHandle->escape($comment),
+                $i,
+            ));
+        }
+
+        $content = (string) $this->controller()
+            ->index(Request::create('https://localhost/admin/statistics/content-gaps'))
+            ->getContent();
+
+        self::assertStringContainsString('Comment number 5', $content);
+        self::assertStringContainsString('Comment number 2', $content);
+        self::assertStringNotContainsString('Comment number 1<', $content, 'Only the latest five are shown.');
+        self::assertStringNotContainsString('<script>alert(1)</script>', $content);
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $content);
+    }
+
+    private function seedRatedFaq(): void
+    {
+        $this->dbHandle->query('DELETE FROM faqvoting');
+        $this->dbHandle->query('DELETE FROM faqrating_feedback');
+        $this->dbHandle->query('DELETE FROM faqdata');
+        $this->dbHandle->query(
+            "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, "
+            . "email, comment, updated, date_start, date_end, notes, sticky_order) VALUES (7, 'en', 1007, 0, 'published', "
+            . "0, '', 'Rated badly', 'Answer', 'Author', 'author@example.org', 'y', '20261201100000', "
+            . "'00000000000000', '99991231235959', '', 0)",
+        );
+        $this->dbHandle->query("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, 7, 1, 1, '0', '')");
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUnansweredQuestionsShowCategoryAndCreationDate(): void
+    {
+        $this->seed();
+        $this->dbHandle->query('DELETE FROM faqcategories');
+        $this->dbHandle->query(
+            "INSERT INTO faqcategories (id, lang, parent_id, name, description, user_id, group_id, active, image, show_home) "
+            . "VALUES (1, 'en', 0, 'Billing questions', '', 1, -1, 1, '', 0)",
+        );
+        $this->dbHandle->query('DELETE FROM faqcategory_user');
+        $this->dbHandle->query('DELETE FROM faqcategory_group');
+        $this->dbHandle->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (1, -1)');
+
+        $content = (string) $this->controller()
+            ->index(Request::create('https://localhost/admin/statistics/content-gaps'))
+            ->getContent();
+
+        $table = substr($content, (int) strpos($content, 'pmf-table-unanswered-questions'));
+        self::assertStringContainsString('Billing questions', $table);
+        self::assertStringContainsString('2026', $table);
+        self::assertStringContainsString('Date', $table);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testCreateFaqLinkCarriesTheEncodedTerm(): void
     {
         $this->seed();

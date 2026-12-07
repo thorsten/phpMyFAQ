@@ -627,7 +627,8 @@ view the logs and statistics. It has three lists:
 - **FAQs with the lowest helpfulness**: rated FAQs, worst average first. After a rating of one or two stars, visitors
   can say why: the information is outdated, the answer is incomplete, the answer is hard to understand, or it did not
   answer the question. They can add a short comment, and they can give this feedback once per FAQ and session. The page
-  shows how often each reason was given.
+  shows how often each reason was given and the latest comments (at most five per FAQ). A FAQ with several
+  translations is listed once per language.
 - **Open questions without an answer**: questions from visitors that nobody has answered yet.
 
 The lists can be filtered by language, category and time range and exported as CSV. The time range does not restrict

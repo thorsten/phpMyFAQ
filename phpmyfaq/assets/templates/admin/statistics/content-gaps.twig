@@ -129,7 +129,20 @@
             <tbody>
             {% for faq in lowRatedFaqs %}
               <tr>
-                <td>{{ faq.question }}</td>
+                <td>
+                  {{ faq.question }}
+                  {% set comments = feedbackComments[faq.faqId ~ ':' ~ faq.language] ?? [] %}
+                  {% if comments is not empty %}
+                    <details class="mt-1 pmf-content-gaps-comments">
+                      <summary class="small text-body-secondary">{{ 'msgContentGapsComments' | translate }} ({{ comments | length }})</summary>
+                      <ul class="small mb-0 ps-3">
+                        {% for comment in comments %}
+                          <li>{{ comment }}</li>
+                        {% endfor %}
+                      </ul>
+                    </details>
+                  {% endif %}
+                </td>
                 <td>{{ faq.language | getFromLanguageCode }}</td>
                 <td class="text-end">{{ faq.averageRating | number_format(2) }}</td>
                 <td class="text-end">{{ faq.votes }}</td>
@@ -163,7 +176,9 @@
             <thead>
             <tr>
               <th scope="col">{{ 'msgQuestion' | translate }}</th>
+              <th scope="col">{{ 'msgContentGapsCategory' | translate }}</th>
               <th scope="col">{{ 'msgContentGapsLanguage' | translate }}</th>
+              <th scope="col">{{ 'msgDate' | translate }}</th>
               <th scope="col" class="text-end">{{ 'msgContentGapsAction' | translate }}</th>
             </tr>
             </thead>
@@ -171,7 +186,9 @@
             {% for question in unansweredQuestions %}
               <tr>
                 <td>{{ question.question }}</td>
+                <td>{{ categoryNames[question.categoryId].name ?? question.categoryId }}</td>
                 <td>{{ question.language | getFromLanguageCode }}</td>
+                <td>{{ question.created | formatDate }}</td>
                 <td class="text-end">
                   {% if canAddFaq %}
                     <a class="btn btn-sm btn-outline-primary" href="./faq/answer/{{ question.id }}/{{ question.language }}">

@@ -22,12 +22,14 @@ namespace phpMyFAQ\Controller\Administration;
 use InvalidArgumentException;
 use phpMyFAQ\Category;
 use phpMyFAQ\ContentGap\ContentGapFilter;
+use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Session\Token;
+use phpMyFAQ\Twig\Extensions\FormatDateTwigExtension;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +40,8 @@ use Twig\Extension\AttributeExtension;
 
 final class ContentGapsController extends AbstractAdministrationController
 {
+    private const int COMMENTS_PER_FAQ = 5;
+
     public function __construct(
         private readonly ContentGapService $contentGapService,
     ) {
@@ -53,6 +57,7 @@ final class ContentGapsController extends AbstractAdministrationController
     public function index(Request $request): Response
     {
         $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
+        $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(LanguageCodeTwigExtension::class));
 
         $query = $request->query->all();
@@ -70,6 +75,15 @@ final class ContentGapsController extends AbstractAdministrationController
         $category->setUser($currentAdminUser);
         $category->setGroups($currentAdminGroups);
 
+        $lowRatedFaqs = $this->contentGapService->getLowestRatedFaqs($filter);
+        $feedbackComments = [];
+        foreach ($lowRatedFaqs as $faq) {
+            $feedbackComments[ContentGapRepository::feedbackKey(
+                $faq->faqId,
+                $faq->language,
+            )] = $this->contentGapService->getFeedbackComments($faq->faqId, $faq->language, self::COMMENTS_PER_FAQ);
+        }
+
         $filterQuery = array_filter(
             array_intersect_key($query, array_flip(['language', 'category', 'from', 'to'])),
             static fn(mixed $value): bool => is_string($value) && $value !== '',
@@ -85,7 +99,9 @@ final class ContentGapsController extends AbstractAdministrationController
             'categories' => $category->getAllCategories(),
             'reasons' => RatingFeedbackReason::cases(),
             'zeroResultSearches' => $this->contentGapService->getZeroResultSearches($filter),
-            'lowRatedFaqs' => $this->contentGapService->getLowestRatedFaqs($filter),
+            'categoryNames' => $category->getCategoryNames(),
+            'lowRatedFaqs' => $lowRatedFaqs,
+            'feedbackComments' => $feedbackComments,
             'unansweredQuestions' => $this->contentGapService->getUnansweredQuestions($filter),
             'canAddFaq' => $this->userMay(PermissionType::FAQ_ADD),
             'canEditFaq' => $this->userMay(PermissionType::FAQ_EDIT),
