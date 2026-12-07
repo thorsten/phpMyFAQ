@@ -210,6 +210,7 @@ use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Queue\WorkerFactory;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Scheduler\Task\BackupTask;
+use phpMyFAQ\Scheduler\Task\ContentGapCleanupTask;
 use phpMyFAQ\Scheduler\Task\FailedJobCleanupTask;
 use phpMyFAQ\Scheduler\Task\SearchOptimizationTask;
 use phpMyFAQ\Scheduler\Task\SessionCleanupTask;
@@ -604,6 +605,11 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.queue.transport.database'),
     ]);
 
+    $services->set('phpmyfaq.scheduler.task.content-gap-cleanup', ContentGapCleanupTask::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.content-gap.service'),
+    ]);
+
     $services
         ->set('phpmyfaq.scheduler.task-registry', TaskRegistry::class)
         ->args([service('phpmyfaq.configuration')])
@@ -611,7 +617,8 @@ return static function (ContainerConfigurator $container): void {
         ->call('register', [service('phpmyfaq.scheduler.task.search-optimization')])
         ->call('register', [service('phpmyfaq.scheduler.task.statistics-aggregation')])
         ->call('register', [service('phpmyfaq.scheduler.task.backup')])
-        ->call('register', [service('phpmyfaq.scheduler.task.failed-job-cleanup')]);
+        ->call('register', [service('phpmyfaq.scheduler.task.failed-job-cleanup')])
+        ->call('register', [service('phpmyfaq.scheduler.task.content-gap-cleanup')]);
 
     $services->set('phpmyfaq.scheduler.task-run-repository', TaskRunRepository::class)->args([
         service('phpmyfaq.configuration'),
