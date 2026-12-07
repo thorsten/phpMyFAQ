@@ -695,6 +695,43 @@ class SearchTest extends TestCase
     /**
      * @throws Exception
      */
+    public function testLogSearchTermStoresResultCountAndCategory(): void
+    {
+        $this->search->logSearchTerm('no hits here', 0, 3);
+
+        $row = $this->dbHandle->fetchObject($this->dbHandle->query(
+            "SELECT results, category_id FROM faqsearches WHERE searchterm = 'no hits here'",
+        ));
+
+        $this->assertSame(0, (int) $row->results);
+        $this->assertNotNull($row->results);
+        $this->assertSame(3, (int) $row->category_id);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testLogSearchTermStoresNullForUnknownCountAndUnrestrictedSearch(): void
+    {
+        $this->search->logSearchTerm('legacy caller');
+        $this->search->logSearchTerm('all categories', 5, 0);
+
+        $legacy = $this->dbHandle->fetchObject($this->dbHandle->query(
+            "SELECT results, category_id FROM faqsearches WHERE searchterm = 'legacy caller'",
+        ));
+        $unrestricted = $this->dbHandle->fetchObject($this->dbHandle->query(
+            "SELECT results, category_id FROM faqsearches WHERE searchterm = 'all categories'",
+        ));
+
+        $this->assertNull($legacy->results);
+        $this->assertNull($legacy->category_id);
+        $this->assertSame(5, (int) $unrestricted->results);
+        $this->assertNull($unrestricted->category_id);
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testAutoCompleteUsesOpenSearchWhenConfigured(): void
     {
         $language = $this->createMock(Language::class);

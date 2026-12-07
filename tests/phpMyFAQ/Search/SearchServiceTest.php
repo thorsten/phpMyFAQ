@@ -588,6 +588,34 @@ class SearchServiceTest extends TestCase
      * @throws Exception
      * @throws \Exception
      */
+    public function testProcessSearchLogsResultCountAndCategory(): void
+    {
+        $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
+
+        $faqSearch = $this->createMock(Search::class);
+        $faqSearch->method('search')->willReturn([]);
+        $faqSearch->expects($this->once())->method('logSearchTerm')->with('nothing', 0, 0);
+
+        $searchResultSet = $this->createMock(SearchResultSet::class);
+        $searchResultSet->method('getNumberOfResults')->willReturn(0);
+
+        $reflection = new \ReflectionClass($searchService);
+        $reflection->getProperty('faqSearch')->setValue($searchService, $faqSearch);
+        $reflection->getProperty('searchResultSet')->setValue($searchService, $searchResultSet);
+
+        $searchService->processSearch(
+            inputSearchTerm: 'nothing',
+            inputTag: '',
+            inputCategory: 0,
+            allLanguages: false,
+            page: 1,
+        );
+    }
+
+    /**
+     * @throws Exception
+     * @throws \Exception
+     */
     public function testProcessSearchSurvivesFailingSearchAndLogging(): void
     {
         $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);

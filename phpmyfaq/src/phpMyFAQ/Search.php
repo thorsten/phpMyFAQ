@@ -564,10 +564,12 @@ class Search
     /**
      * Logging of search terms for improvements.
      *
-     * @param string $searchTerm Search term
+     * @param string   $searchTerm      Search term
+     * @param int|null $numberOfResults Number of results the search returned, null when unknown
+     * @param int|null $categoryId      Category the search was restricted to, null when unrestricted
      * @throws Exception
      */
-    public function logSearchTerm(string $searchTerm): void
+    public function logSearchTerm(string $searchTerm, ?int $numberOfResults = null, ?int $categoryId = null): void
     {
         if (Strings::strlen($searchTerm) === 0) {
             return;
@@ -577,12 +579,14 @@ class Search
 
         $dateTime = new DateTime();
         $query = sprintf(
-            "INSERT INTO %s (id, lang, searchterm, searchdate) VALUES (%d, '%s', '%s', '%s')",
+            "INSERT INTO %s (id, lang, searchterm, searchdate, results, category_id) VALUES (%d, '%s', '%s', '%s', %s, %s)",
             $this->table,
             $this->configuration->getDb()->nextId($this->table, 'id'),
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
             $this->configuration->getDb()->escape($sanitizedSearchTerm),
             $dateTime->format('Y-m-d H:i:s'),
+            $numberOfResults === null ? 'NULL' : (string) max(0, $numberOfResults),
+            $categoryId === null || $categoryId < 1 ? 'NULL' : (string) $categoryId,
         );
 
         $this->configuration->getDb()->query($query);
