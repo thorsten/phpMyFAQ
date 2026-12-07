@@ -309,6 +309,7 @@ $PMF_LANG["ad_adus_exerr"] = "Имя пользователя уже сущес�
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID сеанса";
+$PMF_LANG["ad_sess_pageviews"] = "Просмотры страниц";
 $PMF_LANG["ad_sess_search"] = "Поиск";
 $PMF_LANG["ad_sess_sfs"] = "Поиск сеансов";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -417,6 +418,7 @@ $PMF_LANG["ad_log_usde"] = "Удален следующий пользовате
 $PMF_LANG["ad_log_beed"] = "Форма редактирования для следующего пользователя: ";
 $PMF_LANG["ad_log_bede"] = "Удалена следующая запись: ";
 
+$PMF_LANG["msgVisits"] = "Визиты";
 $PMF_LANG["ad_start_articles"] = "Статьи";
 $PMF_LANG["msgComments"] = "Комментарии";
 
@@ -427,6 +429,7 @@ $PMF_LANG["msgCopy"] = "Копировать";
 $PMF_LANG["ad_categ_process"] = "Обработка категорий...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Вы не авторизованы.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "предыдущая страница";
@@ -588,6 +591,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Учетная запись по�
 $PMF_LANG['ad_user_deleteUser'] = "Удалить пользователя";
 $PMF_LANG['ad_user_status'] = "Статус";
 $PMF_LANG['ad_user_lastModified'] = "последнее изменение";
+$PMF_LANG['ad_gen_cancel'] = "Отмена";
 $PMF_LANG['permission::addglossary'] = "Добавлять элементы глоссария";
 $PMF_LANG['permission::editglossary'] = "Редактировать элементы глоссария";
 $PMF_LANG['permission::delglossary'] = "Удалять элементы глоссария";
@@ -1731,6 +1735,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Слишком много неудачных 
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Двухфакторная аутентификация активна. Чтобы зарегистрировать новое устройство, сначала удалите текущую конфигурацию.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Слишком много неверных кодов. Пожалуйста, попробуйте позже.';
 $PMF_LANG['msgUnknownUser'] = 'Неизвестный пользователь (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Период посещений';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Публиковать FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'На вопрос дан ответ';

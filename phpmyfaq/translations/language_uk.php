@@ -316,6 +316,7 @@ $PMF_LANG["ad_adus_exerr"] = "Користувач вже існує.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID сесії";
+$PMF_LANG["ad_sess_pageviews"] = "Переглядів сторінок";
 $PMF_LANG["ad_sess_search"] = "Пошук інформації";
 $PMF_LANG["ad_sess_sfs"] = "Пошук сесій";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -426,6 +427,7 @@ $PMF_LANG["ad_log_usde"] = "Видалений користувач: ";
 $PMF_LANG["ad_log_beed"] = "Форма - Зміна профайла користувача: ";
 $PMF_LANG["ad_log_bede"] = "Видалений запис: ";
 
+$PMF_LANG["msgVisits"] = "Відвідин";
 $PMF_LANG["ad_start_articles"] = "Записів";
 $PMF_LANG["msgComments"] = "Коментарів";
 
@@ -439,6 +441,7 @@ $PMF_LANG["ad_categ_process"] = "Обробка категорій...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
 
+$PMF_LANG["msgNoPermission"] = "Ви не авторизовані.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 
@@ -599,6 +602,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Обліковий запис к�
 $PMF_LANG['ad_user_deleteUser'] = "Видалити користувача";
 $PMF_LANG['ad_user_status'] = "Статус";
 $PMF_LANG['ad_user_lastModified'] = "остання зміна";
+$PMF_LANG['ad_gen_cancel'] = "Скасувати";
 $PMF_LANG['permission::addglossary'] = "Додавати елементи глосарію";
 $PMF_LANG['permission::editglossary'] = "Редагувати елементи глосарію";
 $PMF_LANG['permission::delglossary'] = "Видаляти елементи глосарію";
@@ -1743,6 +1747,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Забагато невдалих спроб.
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Двофакторна автентифікація активна. Щоб зареєструвати новий пристрій, спочатку видаліть поточну конфігурацію.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Забагато неправильних кодів. Будь ласка, спробуйте пізніше.';
 $PMF_LANG['msgUnknownUser'] = 'Невідомий користувач (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Період відвідувань';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Публікувати FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'На запитання надано відповідь';

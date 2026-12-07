@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Nama pengguna sudah ada.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID Sesi";
+$PMF_LANG["ad_sess_pageviews"] = "Halaman";
 $PMF_LANG["ad_sess_search"] = "Cari";
 $PMF_LANG["ad_sess_sfs"] = "Pencarian sesi";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Pengguna berikut sudah dihapus: ";
 $PMF_LANG["ad_log_beed"] = "Form Edit untuk pengguna berikut: ";
 $PMF_LANG["ad_log_bede"] = "Entri berikut sudah dihapus: ";
 
+$PMF_LANG["msgVisits"] = "Kunjungan";
 $PMF_LANG["ad_start_articles"] = "Artikel";
 $PMF_LANG["msgComments"] = "Komentar";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Memproses kategori...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Anda tidak memiliki kewenangan.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "halaman sebelumnya";
@@ -599,6 +602,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Akun pengguna diproteksi. ";
 $PMF_LANG['ad_user_deleteUser'] = "Hapus Pengguna";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "edit terakhir";
+$PMF_LANG['ad_gen_cancel'] = "Batalkan";
 $PMF_LANG['permission::addglossary'] = "tambah entri istilah";
 $PMF_LANG['permission::editglossary'] = "edit entri istilah";
 $PMF_LANG['permission::delglossary'] = "hapus entri istilah";
@@ -1743,6 +1747,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Terlalu banyak percobaan gagal. Silakan coba 
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Autentikasi Dua Faktor aktif. Untuk mendaftarkan perangkat baru, hapus konfigurasi saat ini terlebih dahulu.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Terlalu banyak kode yang salah. Silakan coba lagi nanti.';
 $PMF_LANG['msgUnknownUser'] = 'Pengguna tidak dikenal (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Rentang tanggal pengunjung';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Terbitkan FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Pertanyaan dijawab';

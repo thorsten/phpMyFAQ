@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Tên thành viên đã được đăng ký.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Tên đăng nhập";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
+$PMF_LANG["ad_sess_pageviews"] = "Số trang xem";
 $PMF_LANG["ad_sess_search"] = "Tìm kiếm";
 $PMF_LANG["ad_sess_sfs"] = "Tìm kiếm session";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -420,6 +421,7 @@ $PMF_LANG["ad_log_ussa"] = "Những thông tin của thành viên sau đã đư�
 $PMF_LANG["ad_log_usde"] = "Thành viên sau đã bị xóa: ";
 $PMF_LANG["ad_log_beed"] = "Bảng chỉnh sửa đã được thay đổi: ";
 $PMF_LANG["ad_log_bede"] = "Bài sau đã bị xóa: ";
+$PMF_LANG["msgVisits"] = "Lượt thăm";
 $PMF_LANG["ad_start_articles"] = "Bài";
 $PMF_LANG["msgComments"] = "Bình luận";
 
@@ -430,6 +432,7 @@ $PMF_LANG["msgCopy"] = "chép";
 $PMF_LANG["ad_categ_process"] = "Đang tiến hành với mục...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Bạn không được phép thực hiện điều này.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "trang trước";
@@ -591,6 +594,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Tài khoản thành viên đượ
 $PMF_LANG['ad_user_deleteUser'] = "Xóa thành viên";
 $PMF_LANG['ad_user_status'] = "Tình trạng";
 $PMF_LANG['ad_user_lastModified'] = "lần thay đổi mới nhất";
+$PMF_LANG['ad_gen_cancel'] = "Hủy";
 $PMF_LANG['permission::addglossary'] = "thêm nội dung thuật ngữ";
 $PMF_LANG['permission::editglossary'] = "chỉnh sửa nội dung thuật ngữ";
 $PMF_LANG['permission::delglossary'] = "xóa nội dung thuật ngữ";
@@ -1734,6 +1738,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Quá nhiều lần thử thất bại. Vui l�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Xác thực hai yếu tố đang hoạt động. Để đăng ký thiết bị mới, hãy xóa cấu hình hiện tại trước.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Quá nhiều mã sai. Vui lòng thử lại sau.';
 $PMF_LANG['msgUnknownUser'] = 'Người dùng không xác định (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Khoảng ngày truy cập';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Công bố FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Câu hỏi đã được trả lời';

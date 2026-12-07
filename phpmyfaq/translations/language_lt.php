@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Naudotojo vardas jau egzistuoja.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Identifikatorius";
 $PMF_LANG["ad_sess_sid"] = "Seanso identifikatorius";
+$PMF_LANG["ad_sess_pageviews"] = "Tinklalapio peržiūros";
 $PMF_LANG["ad_sess_search"] = "Paieška";
 $PMF_LANG["ad_sess_sfs"] = "Ieškoti seansų";
 $PMF_LANG["ad_sess_s_ip"] = "IP adresas";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Pašalinti šie naudotojai: ";
 $PMF_LANG["ad_log_beed"] = "Redagavimo forma šiems naudotojams: ";
 $PMF_LANG["ad_log_bede"] = "Pašalintas šis įrašas: ";
 
+$PMF_LANG["msgVisits"] = "Apsilankymai";
 $PMF_LANG["ad_start_articles"] = "Straipsniai";
 $PMF_LANG["msgComments"] = "Komentarai";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "kopijuoti";
 $PMF_LANG["ad_categ_process"] = "Apdorojamos grupės...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Jūs nesate sankcionuotas.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "ankstesnis tinklalapis";
@@ -599,6 +602,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Naudotojo paskyra apsaugota. ";
 $PMF_LANG['ad_user_deleteUser'] = "Šalinti naudotoją";
 $PMF_LANG['ad_user_status'] = "Būsena";
 $PMF_LANG['ad_user_lastModified'] = "paskutinių keitimų data";
+$PMF_LANG['ad_gen_cancel'] = "Atsisakyti";
 $PMF_LANG['permission::addglossary'] = "pridėti specialių terminų žodyno įrašą";
 $PMF_LANG['permission::editglossary'] = "redaguoti specialių terminų žodyno įrašą";
 $PMF_LANG['permission::delglossary'] = "šalinti specialių terminų žodyno įrašą";
@@ -1751,6 +1755,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Per daug nesėkmingų bandymų. Bandykite vė
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dviejų faktorių autentifikacija aktyvi. Norėdami užregistruoti naują įrenginį, pirmiausia pašalinkite dabartinę konfigūraciją.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Per daug neteisingų kodų. Bandykite vėliau.';
 $PMF_LANG['msgUnknownUser'] = 'Nežinomas vartotojas (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Apsilankymų laikotarpis';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publikuoti DUK';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Į klausimą atsakyta';

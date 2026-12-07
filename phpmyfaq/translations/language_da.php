@@ -309,6 +309,7 @@ $PMF_LANG["ad_adus_exerr"] = "Brugernavn eksisterer allerede.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
+$PMF_LANG["ad_sess_pageviews"] = "Sidevisninger";
 $PMF_LANG["ad_sess_search"] = "Søg";
 $PMF_LANG["ad_sess_sfs"] = "Søg efter sessioner";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -417,6 +418,7 @@ $PMF_LANG["ad_log_usde"] = "Slettede følgende bruger: ";
 $PMF_LANG["ad_log_beed"] = "Redigeringsformular for følgende bruger: ";
 $PMF_LANG["ad_log_bede"] = "Slettede følgende post: ";
 
+$PMF_LANG["msgVisits"] = "Besøg";
 $PMF_LANG["ad_start_articles"] = "Artikler";
 $PMF_LANG["msgComments"] = "Kommentarer";
 
@@ -427,6 +429,7 @@ $PMF_LANG["msgCopy"] = "Kopier";
 $PMF_LANG["ad_categ_process"] = "Behandler kategorier...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Du er ikke autoriseret.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "forrige side";
@@ -590,6 +593,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Brugerkontoen er beskyttet. ";
 $PMF_LANG['ad_user_deleteUser'] = "Slet bruger";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "sidst ændret";
+$PMF_LANG['ad_gen_cancel'] = "Annuller";
 $PMF_LANG['permission::addglossary'] = "Tilføj ordliste-element";
 $PMF_LANG['permission::editglossary'] = "Rediger ordliste-element";
 $PMF_LANG['permission::delglossary'] = "Slet ordliste-element";
@@ -1734,6 +1738,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'For mange mislykkede forsøg. Prøv igen sene
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'To-faktor-autentificering er aktiv. Fjern først den nuværende konfiguration for at registrere en ny enhed.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'For mange forkerte koder. Prøv igen senere.';
 $PMF_LANG['msgUnknownUser'] = 'Ukendt bruger (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Datointerval for besøgende';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Udgiv FAQs';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Spørgsmål besvaret';

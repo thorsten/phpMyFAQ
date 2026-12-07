@@ -310,6 +310,7 @@ $PMF_LANG["ad_adus_exerr"] = "نام کاربری قبلاً وجود دارد."
 // Sessions
 $PMF_LANG["ad_sess_id"] = "شناسه";
 $PMF_LANG["ad_sess_sid"] = "شناسه نشست";
+$PMF_LANG["ad_sess_pageviews"] = "بازدیدهای صفحه";
 $PMF_LANG["ad_sess_search"] = "جستجو";
 $PMF_LANG["ad_sess_sfs"] = "جستجوی نشست‌ها";
 $PMF_LANG["ad_sess_s_ip"] = "آی‌پی";
@@ -418,6 +419,7 @@ $PMF_LANG["ad_log_usde"] = "کاربر زیر حذف شد: ";
 $PMF_LANG["ad_log_beed"] = "فرم ویرایش برای کاربر زیر: ";
 $PMF_LANG["ad_log_bede"] = "مدخل زیر حذف شد: ";
 
+$PMF_LANG["msgVisits"] = "بازدیدها";
 $PMF_LANG["ad_start_articles"] = "مقالات";
 $PMF_LANG["msgComments"] = "نظرات";
 
@@ -428,6 +430,7 @@ $PMF_LANG["msgCopy"] = "کپی";
 $PMF_LANG["ad_categ_process"] = "پردازش دسته‌بندی‌ها...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "شما مجاز نیستید.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "صفحه قبلی";
@@ -591,6 +594,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "حساب کاربری محافظ�
 $PMF_LANG['ad_user_deleteUser'] = "حذف کاربر";
 $PMF_LANG['ad_user_status'] = "وضعیت";
 $PMF_LANG['ad_user_lastModified'] = "آخرین ویرایش";
+$PMF_LANG['ad_gen_cancel'] = "لغو";
 $PMF_LANG['permission::addglossary'] = "افزودن مورد واژه‌نامه";
 $PMF_LANG['permission::editglossary'] = "ویرایش مورد واژه‌نامه";
 $PMF_LANG['permission::delglossary'] = "حذف مورد واژه‌نامه";
@@ -1735,6 +1739,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'تلاش‌های ناموفق بیش از ح
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'احراز هویت دومرحله‌ای فعال است. برای ثبت دستگاه جدید، ابتدا پیکربندی فعلی را حذف کنید.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'کدهای نادرست بیش از حد. لطفاً بعداً دوباره تلاش کنید.';
 $PMF_LANG['msgUnknownUser'] = 'کاربر ناشناخته (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'بازه تاریخ بازدیدکنندگان';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'انتشار پرسش و پاسخ‌ها';
 $PMF_LANG['questionHistoryEventAnswered'] = 'به پرسش پاسخ داده شد';

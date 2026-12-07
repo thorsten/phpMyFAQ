@@ -313,6 +313,7 @@ $PMF_LANG["ad_adus_exerr"] = "ব্যবহারকারীর নাম ই
 // Sessions
 $PMF_LANG["ad_sess_id"] = "আইডি";
 $PMF_LANG["ad_sess_sid"] = "সেশন আইডি";
+$PMF_LANG["ad_sess_pageviews"] = "পেজভিউস";
 $PMF_LANG["ad_sess_search"] = "অনুসন্ধান";
 $PMF_LANG["ad_sess_sfs"] = "সেশনের জন্য অনুসন্ধান";
 $PMF_LANG["ad_sess_s_ip"] = "আইপি";
@@ -423,6 +424,7 @@ $PMF_LANG["ad_log_usde"] = "নিম্নলিখিত ব্যবহার
 $PMF_LANG["ad_log_beed"] = "নিম্নলিখিত ব্যবহারকারীর জন্য ফর্ম সম্পাদনা করুন: ";
 $PMF_LANG["ad_log_bede"] = "নিম্নলিখিত এন্ট্রি মুছে ফেলা হয়েছে: ";
 
+$PMF_LANG["msgVisits"] = "ভিজিট";
 $PMF_LANG["ad_start_articles"] = "নিবন্ধ";
 $PMF_LANG["msgComments"] = "মন্তব্য";
 
@@ -434,6 +436,7 @@ $PMF_LANG["msgCopy"] = "কপি করুন";
 $PMF_LANG["ad_categ_process"] = "বিভাগ প্রক্রিয়া করা হচ্ছে...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "আপনার অনুমতি নেই।";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "আগের পাতা";
@@ -598,6 +601,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "ব্যবহারকারী
 $PMF_LANG['ad_user_deleteUser'] = "ব্যবহারকারী মুছুন";
 $PMF_LANG['ad_user_status'] = "অবস্থা";
 $PMF_LANG['ad_user_lastModified'] = "শেষ পরিবর্তিত";
+$PMF_LANG['ad_gen_cancel'] = "বাতিল";
 $PMF_LANG['permission::addglossary'] = "শব্দকোষ আইটেম যোগ করুন";
 $PMF_LANG['permission::editglossary'] = "শব্দকোষ আইটেম সম্পাদনা করুন";
 $PMF_LANG['permission::delglossary'] = "শব্দকোষ আইটেম মুছুন";
@@ -1742,6 +1746,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'অনেকবার ব্যর্থ প�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'দুই-ফ্যাক্টর প্রমাণীকরণ সক্রিয় আছে। নতুন ডিভাইস নিবন্ধন করতে প্রথমে বর্তমান কনফিগারেশন সরান।';
 $PMF_LANG['msgTwofactorLockedOut'] = 'অনেকবার ভুল কোড। অনুগ্রহ করে পরে আবার চেষ্টা করুন।';
 $PMF_LANG['msgUnknownUser'] = 'অজানা ব্যবহারকারী (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'দর্শকের তারিখের পরিসর';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ প্রকাশ করুন';
 $PMF_LANG['questionHistoryEventAnswered'] = 'প্রশ্নের উত্তর দেওয়া হয়েছে';

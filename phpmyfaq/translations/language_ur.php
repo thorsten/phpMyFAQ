@@ -308,6 +308,7 @@ $PMF_LANG["ad_adus_exerr"] = "صارف نام پہلے ہی موجود ہے۔";
 // سیشنز
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "سیشن ID";
+$PMF_LANG["ad_sess_pageviews"] = "صفحہ نظارے";
 $PMF_LANG["ad_sess_search"] = "تلاش";
 $PMF_LANG["ad_sess_sfs"] = "سیشنز کی تلاش کریں";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -416,6 +417,7 @@ $PMF_LANG["ad_log_usde"] = "مندرجہ ذیل صارف کو حذف کر دیا
 $PMF_LANG["ad_log_beed"] = "مندرجہ ذیل صارف کے لیے ترمیم کا فارم: ";
 $PMF_LANG["ad_log_bede"] = "مندرجہ ذیل اندراج کو حذف کر دیا گیا: ";
 
+$PMF_LANG["msgVisits"] = "دورے";
 $PMF_LANG["ad_start_articles"] = "مضامین";
 $PMF_LANG["msgComments"] = "تبصرے";
 
@@ -426,6 +428,7 @@ $PMF_LANG["msgCopy"] = "کاپی کریں";
 $PMF_LANG["ad_categ_process"] = "زمرے پر عمل درآمد ہو رہا ہے...";
 
 // شامل کیا گیا v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "آپ کو اجازت نہیں ہے۔";
 
 // شامل کیا گیا v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "پچھلا صفحہ";
@@ -590,6 +593,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "یہ صارف اکاؤنٹ محف
 $PMF_LANG['ad_user_deleteUser'] = "صارف کو حذف کریں";
 $PMF_LANG['ad_user_status'] = "حالت";
 $PMF_LANG['ad_user_lastModified'] = "آخری ترمیم";
+$PMF_LANG['ad_gen_cancel'] = "منسوخ کریں";
 $PMF_LANG['permission::addglossary'] = "لغت میں نیا اندراج شامل کریں";
 $PMF_LANG['permission::editglossary'] = "لغت میں اندراج میں ترمیم کریں";
 $PMF_LANG['permission::delglossary'] = "لغت کا اندراج حذف کریں";
@@ -1711,6 +1715,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'بہت زیادہ ناکام کوششیں۔ �
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'دو مرحلہ توثیق فعال ہے۔ نیا آلہ رجسٹر کرنے کے لیے پہلے موجودہ کنفیگریشن ہٹائیں۔';
 $PMF_LANG['msgTwofactorLockedOut'] = 'بہت زیادہ غلط کوڈز۔ براہ کرم بعد میں دوبارہ کوشش کریں۔';
 $PMF_LANG['msgUnknownUser'] = 'نامعلوم صارف (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'وزیٹرز کی تاریخ کی حد';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQs شائع کریں';
 $PMF_LANG['questionHistoryEventAnswered'] = 'سوال کا جواب دیا گیا';

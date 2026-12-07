@@ -309,6 +309,7 @@ $PMF_LANG["ad_adus_exerr"] = "Użytkownik już istnieje.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID sesji";
+$PMF_LANG["ad_sess_pageviews"] = "Wyświetlenia strony";
 $PMF_LANG["ad_sess_search"] = "Wyszukaj";
 $PMF_LANG["ad_sess_sfs"] = "Wyszukaj sesje";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -414,6 +415,7 @@ $PMF_LANG["ad_log_usde"] = "Usunięto następującego użytkownika: ";
 $PMF_LANG["ad_log_beed"] = "Edytuj formularz dla następującego użytkownika: ";
 $PMF_LANG["ad_log_bede"] = "Usunięto następujący wpis: ";
 
+$PMF_LANG["msgVisits"] = "Wizyty";
 $PMF_LANG["ad_start_articles"] = "Artykuły";
 $PMF_LANG["msgComments"] = "Komentarze";
 
@@ -424,6 +426,7 @@ $PMF_LANG["msgCopy"] = "kopiuj";
 $PMF_LANG["ad_categ_process"] = "Przetwarzanie kategorii...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nie masz uprawnień.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "poprzednia strona";
@@ -562,6 +565,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Konto użytkownika jest zabezpiec
 $PMF_LANG['ad_user_deleteUser'] = "Usuń użytkownika";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "ostatnia modyfikacja";
+$PMF_LANG['ad_gen_cancel'] = "Anuluj";
 $PMF_LANG["ad_menu_group_administration"] = "Grupy";
 $PMF_LANG['ad_user_loggedin'] = 'Zalogowany jako ';
 $PMF_LANG['ad_group_details'] = "Szczegóły grupy";
@@ -1711,6 +1715,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Zbyt wiele nieudanych prób. Spróbuj ponowni
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Uwierzytelnianie dwuskładnikowe jest aktywne. Aby zarejestrować nowe urządzenie, najpierw usuń bieżącą konfigurację.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Zbyt wiele błędnych kodów. Spróbuj ponownie później.';
 $PMF_LANG['msgUnknownUser'] = 'Nieznany użytkownik (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Zakres dat wizyt';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publikowanie FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Udzielono odpowiedzi na pytanie';

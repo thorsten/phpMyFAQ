@@ -308,6 +308,7 @@ $PMF_LANG["ad_adus_exerr"] = "A felhasználónév már létezik.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Azonosító";
 $PMF_LANG["ad_sess_sid"] = "Munkamenet azonosító";
+$PMF_LANG["ad_sess_pageviews"] = "Oldalmegtekintések";
 $PMF_LANG["ad_sess_search"] = "Keresés";
 $PMF_LANG["ad_sess_sfs"] = "Munkamenetek keresése";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -416,6 +417,7 @@ $PMF_LANG["ad_log_usde"] = "A következő felhasználó törölve: ";
 $PMF_LANG["ad_log_beed"] = "Szerkesztési űrlap a következő felhasználóhoz: ";
 $PMF_LANG["ad_log_bede"] = "A következő bejegyzés törölve: ";
 
+$PMF_LANG["msgVisits"] = "Látogatások";
 $PMF_LANG["ad_start_articles"] = "Cikkek";
 $PMF_LANG["msgComments"] = "Hozzászólások";
 
@@ -426,6 +428,7 @@ $PMF_LANG["msgCopy"] = "Másolás";
 $PMF_LANG["ad_categ_process"] = "Kategóriák feldolgozása...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nincs jogosultsága.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "előző oldal";
@@ -589,6 +592,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Felhasználói fiók védett. ";
 $PMF_LANG['ad_user_deleteUser'] = "Felhasználó törlése";
 $PMF_LANG['ad_user_status'] = "Állapot";
 $PMF_LANG['ad_user_lastModified'] = "utoljára módosítva";
+$PMF_LANG['ad_gen_cancel'] = "Mégse";
 $PMF_LANG['permission::addglossary'] = "Szójegyzék elem hozzáadása";
 $PMF_LANG['permission::editglossary'] = "Szójegyzék elem szerkesztése";
 $PMF_LANG['permission::delglossary'] = "Szójegyzék elem törlése";
@@ -1733,6 +1737,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Túl sok sikertelen próbálkozás. Kérjük,
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'A kétfaktoros hitelesítés aktív. Új eszköz regisztrálásához először távolítsa el a jelenlegi konfigurációt.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Túl sok hibás kód. Kérjük, próbálja újra később.';
 $PMF_LANG['msgUnknownUser'] = 'Ismeretlen felhasználó (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Látogatások időszaka';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'GYIK-ek közzététele';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Kérdés megválaszolva';

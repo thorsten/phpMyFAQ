@@ -313,6 +313,7 @@ $PMF_LANG["ad_adus_exerr"] = "प्रयोगकर्ता पहले स
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
+$PMF_LANG["ad_sess_pageviews"] = "पृष्ठदृश्य संख्या";
 $PMF_LANG["ad_sess_search"] = "खोजें";
 $PMF_LANG["ad_sess_sfs"] = "सत्र खोजें";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -423,6 +424,7 @@ $PMF_LANG["ad_log_usde"] = "निम्न प्रयोगकर्ता �
 $PMF_LANG["ad_log_beed"] = "निम्न प्रयोगकर्ता के लिए सम्पादन फॉर्म: ";
 $PMF_LANG["ad_log_bede"] = "निम्न को मिटा दें: ";
 
+$PMF_LANG["msgVisits"] = "दर्शन";
 $PMF_LANG["ad_start_articles"] = "लेख";
 $PMF_LANG["msgComments"] = "टिका-टिप्पणी";
 
@@ -433,6 +435,7 @@ $PMF_LANG["msgCopy"] = "नक़ल करें (copy)";
 $PMF_LANG["ad_categ_process"] = "वर्ग संसाधित हो रहा है...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "आपके पास अधिकार नहीं है.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "पिछला पृष्ठ";
@@ -597,6 +600,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "प्रयोगकर्ता
 $PMF_LANG['ad_user_deleteUser'] = "प्रयोगकर्ता के खाते को मिटा दें";
 $PMF_LANG['ad_user_status'] = "स्तिथि";
 $PMF_LANG['ad_user_lastModified'] = "आखिरी बार बदला गया";
+$PMF_LANG['ad_gen_cancel'] = "रद्द करें";
 $PMF_LANG['permission::addglossary'] = "शब्दसंग्रह जोड़े";
 $PMF_LANG['permission::editglossary'] = "शब्दसंग्रह सम्पादन";
 $PMF_LANG['permission::delglossary'] = "शब्दसंग्रह मिटाना";
@@ -1741,6 +1745,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'बहुत अधिक असफल प्
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'दो कारक प्रमाणीकरण सक्रिय है। नया डिवाइस पंजीकृत करने के लिए पहले वर्तमान कॉन्फ़िगरेशन हटाएं।';
 $PMF_LANG['msgTwofactorLockedOut'] = 'बहुत अधिक गलत कोड। कृपया बाद में फिर से प्रयास करें।';
 $PMF_LANG['msgUnknownUser'] = 'अज्ञात उपयोगकर्ता (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'आगंतुक दिनांक सीमा';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ प्रकाशित करें';
 $PMF_LANG['questionHistoryEventAnswered'] = 'प्रश्न का उत्तर दिया गया';

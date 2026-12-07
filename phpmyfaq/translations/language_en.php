@@ -313,6 +313,7 @@ $PMF_LANG['ad_adus_exerr'] = 'Username already exists.';
 // Sessions
 $PMF_LANG['ad_sess_id'] = 'ID';
 $PMF_LANG['ad_sess_sid'] = 'Session ID';
+$PMF_LANG['ad_sess_pageviews'] = 'Page views';
 $PMF_LANG['ad_sess_search'] = 'Search';
 $PMF_LANG['ad_sess_sfs'] = 'Search for sessions';
 $PMF_LANG['ad_sess_s_ip'] = 'IP';
@@ -422,6 +423,7 @@ $PMF_LANG['ad_log_usde'] = 'Deleted the following user: ';
 $PMF_LANG['ad_log_beed'] = 'Edit form for the following user: ';
 $PMF_LANG['ad_log_bede'] = 'Deleted the following entry: ';
 
+$PMF_LANG['msgVisits'] = 'Visits';
 $PMF_LANG['ad_start_articles'] = 'Articles';
 $PMF_LANG['msgComments'] = 'Comments';
 
@@ -432,6 +434,7 @@ $PMF_LANG['msgCopy'] = 'Copy';
 $PMF_LANG['ad_categ_process'] = 'Processing categories...';
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG['msgNoPermission'] = 'You are not authorized.';
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG['msgPreviousPage'] = 'previous page';
@@ -595,6 +598,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = 'User account is protected. ';
 $PMF_LANG['ad_user_deleteUser'] = 'Delete user';
 $PMF_LANG['ad_user_status'] = 'Status';
 $PMF_LANG['ad_user_lastModified'] = 'last modified';
+$PMF_LANG['ad_gen_cancel'] = 'Cancel';
 $PMF_LANG['permission::addglossary'] = 'Add glossary item';
 $PMF_LANG['permission::editglossary'] = 'Edit glossary item';
 $PMF_LANG['permission::delglossary'] = 'Delete glossary item';
@@ -1948,6 +1952,7 @@ $PMF_LANG['msgLoginOrDivider'] = 'or';
 // added v4.2.0-alpha - 2026-05-18 by Thorsten
 $PMF_LANG['msgContentHealth'] = 'Content health';
 $PMF_LANG['msgPopularSearches'] = 'Popular searches';
+$PMF_LANG['msgVisitsRange'] = 'Visitor date range';
 $PMF_LANG['msgLoading'] = 'Loading';
 $PMF_LANG['msgCustomizeDashboard'] = 'Customize';
 $PMF_LANG['msgDashboardDone'] = 'Done';

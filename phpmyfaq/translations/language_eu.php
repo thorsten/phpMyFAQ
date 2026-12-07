@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = " Erabiltzaile izen hau jadahartua dago.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID saioa";
+$PMF_LANG["ad_sess_pageviews"] = "Ikusitako orriak";
 $PMF_LANG["ad_sess_search"] = "Bilaketak";
 $PMF_LANG["ad_sess_sfs"] = "Saio bakoitzeko bilaketak";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Hurrengo erabiltzaile ezabatua: ";
 $PMF_LANG["ad_log_beed"] = "Hurrengo erabiltzailearen edizioa";
 $PMF_LANG["ad_log_bede"] = "Hurrengo sarrera ezabatua: ";
 
+$PMF_LANG["msgVisits"] = "Bisitak";
 $PMF_LANG["ad_start_articles"] = "Artikuluak";
 $PMF_LANG["msgComments"] = "iruzkin";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "kopiatu";
 $PMF_LANG["ad_categ_process"] = "Kategoriak prozesatzen...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Ez duzu baimenik, barkatu eragozpenak.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "aurreko orria";
@@ -595,6 +598,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Erabiltzaile kontua babestuta dag
 $PMF_LANG['ad_user_deleteUser'] = "Erabiltzailea ezabatu";
 $PMF_LANG['ad_user_status'] = "Egoera";
 $PMF_LANG['ad_user_lastModified'] = "azken aldaketa";
+$PMF_LANG['ad_gen_cancel'] = "Utzi";
 $PMF_LANG['permission::addglossary'] = "Glosario elementua gehitu";
 $PMF_LANG['permission::editglossary'] = "Glosario elementua editatu";
 $PMF_LANG['permission::delglossary'] = "Glosario elementua ezabatu";
@@ -1739,6 +1743,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Huts egindako saiakera gehiegi. Saiatu berrir
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Bi urratseko autentifikazioa aktibo dago. Gailu berri bat erregistratzeko, kendu lehenik uneko konfigurazioa.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Kode oker gehiegi. Saiatu berriro geroago.';
 $PMF_LANG['msgUnknownUser'] = 'Erabiltzaile ezezaguna (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Bisiten data-tartea';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Argitaratu FAQak';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Galdera erantzuna';

@@ -311,6 +311,7 @@ $PMF_LANG["ad_adus_exerr"] = "Энэ хэрэглэгчийн нэр ашигл�
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
+$PMF_LANG["ad_sess_pageviews"] = "Хуудас харах";
 $PMF_LANG["ad_sess_search"] = "Хайх";
 $PMF_LANG["ad_sess_sfs"] = "Search for sessions";
 $PMF_LANG["ad_sess_s_ip"] = "IP:";
@@ -421,6 +422,7 @@ $PMF_LANG["ad_log_usde"] = "Дараах хэрэглэгч устгагдсан
 $PMF_LANG["ad_log_beed"] = "Дараах хэрэглэгчийг засах форм: ";
 $PMF_LANG["ad_log_bede"] = "Дараа хөгөгдөл устгагдсан: ";
 
+$PMF_LANG["msgVisits"] = "Зочлолт";
 $PMF_LANG["ad_start_articles"] = "Нийтлэлүүд";
 $PMF_LANG["msgComments"] = "Сэтгэгдлүүд";
 
@@ -432,6 +434,7 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Ангилал боловсруулж байна...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Та зөвшөөрөлгүй байна.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "өмнөх хуудас";
@@ -600,6 +603,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Хэрэглэгчийн бүрт
 $PMF_LANG['ad_user_deleteUser'] = "Хэрэглэгч устгах";
 $PMF_LANG['ad_user_status'] = "Статус:";
 $PMF_LANG['ad_user_lastModified'] = "сүүлд засварласан:";
+$PMF_LANG['ad_gen_cancel'] = "Болих";
 $PMF_LANG['permission::addglossary'] = "нэгж нэр томьёо нэмэх";
 $PMF_LANG['permission::editglossary'] = "нэгж нэр томьёо засах";
 $PMF_LANG['permission::delglossary'] = "нэгж нэр томьёо устгах";
@@ -1763,6 +1767,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Хэт олон удаа амжилтгүй �
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Хоёр шатлалт баталгаажуулалт идэвхтэй байна. Шинэ төхөөрөмж бүртгэхийн тулд эхлээд одоогийн тохиргоог устгана уу.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Хэт олон удаа буруу код оруулсан байна. Дараа дахин оролдоно уу.';
 $PMF_LANG['msgUnknownUser'] = 'Үл мэдэгдэх хэрэглэгч (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Зочилсон огнооны хүрээ';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ нийтлэх';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Асуултад хариулсан';

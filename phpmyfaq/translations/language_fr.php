@@ -312,6 +312,7 @@ $PMF_LANG["ad_adus_exerr"] = "Le nom d'utilisateur existe déjà.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID de session";
+$PMF_LANG["ad_sess_pageviews"] = "Page Vues";
 $PMF_LANG["ad_sess_search"] = "Rechercher";
 $PMF_LANG["ad_sess_sfs"] = "Recherche de sessions";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -420,6 +421,7 @@ $PMF_LANG["ad_log_usde"] = "L'utilisateur suivant a été supprimé : ";
 $PMF_LANG["ad_log_beed"] = "Formulaire d'édition pour l'utilisateur suivant a été appelé : ";
 $PMF_LANG["ad_log_bede"] = "La FAQ suivante a été supprimée : ";
 
+$PMF_LANG["msgVisits"] = "Visites";
 $PMF_LANG["ad_start_articles"] = "Articles";
 $PMF_LANG["msgComments"] = "Commentaires";
 
@@ -430,6 +432,7 @@ $PMF_LANG["msgCopy"] = "Copier";
 $PMF_LANG["ad_categ_process"] = "Traitement des catégories...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Vous n'êtes pas autorisé.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "Page précédente";
@@ -593,6 +596,7 @@ $PMF_LANG["ad_user_error_protectedAccount"] = "Compte d'utilisateur protégé. "
 $PMF_LANG["ad_user_deleteUser"] = "Effacer un utilisateur";
 $PMF_LANG["ad_user_status"] = "Statut";
 $PMF_LANG["ad_user_lastModified"] = "Dernière modification";
+$PMF_LANG["ad_gen_cancel"] = "Annuler";
 $PMF_LANG["permission::addglossary"] = "Ajouter un glossaire";
 $PMF_LANG["permission::editglossary"] = "Modifier un glossaire";
 $PMF_LANG["permission::delglossary"] = "Supprimer un glossaire";
@@ -1734,6 +1738,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Trop de tentatives échouées. Veuillez rées
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'L\'authentification à deux facteurs est active. Pour enregistrer un nouvel appareil, supprimez d\'abord la configuration actuelle.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Trop de codes erronés. Veuillez réessayer plus tard.';
 $PMF_LANG['msgUnknownUser'] = 'Utilisateur inconnu (n° %d)';
+$PMF_LANG['msgVisitsRange'] = 'Période des visites';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publier des FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Question répondue';

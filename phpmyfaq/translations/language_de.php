@@ -314,6 +314,7 @@ $PMF_LANG['ad_adus_exerr'] = 'Der Loginname existiert bereits.';
 // Sessions
 $PMF_LANG['ad_sess_id'] = 'ID';
 $PMF_LANG['ad_sess_sid'] = 'Sitzungs-ID';
+$PMF_LANG['ad_sess_pageviews'] = 'Aktionen';
 $PMF_LANG['ad_sess_search'] = 'Suche';
 $PMF_LANG['ad_sess_sfs'] = 'Sitzungssuche';
 $PMF_LANG['ad_sess_s_ip'] = 'IP';
@@ -422,6 +423,7 @@ $PMF_LANG['ad_log_usde'] = 'Der folgende Benutzer ist gelöscht worden: ';
 $PMF_LANG['ad_log_beed'] = 'Das Editierformular für den folgenden Beitrag ist aufgerufen worden: ';
 $PMF_LANG['ad_log_bede'] = 'Der folgende Beitrag wurde gelöscht: ';
 
+$PMF_LANG['msgVisits'] = 'Besuche';
 $PMF_LANG['ad_start_articles'] = 'FAQs';
 $PMF_LANG['msgComments'] = 'Kommentare';
 
@@ -432,6 +434,7 @@ $PMF_LANG['msgCopy'] = 'Kopieren';
 $PMF_LANG['ad_categ_process'] = 'Bearbeite Kategorien...';
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG['msgNoPermission'] = 'Sie haben keine ausreichende Berechtigung hierfür.';
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG['msgPreviousPage'] = 'vorherige Seite';
@@ -597,6 +600,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = 'Der Benutzeraccount ist geschütz
 $PMF_LANG['ad_user_deleteUser'] = 'Lösche Benutzer';
 $PMF_LANG['ad_user_status'] = 'Status';
 $PMF_LANG['ad_user_lastModified'] = 'Letzte Änderung';
+$PMF_LANG['ad_gen_cancel'] = 'Abbrechen';
 $PMF_LANG['permission::addglossary'] = 'Wörterbucheinträge hinzufügen';
 $PMF_LANG['permission::editglossary'] = 'Wörterbucheinträge bearbeiten';
 $PMF_LANG['permission::delglossary'] = 'Wörterbucheinträge löschen';
@@ -2051,6 +2055,7 @@ $PMF_LANG['msgSerpTitleHint'] = 'Empfohlen: bis zu 60 Zeichen.';
 $PMF_LANG['msgSignInWithOidc'] = 'Mit %s anmelden';
 $PMF_LANG['msgSigningIn'] = 'Anmeldung läuft…';
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Die Zwei-Faktor-Authentifizierung ist aktiv. Um ein neues Gerät einzurichten, entfernen Sie zuerst die bestehende Konfiguration.';
+$PMF_LANG['msgVisitsRange'] = 'Zeitraum der Besuche';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Frage beantwortet';
 $PMF_LANG['questionHistoryEventReopened'] = 'Frage wieder geöffnet';

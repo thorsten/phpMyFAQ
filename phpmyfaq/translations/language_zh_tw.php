@@ -312,6 +312,7 @@ $PMF_LANG["ad_adus_exerr"] = "使用者帳號已被註冊使用。";
 // Sessions 連線(數)
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "連線 ID";
+$PMF_LANG["ad_sess_pageviews"] = "頁面檢視次數";
 $PMF_LANG["ad_sess_search"] = "搜尋";
 $PMF_LANG["ad_sess_sfs"] = "搜尋連線";
 $PMF_LANG["ad_sess_s_ip"] = "IP 位置";
@@ -422,6 +423,7 @@ $PMF_LANG["ad_log_usde"] = "刪除下列的使用者 ";
 $PMF_LANG["ad_log_beed"] = "編輯下列使用者 ";
 $PMF_LANG["ad_log_bede"] = "刪除下列記錄: ";
 
+$PMF_LANG["msgVisits"] = "訪客次數 (Visits)";
 $PMF_LANG["ad_start_articles"] = "文章";
 $PMF_LANG["msgComments"] = "評論";
 
@@ -433,6 +435,7 @@ $PMF_LANG["msgCopy"] = "複製";
 $PMF_LANG["ad_categ_process"] = "處理類別中...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten 開發者
+$PMF_LANG["msgNoPermission"] = "您沒有足夠的權限。";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten 開發者
 $PMF_LANG["msgPreviousPage"] = "前一頁";
@@ -596,6 +599,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "使用者帳號受到保護。";
 $PMF_LANG['ad_user_deleteUser'] = "刪除使用者";
 $PMF_LANG['ad_user_status'] = "狀態:";
 $PMF_LANG['ad_user_lastModified'] = "最後一次修改:";
+$PMF_LANG['ad_gen_cancel'] = "取消";
 $PMF_LANG['permission::addglossary'] = "增加辭典項目";
 $PMF_LANG['permission::editglossary'] = "編輯辭典項目";
 $PMF_LANG['permission::delglossary'] = "刪除辭典項目";
@@ -1741,6 +1745,7 @@ $PMF_LANG['msgStepUpLockedOut'] = '失敗次數過多。請稍後再試。';
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = '兩步驟驗證已啟用。若要註冊新裝置，請先移除目前的設定。';
 $PMF_LANG['msgTwofactorLockedOut'] = '錯誤代碼次數過多。請稍後再試。';
 $PMF_LANG['msgUnknownUser'] = '未知的使用者（#%d）';
+$PMF_LANG['msgVisitsRange'] = '造訪日期範圍';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = '發佈 FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = '問題已回答';

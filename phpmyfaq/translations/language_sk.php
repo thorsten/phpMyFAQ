@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Užívateľské meno už existuje.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID sekcie";
+$PMF_LANG["ad_sess_pageviews"] = "Zobrazenia stránok";
 $PMF_LANG["ad_sess_search"] = "Hľadať";
 $PMF_LANG["ad_sess_sfs"] = "Hľadať sekcie";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Vymazať nasledovného užívateľa: ";
 $PMF_LANG["ad_log_beed"] = "Upraviť formulár pre nasledovného užívateľa: ";
 $PMF_LANG["ad_log_bede"] = "Vymazať nasledovnú položku: ";
 
+$PMF_LANG["msgVisits"] = "Návštevy";
 $PMF_LANG["ad_start_articles"] = "Články";
 $PMF_LANG["msgComments"] = "Komentáre";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "kopírovať";
 $PMF_LANG["ad_categ_process"] = "Spracovanie kategórií...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nemáte oprávnenie.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "predchádzajúca stránka";
@@ -599,6 +602,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Konto užívateľa je chránené.
 $PMF_LANG['ad_user_deleteUser'] = "Vymazať užívateľa";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "naposledy upravované";
+$PMF_LANG['ad_gen_cancel'] = "Cancel";
 $PMF_LANG['permission::addglossary'] = "pridať položku slovníka";
 $PMF_LANG['permission::editglossary'] = "upraviť položku slovníka";
 $PMF_LANG['permission::delglossary'] = "vymazať položku slovníka";
@@ -1743,6 +1747,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Príliš veľa neúspešných pokusov. Skúst
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dvojfaktorová autentifikácia je aktívna. Ak chcete zaregistrovať nové zariadenie, najprv odstráňte aktuálnu konfiguráciu.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Príliš veľa nesprávnych kódov. Skúste to prosím neskôr.';
 $PMF_LANG['msgUnknownUser'] = 'Neznámy užívateľ (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Časové obdobie návštev';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publikovať FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Otázka zodpovedaná';

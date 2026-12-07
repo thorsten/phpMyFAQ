@@ -316,6 +316,7 @@ $PMF_LANG["ad_adus_exerr"] = "Korisni&#269;ko ime ve&#263; postoji.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
+$PMF_LANG["ad_sess_pageviews"] = "Pregleda Stranica";
 $PMF_LANG["ad_sess_search"] = "Pretraga";
 $PMF_LANG["ad_sess_sfs"] = "Pretraga sesija";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -426,6 +427,7 @@ $PMF_LANG["ad_log_usde"] = "Obrisan korisnik: ";
 $PMF_LANG["ad_log_beed"] = "Edit forma za korisnika: ";
 $PMF_LANG["ad_log_bede"] = "Obrisan unos: ";
 
+$PMF_LANG["msgVisits"] = "Poseta";
 $PMF_LANG["ad_start_articles"] = "&#268;lanaka";
 $PMF_LANG["msgComments"] = "Komentara";
 
@@ -437,6 +439,7 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Procesiram kategorije...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Niste autorizovani.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "prethodna strana";
@@ -597,6 +600,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Korisni&#269;ki nalog je za&scaro
 $PMF_LANG['ad_user_deleteUser'] = "Obri&scaron;i korisnika";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "zadnji put menjano";
+$PMF_LANG['ad_gen_cancel'] = "Odustani";
 $PMF_LANG['permission::addglossary'] = "dodaj pojam";
 $PMF_LANG['permission::editglossary'] = "izmeni pojam";
 $PMF_LANG['permission::delglossary'] = "obri&scaron;i pojam";
@@ -1741,6 +1745,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Previše neuspelih pokušaja. Pokušajte pono
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dvofaktorska autentifikacija je aktivna. Da biste registrovali novi uređaj, prvo uklonite trenutnu konfiguraciju.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Previše pogrešnih kodova. Pokušajte ponovo kasnije.';
 $PMF_LANG['msgUnknownUser'] = 'Nepoznat korisnik (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Vremenski opseg poseta';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Objavljivanje FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Pitanje je odgovoreno';

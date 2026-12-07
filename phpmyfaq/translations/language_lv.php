@@ -316,6 +316,7 @@ $PMF_LANG["ad_adus_exerr"] = "Dal&icirc;bnieks ar t&acirc;du v&acirc;rdu jau eks
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Sesijas ID";
+$PMF_LANG["ad_sess_pageviews"] = "Apskates";
 $PMF_LANG["ad_sess_search"] = "Mekl&ccedil;t";
 $PMF_LANG["ad_sess_sfs"] = "Mekl&ccedil;t sesijas";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -422,6 +423,7 @@ $PMF_LANG["ad_log_ussa"] = "Main&icirc;ta dal&icirc;bnieka inform&acirc;cija: ";
 $PMF_LANG["ad_log_usde"] = "Dal&icirc;bnieks dz&ccedil;sts: ";
 $PMF_LANG["ad_log_beed"] = "Ieraksta modific&ccedil;&eth;ana: ";
 $PMF_LANG["ad_log_bede"] = "Ieraksts dz&ccedil;sts: ";
+$PMF_LANG["msgVisits"] = "Apmekl&ccedil;jumi";
 $PMF_LANG["ad_start_articles"] = "Ieraksti";
 $PMF_LANG["msgComments"] = "Koment&acirc;ri";
 
@@ -432,6 +434,7 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Sada&iuml;u apstr&acirc;de...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Neuatoriz&ccedil;ta piek&iuml;uve.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "&laquo;";
@@ -591,6 +594,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Lietotāja konts ir aizsargāts. 
 $PMF_LANG['ad_user_deleteUser'] = "Dzēst lietotāju";
 $PMF_LANG['ad_user_status'] = "Statuss";
 $PMF_LANG['ad_user_lastModified'] = "pēdējoreiz modificēts";
+$PMF_LANG['ad_gen_cancel'] = "Atcelt";
 $PMF_LANG['permission::addglossary'] = "Pievienot glosārija vienumu";
 $PMF_LANG['permission::editglossary'] = "Rediģēt glosārija vienumu";
 $PMF_LANG['permission::delglossary'] = "Dzēst glosārija vienumu";
@@ -1735,6 +1739,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Pārāk daudz neveiksmīgu mēģinājumu. Lū
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Divu faktoru autentifikācija ir aktīva. Lai reģistrētu jaunu ierīci, vispirms noņemiet pašreizējo konfigurāciju.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Pārāk daudz nepareizu kodu. Lūdzu, mēģiniet vēlāk.';
 $PMF_LANG['msgUnknownUser'] = 'Nezināms lietotājs (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Apmeklējumu periods';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publicēt BUJ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Uz jautājumu atbildēts';

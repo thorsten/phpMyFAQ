@@ -315,6 +315,7 @@ $PMF_LANG["ad_adus_exerr"] = "Mae'r enw defnyddiwr yn bodoli eisoes.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Gwybodaeth adnabod";
 $PMF_LANG["ad_sess_sid"] = "Gwybodaeth adnabod sesiwn";
+$PMF_LANG["ad_sess_pageviews"] = "Gweld Tudalennau";
 $PMF_LANG["ad_sess_search"] = "Chwilio";
 $PMF_LANG["ad_sess_sfs"] = "Chwilio am sesiynau";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -425,6 +426,7 @@ $PMF_LANG["ad_log_usde"] = "Dilëwyd y defnyddiwr canlynol: ";
 $PMF_LANG["ad_log_beed"] = "Golygu ffurflen ar gyfer y defnyddiwr canlynol: ";
 $PMF_LANG["ad_log_bede"] = "Dilëwyd y cofnod canlynol: ";
 
+$PMF_LANG["msgVisits"] = "Ymweliadau";
 $PMF_LANG["ad_start_articles"] = "Erthyglau";
 $PMF_LANG["msgComments"] = "Sylwadau";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "copïo";
 $PMF_LANG["ad_categ_process"] = "Prosesu categorïau...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nid oes caniatâd gennych.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "tudalen blaenorol";
@@ -596,6 +599,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Mae\'r cyfrif defnyddiwr yn cael 
 $PMF_LANG['ad_user_deleteUser'] = "Dileu defnyddiwr";
 $PMF_LANG['ad_user_status'] = "Statws";
 $PMF_LANG['ad_user_lastModified'] = "newidiwyd ddiwethaf";
+$PMF_LANG['ad_gen_cancel'] = "Canslo";
 $PMF_LANG['permission::addglossary'] = "Ychwanegu eitem geirfa";
 $PMF_LANG['permission::editglossary'] = "Golygu eitem geirfa";
 $PMF_LANG['permission::delglossary'] = "Dileu eitem geirfa";
@@ -1740,6 +1744,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Gormod o ymdrechion aflwyddiannus. Rhowch gyn
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Mae Dilysu Dau Ffactor yn weithredol. I gofrestru dyfais newydd, tynnwch y cyfluniad presennol yn gyntaf.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Gormod o godau anghywir. Rhowch gynnig arall arni yn nes ymlaen.';
 $PMF_LANG['msgUnknownUser'] = 'Defnyddiwr anhysbys (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Ystod dyddiadau ymwelwyr';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Cyhoeddi Cwestiynau Cyffredin';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Atebwyd y cwestiwn';

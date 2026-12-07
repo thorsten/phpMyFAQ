@@ -309,6 +309,7 @@ $PMF_LANG["ad_adus_exerr"] = "Numele de utilizator există deja.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID sesiune";
+$PMF_LANG["ad_sess_pageviews"] = "Vizualizări pagină";
 $PMF_LANG["ad_sess_search"] = "Căutare";
 $PMF_LANG["ad_sess_sfs"] = "Căutare sesiuni";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -417,6 +418,7 @@ $PMF_LANG["ad_log_usde"] = "Următorul utilizator a fost șters: ";
 $PMF_LANG["ad_log_beed"] = "Formular de editare pentru următorul utilizator: ";
 $PMF_LANG["ad_log_bede"] = "Următoarea intrare a fost ștearsă: ";
 
+$PMF_LANG["msgVisits"] = "Vizite";
 $PMF_LANG["ad_start_articles"] = "Articole";
 $PMF_LANG["msgComments"] = "Comentarii";
 
@@ -427,6 +429,7 @@ $PMF_LANG["msgCopy"] = "Copiază";
 $PMF_LANG["ad_categ_process"] = "Procesare categorii...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nu sunteți autorizat.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "pagina anterioară";
@@ -588,6 +591,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Contul utilizatorului este protej
 $PMF_LANG['ad_user_deleteUser'] = "Șterge utilizator";
 $PMF_LANG['ad_user_status'] = "Stare";
 $PMF_LANG['ad_user_lastModified'] = "ultima modificare";
+$PMF_LANG['ad_gen_cancel'] = "Anulează";
 $PMF_LANG['permission::addglossary'] = "Adaugă element în glosar";
 $PMF_LANG['permission::editglossary'] = "Editează element din glosar";
 $PMF_LANG['permission::delglossary'] = "Șterge element din glosar";
@@ -1732,6 +1736,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Prea multe încercări eșuate. Vă rugăm s�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Autentificarea cu doi factori este activă. Pentru a înregistra un dispozitiv nou, eliminați mai întâi configurația actuală.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Prea multe coduri greșite. Vă rugăm să încercați mai târziu.';
 $PMF_LANG['msgUnknownUser'] = 'Utilizator necunoscut (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Interval de date al vizitelor';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publicare FAQ-uri';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Întrebare răspunsă';

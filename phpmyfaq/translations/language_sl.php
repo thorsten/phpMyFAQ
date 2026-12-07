@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Uporabnik že obstaja.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Seja ID";
+$PMF_LANG["ad_sess_pageviews"] = "Pregledov strani";
 $PMF_LANG["ad_sess_search"] = "Iskanje";
 $PMF_LANG["ad_sess_sfs"] = "Iskanje za seje";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Odstrani naslednjega uporabnika: ";
 $PMF_LANG["ad_log_beed"] = "Obrazec za urejanje naslednjega uporabnika: ";
 $PMF_LANG["ad_log_bede"] = "Odstrani naslednji vnos: ";
 
+$PMF_LANG["msgVisits"] = "Obiskov";
 $PMF_LANG["ad_start_articles"] = "&Egrave;lankov";
 $PMF_LANG["msgComments"] = "Komentarjev";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "kopiraj";
 $PMF_LANG["ad_categ_process"] = "Proces za kategorije...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Nisi avtoriziran.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "prejšnja stran";
@@ -595,6 +598,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Uporabniški račun je zaščiten
 $PMF_LANG['ad_user_deleteUser'] = "Izbriši uporabnika";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "nazadnje spremenjeno";
+$PMF_LANG['ad_gen_cancel'] = "Prekliči";
 $PMF_LANG['permission::addglossary'] = "Dodaj vnos v slovar";
 $PMF_LANG['permission::editglossary'] = "Uredi vnos v slovarju";
 $PMF_LANG['permission::delglossary'] = "Izbriši vnos v slovarju";
@@ -1739,6 +1743,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Preveč neuspelih poskusov. Poskusite znova p
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dvofaktorska avtentikacija je aktivna. Za registracijo nove naprave najprej odstranite trenutno konfiguracijo.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Preveč napačnih kod. Poskusite znova pozneje.';
 $PMF_LANG['msgUnknownUser'] = 'Neznan uporabnik (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Časovno obdobje obiskov';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Objavljanje FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Vprašanje odgovorjeno';

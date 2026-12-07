@@ -308,6 +308,7 @@ $PMF_LANG["ad_adus_exerr"] = "Nama pengguna sudah wujud.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID Sesi";
+$PMF_LANG["ad_sess_pageviews"] = "Paparan halaman";
 $PMF_LANG["ad_sess_search"] = "Cari";
 $PMF_LANG["ad_sess_sfs"] = "Cari sesi";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -416,6 +417,7 @@ $PMF_LANG["ad_log_usde"] = "Memadam pengguna berikut: ";
 $PMF_LANG["ad_log_beed"] = "Borang edit untuk pengguna berikut: ";
 $PMF_LANG["ad_log_bede"] = "Memadam entri berikut: ";
 
+$PMF_LANG["msgVisits"] = "Lawatan";
 $PMF_LANG["ad_start_articles"] = "Artikel";
 $PMF_LANG["msgComments"] = "Komen";
 
@@ -426,6 +428,7 @@ $PMF_LANG["msgCopy"] = "Salin";
 $PMF_LANG["ad_categ_process"] = "Memproses kategori...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Anda tidak diberi kuasa.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "halaman sebelumnya";
@@ -587,6 +590,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Akaun pengguna dilindungi. ";
 $PMF_LANG['ad_user_deleteUser'] = "Padam pengguna";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "terakhir diubahsuai";
+$PMF_LANG['ad_gen_cancel'] = "Batal";
 $PMF_LANG['permission::addglossary'] = "Tambah item glosari";
 $PMF_LANG['permission::editglossary'] = "Edit item glosari";
 $PMF_LANG['permission::delglossary'] = "Padam item glosari";
@@ -1731,6 +1735,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Terlalu banyak percubaan gagal. Sila cuba lag
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Pengesahan Dua Faktor aktif. Untuk mendaftarkan peranti baharu, alih keluar konfigurasi semasa terlebih dahulu.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Terlalu banyak kod salah. Sila cuba lagi kemudian.';
 $PMF_LANG['msgUnknownUser'] = 'Pengguna tidak diketahui (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Julat tarikh pelawat';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Terbitkan FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Soalan dijawab';

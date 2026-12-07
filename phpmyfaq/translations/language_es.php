@@ -312,6 +312,7 @@ $PMF_LANG['ad_adus_exerr'] = 'El nombre de usuario ya existe.';
 // Sesiones
 $PMF_LANG['ad_sess_id'] = 'ID';
 $PMF_LANG['ad_sess_sid'] = 'ID de sesión';
+$PMF_LANG['ad_sess_pageviews'] = 'Acciones';
 $PMF_LANG['ad_sess_search'] = 'Búsqueda';
 $PMF_LANG['ad_sess_sfs'] = 'Búsqueda de sesión';
 $PMF_LANG['ad_sess_s_ip'] = 'IP:';
@@ -418,6 +419,7 @@ $PMF_LANG['ad_log_usde'] = 'Usuario eliminado: ';
 $PMF_LANG['ad_log_beed'] = 'Formulario Edición del artículo: ';
 $PMF_LANG['ad_log_bede'] = 'Eliminada la entrada: ';
 
+$PMF_LANG['msgVisits'] = 'Visitas';
 $PMF_LANG['ad_start_articles'] = 'FAQs';
 $PMF_LANG['msgComments'] = 'Comentarios';
 
@@ -428,6 +430,7 @@ $PMF_LANG['msgCopy'] = 'copiar';
 $PMF_LANG['ad_categ_process'] = 'Procesando categorías...';
 
 // Añadido v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG['msgNoPermission'] = 'No tienes autorización.';
 
 // Añadido v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG['msgPreviousPage'] = 'página anterior';
@@ -586,6 +589,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = 'La cuenta del usuario está prote
 $PMF_LANG['ad_user_deleteUser'] = 'Eliminar usuario';
 $PMF_LANG['ad_user_status'] = 'Estado:';
 $PMF_LANG['ad_user_lastModified'] = 'Última Modificación:';
+$PMF_LANG['ad_gen_cancel'] = 'Cancelar';
 $PMF_LANG['permission::addglossary'] = 'Añadir entradas del diccionario';
 $PMF_LANG['permission::editglossary'] = 'Editar entradas del diccionario';
 $PMF_LANG['permission::delglossary'] = 'Eliminar entradas del diccionario';
@@ -1730,6 +1734,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Demasiados intentos fallidos. Inténtelo de n
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'La autenticación de dos factores está activa. Para registrar un nuevo dispositivo, elimine primero la configuración actual.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Demasiados códigos incorrectos. Inténtelo de nuevo más tarde.';
 $PMF_LANG['msgUnknownUser'] = 'Usuario desconocido (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Rango de fechas de visitas';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publicar FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Pregunta respondida';

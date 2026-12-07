@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "사용자명이 이미 존재합니다.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "세션 ID";
+$PMF_LANG["ad_sess_pageviews"] = "페이지뷰";
 $PMF_LANG["ad_sess_search"] = "검색";
 $PMF_LANG["ad_sess_sfs"] = "세션 검색";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "다음 사용자가 삭제됨: ";
 $PMF_LANG["ad_log_beed"] = "다음 사용자의 폼을 변경: ";
 $PMF_LANG["ad_log_bede"] = "다음 글이 삭제됨: ";
 
+$PMF_LANG["msgVisits"] = "방문";
 $PMF_LANG["ad_start_articles"] = "글(FAQ)";
 $PMF_LANG["msgComments"] = "코멘트";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "복사";
 $PMF_LANG["ad_categ_process"] = "카테고리 처리중......";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "사용 권한이 없습니다.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "이전 페이지";
@@ -595,6 +598,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "사용자 계정이 보호되어 
 $PMF_LANG['ad_user_deleteUser'] = "사용자 삭제";
 $PMF_LANG['ad_user_status'] = "상태";
 $PMF_LANG['ad_user_lastModified'] = "마지막 수정";
+$PMF_LANG['ad_gen_cancel'] = "취소";
 $PMF_LANG['permission::addglossary'] = "용어집 항목 추가";
 $PMF_LANG['permission::editglossary'] = "용어집 항목 편집";
 $PMF_LANG['permission::delglossary'] = "용어집 항목 삭제";
@@ -1739,6 +1743,7 @@ $PMF_LANG['msgStepUpLockedOut'] = '실패한 시도가 너무 많습니다. 나�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = '2단계 인증이 활성화되어 있습니다. 새 기기를 등록하려면 먼저 현재 설정을 제거하세요.';
 $PMF_LANG['msgTwofactorLockedOut'] = '잘못된 코드 입력이 너무 많습니다. 나중에 다시 시도하세요.';
 $PMF_LANG['msgUnknownUser'] = '알 수 없는 사용자(#%d)';
+$PMF_LANG['msgVisitsRange'] = '방문 날짜 범위';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ 게시';
 $PMF_LANG['questionHistoryEventAnswered'] = '질문 답변됨';

@@ -314,6 +314,7 @@ $PMF_LANG["ad_adus_exerr"] = "Girilen kullanıcı adı sistemde kayıtlıdır.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Oturum ID";
+$PMF_LANG["ad_sess_pageviews"] = "Sayfa görüntüleme";
 $PMF_LANG["ad_sess_search"] = "Arama";
 $PMF_LANG["ad_sess_sfs"] = "Oturumlarda ara";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
@@ -424,6 +425,7 @@ $PMF_LANG["ad_log_usde"] = "Şu kullanıcı silindi: ";
 $PMF_LANG["ad_log_beed"] = "Şu kullanıcı için düzenle: ";
 $PMF_LANG["ad_log_bede"] = "Şu kayıt silindi: ";
 
+$PMF_LANG["msgVisits"] = "Ziyaret";
 $PMF_LANG["ad_start_articles"] = "İçerikler";
 $PMF_LANG["msgComments"] = "Yorumlar";
 
@@ -435,6 +437,7 @@ $PMF_LANG["msgCopy"] = "kopyala";
 $PMF_LANG["ad_categ_process"] = "Kategoriler işleniyor...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
+$PMF_LANG["msgNoPermission"] = "Yetkiniz bulunmuyor.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "Önceki sayfa";
@@ -599,6 +602,7 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "User account is protected. ";
 $PMF_LANG['ad_user_deleteUser'] = "Kullanıcı Sil";
 $PMF_LANG['ad_user_status'] = "Durum";
 $PMF_LANG['ad_user_lastModified'] = "Son değişiklik";
+$PMF_LANG['ad_gen_cancel'] = "İptal";
 $PMF_LANG['permission::addglossary'] = "Sözlük girdisi ekle";
 $PMF_LANG['permission::editglossary'] = "Sözlük girdisi düzenle";
 $PMF_LANG['permission::delglossary'] = "Sözlük girdisi sil";
@@ -1736,6 +1740,7 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Çok fazla başarısız deneme. Lütfen daha 
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'İki faktörlü kimlik doğrulama etkin. Yeni bir cihaz kaydetmek için önce mevcut yapılandırmayı kaldırın.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Çok fazla yanlış kod. Lütfen daha sonra tekrar deneyin.';
 $PMF_LANG['msgUnknownUser'] = 'Bilinmeyen kullanıcı (#%d)';
+$PMF_LANG['msgVisitsRange'] = 'Ziyaretçi tarih aralığı';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'SSS\'leri yayınla';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Soru cevaplandı';
