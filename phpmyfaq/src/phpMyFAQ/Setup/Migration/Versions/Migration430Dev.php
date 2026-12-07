@@ -223,12 +223,12 @@ readonly class Migration430Dev extends AbstractMigration
         if (!$this->ratingFeedbackTableExists()) {
             $columns = sprintf(
                 'id %1$s NOT NULL, faq_id %1$s NOT NULL, lang %2$s NOT NULL, reason %3$s NOT NULL, '
-                . 'comment %4$s NULL, created %5$s NOT NULL, PRIMARY KEY (id)',
+                . 'comment %4$s NULL, created %5$s, PRIMARY KEY (id)',
                 $this->integerType(),
                 $this->varcharType(5),
                 $this->varcharType(32),
                 $this->textType(),
-                $this->timestampType(false),
+                $this->timestampType(),
             );
             $recorder->addSql(
                 sprintf('CREATE TABLE %s (%s)', $this->table('faqrating_feedback'), $columns),
