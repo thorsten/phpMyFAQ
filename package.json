@@ -95,7 +95,7 @@
     "jsdom": "31.0.1",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "sass": "1.108.2",
     "stylelint": "17.16.0",
     "stylelint-config-standard-scss": "17.0.0",
