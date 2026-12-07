@@ -14,6 +14,8 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use SessionHandler;
 use SessionHandlerInterface;
+use SessionIdInterface;
+use SessionUpdateTimestampHandlerInterface;
 
 /**
  * Drives the session renewal against a save path phpMyFAQ controls and a session handler that
@@ -119,7 +121,11 @@ final class CurrentUserSessionRenewalTest extends TestCase
 
     private function createMemorySessionHandler(): SessionHandlerInterface
     {
-        return new class implements SessionHandlerInterface {
+        // PHP 8.7 deprecates session handler objects without create_sid() and validateId()
+        return new class implements
+            SessionHandlerInterface,
+            SessionIdInterface,
+            SessionUpdateTimestampHandlerInterface {
             public function open(string $path, string $name): bool
             {
                 return true;
@@ -148,6 +154,21 @@ final class CurrentUserSessionRenewalTest extends TestCase
             public function gc(int $max_lifetime): int|false
             {
                 return 0;
+            }
+
+            public function create_sid(): string
+            {
+                return bin2hex(random_bytes(16));
+            }
+
+            public function validateId(string $id): bool
+            {
+                return true;
+            }
+
+            public function updateTimestamp(string $id, string $data): bool
+            {
+                return true;
             }
         };
     }

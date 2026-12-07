@@ -395,8 +395,9 @@ final class ChatSseControllerTest extends ApiControllerTestCase
     }
 
     /**
-     * Without injected emitters the stream falls back to header(), echo, ob_end_clean(), flush()
-     * and connection_aborted(). The output is captured in private buffers so that nothing leaks.
+     * Without injected emitters the stream falls back to header(), echo, ob_end_clean() and flush().
+     * The output is captured in private buffers so that nothing leaks. Whether the client is still
+     * connected is injected: the command line of PHP 8.7 reports the connection as aborted here.
      */
     public function testStreamCallbackFallsBackToPhpOutputPrimitives(): void
     {
@@ -415,6 +416,7 @@ final class ChatSseControllerTest extends ApiControllerTestCase
         $controller = new ChatSseController(
             chatFactory: static fn(): Chat => $chat,
             sleep: static function (int $seconds): void {},
+            connectionAborted: static fn(): bool => false,
             heartbeatInterval: 0,
             maxRuntime: 0,
         );
@@ -426,6 +428,30 @@ final class ChatSseControllerTest extends ApiControllerTestCase
         self::assertStringContainsString('data: [{"id":11,"message":"Native output"}]', $output);
         self::assertStringContainsString(': heartbeat', $output);
         self::assertStringContainsString("event: reconnect\ndata: {\"lastId\": 11}", $output);
+    }
+
+    /**
+     * Without an injected check the stream asks connection_aborted() itself. Its answer depends on
+     * the PHP version on the command line, but the stream ends after one round either way: an
+     * aborted connection stops it, and so does the elapsed runtime.
+     */
+    public function testStreamCallbackAsksPhpWhetherTheConnectionWasAborted(): void
+    {
+        $chat = $this->createMock(Chat::class);
+        $chat->expects($this->once())->method('getNewMessages')->with(1, 0)->willReturn([]);
+
+        $controller = new ChatSseController(
+            chatFactory: static fn(): Chat => $chat,
+            sleep: static function (int $seconds): void {},
+            heartbeatInterval: 0,
+            maxRuntime: 0,
+        );
+        $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $this->createSession());
+
+        $response = $controller->stream(Request::create('/chat/stream', 'GET'));
+        $output = $this->runCallbackWithNativeOutput($response);
+
+        self::assertStringContainsString(': heartbeat', $output);
     }
 
     public function testStreamCallbackSleepsWithTheNativeSleepWhenNoSleeperIsInjected(): void
