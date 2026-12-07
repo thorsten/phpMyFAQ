@@ -62,6 +62,8 @@ use phpMyFAQ\Command\SeedTestDataCommand;
 use phpMyFAQ\Comment\CommentsRepository;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\ContentGap\ContentGapRepository;
+use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Controller\Administration\Api\CategoryController as AdminApiCategoryController;
 use phpMyFAQ\Controller\Administration\Api\CommentController as AdminApiCommentController;
 use phpMyFAQ\Controller\Administration\Api\ConfigurationController as AdminApiConfigurationController;
@@ -777,6 +779,13 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set('phpmyfaq.rating', Rating::class)->args([
         service('phpmyfaq.configuration'),
+    ]);
+
+    $services->set('phpmyfaq.content-gap.repository', ContentGapRepository::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+    $services->set('phpmyfaq.content-gap.service', ContentGapService::class)->args([
+        service('phpmyfaq.content-gap.repository'),
     ]);
 
     $services->set('phpmyfaq.search', Search::class)->args([
