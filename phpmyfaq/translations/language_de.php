@@ -2216,5 +2216,9 @@ $PMF_LANG['msgBackupInProgress'] = 'Sicherung wird erstellt …';
 $PMF_LANG['msgBackupFailed'] = 'Die Sicherung ist fehlgeschlagen. Der Fehler steht unter „Hintergrundjobs“.';
 $PMF_LANG['msgBackupDownload'] = 'Sicherung herunterladen';
 $PMF_LANG['msgBackupReady'] = 'Die Sicherung steht zum Download bereit.';
+$PMF_LANG['msgRatingFeedbackReasonOutdated'] = 'Die Informationen sind veraltet';
+$PMF_LANG['msgRatingFeedbackReasonIncomplete'] = 'Die Antwort ist unvollständig';
+$PMF_LANG['msgRatingFeedbackReasonHardToUnderstand'] = 'Die Antwort ist schwer verständlich';
+$PMF_LANG['msgRatingFeedbackReasonDidNotAnswer'] = 'Meine Frage wurde nicht beantwortet';
 
 return $PMF_LANG;
