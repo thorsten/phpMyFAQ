@@ -298,6 +298,13 @@ class Migration430DevTest extends TestCase
             "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
             . "VALUES (1, 7, 'en', 'outdated', NULL, '2026-12-07 10:00:00')",
         ));
+
+        // The column default must match a fresh install: a row without an explicit timestamp gets one.
+        $this->assertNotFalse($db->query(
+            "INSERT INTO faqrating_feedback (id, faq_id, lang, reason) VALUES (2, 7, 'en', 'outdated')",
+        ));
+        $created = $db->fetchObject($db->query('SELECT created FROM faqrating_feedback WHERE id = 2'));
+        $this->assertNotEmpty($created->created);
     }
 
     public function testUpRecordsNoContentGapQueriesWhenSchemaIsCurrent(): void
