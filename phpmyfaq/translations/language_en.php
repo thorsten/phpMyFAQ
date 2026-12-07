@@ -2203,5 +2203,9 @@ $PMF_LANG['msgBackupInProgress'] = 'Creating the backup …';
 $PMF_LANG['msgBackupFailed'] = 'The backup failed. See "Background jobs" for the error.';
 $PMF_LANG['msgBackupDownload'] = 'Download the backup';
 $PMF_LANG['msgBackupReady'] = 'The backup is ready for download.';
+$PMF_LANG['msgRatingFeedbackReasonOutdated'] = 'The information is outdated';
+$PMF_LANG['msgRatingFeedbackReasonIncomplete'] = 'The answer is incomplete';
+$PMF_LANG['msgRatingFeedbackReasonHardToUnderstand'] = 'The answer is hard to understand';
+$PMF_LANG['msgRatingFeedbackReasonDidNotAnswer'] = 'It did not answer my question';
 
 return $PMF_LANG;
