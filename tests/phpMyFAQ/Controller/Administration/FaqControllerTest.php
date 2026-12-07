@@ -219,6 +219,35 @@ final class FaqControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testAddPrefillsTheQuestionFromAContentGap(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $response = $controller->add(
+            Request::create('https://localhost/admin/faq/add?question=' . rawurlencode('c++ & "more"') . '&lang=en'),
+        );
+        $content = (string) $response->getContent();
+
+        self::assertStringContainsString('value="c++ &amp; &quot;more&quot;"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAddIgnoresAnOverlongOrNonStringQuestion(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $response = $controller->add(Request::create('https://localhost/admin/faq/add?question[]=x'));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testAddInCategoryRendersInCurrentAnonymousAdminContext(): void
     {
         $request = new Request();

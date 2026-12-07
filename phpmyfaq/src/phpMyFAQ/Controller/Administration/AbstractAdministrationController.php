@@ -244,6 +244,11 @@ abstract class AbstractAdministrationController extends AbstractController
             'statistics/search',
         );
         $secLevelEntries['statistics'] .= $adminHelper->addMenuEntry(
+            PermissionType::STATISTICS_VIEWLOGS->value,
+            'msgContentGaps',
+            'statistics/content-gaps',
+        );
+        $secLevelEntries['statistics'] .= $adminHelper->addMenuEntry(
             PermissionType::REPORTS->value,
             'ad_menu_reports',
             'statistics/report',
@@ -402,6 +407,7 @@ abstract class AbstractAdministrationController extends AbstractController
             case 'admin.statistics.session.day':
             case 'admin.statistics.session.id':
             case 'admin.statistics.search':
+            case 'admin.statistics.content-gaps':
                 $statisticsPage = true;
                 break;
             case 'admin.export':

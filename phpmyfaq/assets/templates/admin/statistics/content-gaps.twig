@@ -1,0 +1,190 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-binoculars"></i>
+      {{ 'msgContentGaps' | translate }}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+      <div class="btn-group">
+        <a class="btn btn-outline-primary"
+           href="./api/content-gaps/export{{ exportQuery ? '?' ~ exportQuery : '' }}">
+          <i aria-hidden="true" class="bi bi-download"></i> {{ 'msgContentGapsExport' | translate }}
+        </a>
+        <button class="btn btn-outline-danger" type="button" id="pmf-button-clear-content-gaps"
+                data-pmf-csrf-token="{{ csrfTokenClear }}"
+                data-pmf-confirm="{{ 'msgContentGapsClearConfirm' | translate }}">
+          <i aria-hidden="true" class="bi bi-trash"></i> {{ 'msgContentGapsClear' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-body-secondary">{{ 'msgContentGapsIntro' | translate }}</p>
+
+  {% if filterError %}
+    <div class="alert alert-warning" role="alert">
+      {{ 'msgContentGapsFilterInvalid' | translate }} {{ filterError }}
+    </div>
+  {% endif %}
+
+  <form method="get" action="./statistics/content-gaps" class="row g-3 align-items-end mb-4">
+    <div class="col-md-3">
+      <label class="form-label" for="pmf-content-gaps-language">{{ 'msgContentGapsLanguage' | translate }}</label>
+      <select class="form-select" name="language" id="pmf-content-gaps-language">
+        <option value="">{{ 'msgContentGapsAll' | translate }}</option>
+        {% for code, name in languages %}
+          <option value="{{ code }}" {{ filter.language | lower == code ? 'selected' }}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="pmf-content-gaps-category">{{ 'msgContentGapsCategory' | translate }}</label>
+      <select class="form-select" name="category" id="pmf-content-gaps-category">
+        <option value="">{{ 'msgContentGapsAll' | translate }}</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {{ filter.categoryId == category.id ? 'selected' }}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="pmf-content-gaps-from">{{ 'msgContentGapsFrom' | translate }}</label>
+      <input class="form-control" type="date" name="from" id="pmf-content-gaps-from"
+             value="{{ filter.from ? filter.from | date('Y-m-d') : '' }}">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="pmf-content-gaps-to">{{ 'msgContentGapsTo' | translate }}</label>
+      <input class="form-control" type="date" name="to" id="pmf-content-gaps-to"
+             value="{{ filter.to ? filter.to | date('Y-m-d') : '' }}">
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-primary w-100" type="submit">{{ 'msgContentGapsApplyFilter' | translate }}</button>
+    </div>
+  </form>
+
+  <div class="card shadow-sm mb-4">
+    <h2 class="card-header h5">{{ 'msgContentGapsZeroResults' | translate }}</h2>
+    <div class="card-body p-0">
+      {% if zeroResultSearches is empty %}
+        <p class="p-3 mb-0 text-body-secondary pmf-content-gaps-empty">{{ 'msgContentGapsNoZeroResults' | translate }}</p>
+      {% else %}
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0" id="pmf-table-zero-result-searches">
+            <thead>
+            <tr>
+              <th scope="col">{{ 'ad_searchstats_search_term' | translate }}</th>
+              <th scope="col">{{ 'msgContentGapsLanguage' | translate }}</th>
+              <th scope="col" class="text-end">{{ 'ad_searchstats_search_term_count' | translate }}</th>
+              <th scope="col">{{ 'msgContentGapsLastSearched' | translate }}</th>
+              <th scope="col" class="text-end">{{ 'msgContentGapsAction' | translate }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for search in zeroResultSearches %}
+              <tr>
+                <td>{{ search.searchTerm }}</td>
+                <td>{{ search.language | getFromLanguageCode }}</td>
+                <td class="text-end">{{ search.count }}</td>
+                <td>{{ search.lastSearched }}</td>
+                <td class="text-end">
+                  {% if canAddFaq %}
+                    <a class="btn btn-sm btn-primary"
+                       href="./faq/add?question={{ search.searchTerm | url_encode }}&amp;lang={{ search.language | url_encode }}">
+                      <i aria-hidden="true" class="bi bi-plus-lg"></i> {{ 'msgContentGapsCreateFaq' | translate }}
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <h2 class="card-header h5">{{ 'msgContentGapsLowRated' | translate }}</h2>
+    <div class="card-body p-0">
+      {% if lowRatedFaqs is empty %}
+        <p class="p-3 mb-0 text-body-secondary pmf-content-gaps-empty">{{ 'msgContentGapsNoLowRated' | translate }}</p>
+      {% else %}
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0" id="pmf-table-low-rated-faqs">
+            <thead>
+            <tr>
+              <th scope="col">{{ 'msgQuestion' | translate }}</th>
+              <th scope="col">{{ 'msgContentGapsLanguage' | translate }}</th>
+              <th scope="col" class="text-end">{{ 'msgContentGapsAverage' | translate }}</th>
+              <th scope="col" class="text-end">{{ 'msgContentGapsVotes' | translate }}</th>
+              {% for reason in reasons %}
+                <th scope="col" class="text-end">{{ reason.translationKey() | translate }}</th>
+              {% endfor %}
+              <th scope="col" class="text-end">{{ 'msgContentGapsAction' | translate }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for faq in lowRatedFaqs %}
+              <tr>
+                <td>{{ faq.question }}</td>
+                <td>{{ faq.language | getFromLanguageCode }}</td>
+                <td class="text-end">{{ faq.averageRating | number_format(2) }}</td>
+                <td class="text-end">{{ faq.votes }}</td>
+                {% for reason in reasons %}
+                  <td class="text-end">{{ faq.reasons[reason.value] }}</td>
+                {% endfor %}
+                <td class="text-end">
+                  {% if canEditFaq %}
+                    <a class="btn btn-sm btn-outline-primary" href="./faq/edit/{{ faq.faqId }}/{{ faq.language }}">
+                      <i aria-hidden="true" class="bi bi-pencil"></i> {{ 'msgContentGapsEditFaq' | translate }}
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <h2 class="card-header h5">{{ 'msgContentGapsOpenQuestions' | translate }}</h2>
+    <div class="card-body p-0">
+      {% if unansweredQuestions is empty %}
+        <p class="p-3 mb-0 text-body-secondary pmf-content-gaps-empty">{{ 'msgContentGapsNoOpenQuestions' | translate }}</p>
+      {% else %}
+        <div class="table-responsive">
+          <table class="table table-striped align-middle mb-0" id="pmf-table-unanswered-questions">
+            <thead>
+            <tr>
+              <th scope="col">{{ 'msgQuestion' | translate }}</th>
+              <th scope="col">{{ 'msgContentGapsLanguage' | translate }}</th>
+              <th scope="col" class="text-end">{{ 'msgContentGapsAction' | translate }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for question in unansweredQuestions %}
+              <tr>
+                <td>{{ question.question }}</td>
+                <td>{{ question.language | getFromLanguageCode }}</td>
+                <td class="text-end">
+                  {% if canAddFaq %}
+                    <a class="btn btn-sm btn-outline-primary" href="./faq/answer/{{ question.id }}/{{ question.language }}">
+                      <i aria-hidden="true" class="bi bi-reply"></i> {{ 'msgContentGapsAnswer' | translate }}
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
