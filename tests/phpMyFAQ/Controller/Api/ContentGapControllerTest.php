@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Controller\Api;
+
+use phpMyFAQ\Configuration;
+use phpMyFAQ\ContentGap\ContentGapRepository;
+use phpMyFAQ\ContentGap\ContentGapService;
+use phpMyFAQ\Language;
+use phpMyFAQ\Strings;
+use phpMyFAQ\TestDatabaseTrait;
+use phpMyFAQ\Translation;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+
+#[AllowMockObjectsWithoutExpectations]
+#[CoversClass(ContentGapController::class)]
+#[UsesNamespace('phpMyFAQ')]
+final class ContentGapControllerTest extends TestCase
+{
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Strings::init();
+
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage('en')
+            ->setCurrentLanguage('en')
+            ->setMultiByteLanguage();
+
+        $this->configuration = $this->createTestConfiguration();
+        $language = new Language($this->configuration, new Session(new MockArraySessionStorage()));
+        $language->setLanguageFromConfiguration('en');
+        $this->configuration->setLanguage($language);
+        $this->forceConfigurationValue('api.enableAccess', true);
+        $this->forceConfigurationValue('api.apiClientToken', 'test-token');
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_SERVER['HTTP_X_PMF_TOKEN']);
+
+        parent::tearDown();
+    }
+
+    private function forceConfigurationValue(string $key, mixed $value): void
+    {
+        $reflection = new \ReflectionClass(Configuration::class);
+        $property = $reflection->getProperty('config');
+        $config = $property->getValue($this->configuration);
+        $config[$key] = $value;
+        $property->setValue($this->configuration, $config);
+    }
+
+    private function controller(): ContentGapController
+    {
+        return new ContentGapController(new ContentGapService(new ContentGapRepository($this->configuration)));
+    }
+
+    /**
+     * The token is read from the request globals, like in production.
+     *
+     * @param array<string, string> $query
+     */
+    private function authenticatedRequest(array $query = []): Request
+    {
+        $_SERVER['HTTP_X_PMF_TOKEN'] = 'test-token';
+
+        return new Request($query);
+    }
+
+    private function seed(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('DELETE FROM faqsearches');
+        $db->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate, results) VALUES (1, 'en', 'sso', '2026-12-01 10:00:00', 0)");
+        $db->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate, results) VALUES (2, 'de', 'anmeldung', '2026-12-02 10:00:00', 0)");
+    }
+
+    public function testSearchesRequireACredential(): void
+    {
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->controller()->searches(new Request());
+    }
+
+    public function testRatingsRequireACredential(): void
+    {
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->controller()->ratings(new Request());
+    }
+
+    public function testSearchesReturnZeroResultSearchesPerLanguage(): void
+    {
+        $this->seed();
+
+        $response = $this->controller()->searches($this->authenticatedRequest(['language' => 'de']));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(
+            [['searchTerm' => 'anmeldung', 'language' => 'de', 'count' => 1, 'lastSearched' => '2026-12-02 10:00:00']],
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testRatingsReturnAListWithReasonCounts(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(
+            "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
+             VALUES (1, 'en', 1000, 0, 'published', 0, '', 'Question', 'Answer', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
+        );
+        $db->query('DELETE FROM faqvoting');
+        $db->query("INSERT INTO faqvoting (id, artikel, vote, usr, datum, ip) VALUES (1, 1, 1, 1, '0', '')");
+
+        $response = $this->controller()->ratings($this->authenticatedRequest(['language' => 'en']));
+        $data = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertIsArray($data);
+        self::assertCount(1, $data);
+        self::assertSame(1, $data[0]['faqId']);
+        self::assertEquals(1.0, $data[0]['averageRating']);
+        self::assertSame(
+            ['outdated', 'incomplete', 'hard_to_understand', 'did_not_answer'],
+            array_keys($data[0]['reasons']),
+        );
+    }
+
+    public function testAnInvalidFilterIsABadRequest(): void
+    {
+        $response = $this->controller()->searches($this->authenticatedRequest(['from' => 'yesterday']));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('from', (string) $response->getContent());
+    }
+}

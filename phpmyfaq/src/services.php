@@ -115,6 +115,7 @@ use phpMyFAQ\Controller\Administration\TagController as AdminTagController;
 use phpMyFAQ\Controller\Administration\UserController as AdminUserController;
 use phpMyFAQ\Controller\Api\CategoryController as ApiCategoryController;
 use phpMyFAQ\Controller\Api\CommentController as ApiCommentController;
+use phpMyFAQ\Controller\Api\ContentGapController as ApiContentGapController;
 use phpMyFAQ\Controller\Api\CronController as ApiCronController;
 use phpMyFAQ\Controller\Api\FaqController as ApiFaqController;
 use phpMyFAQ\Controller\Api\GlossaryController as ApiGlossaryController;
@@ -980,6 +981,9 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(ApiSearchController::class, ApiSearchController::class)->args([
         service('phpmyfaq.search'),
+    ]);
+    $services->set(ApiContentGapController::class, ApiContentGapController::class)->args([
+        service('phpmyfaq.content-gap.service'),
     ]);
     $services->set(ApiTagController::class, ApiTagController::class)->args([
         service('phpmyfaq.tags'),
