@@ -71,9 +71,11 @@ jobs:
           # Every check run on the head commit (except this job) must have
           # completed successfully. If some are still running, a later
           # workflow_run event for this commit will re-evaluate.
+          # `gh api --jq` takes only the filter and no jq options such as --arg,
+          # so the name of this job is passed to a separate jq process.
           # shellcheck disable=SC2016 # $self is a jq variable, not a shell one
           not_green="$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
-            --jq --arg self "$SELF_CHECK_NAME" '
+            | jq -r --arg self "$SELF_CHECK_NAME" '
               .check_runs[]
               | select(.name != $self)
               | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))
