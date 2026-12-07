@@ -60,7 +60,7 @@
     "symfony/console": "~8.1.0",
     "symfony/dependency-injection": "~8.1.0",
     "symfony/dotenv": "~8.1.0",
-    "symfony/error-handler": "~8.1.0",
+    "symfony/error-handler": "~8.2.0",
     "symfony/event-dispatcher": "~8.1.0",
     "symfony/html-sanitizer": "~8.1.0",
     "symfony/http-client": "~8.1.0",
