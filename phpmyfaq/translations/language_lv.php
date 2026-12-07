@@ -151,7 +151,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Modific&ccedil;t jaunumus";
 $PMF_LANG["ad_menu_open"] = "Rind&acirc; st&acirc;vo&eth;ie jaut&acirc;jumi";
 $PMF_LANG["ad_menu_stat"] = "Statistika";
 $PMF_LANG["ad_menu_cookie"] = "K&ucirc;kiji";
-$PMF_LANG["ad_menu_session"] = "Apskat&icirc;t sesijas";
 $PMF_LANG["ad_menu_adminlog"] = "Logfaili";
 $PMF_LANG["ad_menu_passwd"] = "Nomain&icirc;t paroli";
 $PMF_LANG["ad_menu_logout"] = "Iziet";
@@ -317,27 +316,18 @@ $PMF_LANG["ad_adus_exerr"] = "Dal&icirc;bnieks ar t&acirc;du v&acirc;rdu jau eks
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Sesijas ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Laiks";
-$PMF_LANG["ad_sess_pageviews"] = "Apskates";
 $PMF_LANG["ad_sess_search"] = "Mekl&ccedil;t";
 $PMF_LANG["ad_sess_sfs"] = "Mekl&ccedil;t sesijas";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. darb&icirc;bas";
-$PMF_LANG["ad_sess_s_date"] = "Datums";
 $PMF_LANG["ad_sess_s_after"] = "p&ccedil;c";
 $PMF_LANG["ad_sess_s_before"] = "pirms";
 $PMF_LANG["ad_sess_s_search"] = "Mekl&ccedil;t";
-$PMF_LANG["ad_sess_session"] = "Sesija";
 $PMF_LANG["ad_sess_r"] = "Mekl&ccedil;&eth;anas rezult&acirc;ti, mekl&ccedil;jot";
-$PMF_LANG["ad_sess_referer"] = "Refereris";
-$PMF_LANG["ad_sess_browser"] = "P&acirc;rl&ucirc;kprogramma";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Sada&iuml;a";
 $PMF_LANG["ad_sess_ai_artikel"] = "Ieraksts";
 $PMF_LANG["ad_sess_ai_sb"] = "Mekl&ccedil;&eth;anas v&acirc;rdi";
 $PMF_LANG["ad_sess_ai_sid"] = "Sesijas ID";
-$PMF_LANG["ad_sess_back"] = "Atgriezties";
-$PMF_LANG['ad_sess_noentry'] = "Nav ierakstu";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "V&ccedil;rt&ccedil;jumu statistika";
@@ -418,17 +408,7 @@ $PMF_LANG["ad_kateg_rename"] = "p&acirc;rsaukt";
 $PMF_LANG["ad_adminlog_date"] = "Datums";
 $PMF_LANG["ad_adminlog_user"] = "Dal&icirc;bnieks";
 $PMF_LANG["ad_adminlog_ip"] = "IP-adrese";
-$PMF_LANG["ad_stat_sess"] = "Sesijas";
-$PMF_LANG["ad_stat_days"] = "Dienas";
-$PMF_LANG["ad_stat_vis"] = "Sesijas (apmekl&ccedil;jumi)";
-$PMF_LANG["ad_stat_vpd"] = "Apmekl&ccedil;jumi dien&acirc;";
-$PMF_LANG["ad_stat_fien"] = "Pirmais";
-$PMF_LANG["ad_stat_laen"] = "P&ccedil;d&ccedil;jais";
-$PMF_LANG["ad_stat_browse"] = "Apskat&icirc;t statistiku";
-$PMF_LANG["ad_stat_ok"] = "OK";
-$PMF_LANG["ad_sess_time"] = "Laiks";
 $PMF_LANG["ad_sess_sid"] = "Sesijas-ID";
-$PMF_LANG["ad_sess_ip"] = "IP-adrese";
 $PMF_LANG["ad_ques_take"] = "Izv&ccedil;lies jaut&acirc;jumu un modific&ccedil;";
 $PMF_LANG["no_cats"] = "Sada&iuml;a nav atrasta.";
 
@@ -442,7 +422,6 @@ $PMF_LANG["ad_log_ussa"] = "Main&icirc;ta dal&icirc;bnieka inform&acirc;cija: ";
 $PMF_LANG["ad_log_usde"] = "Dal&icirc;bnieks dz&ccedil;sts: ";
 $PMF_LANG["ad_log_beed"] = "Ieraksta modific&ccedil;&eth;ana: ";
 $PMF_LANG["ad_log_bede"] = "Ieraksts dz&ccedil;sts: ";
-$PMF_LANG["msgVisits"] = "Apmekl&ccedil;jumi";
 $PMF_LANG["ad_start_articles"] = "Ieraksti";
 $PMF_LANG["msgComments"] = "Koment&acirc;ri";
 
@@ -453,7 +432,6 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Sada&iuml;u apstr&acirc;de...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Neuatoriz&ccedil;ta piek&iuml;uve.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "&laquo;";
@@ -521,7 +499,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Emailadress of the Admin
 $LANG_CONF["main.contactInformation"] = array("area", "Contactinformation");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "maximum Size for attachments in Bytes (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Link the attachments below the entries?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "use Tracking?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "use Adminlog?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Do you want the IP to be checked when checking the UINs in admin.php?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Number of displayed topics per page");
@@ -582,9 +559,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Izmantot captcha kodu, lai 
 $PMF_LANG['ad_session_expiring'] = 'Jūsu sesija beigsies pēc %d minūtēm: vai vēlaties turpināt darbu?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Sesiju pārvaldība';
-$PMF_LANG['ad_stat_choose'] = 'Izvēlēties mēnesi';
-$PMF_LANG['ad_stat_delete'] = 'Nekavējoties dzēst atlasītās sesijas?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'BUJ glosārijs';
@@ -617,7 +591,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Lietotāja konts ir aizsargāts. 
 $PMF_LANG['ad_user_deleteUser'] = "Dzēst lietotāju";
 $PMF_LANG['ad_user_status'] = "Statuss";
 $PMF_LANG['ad_user_lastModified'] = "pēdējoreiz modificēts";
-$PMF_LANG['ad_gen_cancel'] = "Atcelt";
 $PMF_LANG['permission::addglossary'] = "Pievienot glosārija vienumu";
 $PMF_LANG['permission::editglossary'] = "Rediģēt glosārija vienumu";
 $PMF_LANG['permission::delglossary'] = "Dzēst glosārija vienumu";
@@ -1127,7 +1100,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Atļaut lejupielā
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Uzmanību! Ja ievadāt paroli, jūs pārrakstīsiet lietotāja paroli.";
 $PMF_LANG["ad_delete_all_votings"] = "Notīrīt visas balsošanas";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatori";
-$PMF_LANG['ad_clear_all_visits'] = "Notīrīt visus apmeklējumus";
 $PMF_LANG['ad_reset_visits_success'] = 'Apmeklējumu atiestatīšana bija veiksmīga.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Iespējot iekļauto Markdown redaktoru'];
 
@@ -1352,10 +1324,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Imports un eksports';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Šķiet, ka failam nav pareizās struktūras. Lūdzu, pārbaudiet struktūru vēlreiz, pamatojoties uz dotajām prasībām.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Eksportēt sesijas kā CSV failu';
-$PMF_LANG['msgExportSessions'] = 'Eksportēt sesijas';
-$PMF_LANG['msgExportSessionsFrom'] = 'No';
-$PMF_LANG['msgExportSessionsTo'] = 'Līdz';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Rediģēt veidlapas';
@@ -1674,7 +1642,6 @@ $PMF_LANG['ad_category_inactive'] = 'neaktīva';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nav norādīts derīgs kategorijas ID.';
 $PMF_LANG['ad_category_toggle'] = 'Rādīt vai paslēpt kategorijas apakškategorijas:';
 $PMF_LANG['ad_category_translations'] = 'Tulkojumi';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Tiks neatgriezeniski dzēsti visi izsekošanas un sesiju dati. Šo darbību nevar atsaukt. Vai vēlaties turpināt?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategoriju ierobežojumi';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Izvēlieties grupu, lai pārvaldītu tās atļauju kategoriju ierobežojumus.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Izvēlieties kategorijas, ar kurām ierobežot šo atļauju. Atstājiet tukšu neierobežotai piekļuvei.';
@@ -1694,9 +1661,6 @@ $PMF_LANG['ad_group_select_group'] = 'Izvēlieties grupu no saraksta, lai skatī
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nav norādīts atbalstīts valodas kods.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Neuzspiest izkārtojuma režīmu';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Šī atļauja ir spēkā plašākā valodu vai kategoriju tvērumā nekā jūsu. Atļaujas varat mainīt tikai sava tvēruma ietvaros.';
-$PMF_LANG['ad_sess_count'] = 'Ierakstītās sesijas';
-$PMF_LANG['ad_sess_no_sessions'] = 'Šajā dienā sesijas netika ierakstītas.';
-$PMF_LANG['ad_sess_view'] = 'Skatīt';
 $PMF_LANG['ad_user_filter'] = 'Filtrēt lietotājus…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Valodu ierobežojumi';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Neizdevās saglabāt valodu ierobežojumus.';
@@ -1771,7 +1735,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Pārāk daudz neveiksmīgu mēģinājumu. Lū
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Divu faktoru autentifikācija ir aktīva. Lai reģistrētu jaunu ierīci, vispirms noņemiet pašreizējo konfigurāciju.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Pārāk daudz nepareizu kodu. Lūdzu, mēģiniet vēlāk.';
 $PMF_LANG['msgUnknownUser'] = 'Nezināms lietotājs (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Apmeklējumu periods';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publicēt BUJ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Uz jautājumu atbildēts';

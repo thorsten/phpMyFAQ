@@ -20,12 +20,12 @@ declare(strict_types=1);
 namespace phpMyFAQ\Scheduler\Task;
 
 use Closure;
-use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskResult;
 use phpMyFAQ\Translation;
+use phpMyFAQ\Visits\DailyVisits;
 use Throwable;
 
 final class StatisticsAggregationTask implements ScheduledTaskInterface
@@ -37,7 +37,7 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
      */
     public function __construct(
         private readonly Configuration $configuration,
-        private readonly AdminSession $adminSession,
+        private readonly DailyVisits $dailyVisits,
         private readonly Closure $statistics,
     ) {
     }
@@ -62,7 +62,7 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
                 'success' => true,
                 'generatedAt' => time(),
                 'totalFaqs' => $statistics->totalFaqs(),
-                'totalSessions' => $this->adminSession->getNumberOfSessions(),
+                'totalVisits' => $this->dailyVisits->getTotal(),
                 'error' => null,
             ]);
         } catch (Throwable $throwable) {
@@ -75,7 +75,7 @@ final class StatisticsAggregationTask implements ScheduledTaskInterface
                 'success' => false,
                 'generatedAt' => time(),
                 'totalFaqs' => null,
-                'totalSessions' => null,
+                'totalVisits' => null,
                 'error' => $throwable->getMessage(),
             ]);
         }

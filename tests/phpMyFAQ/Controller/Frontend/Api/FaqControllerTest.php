@@ -20,7 +20,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -43,7 +42,6 @@ class FaqControllerTest extends TestCase
     private FaqHelper $faqHelper;
     private Question $question;
     private StopWords $stopWords;
-    private UserSession $userSession;
     private Language $language;
     private CategoryHelper $categoryHelper;
     private Notification $notification;
@@ -70,7 +68,6 @@ class FaqControllerTest extends TestCase
         $this->faqHelper = $this->createStub(FaqHelper::class);
         $this->question = $this->createStub(Question::class);
         $this->stopWords = $this->createStub(StopWords::class);
-        $this->userSession = $this->createStub(UserSession::class);
         $this->language = $this->createStub(Language::class);
         $this->categoryHelper = $this->createStub(CategoryHelper::class);
         $this->notification = $this->createStub(Notification::class);
@@ -84,7 +81,6 @@ class FaqControllerTest extends TestCase
             $this->faqHelper,
             $this->question,
             $this->stopWords,
-            $this->userSession,
             $this->language,
             $this->categoryHelper,
             $this->notification,

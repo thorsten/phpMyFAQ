@@ -14,8 +14,6 @@ final class NewsControllerWebTest extends ControllerWebTestCase
 {
     public function testNewsPageReturnsNotFoundForMissingRecord(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/news/999/en/missing-news.html');
 
         self::assertResponseStatusCodeSame(404, $response);

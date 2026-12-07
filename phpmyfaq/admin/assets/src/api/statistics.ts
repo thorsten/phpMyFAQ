@@ -61,37 +61,6 @@ export const clearRatings = async (csrfToken: string): Promise<ApiResponse> => {
   });
 };
 
-export const clearVisits = async (csrfToken: string): Promise<ApiResponse> => {
-  return await fetchJson<ApiResponse>(`./api/statistics/visits/clear`, {
-    method: 'DELETE',
-    cache: 'no-cache',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      csrfToken: csrfToken,
-    }),
-    redirect: 'follow',
-    referrerPolicy: 'no-referrer',
-  });
-};
-
-export const deleteSessions = async (csrfToken: string, month: string): Promise<ApiResponse> => {
-  return await fetchJson<ApiResponse>(`./api/statistics/sessions`, {
-    method: 'DELETE',
-    cache: 'no-cache',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      csrfToken: csrfToken,
-      month: month,
-    }),
-    redirect: 'follow',
-    referrerPolicy: 'no-referrer',
-  });
-};
-
 export const clearContentGaps = async (csrfToken: string): Promise<ApiResponse> => {
   return await fetchJson<ApiResponse>(`./api/content-gaps`, {
     method: 'DELETE',

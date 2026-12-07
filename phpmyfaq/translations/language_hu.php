@@ -146,7 +146,6 @@ $PMF_LANG["ad_menu_news_edit"] = "GYIK Hírek";
 $PMF_LANG["ad_menu_open"] = "Nyitott kérdések";
 $PMF_LANG["ad_menu_stat"] = "Statisztikák";
 $PMF_LANG["ad_menu_cookie"] = "Cookie beállítása";
-$PMF_LANG["ad_menu_session"] = "Munkamenetek megtekintése";
 $PMF_LANG["ad_menu_adminlog"] = "Admin napló megtekintése";
 $PMF_LANG["ad_menu_passwd"] = "Jelszó megváltoztatása";
 $PMF_LANG["ad_menu_logout"] = "Kijelentkezés";
@@ -309,27 +308,18 @@ $PMF_LANG["ad_adus_exerr"] = "A felhasználónév már létezik.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Azonosító";
 $PMF_LANG["ad_sess_sid"] = "Munkamenet azonosító";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Idő";
-$PMF_LANG["ad_sess_pageviews"] = "Oldalmegtekintések";
 $PMF_LANG["ad_sess_search"] = "Keresés";
 $PMF_LANG["ad_sess_sfs"] = "Munkamenetek keresése";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. műveletek";
-$PMF_LANG["ad_sess_s_date"] = "Dátum";
 $PMF_LANG["ad_sess_s_after"] = "után";
 $PMF_LANG["ad_sess_s_before"] = "előtt";
 $PMF_LANG["ad_sess_s_search"] = "Keresés";
-$PMF_LANG["ad_sess_session"] = "Munkamenet";
 $PMF_LANG["ad_sess_r"] = "Keresési eredmények ehhez";
-$PMF_LANG["ad_sess_referer"] = "Hivatkozó";
-$PMF_LANG["ad_sess_browser"] = "Böngésző";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategória";
 $PMF_LANG["ad_sess_ai_artikel"] = "Bejegyzés";
 $PMF_LANG["ad_sess_ai_sb"] = "Keresési karakterláncok";
 $PMF_LANG["ad_sess_ai_sid"] = "Munkamenet azonosító";
-$PMF_LANG["ad_sess_back"] = "Vissza";
-$PMF_LANG['ad_sess_noentry'] = "Nincs bejegyzés";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Értékelési statisztikák";
@@ -409,18 +399,8 @@ $PMF_LANG["ad_adminlog_date"] = "Dátum";
 $PMF_LANG["ad_adminlog_user"] = "Felhasználó";
 $PMF_LANG["ad_adminlog_ip"] = "IP cím";
 
-$PMF_LANG["ad_stat_sess"] = "Munkamenetek";
-$PMF_LANG["ad_stat_days"] = "Napok";
-$PMF_LANG["ad_stat_vis"] = "Munkamenetek (Látogatások)";
-$PMF_LANG["ad_stat_vpd"] = "Napi látogatások";
-$PMF_LANG["ad_stat_fien"] = "Első napló";
-$PMF_LANG["ad_stat_laen"] = "Utolsó napló";
-$PMF_LANG["ad_stat_browse"] = "Munkamenetek böngészése";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Idő";
 $PMF_LANG["ad_sess_sid"] = "Munkamenet azonosító";
-$PMF_LANG["ad_sess_ip"] = "IP cím";
 
 $PMF_LANG["ad_ques_take"] = "Válasz a kérdésre";
 $PMF_LANG["no_cats"] = "Nem található kategória.";
@@ -436,7 +416,6 @@ $PMF_LANG["ad_log_usde"] = "A következő felhasználó törölve: ";
 $PMF_LANG["ad_log_beed"] = "Szerkesztési űrlap a következő felhasználóhoz: ";
 $PMF_LANG["ad_log_bede"] = "A következő bejegyzés törölve: ";
 
-$PMF_LANG["msgVisits"] = "Látogatások";
 $PMF_LANG["ad_start_articles"] = "Cikkek";
 $PMF_LANG["msgComments"] = "Hozzászólások";
 
@@ -447,7 +426,6 @@ $PMF_LANG["msgCopy"] = "Másolás";
 $PMF_LANG["ad_categ_process"] = "Kategóriák feldolgozása...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Nincs jogosultsága.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "előző oldal";
@@ -515,7 +493,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "Az Adminisztrátor e-mail cí
 $LANG_CONF["main.contactInformation"] = ["area", "Kapcsolattartási információ"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Mellékletek maximális mérete bájtban (max. %s bájt)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Mellékletek láthatóságának engedélyezése"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Felhasználói követés engedélyezése"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Admin napló használata?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Kategória korlátozások engedélyezése"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "IP ellenőrzése az adminisztrációban"];
@@ -580,9 +557,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Captcha kód használata a 
 $PMF_LANG['ad_session_expiring'] = 'A munkamenete %d percen belül lejár: szeretne tovább dolgozni?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Munkamenetek kezelése';
-$PMF_LANG['ad_stat_choose'] = 'Válassza ki a hónapot';
-$PMF_LANG['ad_stat_delete'] = 'Azonnal törölje a kiválasztott munkameneteket?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'GYIK Szójegyzék';
@@ -615,7 +589,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Felhasználói fiók védett. ";
 $PMF_LANG['ad_user_deleteUser'] = "Felhasználó törlése";
 $PMF_LANG['ad_user_status'] = "Állapot";
 $PMF_LANG['ad_user_lastModified'] = "utoljára módosítva";
-$PMF_LANG['ad_gen_cancel'] = "Mégse";
 $PMF_LANG['permission::addglossary'] = "Szójegyzék elem hozzáadása";
 $PMF_LANG['permission::editglossary'] = "Szójegyzék elem szerkesztése";
 $PMF_LANG['permission::delglossary'] = "Szójegyzék elem törlése";
@@ -1125,7 +1098,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Letöltések enged
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Figyelem! Ha jelszót ad meg, felülírja a felhasználó jelszavát.";
 $PMF_LANG["ad_delete_all_votings"] = "Összes szavazat törlése";
 $PMF_LANG["categoryModeratorLabel"] = "Moderátorok";
-$PMF_LANG['ad_clear_all_visits'] = "Összes látogatás törlése";
 $PMF_LANG['ad_reset_visits_success'] = 'A látogatások visszaállítása sikeres volt.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Beépített Markdown szerkesztő engedélyezése'];
 
@@ -1350,10 +1322,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Import és Export';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Úgy tűnik, hogy a fájl nem megfelelő szerkezetű. Kérjük, ellenőrizze újra a szerkezetet az adott követelmények alapján.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Munkamenetek exportálása CSV fájlként';
-$PMF_LANG['msgExportSessions'] = 'Munkamenetek exportálása';
-$PMF_LANG['msgExportSessionsFrom'] = 'Ettől';
-$PMF_LANG['msgExportSessionsTo'] = 'Eddig';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Űrlapok szerkesztése';
@@ -1672,7 +1640,6 @@ $PMF_LANG['ad_category_inactive'] = 'inaktív';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nincs megadva érvényes kategóriaazonosító.';
 $PMF_LANG['ad_category_toggle'] = 'Alkategóriák megjelenítése vagy elrejtése:';
 $PMF_LANG['ad_category_translations'] = 'Fordítások';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Ez véglegesen törli az összes követési és munkamenet-adatot. A művelet nem vonható vissza. Folytatja?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategóriakorlátozások';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Válasszon egy csoportot a jogosultságaihoz tartozó kategóriakorlátozások kezeléséhez.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Válassza ki a kategóriákat, amelyekre ezt a jogosultságot korlátozza. Hagyja üresen a korlátlan hozzáféréshez.';
@@ -1692,9 +1659,6 @@ $PMF_LANG['ad_group_select_group'] = 'Válasszon egy csoportot a listából a be
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nincs megadva támogatott nyelvkód.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Ne legyen kényszerített elrendezési mód';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Ez a jogosultság az Önénél szélesebb nyelvi vagy kategória-hatókörre érvényes. Jogosultságokat csak a saját hatókörén belül módosíthat.';
-$PMF_LANG['ad_sess_count'] = 'Rögzített munkamenetek';
-$PMF_LANG['ad_sess_no_sessions'] = 'Ezen a napon nem rögzítettek munkamenetet.';
-$PMF_LANG['ad_sess_view'] = 'Megtekintés';
 $PMF_LANG['ad_user_filter'] = 'Felhasználók szűrése…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Nyelvi korlátozások';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Nem sikerült menteni a nyelvi korlátozásokat.';
@@ -1769,7 +1733,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Túl sok sikertelen próbálkozás. Kérjük,
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'A kétfaktoros hitelesítés aktív. Új eszköz regisztrálásához először távolítsa el a jelenlegi konfigurációt.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Túl sok hibás kód. Kérjük, próbálja újra később.';
 $PMF_LANG['msgUnknownUser'] = 'Ismeretlen felhasználó (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Látogatások időszaka';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'GYIK-ek közzététele';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Kérdés megválaszolva';

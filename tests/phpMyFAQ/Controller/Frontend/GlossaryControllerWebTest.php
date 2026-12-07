@@ -98,8 +98,6 @@ final class GlossaryControllerWebTest extends ControllerWebTestCase
 {
     public function testGlossaryPageIsReachable(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/glossary.html');
 
         self::assertResponseIsSuccessful($response);

@@ -355,8 +355,6 @@ classDiagram
         +set(field, value) bool
     }
     class UserSession {
-        +checkSessionId(sessionId, ipAddress) void
-        +userTracking(action, data) void
         +setCookie(name, sessionId, timeout, strict) void
     }
 

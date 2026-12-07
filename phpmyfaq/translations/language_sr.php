@@ -150,7 +150,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Izmena Novosti";
 $PMF_LANG["ad_menu_open"] = "Izmeni otvorena pitanja";
 $PMF_LANG["ad_menu_stat"] = "Statistike";
 $PMF_LANG["ad_menu_cookie"] = "Cookies";
-$PMF_LANG["ad_menu_session"] = "Pregled Sesija";
 $PMF_LANG["ad_menu_adminlog"] = "Pregled Admin loga";
 $PMF_LANG["ad_menu_passwd"] = "Izmena &#352;ifre";
 $PMF_LANG["ad_menu_logout"] = "Izlaz";
@@ -317,27 +316,18 @@ $PMF_LANG["ad_adus_exerr"] = "Korisni&#269;ko ime ve&#263; postoji.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Vreme";
-$PMF_LANG["ad_sess_pageviews"] = "Pregleda Stranica";
 $PMF_LANG["ad_sess_search"] = "Pretraga";
 $PMF_LANG["ad_sess_sfs"] = "Pretraga sesija";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. akcija";
-$PMF_LANG["ad_sess_s_date"] = "Datum";
 $PMF_LANG["ad_sess_s_after"] = "pre";
 $PMF_LANG["ad_sess_s_before"] = "posle";
 $PMF_LANG["ad_sess_s_search"] = "Pretraga";
-$PMF_LANG["ad_sess_session"] = "Sesija";
 $PMF_LANG["ad_sess_r"] = "Rezultati pretrage za";
-$PMF_LANG["ad_sess_referer"] = "Referrer";
-$PMF_LANG["ad_sess_browser"] = "Browser";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategorija";
 $PMF_LANG["ad_sess_ai_artikel"] = "Unos";
 $PMF_LANG["ad_sess_ai_sb"] = "Re&#269;i za pretragu";
 $PMF_LANG["ad_sess_ai_sid"] = "Session ID";
-$PMF_LANG["ad_sess_back"] = "Nazad";
-$PMF_LANG['ad_sess_noentry'] = "Nema unosa";
 
 // Statistika
 $PMF_LANG["ad_rs"] = "Statistika (rejting)";
@@ -419,18 +409,8 @@ $PMF_LANG["ad_adminlog_date"] = "Datum";
 $PMF_LANG["ad_adminlog_user"] = "Korisnik";
 $PMF_LANG["ad_adminlog_ip"] = "IP Adresa";
 
-$PMF_LANG["ad_stat_sess"] = "Sesije";
-$PMF_LANG["ad_stat_days"] = "Dana";
-$PMF_LANG["ad_stat_vis"] = "Sesija (Poseta)";
-$PMF_LANG["ad_stat_vpd"] = "Poseta po danu";
-$PMF_LANG["ad_stat_fien"] = "Prvi Log";
-$PMF_LANG["ad_stat_laen"] = "Zadnji Log";
-$PMF_LANG["ad_stat_browse"] = "Pregled Sesija";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Vreme";
 $PMF_LANG["ad_sess_sid"] = "Session-ID";
-$PMF_LANG["ad_sess_ip"] = "IP Adresa";
 
 $PMF_LANG["ad_ques_take"] = "Odgovori na (ili izmeni) pitanje";
 $PMF_LANG["no_cats"] = "Nema kategorija.";
@@ -446,7 +426,6 @@ $PMF_LANG["ad_log_usde"] = "Obrisan korisnik: ";
 $PMF_LANG["ad_log_beed"] = "Edit forma za korisnika: ";
 $PMF_LANG["ad_log_bede"] = "Obrisan unos: ";
 
-$PMF_LANG["msgVisits"] = "Poseta";
 $PMF_LANG["ad_start_articles"] = "&#268;lanaka";
 $PMF_LANG["msgComments"] = "Komentara";
 
@@ -458,7 +437,6 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Procesiram kategorije...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Niste autorizovani.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "prethodna strana";
@@ -526,7 +504,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Admin email adresa");
 $LANG_CONF["main.contactInformation"] = array("area", "Kontakt info");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "maximalna veli&#269;ina priloga u bajtovima (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Linkuj priloge ispod unosa?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "Koristi pra&#263;enje?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "Koristi Adminlog?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Da li &#382;elite da se IP proverava kada se proverava UINs u admin.php?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Broj prikazanih tema po stranici");
@@ -588,9 +565,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Koristi catpcha slike 
 $PMF_LANG['ad_session_expiring'] = 'Va&scaron;a sesija &#263;e iste&#263;i za %d minuta: da li &#382;elite da nastavite sa radom?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Pode&scaron;avanje sesija';
-$PMF_LANG['ad_stat_choose'] = 'Izaberite mesec';
-$PMF_LANG['ad_stat_delete'] = 'Obri&scaron;i odmah odabrane sesije';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Pojmovi';
@@ -623,7 +597,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Korisni&#269;ki nalog je za&scaro
 $PMF_LANG['ad_user_deleteUser'] = "Obri&scaron;i korisnika";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "zadnji put menjano";
-$PMF_LANG['ad_gen_cancel'] = "Odustani";
 $PMF_LANG['permission::addglossary'] = "dodaj pojam";
 $PMF_LANG['permission::editglossary'] = "izmeni pojam";
 $PMF_LANG['permission::delglossary'] = "obri&scaron;i pojam";
@@ -1133,7 +1106,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Dozvoli preuzimanj
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Pažnja! Ako unesete lozinku, prepisaćete lozinku korisnika.";
 $PMF_LANG["ad_delete_all_votings"] = "Obriši sve glasove";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatori";
-$PMF_LANG['ad_clear_all_visits'] = "Obriši sve posete";
 $PMF_LANG['ad_reset_visits_success'] = 'Resetovanje poseta je bilo uspešno.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Omogući ugrađeni Markdown editor'];
 
@@ -1358,10 +1330,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Uvoz i izvoz';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Izgleda da datoteka nema ispravnu strukturu. Molimo proverite strukturu na osnovu datih zahteva ponovo.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Izvezi sesije kao CSV datoteku';
-$PMF_LANG['msgExportSessions'] = 'Izvezi sesije';
-$PMF_LANG['msgExportSessionsFrom'] = 'Od';
-$PMF_LANG['msgExportSessionsTo'] = 'Do';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Izmeni formulare';
@@ -1680,7 +1648,6 @@ $PMF_LANG['ad_category_inactive'] = 'neaktivno';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nije naveden važeći ID kategorije.';
 $PMF_LANG['ad_category_toggle'] = 'Prikaži ili sakrij potkategorije kategorije';
 $PMF_LANG['ad_category_translations'] = 'Prevodi';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Ovim se trajno brišu svi podaci o praćenju i sesijama. Ova radnja se ne može poništiti. Da li želite da nastavite?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Ograničenja kategorija';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Izaberite grupu da biste upravljali ograničenjima kategorija za njene dozvole.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Izaberite kategorije za ograničenje ove dozvole. Ostavite prazno za neograničen pristup.';
@@ -1700,9 +1667,6 @@ $PMF_LANG['ad_group_select_group'] = 'Izaberite grupu sa liste da biste pregleda
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nije naveden podržani kod jezika.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Ne nameći režim rasporeda';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Ova dozvola važi za širi opseg jezika ili kategorija od vašeg. Dozvole možete menjati samo unutar sopstvenog opsega.';
-$PMF_LANG['ad_sess_count'] = 'Zabeležene sesije';
-$PMF_LANG['ad_sess_no_sessions'] = 'Za ovaj dan nisu zabeležene sesije.';
-$PMF_LANG['ad_sess_view'] = 'Prikaži';
 $PMF_LANG['ad_user_filter'] = 'Filtriraj korisnike…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Jezička ograničenja';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Čuvanje jezičkih ograničenja nije uspelo.';
@@ -1777,7 +1741,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Previše neuspelih pokušaja. Pokušajte pono
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dvofaktorska autentifikacija je aktivna. Da biste registrovali novi uređaj, prvo uklonite trenutnu konfiguraciju.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Previše pogrešnih kodova. Pokušajte ponovo kasnije.';
 $PMF_LANG['msgUnknownUser'] = 'Nepoznat korisnik (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Vremenski opseg poseta';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Objavljivanje FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Pitanje je odgovoreno';

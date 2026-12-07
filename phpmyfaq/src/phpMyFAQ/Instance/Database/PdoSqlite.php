@@ -308,13 +308,6 @@ class PdoSqlite extends Database implements DriverInterface
             slug TEXT NULL,
             created DATE NOT NULL DEFAULT (date(\'now\')),
             PRIMARY KEY (id))',
-        'faqsessions' => 'CREATE TABLE %sfaqsessions (
-            sid INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            ip VARCHAR(64) NOT NULL,
-            time INTEGER NOT NULL,
-            PRIMARY KEY (sid))',
-        'faqsessions_idx' => 'CREATE INDEX idx_time ON %sfaqsessions (time)',
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang ON %sfaqsearches (searchdate, searchterm, lang)',
@@ -378,6 +371,10 @@ class PdoSqlite extends Database implements DriverInterface
             visits INTEGER NOT NULL,
             last_visit INTEGER NOT NULL,
             PRIMARY KEY (id, lang))',
+        'faqvisitsdaily' => 'CREATE TABLE %sfaqvisitsdaily (
+            day VARCHAR(10) NOT NULL,
+            visits INTEGER NOT NULL,
+            PRIMARY KEY (day))',
         'faqvoting' => 'CREATE TABLE %sfaqvoting (
             id INTEGER NOT NULL,
             artikel SMALLINT NOT NULL,

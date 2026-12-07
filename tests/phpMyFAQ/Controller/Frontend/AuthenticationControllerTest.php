@@ -18,7 +18,6 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\TwoFactor;
 use phpMyFAQ\User\UserException;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -398,11 +397,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         $response = $controller->authenticate(
@@ -429,11 +424,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         $response = $controller->authenticate(
@@ -464,11 +455,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         $response = $controller->authenticate(
@@ -505,11 +492,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         $response = $controller->authenticate(
@@ -547,11 +530,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         $response = $controller->authenticate(
@@ -578,11 +557,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser, [
             'security.ssoSupport' => true,
         ]));
@@ -643,11 +618,7 @@ final class AuthenticationControllerTest extends TestCase
         $twoFactor = $this->createMock(TwoFactor::class);
         $twoFactor->expects(self::once())->method('validateToken')->with('123456', 42)->willReturn(true);
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUserService,
-            $twoFactor,
-        );
+        $controller = new AuthenticationController($currentUserService, $twoFactor);
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
         $response = $controller->check(new Request([], ['token' => '123456', 'user-id' => '42']));
@@ -673,11 +644,7 @@ final class AuthenticationControllerTest extends TestCase
         $twoFactor = $this->createMock(TwoFactor::class);
         $twoFactor->expects(self::never())->method('validateToken');
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUserService,
-            $twoFactor,
-        );
+        $controller = new AuthenticationController($currentUserService, $twoFactor);
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
         $response = $controller->check(new Request([], ['token' => '123456', 'user-id' => '42']));
@@ -702,11 +669,7 @@ final class AuthenticationControllerTest extends TestCase
         $twoFactor = $this->createMock(TwoFactor::class);
         $twoFactor->expects(self::never())->method('validateToken');
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUserService,
-            $twoFactor,
-        );
+        $controller = new AuthenticationController($currentUserService, $twoFactor);
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
         $response = $controller->check(new Request([], ['token' => '123456', 'user-id' => '42']));
@@ -736,11 +699,7 @@ final class AuthenticationControllerTest extends TestCase
         $twoFactor = $this->createMock(TwoFactor::class);
         $twoFactor->expects(self::never())->method('validateToken');
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUserService,
-            $twoFactor,
-        );
+        $controller = new AuthenticationController($currentUserService, $twoFactor);
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
         $response = $controller->check(new Request([], ['token' => '123456', 'user-id' => '42']));
@@ -768,11 +727,7 @@ final class AuthenticationControllerTest extends TestCase
         $twoFactor = $this->createMock(TwoFactor::class);
         $twoFactor->expects(self::once())->method('validateToken')->with('123456', 42)->willReturn(false);
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUserService,
-            $twoFactor,
-        );
+        $controller = new AuthenticationController($currentUserService, $twoFactor);
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
         $response = $controller->check(new Request([], ['token' => '123456', 'user-id' => '42']));
@@ -803,11 +758,7 @@ final class AuthenticationControllerTest extends TestCase
      */
     private function createController(): AuthenticationController
     {
-        return new AuthenticationController(
-            $this->createStub(UserSession::class),
-            new CurrentUser($this->configuration),
-            $this->createStub(TwoFactor::class),
-        );
+        return new AuthenticationController(new CurrentUser($this->configuration), $this->createStub(TwoFactor::class));
     }
 
     private function createAuthenticationController(CurrentUser $currentUser): AuthenticationController
@@ -815,11 +766,7 @@ final class AuthenticationControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $session->start();
 
-        $controller = new AuthenticationController(
-            $this->createStub(UserSession::class),
-            $currentUser,
-            $this->createStub(TwoFactor::class),
-        );
+        $controller = new AuthenticationController($currentUser, $this->createStub(TwoFactor::class));
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
         return $controller;

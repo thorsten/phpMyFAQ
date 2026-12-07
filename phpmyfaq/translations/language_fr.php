@@ -149,7 +149,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Actualités";
 $PMF_LANG["ad_menu_open"] = "Questions ouvertes";
 $PMF_LANG["ad_menu_stat"] = "Statistiques";
 $PMF_LANG["ad_menu_cookie"] = "Cookies";
-$PMF_LANG["ad_menu_session"] = "Voir les sessions";
 $PMF_LANG["ad_menu_adminlog"] = "Voir le journal d'admin";
 $PMF_LANG["ad_menu_passwd"] = "Modifier le mot de passe";
 $PMF_LANG["ad_menu_logout"] = "Déconnexion";
@@ -313,27 +312,18 @@ $PMF_LANG["ad_adus_exerr"] = "Le nom d'utilisateur existe déjà.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID de session";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Temps";
-$PMF_LANG["ad_sess_pageviews"] = "Page Vues";
 $PMF_LANG["ad_sess_search"] = "Rechercher";
 $PMF_LANG["ad_sess_sfs"] = "Recherche de sessions";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "actions min. :";
-$PMF_LANG["ad_sess_s_date"] = "Date";
 $PMF_LANG["ad_sess_s_after"] = "après";
 $PMF_LANG["ad_sess_s_before"] = "avant";
 $PMF_LANG["ad_sess_s_search"] = "Chercher";
-$PMF_LANG["ad_sess_session"] = "Session";
 $PMF_LANG["ad_sess_r"] = "Rechercher résultats pour";
-$PMF_LANG["ad_sess_referer"] = "Provenance";
-$PMF_LANG["ad_sess_browser"] = "Navigateur";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Catégorie";
 $PMF_LANG["ad_sess_ai_artikel"] = "Enregs";
 $PMF_LANG["ad_sess_ai_sb"] = "Mots-clés";
 $PMF_LANG["ad_sess_ai_sid"] = "ID de session";
-$PMF_LANG["ad_sess_back"] = "Retour";
-$PMF_LANG["ad_sess_noentry"] = "Aucune entrée";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Statistiques des votes";
@@ -413,18 +403,8 @@ $PMF_LANG["ad_adminlog_date"] = "Date";
 $PMF_LANG["ad_adminlog_user"] = "Utilisateur";
 $PMF_LANG["ad_adminlog_ip"] = "Adresse IP";
 
-$PMF_LANG["ad_stat_sess"] = "Sessions";
-$PMF_LANG["ad_stat_days"] = "Jours";
-$PMF_LANG["ad_stat_vis"] = "Sessions (Visites)";
-$PMF_LANG["ad_stat_vpd"] = "Visites par jour";
-$PMF_LANG["ad_stat_fien"] = "Premier Log";
-$PMF_LANG["ad_stat_laen"] = "Dernier Log";
-$PMF_LANG["ad_stat_browse"] = "parcours Sessions";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Heure";
 $PMF_LANG["ad_sess_sid"] = "ID de Session";
-$PMF_LANG["ad_sess_ip"] = "Adresse IP";
 
 $PMF_LANG["ad_ques_take"] = "Réponde à la question";
 $PMF_LANG["no_cats"] = "Pas de catégorie trouvée!";
@@ -440,7 +420,6 @@ $PMF_LANG["ad_log_usde"] = "L'utilisateur suivant a été supprimé : ";
 $PMF_LANG["ad_log_beed"] = "Formulaire d'édition pour l'utilisateur suivant a été appelé : ";
 $PMF_LANG["ad_log_bede"] = "La FAQ suivante a été supprimée : ";
 
-$PMF_LANG["msgVisits"] = "Visites";
 $PMF_LANG["ad_start_articles"] = "Articles";
 $PMF_LANG["msgComments"] = "Commentaires";
 
@@ -451,7 +430,6 @@ $PMF_LANG["msgCopy"] = "Copier";
 $PMF_LANG["ad_categ_process"] = "Traitement des catégories...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Vous n'êtes pas autorisé.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "Page précédente";
@@ -519,7 +497,6 @@ $LANG_CONF["main.administrationMail"] = ["input", "Adresse Email de l'administra
 $LANG_CONF["main.contactInformation"] = ["area", "Informations de contact"];
 $LANG_CONF["records.maxAttachmentSize"] = ["input", "Taille maximum des pièces-jointes en Octets (max. %s Octets)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Activer la visibilité des pièces-jointes"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Activer le tracking utilisateur"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Utiliser l'Adminlog ?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Activer les restrictions de catégorie"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Vérifier l'IP dans l'administration"];
@@ -584,9 +561,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Utiliser un code Captcha po
 $PMF_LANG["ad_session_expiring"] = "Votre session va expirer dans %d minutes : Souhaitez-vous continuer à travailler ?";
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG["ad_stat_management"] = "Gestion des sessions";
-$PMF_LANG["ad_stat_choose"] = "Choisir le mois";
-$PMF_LANG["ad_stat_delete"] = "Effacer immédiatement la session sélectionnée ?";
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG["ad_menu_glossary"] = "Glossaire";
@@ -619,7 +593,6 @@ $PMF_LANG["ad_user_error_protectedAccount"] = "Compte d'utilisateur protégé. "
 $PMF_LANG["ad_user_deleteUser"] = "Effacer un utilisateur";
 $PMF_LANG["ad_user_status"] = "Statut";
 $PMF_LANG["ad_user_lastModified"] = "Dernière modification";
-$PMF_LANG["ad_gen_cancel"] = "Annuler";
 $PMF_LANG["permission::addglossary"] = "Ajouter un glossaire";
 $PMF_LANG["permission::editglossary"] = "Modifier un glossaire";
 $PMF_LANG["permission::delglossary"] = "Supprimer un glossaire";
@@ -1130,7 +1103,6 @@ $LANG_CONF["records.allowDownloadsForGuests"] = ["checkbox", "Autoriser le tél�
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Attention! Si vous saisissez un mot de passe, vous écraserez le mot de passe de l'utilisateur.";
 $PMF_LANG["ad_delete_all_votings"] = "Effacer tous les votes";
 $PMF_LANG["categoryModeratorLabel"] = "Modérateur";
-$PMF_LANG["ad_clear_all_visits"] = "Effacer toutes les visites";
 $PMF_LANG["ad_reset_visits_success"] = "Les visites ont été effacées avec succès.";
 $LANG_CONF["main.enableMarkdownEditor"] = ["checkbox", "Activer l'éditeur Markdown intégré"];
 
@@ -1349,10 +1321,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Importation & Exportation';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Il semble que le fichier n’ait pas la bonne structure. Veuillez vérifier la structure en fonction des exigences données à nouveau.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Exporter les sessions en tant que fichier CSV';
-$PMF_LANG['msgExportSessions'] = 'Exporter les sessions';
-$PMF_LANG['msgExportSessionsFrom'] = 'De';
-$PMF_LANG['msgExportSessionsTo'] = 'À';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Modifier les formulaires';
@@ -1673,7 +1641,6 @@ $PMF_LANG['ad_category_inactive'] = 'inactive';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Aucun identifiant de catégorie valide fourni.';
 $PMF_LANG['ad_category_toggle'] = 'Afficher ou masquer les sous-catégories de';
 $PMF_LANG['ad_category_translations'] = 'Traductions';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Cette action supprime définitivement toutes les données de suivi et de session. Elle est irréversible. Voulez-vous continuer ?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Restrictions de catégories';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Sélectionnez un groupe pour gérer les restrictions de catégories de ses droits.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Sélectionnez les catégories auxquelles limiter ce droit. Laissez vide pour un accès sans restriction.';
@@ -1693,9 +1660,6 @@ $PMF_LANG['ad_group_select_group'] = 'Sélectionnez un groupe dans la liste pour
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Aucun code de langue pris en charge fourni.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Ne pas imposer de mode d\'affichage';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Ce droit s\'applique à un périmètre de langues ou de catégories plus large que le vôtre. Vous ne pouvez modifier les droits que dans votre propre périmètre.';
-$PMF_LANG['ad_sess_count'] = 'Sessions enregistrées';
-$PMF_LANG['ad_sess_no_sessions'] = 'Aucune session n\'a été enregistrée pour ce jour.';
-$PMF_LANG['ad_sess_view'] = 'Afficher';
 $PMF_LANG['ad_user_filter'] = 'Filtrer les utilisateurs…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Restrictions de langues';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Échec de l\'enregistrement des restrictions de langues.';
@@ -1770,7 +1734,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Trop de tentatives échouées. Veuillez rées
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'L\'authentification à deux facteurs est active. Pour enregistrer un nouvel appareil, supprimez d\'abord la configuration actuelle.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Trop de codes erronés. Veuillez réessayer plus tard.';
 $PMF_LANG['msgUnknownUser'] = 'Utilisateur inconnu (n° %d)';
-$PMF_LANG['msgVisitsRange'] = 'Période des visites';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publier des FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Question répondue';

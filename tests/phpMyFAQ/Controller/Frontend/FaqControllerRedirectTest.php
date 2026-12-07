@@ -20,7 +20,6 @@ use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -189,7 +188,6 @@ final class FaqControllerRedirectTest extends TestCase
         $faq->setUser(-1)->setGroups([-1]);
 
         $controller = new FaqController(
-            new UserSession($this->configuration),
             $this->createMock(CaptchaInterface::class),
             $this->createMock(CaptchaHelperInterface::class),
             $faq,

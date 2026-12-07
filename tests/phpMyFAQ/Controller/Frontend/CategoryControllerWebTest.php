@@ -121,7 +121,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowAllCategoriesPageIsReachable(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(791, 'Overview Category');
         $this->seedCategoryPermissions(791);
         $this->seedFaqForCategory(9791, 791, 'Overview test question');
@@ -136,7 +135,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowCategoryPageShowsNoFaqMessageForSeededRootCategory(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(801, 'Root Category');
         $this->seedCategoryPermissions(801);
         $this->seedCategory(802, 'Child Category', 801);
@@ -152,7 +150,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowCategoryPageShowsNoRecordsMessageWhenFaqsAreMissing(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(811, 'Empty Parent');
         $this->seedCategoryPermissions(811);
         $this->seedCategory(812, 'Empty Child', 811);
@@ -166,7 +163,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowCategoryPageContainsLinkToParentCategory(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(821, 'Parent Category');
         $this->seedCategory(822, 'Child Category', 821);
         $this->seedCategoryPermissions(822);
@@ -184,7 +180,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
      */
     public function testShowCategoryPageHidesInactiveCategory(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(831, 'INACTIVE_PROBE', active: false);
         $this->seedCategoryPermissions(831);
 
@@ -196,7 +191,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowCategoryPageHidesCategoryRestrictedToAnotherGroup(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedCategory(841, 'PRIVATE_PROBE');
         $this->seedCategoryPermissions(841, groupId: 999);
 
@@ -208,8 +202,6 @@ final class CategoryControllerWebTest extends ControllerWebTestCase
 
     public function testShowCategoryPageReturnsNotFoundForUnknownCategory(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/category/851/unknown.html');
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());

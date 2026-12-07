@@ -15,7 +15,6 @@ use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use Symfony\Component\HttpFoundation\Request;
@@ -59,7 +58,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         ?Faq $faq = null,
         ?FaqHelper $faqHelper = null,
         ?StopWords $stopWords = null,
-        ?UserSession $userSession = null,
         ?CategoryHelper $categoryHelper = null,
         ?Notification $notification = null,
         ?QuestionHistoryRepository $questionHistory = null,
@@ -73,7 +71,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $faqHelper ?? $this->createStub(FaqHelper::class),
             $this->createStub(Question::class),
             $stopWords ?? $this->createStub(StopWords::class),
-            $userSession ?? $this->createStub(UserSession::class),
             $language,
             $categoryHelper ?? $this->createStub(CategoryHelper::class),
             $notification ?? $this->createStub(Notification::class),
@@ -369,10 +366,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -385,7 +378,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             faq: $faq,
             faqHelper: $faqHelper,
             stopWords: $stopWords,
-            userSession: $userSession,
             categoryHelper: $categoryHelper,
             notification: $notification,
         );
@@ -436,10 +428,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -452,7 +440,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             faq: $faq,
             faqHelper: $faqHelper,
             stopWords: $stopWords,
-            userSession: $userSession,
             categoryHelper: $categoryHelper,
             notification: $notification,
         );
@@ -508,10 +495,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -531,7 +514,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $this->createStub(FaqHelper::class),
             $question,
             $stopWords,
-            $userSession,
             $language,
             $categoryHelper,
             $notification,
@@ -594,10 +576,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -617,7 +595,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $this->createStub(FaqHelper::class),
             $question,
             $stopWords,
-            $userSession,
             $language,
             $categoryHelper,
             $notification,
@@ -681,10 +658,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -704,7 +677,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $this->createStub(FaqHelper::class),
             $question,
             $stopWords,
-            $userSession,
             $language,
             $categoryHelper,
             $notification,
@@ -773,10 +745,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -796,7 +764,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $this->createStub(FaqHelper::class),
             $question,
             $stopWords,
-            $userSession,
             $language,
             $categoryHelper,
             $notification,
@@ -856,10 +823,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_new_entry', 0);
-
         $categoryHelper = $this->createMock(CategoryHelper::class);
         $categoryHelper->expects($this->once())->method('setCategory')->willReturnSelf();
         $categoryHelper->expects($this->once())->method('setConfiguration')->willReturnSelf();
@@ -879,7 +842,6 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
             $this->createStub(FaqHelper::class),
             $question,
             $stopWords,
-            $userSession,
             $language,
             $categoryHelper,
             $notification,

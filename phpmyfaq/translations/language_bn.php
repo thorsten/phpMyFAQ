@@ -147,7 +147,6 @@ $PMF_LANG["ad_menu_news_edit"] = "সংবাদ সম্পাদনা ক�
 $PMF_LANG["ad_menu_open"] = "খোলা প্রশ্ন";
 $PMF_LANG["ad_menu_stat"] = "পরিসংখ্যান";
 $PMF_LANG["ad_menu_cookie"] = "কুকি সেট করুন";
-$PMF_LANG["ad_menu_session"] = "সেশন দেখুন";
 $PMF_LANG["ad_menu_adminlog"] = "অ্যাডমিন লগ দেখুন";
 $PMF_LANG["ad_menu_passwd"] = "পাসওয়ার্ড পরিবর্তন করুন";
 $PMF_LANG["ad_menu_logout"] = "লগ আউট";
@@ -314,27 +313,18 @@ $PMF_LANG["ad_adus_exerr"] = "ব্যবহারকারীর নাম ই
 // Sessions
 $PMF_LANG["ad_sess_id"] = "আইডি";
 $PMF_LANG["ad_sess_sid"] = "সেশন আইডি";
-$PMF_LANG["ad_sess_ip"] = "আইপি";
-$PMF_LANG["ad_sess_time"] = "সময়";
-$PMF_LANG["ad_sess_pageviews"] = "পেজভিউস";
 $PMF_LANG["ad_sess_search"] = "অনুসন্ধান";
 $PMF_LANG["ad_sess_sfs"] = "সেশনের জন্য অনুসন্ধান";
 $PMF_LANG["ad_sess_s_ip"] = "আইপি";
 $PMF_LANG["ad_sess_s_minct"] = "ন্যূনতম কার্যক্রম";
-$PMF_LANG["ad_sess_s_date"] = "তারিখ";
 $PMF_LANG["ad_sess_s_after"] = "পরে";
 $PMF_LANG["ad_sess_s_before"] = "আগে";
 $PMF_LANG["ad_sess_s_search"] = "অনুসন্ধান";
-$PMF_LANG["ad_sess_session"] = "সেশন";
 $PMF_LANG["ad_sess_r"] = "এর জন্য অনুসন্ধান ফলাফল";
-$PMF_LANG["ad_sess_referer"] = "রেফারার";
-$PMF_LANG["ad_sess_browser"] = "ব্রাউজার";
 $PMF_LANG["ad_sess_ai_rubrik"] = "এন্টিটি";
 $PMF_LANG["ad_sess_ai_artikel"] = "রেকর্ড";
 $PMF_LANG["ad_sess_ai_sb"] = "অনুসন্ধান-স্ট্রিং";
 $PMF_LANG["ad_sess_ai_sid"] = "সেশন আইডি";
-$PMF_LANG["ad_sess_back"] = "ফিরে যান";
-$PMF_LANG['ad_sess_noentry'] = "কোন এন্ট্রি নেই";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "রেটিং পরিসংখ্যান";
@@ -416,18 +406,8 @@ $PMF_LANG["ad_adminlog_date"] = "তারিখ";
 $PMF_LANG["ad_adminlog_user"] = "ব্যবহারকারী";
 $PMF_LANG["ad_adminlog_ip"] = "আইপি ঠিকানা";
 
-$PMF_LANG["ad_stat_sess"] = "সেশন";
-$PMF_LANG["ad_stat_days"] = "দিন";
-$PMF_LANG["ad_stat_vis"] = "সেশন (ভিজিট)";
-$PMF_LANG["ad_stat_vpd"] = "প্রতি দিন ভিজিট";
-$PMF_LANG["ad_stat_fien"] = "প্রথম লগ";
-$PMF_LANG["ad_stat_laen"] = "শেষ লগ";
-$PMF_LANG["ad_stat_browse"] = "সেশন ব্রাউজ করুন";
-$PMF_LANG["ad_stat_ok"] = "ঠিক আছে";
 
-$PMF_LANG["ad_sess_time"] = "সময়";
 $PMF_LANG["ad_sess_sid"] = "সেশন-আইডি";
-$PMF_LANG["ad_sess_ip"] = "আইপি-ঠিকানা";
 
 $PMF_LANG["ad_ques_take"] = "প্রশ্ন নিন এবং সম্পাদনা করুন";
 $PMF_LANG["no_cats"] = "কোনো বিভাগ পাওয়া যায়নি।";
@@ -443,7 +423,6 @@ $PMF_LANG["ad_log_usde"] = "নিম্নলিখিত ব্যবহার
 $PMF_LANG["ad_log_beed"] = "নিম্নলিখিত ব্যবহারকারীর জন্য ফর্ম সম্পাদনা করুন: ";
 $PMF_LANG["ad_log_bede"] = "নিম্নলিখিত এন্ট্রি মুছে ফেলা হয়েছে: ";
 
-$PMF_LANG["msgVisits"] = "ভিজিট";
 $PMF_LANG["ad_start_articles"] = "নিবন্ধ";
 $PMF_LANG["msgComments"] = "মন্তব্য";
 
@@ -455,7 +434,6 @@ $PMF_LANG["msgCopy"] = "কপি করুন";
 $PMF_LANG["ad_categ_process"] = "বিভাগ প্রক্রিয়া করা হচ্ছে...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "আপনার অনুমতি নেই।";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "আগের পাতা";
@@ -524,7 +502,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "অ্যাডমিনে�
 $LANG_CONF["main.contactInformation"] = ["area", "যোগাযোগের তথ্য"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "বাইটে সংযুক্তির সর্বোচ্চ আকার (সর্বোচ্চ. %sByte)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "এন্ট্রির নীচে সংযুক্তিগুলি লিঙ্ক করবেন?"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "ট্র্যাকিং ব্যবহার করবেন?"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "অ্যাডমিন লগ ব্যবহার করবেন?"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "admin.php-তে UIN পরীক্ষা করার সময় আপনি কি IP পরীক্ষা করতে চান?"];
 $LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "প্রতি পৃষ্ঠায় প্রদর্শিত বিষয়ের সংখ্যা"];
@@ -589,9 +566,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "পাবলিক ফর�
 $PMF_LANG['ad_session_expiring'] = 'আপনার সেশনের মেয়াদ %d মিনিটে শেষ হবে: আপনি কি কাজ চালিয়ে যেতে চান?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'সেশন ব্যবস্থাপনা';
-$PMF_LANG['ad_stat_choose'] = 'মাস নির্বাচন করুন';
-$PMF_LANG['ad_stat_delete'] = 'নির্বাচিত সেশনগুলি অবিলম্বে মুছুন';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'শব্দকোষ';
@@ -624,7 +598,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "ব্যবহারকারী
 $PMF_LANG['ad_user_deleteUser'] = "ব্যবহারকারী মুছুন";
 $PMF_LANG['ad_user_status'] = "অবস্থা";
 $PMF_LANG['ad_user_lastModified'] = "শেষ পরিবর্তিত";
-$PMF_LANG['ad_gen_cancel'] = "বাতিল";
 $PMF_LANG['permission::addglossary'] = "শব্দকোষ আইটেম যোগ করুন";
 $PMF_LANG['permission::editglossary'] = "শব্দকোষ আইটেম সম্পাদনা করুন";
 $PMF_LANG['permission::delglossary'] = "শব্দকোষ আইটেম মুছুন";
@@ -1134,7 +1107,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'অতিথিদ
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "মনোযোগ! আপনি যদি একটি পাসওয়ার্ড লিখেন, তাহলে আপনি ব্যবহারকারীর পাসওয়ার্ড ওভাররাইট করবেন।";
 $PMF_LANG["ad_delete_all_votings"] = "সব ভোটিং পরিষ্কার করুন";
 $PMF_LANG["categoryModeratorLabel"] = "মডারেটর";
-$PMF_LANG['ad_clear_all_visits'] = "সব পরিদর্শন পরিষ্কার করুন";
 $PMF_LANG['ad_reset_visits_success'] = 'পরিদর্শন রিসেট সফল হয়েছে।';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'বান্ডল করা Markdown এডিটর সক্ষম করুন'];
 
@@ -1359,10 +1331,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'আমদানি এবং র�
 $PMF_LANG['msgCSVFileNotValidated'] = 'মনে হচ্ছে ফাইলটির সঠিক কাঠামো নেই। প্রদত্ত প্রয়োজনীয়তার ভিত্তিতে কাঠামোটি আবার পরীক্ষা করুন।';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'CSV-ফাইল হিসাবে সেশন রপ্তানি করুন';
-$PMF_LANG['msgExportSessions'] = 'সেশন রপ্তানি করুন';
-$PMF_LANG['msgExportSessionsFrom'] = 'থেকে';
-$PMF_LANG['msgExportSessionsTo'] = 'পর্যন্ত';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'ফর্ম সম্পাদনা করুন';
@@ -1681,7 +1649,6 @@ $PMF_LANG['ad_category_inactive'] = 'নিষ্ক্রিয়';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'কোনো বৈধ বিভাগ ID দেওয়া হয়নি।';
 $PMF_LANG['ad_category_toggle'] = 'উপ বিভাগ দেখান বা লুকান:';
 $PMF_LANG['ad_category_translations'] = 'অনুবাদ';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'এটি সমস্ত ট্র্যাকিং ও সেশন ডেটা স্থায়ীভাবে মুছে ফেলবে। এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না। আপনি কি চালিয়ে যেতে চান?';
 $PMF_LANG['ad_group_category_restrictions'] = 'বিভাগ সীমাবদ্ধতা';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'একটি গ্রুপের অনুমতির জন্য বিভাগ সীমাবদ্ধতা পরিচালনা করতে গ্রুপটি নির্বাচন করুন।';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'এই অনুমতি সীমিত করতে বিভাগ নির্বাচন করুন। সীমাহীন অ্যাক্সেসের জন্য খালি রাখুন।';
@@ -1701,9 +1668,6 @@ $PMF_LANG['ad_group_select_group'] = 'সেটিংস দেখতে ও স
 $PMF_LANG['ad_language_restrictions_no_language'] = 'কোনো সমর্থিত ভাষা কোড দেওয়া হয়নি।';
 $PMF_LANG['ad_layout_force_mode_none'] = 'কোনো লেআউট মোড বাধ্য করবেন না';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'এই অনুমতিটি আপনার নিজের চেয়ে বিস্তৃত ভাষা বা বিভাগের পরিসরে প্রযোজ্য। আপনি কেবল আপনার নিজের পরিসরের মধ্যেই অনুমতি পরিবর্তন করতে পারেন।';
-$PMF_LANG['ad_sess_count'] = 'রেকর্ড করা সেশন';
-$PMF_LANG['ad_sess_no_sessions'] = 'এই দিনের জন্য কোনো সেশন রেকর্ড করা হয়নি।';
-$PMF_LANG['ad_sess_view'] = 'দেখুন';
 $PMF_LANG['ad_user_filter'] = 'ব্যবহারকারী ফিল্টার করুন…';
 $PMF_LANG['ad_user_language_restrictions'] = 'ভাষা সীমাবদ্ধতা';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'ভাষা সীমাবদ্ধতা সংরক্ষণ করা যায়নি।';
@@ -1778,7 +1742,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'অনেকবার ব্যর্থ প�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'দুই-ফ্যাক্টর প্রমাণীকরণ সক্রিয় আছে। নতুন ডিভাইস নিবন্ধন করতে প্রথমে বর্তমান কনফিগারেশন সরান।';
 $PMF_LANG['msgTwofactorLockedOut'] = 'অনেকবার ভুল কোড। অনুগ্রহ করে পরে আবার চেষ্টা করুন।';
 $PMF_LANG['msgUnknownUser'] = 'অজানা ব্যবহারকারী (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'দর্শকের তারিখের পরিসর';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ প্রকাশ করুন';
 $PMF_LANG['questionHistoryEventAnswered'] = 'প্রশ্নের উত্তর দেওয়া হয়েছে';

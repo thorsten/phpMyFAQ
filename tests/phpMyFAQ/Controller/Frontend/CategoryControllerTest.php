@@ -15,7 +15,6 @@ use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Language;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -321,11 +320,8 @@ final class CategoryControllerTest extends TestCase
      */
     private function createTestableController(CategoryHelper $categoryHelper): CategoryController
     {
-        $controller = new class(
-            $this->createMock(UserSession::class),
-            $this->createMock(Category::class),
-            $this->createMock(Faq::class),
-        ) extends CategoryController {
+        $controller = new class($this->createMock(Category::class), $this->createMock(Faq::class)) extends
+            CategoryController {
             protected function prepareSubCategoryHelper(int $selectedCategoryId): void {}
         };
 
@@ -338,11 +334,7 @@ final class CategoryControllerTest extends TestCase
 
     private function createController(): CategoryController
     {
-        return new CategoryController(
-            $this->createMock(UserSession::class),
-            $this->createMock(Category::class),
-            $this->createMock(Faq::class),
-        );
+        return new CategoryController($this->createMock(Category::class), $this->createMock(Faq::class));
     }
 
     /**

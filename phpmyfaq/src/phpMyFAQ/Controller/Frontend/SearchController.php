@@ -27,7 +27,6 @@ use phpMyFAQ\Search\SearchService;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\TagNameTwigExtension;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +37,6 @@ use Twig\TwigFilter;
 final class SearchController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly Plurals $plurals,
     ) {
         parent::__construct();
@@ -107,9 +105,6 @@ final class SearchController extends AbstractFrontController
         $allLanguages = $inputLanguage !== '';
 
         // Track user session
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('fulltext_search', 0);
-        $this->faqSession->userTracking('fulltext_search', $inputSearchTerm);
 
         // Get current groups
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());

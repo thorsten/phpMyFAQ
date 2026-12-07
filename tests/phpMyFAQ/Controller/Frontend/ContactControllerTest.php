@@ -17,7 +17,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -109,10 +108,9 @@ final class ContactControllerTest extends TestCase
             ->with($captcha, 'contact', Translation::getString(key: 'msgCaptcha'), true)
             ->willReturn('<div>captcha</div>');
 
-        $userSession = $this->createStub(UserSession::class);
         $currentUser = $this->createLoggedInCurrentUser();
 
-        $controller = new ContactController($userSession, $captcha, $captchaHelper);
+        $controller = new ContactController($captcha, $captchaHelper);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $currentUser,

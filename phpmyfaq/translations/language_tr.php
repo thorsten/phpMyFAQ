@@ -149,7 +149,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Duyurular";
 $PMF_LANG["ad_menu_open"] = "Yanıtsız sorular";
 $PMF_LANG["ad_menu_stat"] = "İstatistikler";
 $PMF_LANG["ad_menu_cookie"] = "Çerezleri ayarla";
-$PMF_LANG["ad_menu_session"] = "Oturumları görüntüle";
 $PMF_LANG["ad_menu_adminlog"] = "Yönetici günlüğü";
 $PMF_LANG["ad_menu_passwd"] = "Parola değiştir";
 $PMF_LANG["ad_menu_logout"] = "Çıkış";
@@ -315,26 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = "Girilen kullanıcı adı sistemde kayıtlıdır.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Oturum ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Zaman";
-$PMF_LANG["ad_sess_pageviews"] = "Sayfa görüntüleme";
 $PMF_LANG["ad_sess_search"] = "Arama";
 $PMF_LANG["ad_sess_sfs"] = "Oturumlarda ara";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "en az eylem";
-$PMF_LANG["ad_sess_s_date"] = "Tarih";
 $PMF_LANG["ad_sess_s_after"] = "sonra";
 $PMF_LANG["ad_sess_s_before"] = "önce";
 $PMF_LANG["ad_sess_s_search"] = "Ara";
-$PMF_LANG["ad_sess_session"] = "Oturum";
 $PMF_LANG["ad_sess_r"] = "Şunun için arama sonucu";
-$PMF_LANG["ad_sess_referer"] = "Referer";
-$PMF_LANG["ad_sess_browser"] = "Browser";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategori";
 $PMF_LANG["ad_sess_ai_artikel"] = "Kayıt";
 $PMF_LANG["ad_sess_ai_sb"] = "Arama terimi";
 $PMF_LANG["ad_sess_ai_sid"] = "Oturum ID";
-$PMF_LANG["ad_sess_back"] = "Geri";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Oylama istatistikleri";
@@ -416,18 +407,8 @@ $PMF_LANG["ad_adminlog_date"] = "Tarih";
 $PMF_LANG["ad_adminlog_user"] = "Kullanıcı";
 $PMF_LANG["ad_adminlog_ip"] = "IP-Adresi";
 
-$PMF_LANG["ad_stat_sess"] = "Oturum";
-$PMF_LANG["ad_stat_days"] = "Gün";
-$PMF_LANG["ad_stat_vis"] = "Oturum (Ziyaret)";
-$PMF_LANG["ad_stat_vpd"] = "Günlük Ziyaret";
-$PMF_LANG["ad_stat_fien"] = "İlk Günlük";
-$PMF_LANG["ad_stat_laen"] = "Son Günlük";
-$PMF_LANG["ad_stat_browse"] = "Oturumlara gözat";
-$PMF_LANG["ad_stat_ok"] = "Tamam";
 
-$PMF_LANG["ad_sess_time"] = "Zaman";
 $PMF_LANG["ad_sess_sid"] = "ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
 
 $PMF_LANG["ad_ques_take"] = "Soruyu yanıtla";
 $PMF_LANG["no_cats"] = "Kategori bulunamadı.";
@@ -443,7 +424,6 @@ $PMF_LANG["ad_log_usde"] = "Şu kullanıcı silindi: ";
 $PMF_LANG["ad_log_beed"] = "Şu kullanıcı için düzenle: ";
 $PMF_LANG["ad_log_bede"] = "Şu kayıt silindi: ";
 
-$PMF_LANG["msgVisits"] = "Ziyaret";
 $PMF_LANG["ad_start_articles"] = "İçerikler";
 $PMF_LANG["msgComments"] = "Yorumlar";
 
@@ -455,7 +435,6 @@ $PMF_LANG["msgCopy"] = "kopyala";
 $PMF_LANG["ad_categ_process"] = "Kategoriler işleniyor...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Yetkiniz bulunmuyor.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "Önceki sayfa";
@@ -523,7 +502,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Email address of the Adm
 $LANG_CONF["main.contactInformation"] = array("area", "Contact information");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "Maximum size for attachments in Bytes (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Enable visibilty of attachments");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "Enable user tracking");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "use Adminlog?");
 $LANG_CONF["main.enableCategoryRestrictions"] = array("checkbox", "Enable category restrictions");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Check the IP in administration");
@@ -589,9 +567,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Use a captcha code to 
 $PMF_LANG['ad_session_expiring'] = "Oturumunuz %d dakika içerisinde sona erecek. çalışmaya devam etmek istiyor musunuz?";
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = "Oturum yönetimi";
-$PMF_LANG['ad_stat_choose'] = "Ay seçin";
-$PMF_LANG['ad_stat_delete'] = "Seçilen oturumları hemen silmek istiyor musunuz?";
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = "Terimler sözlüğü";
@@ -624,7 +599,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "User account is protected. ";
 $PMF_LANG['ad_user_deleteUser'] = "Kullanıcı Sil";
 $PMF_LANG['ad_user_status'] = "Durum";
 $PMF_LANG['ad_user_lastModified'] = "Son değişiklik";
-$PMF_LANG['ad_gen_cancel'] = "İptal";
 $PMF_LANG['permission::addglossary'] = "Sözlük girdisi ekle";
 $PMF_LANG['permission::editglossary'] = "Sözlük girdisi düzenle";
 $PMF_LANG['permission::delglossary'] = "Sözlük girdisi sil";
@@ -873,7 +847,6 @@ $LANG_CONF['records.attachmentsPath'] = array("input", "Path where attachments w
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "İndirmeye çalıştığınız dosya sunucuda mevcut değil";
-$PMF_LANG['ad_sess_noentry'] = "Kayıt bulunamadı";
 
 // added 2.6.0-alpha - 2009-07-30 by Aurimas Fišeras
 //P.S. "One User online" is also possible, since sprintf just ignores extra args
@@ -1134,7 +1107,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = array('checkbox', 'Allow downloa
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Dikkat! girdiğiniz şifre kullanıcı şifresinin üzerine yazılacaktır.";
 $PMF_LANG["ad_delete_all_votings"] = "Tüm oylamaları temizle";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatörler";
-$PMF_LANG['ad_clear_all_visits'] = "Tüm ziyaretleri temizle";
 $PMF_LANG['ad_reset_visits_success'] = "Ziyaretçi kayıtları başarıyla sıfırlandı.";
 $LANG_CONF['main.enableMarkdownEditor'] = array('checkbox', 'Enable bundled Markdown editor');
 
@@ -1353,10 +1325,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'İçe & Dışa Aktarma';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Dosyanın doğru yapıya sahip olmadığı görülüyor. Lütfen verilen gereksinimlere göre yapıyı tekrar kontrol edin.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Oturumları CSV dosyası olarak dışa aktar';
-$PMF_LANG['msgExportSessions'] = 'Oturumları Dışa Aktar';
-$PMF_LANG['msgExportSessionsFrom'] = 'Başlangıç';
-$PMF_LANG['msgExportSessionsTo'] = 'Bitiş';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Formları düzenle';
@@ -1675,7 +1643,6 @@ $PMF_LANG['ad_category_inactive'] = 'pasif';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Geçerli bir kategori kimliği belirtilmedi.';
 $PMF_LANG['ad_category_toggle'] = 'Alt kategorileri göster veya gizle:';
 $PMF_LANG['ad_category_translations'] = 'Çeviriler';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Bu işlem tüm izleme ve oturum verilerini kalıcı olarak siler. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategori kısıtlamaları';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Yetkileri için kategori kısıtlamalarını yönetmek üzere bir grup seçin.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Bu yetkiyi kısıtlamak için kategorileri seçin. Sınırsız erişim için boş bırakın.';
@@ -1695,9 +1662,6 @@ $PMF_LANG['ad_group_select_group'] = 'Ayarlarını görüntülemek ve düzenleme
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Desteklenen bir dil kodu belirtilmedi.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Düzen modunu zorlama';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Bu yetki, sizinkinden daha geniş bir dil veya kategori kapsamında geçerlidir. Yetkileri yalnızca kendi kapsamınız içinde değiştirebilirsiniz.';
-$PMF_LANG['ad_sess_count'] = 'Kaydedilen oturumlar';
-$PMF_LANG['ad_sess_no_sessions'] = 'Bu gün için kaydedilmiş oturum yok.';
-$PMF_LANG['ad_sess_view'] = 'Görüntüle';
 $PMF_LANG['ad_user_filter'] = 'Kullanıcıları filtrele…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Dil kısıtlamaları';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Dil kısıtlamaları kaydedilemedi.';
@@ -1772,7 +1736,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Çok fazla başarısız deneme. Lütfen daha 
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'İki faktörlü kimlik doğrulama etkin. Yeni bir cihaz kaydetmek için önce mevcut yapılandırmayı kaldırın.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Çok fazla yanlış kod. Lütfen daha sonra tekrar deneyin.';
 $PMF_LANG['msgUnknownUser'] = 'Bilinmeyen kullanıcı (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Ziyaretçi tarih aralığı';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'SSS\'leri yayınla';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Soru cevaplandı';

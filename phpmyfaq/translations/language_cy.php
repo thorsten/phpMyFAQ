@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Golygu Newyddion";
 $PMF_LANG["ad_menu_open"] = "Golygu cwestiynau agored";
 $PMF_LANG["ad_menu_stat"] = "Ystadegau";
 $PMF_LANG["ad_menu_cookie"] = "Cwcis";
-$PMF_LANG["ad_menu_session"] = "Gweld Sesiynau";
 $PMF_LANG["ad_menu_adminlog"] = "Gweld log gweinyddol";
 $PMF_LANG["ad_menu_passwd"] = "Newid cyfrinair";
 $PMF_LANG["ad_menu_logout"] = "Allgofnodi";
@@ -316,27 +315,18 @@ $PMF_LANG["ad_adus_exerr"] = "Mae'r enw defnyddiwr yn bodoli eisoes.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Gwybodaeth adnabod";
 $PMF_LANG["ad_sess_sid"] = "Gwybodaeth adnabod sesiwn";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Amser";
-$PMF_LANG["ad_sess_pageviews"] = "Gweld Tudalennau";
 $PMF_LANG["ad_sess_search"] = "Chwilio";
 $PMF_LANG["ad_sess_sfs"] = "Chwilio am sesiynau";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "gweithredoedd lleiaf";
-$PMF_LANG["ad_sess_s_date"] = "Dyddiad";
 $PMF_LANG["ad_sess_s_after"] = "ar ôl";
 $PMF_LANG["ad_sess_s_before"] = "Chwilio";
 $PMF_LANG["ad_sess_s_search"] = "Chwilio";
-$PMF_LANG["ad_sess_session"] = "Sesiwn";
 $PMF_LANG["ad_sess_r"] = "Cyfeiriwr";
-$PMF_LANG["ad_sess_referer"] = "Cyfeirnod";
-$PMF_LANG["ad_sess_browser"] = "Categori";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Categori";
 $PMF_LANG["ad_sess_ai_artikel"] = "Cofnod";
 $PMF_LANG["ad_sess_ai_sb"] = "Chwilio-Llinynnau";
 $PMF_LANG["ad_sess_ai_sid"] = "Gwybodaeth adnabod sesiwn";
-$PMF_LANG["ad_sess_back"] = "Yn ôl";
-$PMF_LANG['ad_sess_noentry'] = "Dim cofnod";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Ystadegau Cyfraddau";
@@ -418,18 +408,8 @@ $PMF_LANG["ad_adminlog_date"] = "Dyddiad";
 $PMF_LANG["ad_adminlog_user"] = "Defnyddiwr";
 $PMF_LANG["ad_adminlog_ip"] = "Cyfeiriad IP";
 
-$PMF_LANG["ad_stat_sess"] = "Sesiynau";
-$PMF_LANG["ad_stat_days"] = "Dyddiau";
-$PMF_LANG["ad_stat_vis"] = "Sesiynau (Ymweliadau)";
-$PMF_LANG["ad_stat_vpd"] = "Ymweliad y Dydd";
-$PMF_LANG["ad_stat_fien"] = "Log Cyntaf";
-$PMF_LANG["ad_stat_laen"] = "Log Olaf";
-$PMF_LANG["ad_stat_browse"] = "pori Sesiynau";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Amser";
 $PMF_LANG["ad_sess_sid"] = "Gwybodaeth adnabod sesiwn";
-$PMF_LANG["ad_sess_ip"] = "Cyfeiriad IP";
 
 $PMF_LANG["ad_ques_take"] = "Cymryd cwestiwn a'i olygu";
 $PMF_LANG["no_cats"] = "Ni chafwyd unrhyw gategorïau.";
@@ -445,7 +425,6 @@ $PMF_LANG["ad_log_usde"] = "Dilëwyd y defnyddiwr canlynol: ";
 $PMF_LANG["ad_log_beed"] = "Golygu ffurflen ar gyfer y defnyddiwr canlynol: ";
 $PMF_LANG["ad_log_bede"] = "Dilëwyd y cofnod canlynol: ";
 
-$PMF_LANG["msgVisits"] = "Ymweliadau";
 $PMF_LANG["ad_start_articles"] = "Erthyglau";
 $PMF_LANG["msgComments"] = "Sylwadau";
 
@@ -456,7 +435,6 @@ $PMF_LANG["msgCopy"] = "copïo";
 $PMF_LANG["ad_categ_process"] = "Prosesu categorïau...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Nid oes caniatâd gennych.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "tudalen blaenorol";
@@ -525,7 +503,6 @@ $LANG_CONF['main.administrationMail'] = ["input", " Cyfeiriad e-bost Gweinyddol"
 $LANG_CONF["main.contactInformation"] = ["area", " Gwybodaeth gyswllt"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", " Uchafswm maint ar gyfer atodiadau mewn Beitiau(max. %sByte)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", " Cysylltur atodiadau islawr cofnodion?"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", " Defnyddio tracio?"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", " defnyddio cofnod gweinyddol?"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", " Ydych chi am ir IP gael ei wirio wrth wirio UINs yn admin.php?"];
 $LANG_CONF["records.numberOfRecordsPerPage"] = ["input", " Nifer y pynciau a ddangosir fesul tudalen"];
@@ -587,9 +564,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", " Defnyddio côd catpcha i g
 $PMF_LANG['ad_session_expiring'] = 'Bydd eich sesiwn yn dod i ben mewn %d munud: hoffech chi barhau i weithio?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Rheoli sesiynau';
-$PMF_LANG['ad_stat_choose'] = 'Dewiswch y mis';
-$PMF_LANG['ad_stat_delete'] = 'Dilëwch y sesiynau a ddewiswyd ar unwaith';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Geirfa FAQ';
@@ -622,7 +596,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Mae\'r cyfrif defnyddiwr yn cael 
 $PMF_LANG['ad_user_deleteUser'] = "Dileu defnyddiwr";
 $PMF_LANG['ad_user_status'] = "Statws";
 $PMF_LANG['ad_user_lastModified'] = "newidiwyd ddiwethaf";
-$PMF_LANG['ad_gen_cancel'] = "Canslo";
 $PMF_LANG['permission::addglossary'] = "Ychwanegu eitem geirfa";
 $PMF_LANG['permission::editglossary'] = "Golygu eitem geirfa";
 $PMF_LANG['permission::delglossary'] = "Dileu eitem geirfa";
@@ -1132,7 +1105,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Caniatáu lawrlwyt
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Sylw! Os ydych yn nodi cyfrinair, rydych yn trosysgrifo cyfrinair y defnyddiwr.";
 $PMF_LANG["ad_delete_all_votings"] = "Clirio pob pleidlais";
 $PMF_LANG["categoryModeratorLabel"] = "Cymedrolwyr";
-$PMF_LANG['ad_clear_all_visits'] = "Clirio pob ymweliad";
 $PMF_LANG['ad_reset_visits_success'] = 'Roedd yr ailosod ymweliadau\'n llwyddiannus.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Galluogi golygydd Markdown wedi\'i gynnwys'];
 
@@ -1357,10 +1329,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Mewnforio ac Allforio';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Mae\'n ymddangos nad oes gan y ffeil y strwythur cywir. Gwiriwch y strwythur yn seiliedig ar y gofynion a roddwyd eto.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Allforio Sesiynau fel ffeil CSV';
-$PMF_LANG['msgExportSessions'] = 'Allforio Sesiynau';
-$PMF_LANG['msgExportSessionsFrom'] = 'O';
-$PMF_LANG['msgExportSessionsTo'] = 'I';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Golygu ffurflenni';
@@ -1679,7 +1647,6 @@ $PMF_LANG['ad_category_inactive'] = 'anweithredol';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Ni ddarparwyd ID categori dilys.';
 $PMF_LANG['ad_category_toggle'] = 'Dangos neu guddio isgategorïau';
 $PMF_LANG['ad_category_translations'] = 'Cyfieithiadau';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Bydd hyn yn dileu\'r holl ddata tracio a sesiynau yn barhaol. Nid oes modd dadwneud y weithred hon. Ydych chi am barhau?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Cyfyngiadau Categori';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Dewiswch grŵp i reoli cyfyngiadau categori ar gyfer ei ganiatadau.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Dewiswch gategorïau i gyfyngu\'r caniatâd hwn. Gadewch yn wag ar gyfer mynediad heb gyfyngiad.';
@@ -1699,9 +1666,6 @@ $PMF_LANG['ad_group_select_group'] = 'Dewiswch grŵp o\'r rhestr i weld a golygu
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Ni ddarparwyd cod iaith a gefnogir.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Peidio â gorfodi modd cynllun';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Mae\'r caniatâd hwn yn berthnasol i gwmpas iaith neu gategori ehangach na\'ch un chi. Dim ond o fewn eich cwmpas eich hun y gallwch newid caniatadau.';
-$PMF_LANG['ad_sess_count'] = 'Sesiynau a gofnodwyd';
-$PMF_LANG['ad_sess_no_sessions'] = 'Ni chofnodwyd unrhyw sesiynau ar gyfer y diwrnod hwn.';
-$PMF_LANG['ad_sess_view'] = 'Gweld';
 $PMF_LANG['ad_user_filter'] = 'Hidlo defnyddwyr…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Cyfyngiadau Iaith';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Methwyd cadw\'r cyfyngiadau iaith.';
@@ -1776,7 +1740,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Gormod o ymdrechion aflwyddiannus. Rhowch gyn
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Mae Dilysu Dau Ffactor yn weithredol. I gofrestru dyfais newydd, tynnwch y cyfluniad presennol yn gyntaf.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Gormod o godau anghywir. Rhowch gynnig arall arni yn nes ymlaen.';
 $PMF_LANG['msgUnknownUser'] = 'Defnyddiwr anhysbys (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Ystod dyddiadau ymwelwyr';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Cyhoeddi Cwestiynau Cyffredin';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Atebwyd y cwestiwn';

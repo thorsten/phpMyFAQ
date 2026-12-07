@@ -278,7 +278,6 @@ class PdoPgsql implements DatabaseDriver
             $prefix . 'faqright',
             $prefix . 'faqsearches',
             $prefix . 'faqseo',
-            $prefix . 'faqsessions',
             $prefix . 'faqstopwords',
             $prefix . 'faqtags',
             $prefix . 'faquser',
@@ -288,6 +287,7 @@ class PdoPgsql implements DatabaseDriver
             $prefix . 'faquser_right',
             $prefix . 'faquser_right_language',
             $prefix . 'faqvisits',
+            $prefix . 'faqvisitsdaily',
             $prefix . 'faqvoting',
         ];
     }

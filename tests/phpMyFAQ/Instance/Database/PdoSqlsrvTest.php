@@ -206,13 +206,13 @@ class PdoSqlsrvTest extends TestCase
             'faqright',
             'faqsearches',
             'faqseo',
-            'faqsessions',
             'faqstopwords',
             'faqtags',
             'faquser',
             'faquserdata',
             'faquserlogin',
             'faqvisits',
+            'faqvisitsdaily',
             'faqvoting',
             'faqchat_messages',
         ];
@@ -276,7 +276,9 @@ class PdoSqlsrvTest extends TestCase
         $allQueries = implode("\n", $executedQueries);
         $this->assertStringContainsString('CREATE INDEX', $allQueries);
         $this->assertStringContainsString('idx_records', $allQueries);
-        $this->assertStringContainsString('idx_time', $allQueries);
+        $this->assertStringContainsString('idx_faqsearches_searchterm', $allQueries);
+        $this->assertStringContainsString('faqvisitsdaily', $allQueries);
+        $this->assertStringNotContainsString('faqsessions', $allQueries);
     }
 
     public function testCreateTablesWithPrefixOnIndexStatements(): void

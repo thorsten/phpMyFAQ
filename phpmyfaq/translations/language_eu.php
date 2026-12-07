@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Albisteak editatu";
 $PMF_LANG["ad_menu_open"] = "Editatu galdera irekiak";
 $PMF_LANG["ad_menu_stat"] = "Estatistikak";
 $PMF_LANG["ad_menu_cookie"] = "Cookie-ak";
-$PMF_LANG["ad_menu_session"] = "Saioak ikusi";
 $PMF_LANG["ad_menu_adminlog"] = "Admin-log ikusi";
 $PMF_LANG["ad_menu_passwd"] = "Pasahitza aldatu";
 $PMF_LANG["ad_menu_logout"] = "Irten";
@@ -315,27 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = " Erabiltzaile izen hau jadahartua dago.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID saioa";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Ordua";
-$PMF_LANG["ad_sess_pageviews"] = "Ikusitako orriak";
 $PMF_LANG["ad_sess_search"] = "Bilaketak";
 $PMF_LANG["ad_sess_sfs"] = "Saio bakoitzeko bilaketak";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "Ekintzak";
-$PMF_LANG["ad_sess_s_date"] = "Eguna";
 $PMF_LANG["ad_sess_s_after"] = "Ondoren";
 $PMF_LANG["ad_sess_s_before"] = "Lehenago";
 $PMF_LANG["ad_sess_s_search"] = "Bilaketak";
-$PMF_LANG["ad_sess_session"] = "Saioa";
 $PMF_LANG["ad_sess_r"] = "Bilaketaren emaitzak";
-$PMF_LANG["ad_sess_referer"] = "Dagokio";
-$PMF_LANG["ad_sess_browser"] = "Nabigatzailea";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Atala";
 $PMF_LANG["ad_sess_ai_artikel"] = "Erregistroa";
 $PMF_LANG["ad_sess_ai_sb"] = "Bilaketa kateak";
 $PMF_LANG["ad_sess_ai_sid"] = "Saioaren IDa";
-$PMF_LANG["ad_sess_back"] = "Itzuli";
-$PMF_LANG['ad_sess_noentry'] = "No entry";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Ebaluazio estatistikak";
@@ -417,18 +407,8 @@ $PMF_LANG["ad_adminlog_date"] = "Eguna";
 $PMF_LANG["ad_adminlog_user"] = "Erabiltzailea";
 $PMF_LANG["ad_adminlog_ip"] = "IP-helbidea";
 
-$PMF_LANG["ad_stat_sess"] = "Saioak";
-$PMF_LANG["ad_stat_days"] = "Egunak";
-$PMF_LANG["ad_stat_vis"] = "Saioak (bisitak)";
-$PMF_LANG["ad_stat_vpd"] = "Eguneko bisitak";
-$PMF_LANG["ad_stat_fien"] = "Lehenengo sarrera";
-$PMF_LANG["ad_stat_laen"] = "Azken sarrera";
-$PMF_LANG["ad_stat_browse"] = "Saioz saio nabigatu";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "ordua";
 $PMF_LANG["ad_sess_sid"] = "Saioaren IDa";
-$PMF_LANG["ad_sess_ip"] = "IP- helbidea";
 
 $PMF_LANG["ad_ques_take"] = "Gaia editatu";
 $PMF_LANG["no_cats"] = "Ez da atalik aurkitu!";
@@ -444,7 +424,6 @@ $PMF_LANG["ad_log_usde"] = "Hurrengo erabiltzaile ezabatua: ";
 $PMF_LANG["ad_log_beed"] = "Hurrengo erabiltzailearen edizioa";
 $PMF_LANG["ad_log_bede"] = "Hurrengo sarrera ezabatua: ";
 
-$PMF_LANG["msgVisits"] = "Bisitak";
 $PMF_LANG["ad_start_articles"] = "Artikuluak";
 $PMF_LANG["msgComments"] = "iruzkin";
 
@@ -456,7 +435,6 @@ $PMF_LANG["msgCopy"] = "kopiatu";
 $PMF_LANG["ad_categ_process"] = "Kategoriak prozesatzen...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Ez duzu baimenik, barkatu eragozpenak.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "aurreko orria";
@@ -525,7 +503,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Administratzailearen pos
 $LANG_CONF["main.contactInformation"] = array("area", "Harremanetarako informazioa");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "Eranskinetako gehieneko tamaina byte-etan (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Sarrera azpian eranskinei estekaren bat ipini?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "Monitorizazioa erabili?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "Adminlog-a erabili?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Nahi al duzu IP-ak aztertzea UIN-ak egiaztatzean?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Erakutsitako item-en kopurua orriko");
@@ -586,9 +563,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Erabili captcha kodea formu
 $PMF_LANG['ad_session_expiring'] = 'Zure saioa %d minututan iraungiko da: lanean jarraitu nahi duzu?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Saioen kudeaketa';
-$PMF_LANG['ad_stat_choose'] = 'Hilabetea aukeratu';
-$PMF_LANG['ad_stat_delete'] = 'Hautatutako saioak berehala ezabatu?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'FAQ Glosarioa';
@@ -621,7 +595,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Erabiltzaile kontua babestuta dag
 $PMF_LANG['ad_user_deleteUser'] = "Erabiltzailea ezabatu";
 $PMF_LANG['ad_user_status'] = "Egoera";
 $PMF_LANG['ad_user_lastModified'] = "azken aldaketa";
-$PMF_LANG['ad_gen_cancel'] = "Utzi";
 $PMF_LANG['permission::addglossary'] = "Glosario elementua gehitu";
 $PMF_LANG['permission::editglossary'] = "Glosario elementua editatu";
 $PMF_LANG['permission::delglossary'] = "Glosario elementua ezabatu";
@@ -1131,7 +1104,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Baimendu deskargak
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Arreta! Pasahitz bat sartzen baduzu, erabiltzailearen pasahitza gainidatziko duzu.";
 $PMF_LANG["ad_delete_all_votings"] = "Garbitu bozkatze guztiak";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatzaileak";
-$PMF_LANG['ad_clear_all_visits'] = "Garbitu bisita guztiak";
 $PMF_LANG['ad_reset_visits_success'] = 'Bisiten berrezarpena arrakastatsua izan da.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Gaitu Markdown editorea'];
 
@@ -1356,10 +1328,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Inportatu & Esportatu';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Badirudi fitxategiak ez duela egitura zuzena. Mesedez, egiaztatu egitura emandako eskakizunen arabera berriro.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Esportatu Saioak CSV-fitxategi gisa';
-$PMF_LANG['msgExportSessions'] = 'Esportatu Saioak';
-$PMF_LANG['msgExportSessionsFrom'] = 'Noiztik';
-$PMF_LANG['msgExportSessionsTo'] = 'Noiz arte';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Editatu inprimakiak';
@@ -1678,7 +1646,6 @@ $PMF_LANG['ad_category_inactive'] = 'inaktiboa';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Ez da atal-ID baliodunik eman.';
 $PMF_LANG['ad_category_toggle'] = 'Erakutsi edo ezkutatu atal honen azpiatalak:';
 $PMF_LANG['ad_category_translations'] = 'Itzulpenak';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Honek jarraipen- eta saio-datu guztiak betiko ezabatzen ditu. Ekintza hau ezin da desegin. Jarraitu nahi duzu?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Atal-murrizketak';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Hautatu talde bat bere baimenen atal-murrizketak kudeatzeko.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Hautatu baimen hau murrizteko atalak. Utzi hutsik murrizketarik gabeko sarbiderako.';
@@ -1698,9 +1665,6 @@ $PMF_LANG['ad_group_select_group'] = 'Hautatu talde bat zerrendatik bere ezarpen
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Ez da onartutako hizkuntza-koderik eman.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Ez behartu diseinu-modurik';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Baimen honek zurea baino hizkuntza- edo atal-esparru zabalagoa du. Zure esparruaren barruan soilik alda ditzakezu baimenak.';
-$PMF_LANG['ad_sess_count'] = 'Erregistratutako saioak';
-$PMF_LANG['ad_sess_no_sessions'] = 'Ez da saiorik erregistratu egun honetan.';
-$PMF_LANG['ad_sess_view'] = 'Ikusi';
 $PMF_LANG['ad_user_filter'] = 'Iragazi erabiltzaileak…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Hizkuntza-murrizketak';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Ezin izan dira hizkuntza-murrizketak gorde.';
@@ -1775,7 +1739,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Huts egindako saiakera gehiegi. Saiatu berrir
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Bi urratseko autentifikazioa aktibo dago. Gailu berri bat erregistratzeko, kendu lehenik uneko konfigurazioa.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Kode oker gehiegi. Saiatu berriro geroago.';
 $PMF_LANG['msgUnknownUser'] = 'Erabiltzaile ezezaguna (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Bisiten data-tartea';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Argitaratu FAQak';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Galdera erantzuna';

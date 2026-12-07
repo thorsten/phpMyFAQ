@@ -71,6 +71,7 @@ class Migration430DevTest extends TestCase
     {
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
         $this->configuration
             ->getDb()
             ->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150), remember_me_expires INTEGER)');
@@ -92,6 +93,7 @@ class Migration430DevTest extends TestCase
     {
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
         $this->createCurrentFaqUserTable();
 
         $recorder = new OperationRecorder($this->configuration);
@@ -231,6 +233,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentFaqUserTable();
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -312,6 +315,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -324,6 +328,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
         $this->configuration->getDb()->query('DROP INDEX idx_faqrating_feedback_faq');
 
         $recorder = new OperationRecorder($this->configuration);
@@ -353,6 +358,136 @@ class Migration430DevTest extends TestCase
         $second = new OperationRecorder($this->configuration);
         $this->migration->up($second);
         $this->assertStringNotContainsString('main.contentGapRetentionDays', json_encode($second->toArray(), JSON_THROW_ON_ERROR));
+    }
+
+    public function testUpKeepsTheSessionsAsVisitsPerDayAndDropsTheSessionTable(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createSessionTable([
+            (int) mktime(hour: 12, minute: 0, second: 0, month: 3, day: 10, year: 2026),
+            (int) mktime(hour: 13, minute: 30, second: 0, month: 3, day: 10, year: 2026),
+            (int) mktime(hour: 12, minute: 0, second: 0, month: 3, day: 12, year: 2026),
+        ]);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        foreach ($recorder->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $db = $this->configuration->getDb();
+        $visits = [];
+        foreach ($db->fetchAll($db->query('SELECT day, visits FROM faqvisitsdaily ORDER BY day')) ?? [] as $row) {
+            $visits[(string) $row->day] = (int) $row->visits;
+        }
+
+        $this->assertSame(['2026-03-10' => 2, '2026-03-12' => 1], $visits);
+        $this->assertSame(
+            0,
+            $db->numRows($db->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'faqsessions'")),
+            'Nothing about a single session survives the update',
+        );
+
+        $secondRun = new OperationRecorder($this->configuration);
+        $this->migration->up($secondRun);
+        $this->assertSame([], $secondRun->getSqlQueries(), 'A second run finds nothing left to do');
+    }
+
+    public function testUpDoesNotCountADayTwiceWhenAnEarlierRunStoppedBeforeTheSessionTableWasDropped(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createSessionTable([(int) mktime(hour: 12, minute: 0, second: 0, month: 3, day: 10, year: 2026)]);
+        $this->configuration->getDb()->query("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2026-03-10', 1)");
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame(['DROP TABLE faqsessions'], array_values($recorder->getSqlQueries()));
+    }
+
+    public function testUpRemovesTheUserTrackingSetting(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        $this->assertSame([], $recorder->getOperationsByType('config_delete'));
+
+        $this->configuration->getDb()->query(
+            "INSERT INTO faqconfig (config_name, config_value) VALUES ('main.enableUserTracking', 'true')",
+        );
+        $this->configuration->getAll();
+
+        $second = new OperationRecorder($this->configuration);
+        $this->migration->up($second);
+        $this->assertStringContainsString(
+            'main.enableUserTracking',
+            json_encode(array_values($second->getOperationsByType('config_delete'))[0]->toArray(), JSON_THROW_ON_ERROR),
+        );
+    }
+
+    public function testUpDeletesTheTrackingFilesAndNothingElse(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+
+        $dataDirectory = PMF_CONTENT_DIR . '/core/data';
+        if (!is_dir($dataDirectory)) {
+            mkdir($dataDirectory, 0o777, recursive: true);
+        }
+
+        $trackingFile = $dataDirectory . '/tracking10032026';
+        $otherFile = $dataDirectory . '/tracking-notes.txt';
+        file_put_contents($trackingFile, "1;article_view;7;192.168.0.0;;;Mozilla;1773140400;\n");
+        file_put_contents($otherFile, 'keep me');
+
+        try {
+            $recorder = new OperationRecorder($this->configuration);
+            $this->migration->up($recorder);
+
+            $deletions = array_values($recorder->getOperationsByType('file_delete'));
+            $this->assertCount(1, $deletions);
+            $this->assertTrue($deletions[0]->execute());
+            $this->assertFileDoesNotExist($trackingFile);
+            $this->assertFileExists($otherFile);
+
+            $secondRun = new OperationRecorder($this->configuration);
+            $this->migration->up($secondRun);
+            $this->assertSame([], $secondRun->getOperationsByType('file_delete'));
+        } finally {
+            @unlink($trackingFile);
+            @unlink($otherFile);
+        }
+    }
+
+    /**
+     * @param list<int> $sessionTimes
+     */
+    private function createSessionTable(array $sessionTimes): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE faqsessions (sid INTEGER PRIMARY KEY, user_id INTEGER, ip VARCHAR(64), time INTEGER)');
+        foreach ($sessionTimes as $sid => $time) {
+            $db->query(sprintf("INSERT INTO faqsessions (sid, user_id, ip, time) VALUES (%d, 0, '192.168.0.0', %d)", $sid + 1, $time));
+        }
+    }
+
+    private function createCurrentVisitsTable(): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query('CREATE TABLE faqvisitsdaily (day VARCHAR(10) NOT NULL, visits INTEGER NOT NULL, PRIMARY KEY (day))');
     }
 
     private function createCurrentContentGapTables(): void

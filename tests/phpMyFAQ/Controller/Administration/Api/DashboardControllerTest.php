@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use DateTimeImmutable;
 use phpMyFAQ\Administration\RemoteApiClient;
-use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
@@ -19,6 +19,8 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
+use phpMyFAQ\Visits\DailyVisits;
+use phpMyFAQ\Visits\DailyVisitsRepositoryInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -115,18 +117,21 @@ final class DashboardControllerTest extends TestCase
 
     private function createController(?HttpClientInterface $httpClient = null): DashboardController
     {
-        return $this->createControllerWithSession($this->createStub(AdminSession::class), $httpClient);
+        return $this->createControllerWithDailyVisits(
+            new DailyVisits($this->createStub(DailyVisitsRepositoryInterface::class)),
+            $httpClient,
+        );
     }
 
-    private function createControllerWithSession(
-        AdminSession $adminSession,
+    private function createControllerWithDailyVisits(
+        DailyVisits $dailyVisits,
         ?HttpClientInterface $httpClient = null,
         ?HttpClientInterface $newsHttpClient = null,
     ): DashboardController {
         $this->cache = new ArrayAdapter();
 
         return new DashboardController(
-            $adminSession,
+            $dailyVisits,
             $this->cache,
             $this->createRemoteApiClient($httpClient),
             $newsHttpClient ?? $this->createHttpClientThatMustNotBeCalled(),
@@ -135,8 +140,8 @@ final class DashboardControllerTest extends TestCase
 
     private function createNewsController(HttpClientInterface $newsHttpClient): DashboardController
     {
-        $controller = $this->createControllerWithSession(
-            $this->createStub(AdminSession::class),
+        $controller = $this->createControllerWithDailyVisits(
+            new DailyVisits($this->createStub(DailyVisitsRepositoryInterface::class)),
             null,
             $newsHttpClient,
         );
@@ -177,9 +182,11 @@ final class DashboardControllerTest extends TestCase
     private function createRemoteApiClient(?HttpClientInterface $httpClient): RemoteApiClient
     {
         $remoteApiClient = new RemoteApiClient($this->configuration, new System());
-        $remoteApiClient->setHttpClient($httpClient ?? new MockHttpClient(
-            static fn(): never => throw new TransportException('phpMyFAQ API is unreachable.'),
-        ));
+        $remoteApiClient->setHttpClient(
+            $httpClient ?? new MockHttpClient(
+                static fn(): never => throw new TransportException('phpMyFAQ API is unreachable.'),
+            ),
+        );
 
         return $remoteApiClient;
     }
@@ -286,9 +293,11 @@ final class DashboardControllerTest extends TestCase
         $permission = $this->createStub(PermissionInterface::class);
         $permission
             ->method('hasPermission')
-            ->willReturnCallback(
-                static fn(int $userId, mixed $right): bool => !in_array($right, [$withheld, $withheld->value], true),
-            );
+            ->willReturnCallback(static fn(int $userId, mixed $right): bool => !in_array(
+                $right,
+                [$withheld, $withheld->value],
+                true,
+            ));
 
         $currentUser = $this->createStub(CurrentUser::class);
         $currentUser->perm = $permission;
@@ -363,40 +372,31 @@ final class DashboardControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testVisitsReturnsBadRequestWhenUserTrackingIsDisabled(): void
+    public function testVisitsReturnsTheVisitsOfTheLast30Days(): void
     {
-        $this->configuration->set('main.enableUserTracking', 'false');
-        $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainer());
+        $lastDay = date('Y-m-d', 1234567890);
+        $firstDay = date('Y-m-d', strtotime($lastDay . ' -29 days'));
 
-        $response = $controller->visits(new Request(server: ['REQUEST_TIME' => time()]));
-        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame('User tracking is disabled.', $payload['error']);
-    }
-
-    /**
-     * @throws \Exception
-     */
-    public function testVisitsReturnsDataWhenUserTrackingIsEnabled(): void
-    {
-        $this->configuration->set('main.enableUserTracking', 'true');
-        $adminSession = $this->createMock(AdminSession::class);
-        $adminSession
+        $repository = $this->createMock(DailyVisitsRepositoryInterface::class);
+        $repository
             ->expects($this->once())
-            ->method('getVisitsForDays')
-            ->with(1234567890, 30)
-            ->willReturn(['visits' => 5]);
+            ->method('getVisitsBetween')
+            ->with(
+                self::callback(static fn(DateTimeImmutable $day): bool => $day->format('Y-m-d') === $firstDay),
+                self::callback(static fn(DateTimeImmutable $day): bool => $day->format('Y-m-d') === $lastDay),
+            )
+            ->willReturn([$lastDay => 5]);
 
-        $controller = $this->createControllerWithSession($adminSession);
+        $controller = $this->createControllerWithDailyVisits(new DailyVisits($repository));
         $controller->setContainer($this->createAuthenticatedContainer());
 
         $response = $controller->visits(new Request(server: ['REQUEST_TIME' => 1234567890]));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame(['visits' => 5], $payload);
+        self::assertCount(30, $payload);
+        self::assertSame(['date' => $firstDay, 'number' => 0], $payload[0]);
+        self::assertSame(['date' => $lastDay, 'number' => 5], $payload[29]);
     }
 
     /**
@@ -404,17 +404,21 @@ final class DashboardControllerTest extends TestCase
      */
     public function testVisitsClampsAndForwardsTheRequestedRange(): void
     {
-        $this->configuration->set('main.enableUserTracking', 'true');
-        $adminSession = $this->createMock(AdminSession::class);
-        // requested 9999 days is clamped to the 365-day maximum
-        $adminSession->expects($this->once())->method('getVisitsForDays')->with(1234567890, 365)->willReturn([]);
-
-        $controller = $this->createControllerWithSession($adminSession);
+        $controller = $this->createController();
         $controller->setContainer($this->createAuthenticatedContainer());
 
+        // requested 9999 days is clamped to the 365-day maximum
         $response = $controller->visits(new Request(query: ['days' => '9999'], server: ['REQUEST_TIME' => 1234567890]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(365, $payload);
+        self::assertSame(date('Y-m-d', 1234567890), $payload[364]['date']);
+
+        // requested 1 day is raised to the 7-day minimum
+        $response = $controller->visits(new Request(query: ['days' => '1'], server: ['REQUEST_TIME' => 1234567890]));
+
+        self::assertCount(7, json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -499,25 +503,8 @@ final class DashboardControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testTopTenReturnsBadRequestWhenUserTrackingIsDisabled(): void
+    public function testTopTenReturnsData(): void
     {
-        $this->configuration->set('main.enableUserTracking', 'false');
-        $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainer());
-
-        $response = $controller->topTen();
-        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame('User tracking is disabled.', $payload['error']);
-    }
-
-    /**
-     * @throws \Exception
-     */
-    public function testTopTenReturnsDataWhenUserTrackingIsEnabled(): void
-    {
-        $this->configuration->set('main.enableUserTracking', 'true');
         $controller = $this->createController();
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -829,11 +816,14 @@ final class DashboardControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertTrue($payload['success']);
-        self::assertSame([
-            ['key' => 'sponsor', 'position' => 0, 'visible' => false],
-            ['key' => 'content-health', 'position' => 1, 'visible' => true],
-            ['key' => 'support', 'position' => 2, 'visible' => true],
-        ], $payload['config']);
+        self::assertSame(
+            [
+                ['key' => 'sponsor', 'position' => 0, 'visible' => false],
+                ['key' => 'content-health', 'position' => 1, 'visible' => true],
+                ['key' => 'support', 'position' => 2, 'visible' => true],
+            ],
+            $payload['config'],
+        );
 
         $stored = json_decode((string) $controller->getLayout()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame($payload['config'], $stored['config']);
@@ -1025,9 +1015,9 @@ final class DashboardControllerTest extends TestCase
      */
     public function testNewsServesStaleCacheWhenTheServerIsUnreachable(): void
     {
-        $controller = $this->createNewsController(new MockHttpClient(
-            static fn(): never => throw new TransportException('www.phpmyfaq.de is unreachable.'),
-        ));
+        $controller = $this->createNewsController(
+            new MockHttpClient(static fn(): never => throw new TransportException('www.phpmyfaq.de is unreachable.')),
+        );
 
         $stalePayload = ['news' => [['title' => 'Stale']]];
         $item = $this->cache->getItem('dashboard.news');
@@ -1046,9 +1036,9 @@ final class DashboardControllerTest extends TestCase
      */
     public function testNewsReportsAnUnreachableServerWithoutCache(): void
     {
-        $controller = $this->createNewsController(new MockHttpClient(
-            static fn(): never => throw new TransportException('www.phpmyfaq.de is unreachable.'),
-        ));
+        $controller = $this->createNewsController(
+            new MockHttpClient(static fn(): never => throw new TransportException('www.phpmyfaq.de is unreachable.')),
+        );
 
         $response = $controller->news();
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);

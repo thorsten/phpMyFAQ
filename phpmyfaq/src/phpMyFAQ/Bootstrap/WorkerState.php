@@ -28,7 +28,6 @@ use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
-use phpMyFAQ\User\Tracking;
 
 /**
  * phpMyFAQ keeps the configuration, the database connection, the translation, the CSRF token and a few other
@@ -46,7 +45,6 @@ final readonly class WorkerState
         Translation::resetInstance();
         Strings::reset();
         Token::resetInstance();
-        Tracking::resetInstance();
         ContainerRegistry::reset();
         ContentSecurityPolicyNonce::reset();
         TwigWrapper::setTemplateSetName();

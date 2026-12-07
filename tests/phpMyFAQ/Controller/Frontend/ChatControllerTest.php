@@ -11,7 +11,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -51,9 +50,7 @@ final class ChatControllerTest extends TestCase
 
     public function testIndexRendersForLoggedInUser(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
-        $controller = new ChatController(new UserSession($this->configuration));
+        $controller = new ChatController();
         $currentUser = new CurrentUser($this->configuration);
         $currentUser->getUserById(1, true);
         $currentUser->setLoggedIn(true);

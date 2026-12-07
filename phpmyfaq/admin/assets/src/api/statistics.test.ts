@@ -1,12 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import {
-  clearContentGaps,
-  deleteAdminLog,
-  truncateSearchTerms,
-  clearRatings,
-  clearVisits,
-  deleteSessions,
-} from './statistics';
+import { clearContentGaps, deleteAdminLog, truncateSearchTerms, clearRatings } from './statistics';
 
 describe('Statistics API', () => {
   afterEach(() => {
@@ -118,80 +111,6 @@ describe('Statistics API', () => {
       const csrfToken = 'csrfToken';
 
       await expect(clearRatings(csrfToken)).rejects.toThrow(mockError);
-    });
-  });
-
-  describe('clearVisits', () => {
-    it('should clear visits and return JSON response if successful', async () => {
-      const mockResponse = { success: true, message: 'Visits cleared' };
-      global.fetch = vi.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve(mockResponse),
-        } as Response)
-      );
-
-      const csrfToken = 'csrfToken';
-      const result = await clearVisits(csrfToken);
-
-      expect(result).toEqual(mockResponse);
-      expect(global.fetch).toHaveBeenCalledWith('./api/statistics/visits/clear', {
-        method: 'DELETE',
-        cache: 'no-cache',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ csrfToken }),
-        redirect: 'follow',
-        referrerPolicy: 'no-referrer',
-      });
-    });
-
-    it('should throw an error if fetch fails', async () => {
-      const mockError = new Error('Fetch failed');
-      global.fetch = vi.fn(() => Promise.reject(mockError));
-
-      const csrfToken = 'csrfToken';
-
-      await expect(clearVisits(csrfToken)).rejects.toThrow(mockError);
-    });
-  });
-
-  describe('deleteSessions', () => {
-    it('should delete sessions and return JSON response if successful', async () => {
-      const mockResponse = { success: true, message: 'Sessions deleted' };
-      global.fetch = vi.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve(mockResponse),
-        } as Response)
-      );
-
-      const csrfToken = 'csrfToken';
-      const month = '2024-04';
-      const result = await deleteSessions(csrfToken, month);
-
-      expect(result).toEqual(mockResponse);
-      expect(global.fetch).toHaveBeenCalledWith('./api/statistics/sessions', {
-        method: 'DELETE',
-        cache: 'no-cache',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ csrfToken, month }),
-        redirect: 'follow',
-        referrerPolicy: 'no-referrer',
-      });
-    });
-
-    it('should throw an error if fetch fails', async () => {
-      const mockError = new Error('Fetch failed');
-      global.fetch = vi.fn(() => Promise.reject(mockError));
-
-      const csrfToken = 'csrfToken';
-      const month = '2024-04';
-
-      await expect(deleteSessions(csrfToken, month)).rejects.toThrow(mockError);
     });
   });
 

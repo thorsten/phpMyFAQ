@@ -35,7 +35,6 @@ use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +48,6 @@ final class CommentController extends AbstractController
         private readonly Faq $faq,
         private readonly Comments $comments,
         private readonly StopWords $stopWords,
-        private readonly UserSession $userSession,
         private readonly Language $language,
         private readonly User $user,
         private readonly Notification $notification,
@@ -67,8 +65,6 @@ final class CommentController extends AbstractController
     #[Route(path: 'comment/create', name: 'api.private.comment', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-
         $defaultLanguage = (string) $this->configuration->get(item: 'main.language');
         $languageCode = $this->configuration->get(item: 'main.languageDetection')
             ? $this->language->setLanguageWithDetection($defaultLanguage)
@@ -163,7 +159,6 @@ final class CommentController extends AbstractController
             && $this->comments->isCommentAllowed($commentId, $languageCode, $type)
             && $this->faq->isActive($commentId, $languageCode, $type)
         ) {
-            $this->userSession->userTracking(action: 'save_comment', data: $commentId);
             $commentEntity = new Comment();
             $commentEntity
                 ->setRecordId((int) $commentId)
@@ -192,7 +187,6 @@ final class CommentController extends AbstractController
                 return $this->buildSuccessResponse($commentEntity);
             }
 
-            $this->userSession->userTracking(action: 'error_save_comment', data: $commentId);
             return $this->json(['error' => Translation::get(key: 'errSaveComment')], Response::HTTP_BAD_REQUEST);
         }
 

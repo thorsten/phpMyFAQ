@@ -32,6 +32,7 @@ use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\EventListener\LanguageListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
+use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\RateLimiter;
@@ -270,6 +271,14 @@ class Kernel implements HttpKernelInterface
             $inRequestRunnerListener = $container->get('phpmyfaq.queue.in-request-listener');
             if ($inRequestRunnerListener instanceof InRequestRunnerListener) {
                 $dispatcher->addListener(KernelEvents::TERMINATE, [$inRequestRunnerListener, 'onKernelTerminate']);
+            }
+        }
+
+        // Visit counter — only for public pages, counts one visit per day and PHP session
+        if ($this->routingContext === 'public' && $container->has('phpmyfaq.visits.counter-listener')) {
+            $visitCounterListener = $container->get('phpmyfaq.visits.counter-listener');
+            if ($visitCounterListener instanceof VisitCounterListener) {
+                $dispatcher->addListener(KernelEvents::RESPONSE, [$visitCounterListener, 'onKernelResponse']);
             }
         }
 

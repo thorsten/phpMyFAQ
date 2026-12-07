@@ -79,7 +79,6 @@ use phpMyFAQ\Controller\Administration\Api\LdapController as AdminApiLdapControl
 use phpMyFAQ\Controller\Administration\Api\OpenSearchController as AdminApiOpenSearchController;
 use phpMyFAQ\Controller\Administration\Api\PageController as AdminApiPageController;
 use phpMyFAQ\Controller\Administration\Api\QuestionController as AdminApiQuestionController;
-use phpMyFAQ\Controller\Administration\Api\SessionController as AdminApiSessionController;
 use phpMyFAQ\Controller\Administration\Api\ContentGapController as AdminApiContentGapController;
 use phpMyFAQ\Controller\Administration\Api\StatisticsController as AdminApiStatisticsController;
 use phpMyFAQ\Controller\Administration\Api\TagController as AdminApiTagController;
@@ -108,7 +107,6 @@ use phpMyFAQ\Controller\Administration\PluginController as AdminPluginController
 use phpMyFAQ\Controller\Administration\RatingController as AdminRatingController;
 use phpMyFAQ\Controller\Administration\ContentGapsController as AdminContentGapsController;
 use phpMyFAQ\Controller\Administration\StatisticsSearchController as AdminStatisticsSearchController;
-use phpMyFAQ\Controller\Administration\StatisticsSessionsController as AdminStatisticsSessionsController;
 use phpMyFAQ\Controller\Administration\StickyFaqsController as AdminStickyFaqsController;
 use phpMyFAQ\Controller\Administration\SystemInformationController as AdminSystemInformationController;
 use phpMyFAQ\Controller\Administration\TagController as AdminTagController;
@@ -163,6 +161,7 @@ use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Date;
 use phpMyFAQ\EventListener\InRequestRunnerListener;
+use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\MetaData;
 use phpMyFAQ\Faq\Statistics;
@@ -172,7 +171,6 @@ use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Helper\FaqHelper;
 use phpMyFAQ\Helper\QuestionHelper;
 use phpMyFAQ\Helper\SearchHelper;
-use phpMyFAQ\Helper\StatisticsHelper;
 use phpMyFAQ\Helper\UserHelper;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Instance;
@@ -216,7 +214,6 @@ use phpMyFAQ\Scheduler\Task\BackupTask;
 use phpMyFAQ\Scheduler\Task\ContentGapCleanupTask;
 use phpMyFAQ\Scheduler\Task\FailedJobCleanupTask;
 use phpMyFAQ\Scheduler\Task\SearchOptimizationTask;
-use phpMyFAQ\Scheduler\Task\SessionCleanupTask;
 use phpMyFAQ\Scheduler\Task\StatisticsAggregationTask;
 use phpMyFAQ\Scheduler\TaskRegistry;
 use phpMyFAQ\Scheduler\TaskRunRepository;
@@ -252,8 +249,9 @@ use phpMyFAQ\Translation\TranslationProviderInterface;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\TwoFactor;
-use phpMyFAQ\User\UserSession;
 use phpMyFAQ\Visits;
+use phpMyFAQ\Visits\DailyVisits;
+use phpMyFAQ\Visits\DailyVisitsRepository;
 use Psr\Cache\CacheItemPoolInterface;
 use Monolog\Logger;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -585,16 +583,12 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.queue.handler.backup'),
         ]);
 
-    $services->set('phpmyfaq.scheduler.task.session-cleanup', SessionCleanupTask::class)->args([
-        service('phpmyfaq.configuration'),
-        service('phpmyfaq.admin.session'),
-    ]);
     $services->set('phpmyfaq.scheduler.task.search-optimization', SearchOptimizationTask::class)->args([
         service('phpmyfaq.configuration'),
     ]);
     $services->set('phpmyfaq.scheduler.task.statistics-aggregation', StatisticsAggregationTask::class)->args([
         service('phpmyfaq.configuration'),
-        service('phpmyfaq.admin.session'),
+        service('phpmyfaq.visits.daily'),
         // Lazy: Statistics needs the translations when it is constructed
         service_closure('phpmyfaq.faq.statistics'),
     ]);
@@ -616,7 +610,6 @@ return static function (ContainerConfigurator $container): void {
     $services
         ->set('phpmyfaq.scheduler.task-registry', TaskRegistry::class)
         ->args([service('phpmyfaq.configuration')])
-        ->call('register', [service('phpmyfaq.scheduler.task.session-cleanup')])
         ->call('register', [service('phpmyfaq.scheduler.task.search-optimization')])
         ->call('register', [service('phpmyfaq.scheduler.task.statistics-aggregation')])
         ->call('register', [service('phpmyfaq.scheduler.task.backup')])
@@ -707,12 +700,6 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set('phpmyfaq.helper.search', SearchHelper::class)->args([
         service('phpmyfaq.configuration'),
-    ]);
-
-    $services->set('phpmyfaq.helper.statistics', StatisticsHelper::class)->args([
-        service('phpmyfaq.admin.session'),
-        service('phpmyfaq.visits'),
-        service('phpmyfaq.date'),
     ]);
 
     $services->set('phpmyfaq.helper.user-helper', UserHelper::class)->args([
@@ -896,10 +883,6 @@ return static function (ContainerConfigurator $container): void {
             service('phpmyfaq.configuration'),
         ]);
 
-    $services->set('phpmyfaq.user.session', UserSession::class)->args([
-        service('phpmyfaq.configuration'),
-    ]);
-
     $services->set('phpmyfaq.user.two-factor', TwoFactor::class)->args([
         service('phpmyfaq.configuration'),
         service('phpmyfaq.user.current_user'),
@@ -908,6 +891,23 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.visits', Visits::class)->args([
         service('phpmyfaq.configuration'),
     ]);
+
+    $services->set('phpmyfaq.visits.daily-repository', DailyVisitsRepository::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
+    $services->set('phpmyfaq.visits.daily', DailyVisits::class)->args([
+        service('phpmyfaq.visits.daily-repository'),
+    ]);
+
+    $services
+        ->set('phpmyfaq.visits.counter-listener', VisitCounterListener::class)
+        ->public()
+        ->args([
+            service('phpmyfaq.configuration'),
+            service('phpmyfaq.visits.daily'),
+            service('session'),
+        ]);
 
     $services->set('phpmyfaq.service.mcp-server.faq-search-tool', FaqSearchTool::class)->args([
         service('phpmyfaq.configuration'),
@@ -1010,7 +1010,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.faq'),
         service('phpmyfaq.comments'),
         service('phpmyfaq.stop-words'),
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.language'),
         service('phpmyfaq.user'),
         service('phpmyfaq.notification'),
@@ -1026,7 +1025,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.helper.faq'),
         service('phpmyfaq.question'),
         service('phpmyfaq.stop-words'),
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.language'),
         service('phpmyfaq.helper.category-helper'),
         service('phpmyfaq.notification'),
@@ -1058,7 +1056,6 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(FrontendApiVotingController::class, FrontendApiVotingController::class)->args([
         service('phpmyfaq.rating'),
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.content-gap.service'),
     ]);
 
@@ -1086,7 +1083,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.queue.status'),
     ]);
     $services->set(AdminApiDashboardController::class, AdminApiDashboardController::class)->args([
-        service('phpmyfaq.admin.session'),
+        service('phpmyfaq.visits.daily'),
         service('phpmyfaq.cache'),
         service('phpmyfaq.admin.api'),
     ]);
@@ -1136,14 +1133,10 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.question'),
         service('phpmyfaq.question.history'),
     ]);
-    $services->set(AdminApiSessionController::class, AdminApiSessionController::class)->args([
-        service('phpmyfaq.admin.session'),
-    ]);
     $services->set(AdminApiContentGapController::class, AdminApiContentGapController::class)->args([
         service('phpmyfaq.content-gap.service'),
     ]);
     $services->set(AdminApiStatisticsController::class, AdminApiStatisticsController::class)->args([
-        service('phpmyfaq.helper.statistics'),
         service('phpmyfaq.search'),
         service('phpmyfaq.rating'),
     ]);
@@ -1169,7 +1162,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.faq'),
     ]);
     $services->set(FrontendAuthenticationController::class, FrontendAuthenticationController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.user.current_user'),
         service('phpmyfaq.user.two-factor'),
     ]);
@@ -1197,15 +1189,11 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.auth.oidc.id-token-validator'),
     ]);
     $services->set(FrontendCategoryController::class, FrontendCategoryController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.category'),
         service('phpmyfaq.faq'),
     ]);
-    $services->set(FrontendChatController::class, FrontendChatController::class)->args([
-        service('phpmyfaq.user.session'),
-    ]);
+    $services->set(FrontendChatController::class, FrontendChatController::class);
     $services->set(FrontendContactController::class, FrontendContactController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.captcha'),
         service('phpmyfaq.captcha.helper.captcha_helper'),
     ]);
@@ -1214,7 +1202,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.helper.faq'),
     ]);
     $services->set(FrontendFaqController::class, FrontendFaqController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.captcha'),
         service('phpmyfaq.captcha.helper.captcha_helper'),
         service('phpmyfaq.faq'),
@@ -1225,39 +1212,31 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.services.gravatar'),
     ]);
     $services->set(FrontendGlossaryController::class, FrontendGlossaryController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.glossary'),
     ]);
     $services->set(FrontendNewsController::class, FrontendNewsController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.captcha'),
         service('phpmyfaq.date'),
         service('phpmyfaq.mail'),
         service('phpmyfaq.services.gravatar'),
     ]);
     $services->set(FrontendOverviewController::class, FrontendOverviewController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.helper.faq'),
         service('phpmyfaq.faq'),
     ]);
-    $services->set(PageNotFoundController::class, PageNotFoundController::class)->args([
-        service('phpmyfaq.user.session'),
-    ]);
+    $services->set(PageNotFoundController::class, PageNotFoundController::class);
     $services->set(PdfController::class, PdfController::class)->args([
         service('phpmyfaq.faq'),
         service('phpmyfaq.tags'),
     ]);
     $services->set(FrontendQuestionsController::class, FrontendQuestionsController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.captcha'),
         service('phpmyfaq.captcha.helper.captcha_helper'),
     ]);
     $services->set(FrontendSearchController::class, FrontendSearchController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.language.plurals'),
     ]);
     $services->set(FrontendSitemapController::class, FrontendSitemapController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.sitemap'),
     ]);
     $services->set(StartpageController::class, StartpageController::class)->args([
@@ -1266,7 +1245,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.tags'),
     ]);
     $services->set(FrontendUserController::class, FrontendUserController::class)->args([
-        service('phpmyfaq.user.session'),
         service('phpmyfaq.captcha'),
         service('phpmyfaq.captcha.helper.captcha_helper'),
         service('phpmyfaq.services.gravatar'),
@@ -1307,6 +1285,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminDashboardController::class, AdminDashboardController::class)->args([
         service('phpmyfaq.admin.session'),
+        service('phpmyfaq.visits.daily'),
         service('phpmyfaq.admin.faq'),
         service('phpmyfaq.admin.backup'),
         service('phpmyfaq.admin.recent-users'),
@@ -1366,11 +1345,6 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminStatisticsSearchController::class, AdminStatisticsSearchController::class)->args([
         service('phpmyfaq.search'),
-    ]);
-    $services->set(AdminStatisticsSessionsController::class, AdminStatisticsSessionsController::class)->args([
-        service('phpmyfaq.admin.session'),
-        service('phpmyfaq.date'),
-        service('phpmyfaq.visits'),
     ]);
     $services->set(AdminStickyFaqsController::class, AdminStickyFaqsController::class)->args([
         service('phpmyfaq.faq'),

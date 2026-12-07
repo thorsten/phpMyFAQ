@@ -26,7 +26,6 @@ use phpMyFAQ\Sitemap;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -35,7 +34,6 @@ use Twig\Error\LoaderError;
 final class SitemapController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly Sitemap $siteMap,
     ) {
         parent::__construct();
@@ -49,9 +47,6 @@ final class SitemapController extends AbstractFrontController
     #[Route(path: '/sitemap/{letter}/{language}.html', name: 'public.sitemap', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('sitemap', 0);
-
         $letter = Filter::filterVar($request->attributes->get('letter'), FILTER_SANITIZE_SPECIAL_CHARS);
         $currLetter = '';
         if (!is_null($letter) && 1 === Strings::strlen($letter)) {

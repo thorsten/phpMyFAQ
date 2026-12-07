@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Upraviť novinky";
 $PMF_LANG["ad_menu_open"] = "Otvoriť otázky";
 $PMF_LANG["ad_menu_stat"] = "Štatistiky";
 $PMF_LANG["ad_menu_cookie"] = "Nastaviť cookies";
-$PMF_LANG["ad_menu_session"] = "Zobraziť Sessions";
 $PMF_LANG["ad_menu_adminlog"] = "Zobraziť Adminlog";
 $PMF_LANG["ad_menu_passwd"] = "Zmeniť heslo";
 $PMF_LANG["ad_menu_logout"] = "Odhlásiť";
@@ -315,26 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = "Užívateľské meno už existuje.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID sekcie";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Čas";
-$PMF_LANG["ad_sess_pageviews"] = "Zobrazenia stránok";
 $PMF_LANG["ad_sess_search"] = "Hľadať";
 $PMF_LANG["ad_sess_sfs"] = "Hľadať sekcie";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. akcie";
-$PMF_LANG["ad_sess_s_date"] = "Dátum";
 $PMF_LANG["ad_sess_s_after"] = "po";
 $PMF_LANG["ad_sess_s_before"] = "pred";
 $PMF_LANG["ad_sess_s_search"] = "Hľadať";
-$PMF_LANG["ad_sess_session"] = "Sekcie";
 $PMF_LANG["ad_sess_r"] = "Hľadať výsledky pre";
-$PMF_LANG["ad_sess_referer"] = "Referer";
-$PMF_LANG["ad_sess_browser"] = "Vyhľadávač";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategória";
 $PMF_LANG["ad_sess_ai_artikel"] = "Záznam";
 $PMF_LANG["ad_sess_ai_sb"] = "Hľadaný reťazec";
 $PMF_LANG["ad_sess_ai_sid"] = "ID sekcie";
-$PMF_LANG["ad_sess_back"] = "Späť";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Hodnotenie štatistiky";
@@ -416,18 +407,8 @@ $PMF_LANG["ad_adminlog_date"] = "Dátum";
 $PMF_LANG["ad_adminlog_user"] = "Užívateľ";
 $PMF_LANG["ad_adminlog_ip"] = "IP adresa";
 
-$PMF_LANG["ad_stat_sess"] = "Sekcie";
-$PMF_LANG["ad_stat_days"] = "Dni";
-$PMF_LANG["ad_stat_vis"] = "Sekcie (Návštevy)";
-$PMF_LANG["ad_stat_vpd"] = "Návštevy za deň";
-$PMF_LANG["ad_stat_fien"] = "Prvé prihlásenie";
-$PMF_LANG["ad_stat_laen"] = "Posledné prihlásenie";
-$PMF_LANG["ad_stat_browse"] = "vyhľadať sekciu";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Čas";
 $PMF_LANG["ad_sess_sid"] = "ID sekcie";
-$PMF_LANG["ad_sess_ip"] = "IP adresa";
 
 $PMF_LANG["ad_ques_take"] = "Pridať otázku a upravovať";
 $PMF_LANG["no_cats"] = "Žiadne kategórie nenájdené.";
@@ -443,7 +424,6 @@ $PMF_LANG["ad_log_usde"] = "Vymazať nasledovného užívateľa: ";
 $PMF_LANG["ad_log_beed"] = "Upraviť formulár pre nasledovného užívateľa: ";
 $PMF_LANG["ad_log_bede"] = "Vymazať nasledovnú položku: ";
 
-$PMF_LANG["msgVisits"] = "Návštevy";
 $PMF_LANG["ad_start_articles"] = "Články";
 $PMF_LANG["msgComments"] = "Komentáre";
 
@@ -455,7 +435,6 @@ $PMF_LANG["msgCopy"] = "kopírovať";
 $PMF_LANG["ad_categ_process"] = "Spracovanie kategórií...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Nemáte oprávnenie.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "predchádzajúca stránka";
@@ -524,7 +503,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "E-mailová adresa admini
 $LANG_CONF["main.contactInformation"] = array("area", "Kontaktné informácie");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "maximumálna veľkosť prílohy v Bytoch (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Pripojiť prílohu k položkám?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "použiť stopovač?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "použiť Adminlog?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Chcete aby bola IP skontrolovaná pri kontrole UINs v admin.php?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Počet tém na stránku");
@@ -589,9 +567,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Použiť captcha kód 
 $PMF_LANG['ad_session_expiring'] = 'Vaše sedenie vyprší o %d minút: chcete pokračovať v práci?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Manažér sedenia';
-$PMF_LANG['ad_stat_choose'] = 'Vyberte mesiac';
-$PMF_LANG['ad_stat_delete'] = 'Vymazať vybrané sedenia';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Slovník';
@@ -624,7 +599,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Konto užívateľa je chránené.
 $PMF_LANG['ad_user_deleteUser'] = "Vymazať užívateľa";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "naposledy upravované";
-$PMF_LANG['ad_gen_cancel'] = "Cancel";
 $PMF_LANG['permission::addglossary'] = "pridať položku slovníka";
 $PMF_LANG['permission::editglossary'] = "upraviť položku slovníka";
 $PMF_LANG['permission::delglossary'] = "vymazať položku slovníka";
@@ -873,7 +847,6 @@ $LANG_CONF['records.attachmentsPath'] = array("input", "Cesta k uloženým príl
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "Súbor, ktorý sa pokúšate stiahnuť nebol na tomto serveri nájdený.";
-$PMF_LANG['ad_sess_noentry'] = "Vstup zakázaný";
 
 // added 2.6.0-alpha - 2009-07-30 by Aurimas Fišeras
 //P.S. "One User online" is also possible, since sprintf just ignores extra args
@@ -1135,7 +1108,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Povoliť sťahovan
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Pozor! Ak zadáte heslo, prepíšete heslo používateľa.";
 $PMF_LANG["ad_delete_all_votings"] = "Vymazať všetky hodnotenia";
 $PMF_LANG["categoryModeratorLabel"] = "Moderátori";
-$PMF_LANG['ad_clear_all_visits'] = "Vymazať všetky návštevy";
 $PMF_LANG['ad_reset_visits_success'] = 'Vynulovanie návštev prebehlo úspešne.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Povoliť zabudovaný Markdown editor'];
 
@@ -1360,10 +1332,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Import & Export';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Zdá sa, že súbor nemá správnu štruktúru. Prosím skontrolujte štruktúru na základe daných požiadaviek znova.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Exportovať relácie ako CSV súbor';
-$PMF_LANG['msgExportSessions'] = 'Exportovať relácie';
-$PMF_LANG['msgExportSessionsFrom'] = 'Od';
-$PMF_LANG['msgExportSessionsTo'] = 'Do';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Upraviť formuláre';
@@ -1682,7 +1650,6 @@ $PMF_LANG['ad_category_inactive'] = 'neaktívna';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nebolo zadané platné ID kategórie.';
 $PMF_LANG['ad_category_toggle'] = 'Zobraziť alebo skryť podkategórie kategórie';
 $PMF_LANG['ad_category_translations'] = 'Preklady';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Týmto natrvalo vymažete všetky údaje o sledovaní a reláciách. Túto akciu nie je možné vrátiť späť. Chcete pokračovať?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Obmedzenia kategórií';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Vyberte skupinu na správu obmedzení kategórií pre jej oprávnenia.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Vyberte kategórie na obmedzenie tohto oprávnenia. Ponechajte prázdne pre neobmedzený prístup.';
@@ -1702,9 +1669,6 @@ $PMF_LANG['ad_group_select_group'] = 'Vyberte skupinu zo zoznamu na zobrazenie a
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nebol zadaný podporovaný kód jazyka.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Nevynucovať režim rozloženia';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Toto oprávnenie platí pre širší rozsah jazykov alebo kategórií, než je váš vlastný. Oprávnenia môžete meniť iba v rámci svojho vlastného rozsahu.';
-$PMF_LANG['ad_sess_count'] = 'Zaznamenané relácie';
-$PMF_LANG['ad_sess_no_sessions'] = 'Pre tento deň neboli zaznamenané žiadne relácie.';
-$PMF_LANG['ad_sess_view'] = 'Zobraziť';
 $PMF_LANG['ad_user_filter'] = 'Filtrovať užívateľov…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Jazykové obmedzenia';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Jazykové obmedzenia sa nepodarilo uložiť.';
@@ -1779,7 +1743,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Príliš veľa neúspešných pokusov. Skúst
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dvojfaktorová autentifikácia je aktívna. Ak chcete zaregistrovať nové zariadenie, najprv odstráňte aktuálnu konfiguráciu.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Príliš veľa nesprávnych kódov. Skúste to prosím neskôr.';
 $PMF_LANG['msgUnknownUser'] = 'Neznámy užívateľ (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Časové obdobie návštev';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publikovať FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Otázka zodpovedaná';

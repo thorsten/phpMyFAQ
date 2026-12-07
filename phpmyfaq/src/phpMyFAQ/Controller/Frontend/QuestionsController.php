@@ -29,7 +29,6 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\QuestionHelper;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,7 +38,6 @@ use Twig\TwigFilter;
 final class QuestionsController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly CaptchaInterface $captcha,
         private readonly CaptchaHelperInterface $captchaHelper,
     ) {
@@ -55,9 +53,6 @@ final class QuestionsController extends AbstractFrontController
     #[Route(path: '/open-questions.html', name: 'public.open-questions', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('open_questions', 0);
-
         $category = new Category($this->configuration);
         $questionHelper = new QuestionHelper();
         $questionHelper->setConfiguration($this->configuration)->setCategory($category);
@@ -98,9 +93,6 @@ final class QuestionsController extends AbstractFrontController
     #[Route(path: '/add-question.html', name: 'public.question.ask', methods: ['GET'])]
     public function ask(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('ask_question', 0);
-
         // Get current groups
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());
 

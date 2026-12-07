@@ -128,13 +128,23 @@ class DatabaseSchemaTest extends TestCase
         $this->assertStringContainsString('idx_chat_created', $sql);
     }
 
-    public function testFaqsessionsHasTimeIndex(): void
+    public function testFaqvisitsdailyStoresOneCounterPerDay(): void
     {
         $schema = new DatabaseSchema(new PostgresDialect());
-        $builder = $schema->faqsessions();
-        $indexStatements = $builder->buildIndexStatements();
-        $this->assertCount(1, $indexStatements);
-        $this->assertStringContainsString('idx_time', $indexStatements[0]);
+        $builder = $schema->faqvisitsdaily();
+        $sql = $builder->build();
+        $this->assertStringContainsString('faqvisitsdaily', $sql);
+        $this->assertStringContainsString('day VARCHAR(10) NOT NULL', $sql);
+        $this->assertStringContainsString('visits INTEGER NOT NULL', $sql);
+        $this->assertStringContainsString('PRIMARY KEY (day)', $sql);
+        $this->assertSame([], $builder->buildIndexStatements());
+    }
+
+    public function testSessionsTableIsNoLongerPartOfTheSchema(): void
+    {
+        $tableNames = new DatabaseSchema(new PostgresDialect())->getTableNames();
+        $this->assertNotContains('faqsessions', $tableNames);
+        $this->assertContains('faqvisitsdaily', $tableNames);
     }
 
     public function testFaqsearchesHasMultipleIndexes(): void

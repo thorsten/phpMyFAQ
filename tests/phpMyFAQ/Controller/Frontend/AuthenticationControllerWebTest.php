@@ -61,7 +61,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableRegistration' => true,
         ]);
 
@@ -75,7 +74,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'keycloak.enable' => true,
         ]);
 
@@ -90,7 +88,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'keycloak.enable' => false,
         ]);
 
@@ -105,7 +102,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.ssoSupport' => true,
         ]);
 
@@ -119,7 +115,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableRegistration' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
@@ -154,8 +149,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testForgotPasswordPageRenders(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/forgot-password');
 
         self::assertResponseIsSuccessful($response);
@@ -165,8 +158,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testTwoFactorPageRendersWithUserIdFromQuery(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/token', ['user-id' => '42']);
 
         self::assertResponseIsSuccessful($response);
@@ -176,8 +167,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testInvalidTwoFactorTokenRedirectsBackToTokenPage(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('POST', '/check', [
             'token' => '123456',
             'user-id' => '0',
@@ -189,8 +178,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testTwoFactorCheckWithUnknownTokenRedirectsBackToTokenPage(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         // Simulate a prior successful password authentication that requires 2FA for user 1
         $sessionWrapper = new SessionWrapper();
         $sessionWrapper->set('2fa_pending_user_id', 1);
@@ -207,8 +194,6 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testTwoFactorCheckRedirectsToLoginWhenPasswordStepWasSkipped(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         // No prior password authentication: the 2FA step must not log the user in
         $sessionWrapper = new SessionWrapper();
         $sessionWrapper->remove('2fa_pending_user_id');

@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Chỉnh sửa nội dung mới";
 $PMF_LANG["ad_menu_open"] = "Chỉnh sửa những câu hỏi mở";
 $PMF_LANG["ad_menu_stat"] = "Thống kê";
 $PMF_LANG["ad_menu_cookie"] = "Cookies";
-$PMF_LANG["ad_menu_session"] = "Xem các phần";
 $PMF_LANG["ad_menu_adminlog"] = "Xem Adminlog";
 $PMF_LANG["ad_menu_passwd"] = "Đổi mật khẩu";
 $PMF_LANG["ad_menu_logout"] = "Thoát";
@@ -315,27 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = "Tên thành viên đã được đăng ký.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Tên đăng nhập";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Thời gian";
-$PMF_LANG["ad_sess_pageviews"] = "Số trang xem";
 $PMF_LANG["ad_sess_search"] = "Tìm kiếm";
 $PMF_LANG["ad_sess_sfs"] = "Tìm kiếm session";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "Actions min.";
-$PMF_LANG["ad_sess_s_date"] = "Ngày";
 $PMF_LANG["ad_sess_s_after"] = "sau";
 $PMF_LANG["ad_sess_s_before"] = "trước";
 $PMF_LANG["ad_sess_s_search"] = "Tìm kiếm";
-$PMF_LANG["ad_sess_session"] = "Session";
 $PMF_LANG["ad_sess_r"] = "Tìm kiếm kết quả cho";
-$PMF_LANG["ad_sess_referer"] = "Tham chiếu";
-$PMF_LANG["ad_sess_browser"] = "Trình duyệt";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Mục";
 $PMF_LANG["ad_sess_ai_artikel"] = "Bài";
 $PMF_LANG["ad_sess_ai_sb"] = "Từ khóa";
 $PMF_LANG["ad_sess_ai_sid"] = "Session ID";
-$PMF_LANG["ad_sess_back"] = "Trở về";
-$PMF_LANG['ad_sess_noentry'] = "Không có mục nào";
 
 // Thống kê
 $PMF_LANG["ad_rs"] = "Thống kê";
@@ -416,17 +406,7 @@ $PMF_LANG["ad_kateg_rename"] = "Đổi tên";
 $PMF_LANG["ad_adminlog_date"] = "Ngày";
 $PMF_LANG["ad_adminlog_user"] = "Thành viên";
 $PMF_LANG["ad_adminlog_ip"] = "Địa chỉ IP";
-$PMF_LANG["ad_stat_sess"] = "Session";
-$PMF_LANG["ad_stat_days"] = "Ngày";
-$PMF_LANG["ad_stat_vis"] = "Session (Lượt thăm)";
-$PMF_LANG["ad_stat_vpd"] = "Lượt thăm mỗi ngày";
-$PMF_LANG["ad_stat_fien"] = "Log đầu tiên";
-$PMF_LANG["ad_stat_laen"] = "Log cuối cùng";
-$PMF_LANG["ad_stat_browse"] = "trình tự các Session";
-$PMF_LANG["ad_stat_ok"] = "OK";
-$PMF_LANG["ad_sess_time"] = "Thời gian";
 $PMF_LANG["ad_sess_sid"] = "Session-Tên đăng nhập";
-$PMF_LANG["ad_sess_ip"] = "Địa chỉ IP";
 $PMF_LANG["ad_ques_take"] = "Chỉnh sửa";
 $PMF_LANG["no_cats"] = "Mục không tìm thấy!";
 
@@ -440,7 +420,6 @@ $PMF_LANG["ad_log_ussa"] = "Những thông tin của thành viên sau đã đư�
 $PMF_LANG["ad_log_usde"] = "Thành viên sau đã bị xóa: ";
 $PMF_LANG["ad_log_beed"] = "Bảng chỉnh sửa đã được thay đổi: ";
 $PMF_LANG["ad_log_bede"] = "Bài sau đã bị xóa: ";
-$PMF_LANG["msgVisits"] = "Lượt thăm";
 $PMF_LANG["ad_start_articles"] = "Bài";
 $PMF_LANG["msgComments"] = "Bình luận";
 
@@ -451,7 +430,6 @@ $PMF_LANG["msgCopy"] = "chép";
 $PMF_LANG["ad_categ_process"] = "Đang tiến hành với mục...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Bạn không được phép thực hiện điều này.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "trang trước";
@@ -519,7 +497,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Địa chỉ email của
 $LANG_CONF["main.contactInformation"] = array("area", "Thông tin liên lạc");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "maximum cỡ tối đa cho tập tin đính kèm (max. %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Hiện đường dẫn đến tài liệu đính kèm ở cuối trang?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "sử dụng Tracking?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "sử dụng Adminlog?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Bạn có muốn kiểm tra IP khi xác nhận UINs trong admin.php?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Số lượng nội dung hiện trên mỗi trang");
@@ -582,9 +559,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Sử dụng mã catpch
 $PMF_LANG['ad_session_expiring'] = 'Phiên của bạn sẽ hết hạn trong %d phút: bạn có muốn tiếp tục làm việc không?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Quản lý các Session';
-$PMF_LANG['ad_stat_choose'] = 'Chọn tháng';
-$PMF_LANG['ad_stat_delete'] = 'Xóa ngay các Session đã chọn';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Thuật ngữ';
@@ -617,7 +591,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Tài khoản thành viên đượ
 $PMF_LANG['ad_user_deleteUser'] = "Xóa thành viên";
 $PMF_LANG['ad_user_status'] = "Tình trạng";
 $PMF_LANG['ad_user_lastModified'] = "lần thay đổi mới nhất";
-$PMF_LANG['ad_gen_cancel'] = "Hủy";
 $PMF_LANG['permission::addglossary'] = "thêm nội dung thuật ngữ";
 $PMF_LANG['permission::editglossary'] = "chỉnh sửa nội dung thuật ngữ";
 $PMF_LANG['permission::delglossary'] = "xóa nội dung thuật ngữ";
@@ -1126,7 +1099,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Cho phép khách t
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Chú ý! Nếu bạn nhập mật khẩu, bạn sẽ ghi đè mật khẩu của người dùng.";
 $PMF_LANG["ad_delete_all_votings"] = "Xóa tất cả bình chọn";
 $PMF_LANG["categoryModeratorLabel"] = "Người điều hành";
-$PMF_LANG['ad_clear_all_visits'] = "Xóa tất cả lượt truy cập";
 $PMF_LANG['ad_reset_visits_success'] = 'Đặt lại lượt truy cập thành công.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Bật trình soạn thảo Markdown đi kèm'];
 
@@ -1351,10 +1323,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Nhập & Xuất';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Có vẻ như tệp không có cấu trúc đúng. Vui lòng kiểm tra lại cấu trúc dựa trên các yêu cầu đã cho.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Xuất phiên dưới dạng tệp CSV';
-$PMF_LANG['msgExportSessions'] = 'Xuất phiên';
-$PMF_LANG['msgExportSessionsFrom'] = 'Từ';
-$PMF_LANG['msgExportSessionsTo'] = 'Đến';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Chỉnh sửa biểu mẫu';
@@ -1673,7 +1641,6 @@ $PMF_LANG['ad_category_inactive'] = 'không hoạt động';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Không có ID mục hợp lệ nào được cung cấp.';
 $PMF_LANG['ad_category_toggle'] = 'Hiện hoặc ẩn mục con của';
 $PMF_LANG['ad_category_translations'] = 'Bản dịch';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Thao tác này sẽ xóa vĩnh viễn toàn bộ dữ liệu theo dõi và phiên. Không thể hoàn tác thao tác này. Bạn có muốn tiếp tục không?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Giới hạn mục';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Chọn một nhóm để quản lý giới hạn mục cho các quyền của nhóm.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Chọn các mục để giới hạn quyền này. Để trống để truy cập không giới hạn.';
@@ -1693,9 +1660,6 @@ $PMF_LANG['ad_group_select_group'] = 'Chọn một nhóm trong danh sách để 
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Không có mã ngôn ngữ được hỗ trợ nào được cung cấp.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Không bắt buộc chế độ bố cục';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Quyền này được áp dụng trong phạm vi ngôn ngữ hoặc mục rộng hơn phạm vi của bạn. Bạn chỉ có thể thay đổi quyền trong phạm vi của chính mình.';
-$PMF_LANG['ad_sess_count'] = 'Phiên đã ghi nhận';
-$PMF_LANG['ad_sess_no_sessions'] = 'Không có phiên nào được ghi nhận cho ngày này.';
-$PMF_LANG['ad_sess_view'] = 'Xem';
 $PMF_LANG['ad_user_filter'] = 'Lọc người dùng…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Giới hạn ngôn ngữ';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Không thể lưu giới hạn ngôn ngữ.';
@@ -1770,7 +1734,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Quá nhiều lần thử thất bại. Vui l�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Xác thực hai yếu tố đang hoạt động. Để đăng ký thiết bị mới, hãy xóa cấu hình hiện tại trước.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Quá nhiều mã sai. Vui lòng thử lại sau.';
 $PMF_LANG['msgUnknownUser'] = 'Người dùng không xác định (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Khoảng ngày truy cập';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Công bố FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Câu hỏi đã được trả lời';

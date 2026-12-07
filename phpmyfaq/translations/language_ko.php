@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "공지 수정";
 $PMF_LANG["ad_menu_open"] = "질문 수정";
 $PMF_LANG["ad_menu_stat"] = "통계";
 $PMF_LANG["ad_menu_cookie"] = "쿠키 설정";
-$PMF_LANG["ad_menu_session"] = "세션 보기";
 $PMF_LANG["ad_menu_adminlog"] = "관리 로그 보기";
 $PMF_LANG["ad_menu_passwd"] = "비밀번호 변경";
 $PMF_LANG["ad_menu_logout"] = "로그아웃";
@@ -315,27 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = "사용자명이 이미 존재합니다.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "세션 ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "시간";
-$PMF_LANG["ad_sess_pageviews"] = "페이지뷰";
 $PMF_LANG["ad_sess_search"] = "검색";
 $PMF_LANG["ad_sess_sfs"] = "세션 검색";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. actions";
-$PMF_LANG["ad_sess_s_date"] = "날짜";
 $PMF_LANG["ad_sess_s_after"] = "시작";
 $PMF_LANG["ad_sess_s_before"] = "종료";
 $PMF_LANG["ad_sess_s_search"] = "검색";
-$PMF_LANG["ad_sess_session"] = "세션";
 $PMF_LANG["ad_sess_r"] = "검색 결과 - ";
-$PMF_LANG["ad_sess_referer"] = "참조 페이지";
-$PMF_LANG["ad_sess_browser"] = "브라우저";
 $PMF_LANG["ad_sess_ai_rubrik"] = "카테고리";
 $PMF_LANG["ad_sess_ai_artikel"] = "내용";
 $PMF_LANG["ad_sess_ai_sb"] = "검색어";
 $PMF_LANG["ad_sess_ai_sid"] = "세션 ID";
-$PMF_LANG["ad_sess_back"] = "뒤로";
-$PMF_LANG['ad_sess_noentry'] = "항목 없음";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "평점 통계";
@@ -417,18 +407,8 @@ $PMF_LANG["ad_adminlog_date"] = "날짜";
 $PMF_LANG["ad_adminlog_user"] = "사용자";
 $PMF_LANG["ad_adminlog_ip"] = "IP주소";
 
-$PMF_LANG["ad_stat_sess"] = "세션";
-$PMF_LANG["ad_stat_days"] = "기간(일)";
-$PMF_LANG["ad_stat_vis"] = "세션수 (방문수)";
-$PMF_LANG["ad_stat_vpd"] = "일 방문자수";
-$PMF_LANG["ad_stat_fien"] = "처음 로그";
-$PMF_LANG["ad_stat_laen"] = "마지막 로그";
-$PMF_LANG["ad_stat_browse"] = "세션 보기";
-$PMF_LANG["ad_stat_ok"] = "확인";
 
-$PMF_LANG["ad_sess_time"] = "시간";
 $PMF_LANG["ad_sess_sid"] = "세션ID";
-$PMF_LANG["ad_sess_ip"] = "IP주소";
 
 $PMF_LANG["ad_ques_take"] = "질문 확인 및 편집";
 $PMF_LANG["no_cats"] = "카테고리가 발견되지 않았습니다.";
@@ -444,7 +424,6 @@ $PMF_LANG["ad_log_usde"] = "다음 사용자가 삭제됨: ";
 $PMF_LANG["ad_log_beed"] = "다음 사용자의 폼을 변경: ";
 $PMF_LANG["ad_log_bede"] = "다음 글이 삭제됨: ";
 
-$PMF_LANG["msgVisits"] = "방문";
 $PMF_LANG["ad_start_articles"] = "글(FAQ)";
 $PMF_LANG["msgComments"] = "코멘트";
 
@@ -456,7 +435,6 @@ $PMF_LANG["msgCopy"] = "복사";
 $PMF_LANG["ad_categ_process"] = "카테고리 처리중......";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "사용 권한이 없습니다.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "이전 페이지";
@@ -525,7 +503,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "관리자 메일주소")
 $LANG_CONF["main.contactInformation"] = array("area", "문의 정보");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "최대 첨부 파일 사이즈(Bytes) (최대 %sByte)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "내용의 아래에 첨부파일 링크걸기");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "추적기능 사용 여부");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "관리로그 사용 여부");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "admin.php에서 UINs를 체크할 때 IP주소를 체크할지의 여부");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "페이지당 표시할 글의 수");
@@ -586,9 +563,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "공개 양식 제출을 허
 $PMF_LANG['ad_session_expiring'] = '세션이 %d분 후에 만료됩니다. 계속 작업하시겠습니까?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = '세션 관리';
-$PMF_LANG['ad_stat_choose'] = '월 선택';
-$PMF_LANG['ad_stat_delete'] = '선택한 세션을 즉시 삭제하시겠습니까?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'FAQ 용어집';
@@ -621,7 +595,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "사용자 계정이 보호되어 
 $PMF_LANG['ad_user_deleteUser'] = "사용자 삭제";
 $PMF_LANG['ad_user_status'] = "상태";
 $PMF_LANG['ad_user_lastModified'] = "마지막 수정";
-$PMF_LANG['ad_gen_cancel'] = "취소";
 $PMF_LANG['permission::addglossary'] = "용어집 항목 추가";
 $PMF_LANG['permission::editglossary'] = "용어집 항목 편집";
 $PMF_LANG['permission::delglossary'] = "용어집 항목 삭제";
@@ -1131,7 +1104,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', '게스트의 다�
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "주의! 비밀번호를 입력하면 사용자의 비밀번호를 덮어씁니다.";
 $PMF_LANG["ad_delete_all_votings"] = "모든 투표 지우기";
 $PMF_LANG["categoryModeratorLabel"] = "중재자";
-$PMF_LANG['ad_clear_all_visits'] = "모든 방문 지우기";
 $PMF_LANG['ad_reset_visits_success'] = '방문 재설정이 성공적으로 완료되었습니다.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', '번들된 Markdown 편집기 활성화'];
 
@@ -1356,10 +1328,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = '가져오기 및 내보내기';
 $PMF_LANG['msgCSVFileNotValidated'] = '파일이 올바른 구조를 가지고 있지 않은 것 같습니다. 주어진 요구 사항을 기반으로 구조를 다시 확인하세요.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = '세션을 CSV 파일로 내보내기';
-$PMF_LANG['msgExportSessions'] = '세션 내보내기';
-$PMF_LANG['msgExportSessionsFrom'] = '시작일';
-$PMF_LANG['msgExportSessionsTo'] = '종료일';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = '양식 편집';
@@ -1678,7 +1646,6 @@ $PMF_LANG['ad_category_inactive'] = '비활성';
 $PMF_LANG['ad_category_restrictions_no_category'] = '유효한 카테고리 ID가 제공되지 않았습니다.';
 $PMF_LANG['ad_category_toggle'] = '다음 카테고리의 하위 카테고리 표시/숨기기:';
 $PMF_LANG['ad_category_translations'] = '번역';
-$PMF_LANG['ad_clear_all_visits_confirm'] = '모든 추적 데이터와 세션 데이터가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다. 계속하시겠습니까?';
 $PMF_LANG['ad_group_category_restrictions'] = '카테고리 제한';
 $PMF_LANG['ad_group_category_restrictions_help'] = '그룹을 선택하여 해당 권한의 카테고리 제한을 관리하세요.';
 $PMF_LANG['ad_group_category_restrictions_select'] = '이 권한을 제한할 카테고리를 선택하세요. 비워 두면 제한 없이 접근할 수 있습니다.';
@@ -1698,9 +1665,6 @@ $PMF_LANG['ad_group_select_group'] = '목록에서 그룹을 선택하여 설정
 $PMF_LANG['ad_language_restrictions_no_language'] = '지원되는 언어 코드가 제공되지 않았습니다.';
 $PMF_LANG['ad_layout_force_mode_none'] = '레이아웃 모드를 강제하지 않음';
 $PMF_LANG['ad_permission_scope_exceeded'] = '이 권한은 본인의 범위보다 넓은 언어 또는 카테고리 범위에 적용됩니다. 본인의 범위 내에서만 권한을 변경할 수 있습니다.';
-$PMF_LANG['ad_sess_count'] = '기록된 세션';
-$PMF_LANG['ad_sess_no_sessions'] = '이 날짜에 기록된 세션이 없습니다.';
-$PMF_LANG['ad_sess_view'] = '보기';
 $PMF_LANG['ad_user_filter'] = '사용자 필터…';
 $PMF_LANG['ad_user_language_restrictions'] = '언어 제한';
 $PMF_LANG['ad_user_language_restrictions_error'] = '언어 제한을 저장하지 못했습니다.';
@@ -1775,7 +1739,6 @@ $PMF_LANG['msgStepUpLockedOut'] = '실패한 시도가 너무 많습니다. 나�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = '2단계 인증이 활성화되어 있습니다. 새 기기를 등록하려면 먼저 현재 설정을 제거하세요.';
 $PMF_LANG['msgTwofactorLockedOut'] = '잘못된 코드 입력이 너무 많습니다. 나중에 다시 시도하세요.';
 $PMF_LANG['msgUnknownUser'] = '알 수 없는 사용자(#%d)';
-$PMF_LANG['msgVisitsRange'] = '방문 날짜 범위';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ 게시';
 $PMF_LANG['questionHistoryEventAnswered'] = '질문 답변됨';

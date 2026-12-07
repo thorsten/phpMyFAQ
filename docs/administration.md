@@ -16,8 +16,7 @@ for your account, phpMyFAQ asks for the TOTP code afterward. The dashboard provi
 your permissions, including:
 
 * counters for visits, FAQs, comments, open questions, and registered users
-* a chart of the visitors over the last 7, 30, or 90 days and a chart of the most popular FAQs (if user tracking
-  is enabled)
+* a chart of the visits over the last 7, 30, or 90 days and a chart of the most popular FAQs
 * a list of unpublished FAQs (drafts and FAQs in review)
 * a list of the latest user registrations
 * content health counters (orphaned and stale FAQs) and the most popular searches
@@ -595,11 +594,22 @@ In the statistics, the average rating and number of votes become visible for eve
 To give you a quick overview, FAQs with an average rating of two or worse are displayed in red; an average
 above 4 results in a green number.
 
-### 7.3.2 View sessions
+### 7.3.2 Visits and privacy
 
-This function lets you keep track of your visitors. Every visitor is assigned an ID when coming to your starting page,
-that identifies a user during his whole visit. Using the information gathered here, you could reconstruct the way
-visitors use your FAQ and make the necessary adjustments to your categories, content, or keywords.
+phpMyFAQ counts visits, it does not track visitors. Since phpMyFAQ 4.3 there is no page with the sessions of single
+visitors, and no IP address, user agent, referrer or list of visited pages is stored. These are the only usage
+statistics phpMyFAQ keeps:
+
+- **Visits per day**: one number per calendar day (table `faqvisitsdaily`), shown as the visits counter and the visits
+  chart on the dashboard. A visit is counted when a public page is delivered, once per day and PHP session. The session
+  only remembers the day on which it was counted; phpMyFAQ sets no cookie for the statistics. A visitor whose browser
+  refuses the PHP session cookie is counted with every page view. User agents on the bot ignore list
+  (`main.botIgnoreList`) are not counted.
+- **Views per FAQ**: one counter and the time of the last view per FAQ and language, used for the most popular and
+  the trending FAQs.
+- **Search terms, ratings and rating feedback**: see the following sections. They are not linked to a visitor.
+
+Use the search statistics and the [content gaps](#735-content-gaps) to find out what your visitors are missing.
 
 ### 7.3.3 View Admin log
 

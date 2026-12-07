@@ -23,8 +23,6 @@ use JsonException;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
-use phpMyFAQ\Filter;
-use phpMyFAQ\Helper\StatisticsHelper;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Search;
 use phpMyFAQ\Session\Token;
@@ -37,35 +35,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class StatisticsController extends AbstractController
 {
     public function __construct(
-        private readonly StatisticsHelper $statisticsHelper,
         private readonly Search $search,
         private readonly Rating $rating,
     ) {
         parent::__construct();
-    }
-
-    /**
-     * @throws Exception|JsonException
-     * @throws \Exception
-     */
-    #[Route(path: 'statistics/sessions', name: 'admin.api.statistics.sessions.truncate', methods: ['DELETE'])]
-    public function truncateSessions(Request $request): JsonResponse
-    {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
-        $data = $this->getJsonObject($request);
-
-        if (!Token::getInstance($this->session)->verifyToken('sessions', (string) ($data->csrfToken ?? ''))) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
-        }
-
-        $month = Filter::filterVar($request->getPayload()->get('month'), FILTER_SANITIZE_SPECIAL_CHARS, '');
-
-        if ($this->statisticsHelper->deleteTrackingFiles($month)) {
-            return $this->json(['success' => Translation::get(key: 'ad_adminlog_delete_success')], Response::HTTP_OK);
-        }
-
-        return $this->json(['error' => 'Cannot delete sessions.'], Response::HTTP_BAD_REQUEST);
     }
 
     /**
@@ -112,26 +85,5 @@ final class StatisticsController extends AbstractController
         }
 
         return $this->json(['error' => Translation::get(key: 'msgDeleteAllVotings')], Response::HTTP_BAD_REQUEST);
-    }
-
-    /**
-     * @throws \Exception
-     */
-    #[Route(path: 'statistics/visits/clear', name: 'admin.api.statistics.visits.clear', methods: ['DELETE'])]
-    public function clearVisits(Request $request): JsonResponse
-    {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
-        $data = $this->getJsonObject($request);
-
-        if (!Token::getInstance($this->session)->verifyToken('clear-visits', (string) ($data->csrfToken ?? ''))) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
-        }
-
-        if ($this->statisticsHelper->clearAllVisits()) {
-            return $this->json(['success' => Translation::get(key: 'ad_reset_visits_success')], Response::HTTP_OK);
-        }
-
-        return $this->json(['error' => 'Cannot clear visits.'], Response::HTTP_BAD_REQUEST);
     }
 }

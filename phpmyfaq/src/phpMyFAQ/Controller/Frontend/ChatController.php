@@ -23,7 +23,6 @@ use phpMyFAQ\Chat;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,12 +30,6 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ChatController extends AbstractFrontController
 {
-    public function __construct(
-        private readonly UserSession $userSession,
-    ) {
-        parent::__construct();
-    }
-
     /**
      * Displays the user's chat/messages page.
      *
@@ -49,9 +42,6 @@ final class ChatController extends AbstractFrontController
         if (!$this->currentUser->isLoggedIn()) {
             return new RedirectResponse($this->configuration->getDefaultUrl());
         }
-
-        $this->userSession->setCurrentUser($this->currentUser);
-        $this->userSession->userTracking('chat', 0);
 
         $chat = new Chat($this->configuration);
 

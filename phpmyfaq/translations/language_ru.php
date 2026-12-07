@@ -147,7 +147,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Новости FAQ";
 $PMF_LANG["ad_menu_open"] = "Открытые вопросы";
 $PMF_LANG["ad_menu_stat"] = "Статистика";
 $PMF_LANG["ad_menu_cookie"] = "Установить cookie";
-$PMF_LANG["ad_menu_session"] = "Просмотр сессий";
 $PMF_LANG["ad_menu_adminlog"] = "Просмотр журнала администратора";
 $PMF_LANG["ad_menu_passwd"] = "Изменить пароль";
 $PMF_LANG["ad_menu_logout"] = "Выйти";
@@ -310,27 +309,18 @@ $PMF_LANG["ad_adus_exerr"] = "Имя пользователя уже сущес�
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID сеанса";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Время";
-$PMF_LANG["ad_sess_pageviews"] = "Просмотры страниц";
 $PMF_LANG["ad_sess_search"] = "Поиск";
 $PMF_LANG["ad_sess_sfs"] = "Поиск сеансов";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "мин. действий";
-$PMF_LANG["ad_sess_s_date"] = "Дата";
 $PMF_LANG["ad_sess_s_after"] = "после";
 $PMF_LANG["ad_sess_s_before"] = "до";
 $PMF_LANG["ad_sess_s_search"] = "Поиск";
-$PMF_LANG["ad_sess_session"] = "Сеанс";
 $PMF_LANG["ad_sess_r"] = "Результаты поиска для";
-$PMF_LANG["ad_sess_referer"] = "Источник";
-$PMF_LANG["ad_sess_browser"] = "Браузер";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Категория";
 $PMF_LANG["ad_sess_ai_artikel"] = "Запись";
 $PMF_LANG["ad_sess_ai_sb"] = "Строки поиска";
 $PMF_LANG["ad_sess_ai_sid"] = "ID сеанса";
-$PMF_LANG["ad_sess_back"] = "Назад";
-$PMF_LANG['ad_sess_noentry'] = "Нет записи";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Статистика рейтингов";
@@ -410,18 +400,8 @@ $PMF_LANG["ad_adminlog_date"] = "Дата";
 $PMF_LANG["ad_adminlog_user"] = "Пользователь";
 $PMF_LANG["ad_adminlog_ip"] = "IP адрес";
 
-$PMF_LANG["ad_stat_sess"] = "Сеансы";
-$PMF_LANG["ad_stat_days"] = "Дни";
-$PMF_LANG["ad_stat_vis"] = "Сеансы (Визиты)";
-$PMF_LANG["ad_stat_vpd"] = "Визитов в день";
-$PMF_LANG["ad_stat_fien"] = "Первый журнал";
-$PMF_LANG["ad_stat_laen"] = "Последний журнал";
-$PMF_LANG["ad_stat_browse"] = "просмотр сеансов";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Время";
 $PMF_LANG["ad_sess_sid"] = "ID сеанса";
-$PMF_LANG["ad_sess_ip"] = "IP адрес";
 
 $PMF_LANG["ad_ques_take"] = "Ответить на вопрос";
 $PMF_LANG["no_cats"] = "Категории не найдены.";
@@ -437,7 +417,6 @@ $PMF_LANG["ad_log_usde"] = "Удален следующий пользовате
 $PMF_LANG["ad_log_beed"] = "Форма редактирования для следующего пользователя: ";
 $PMF_LANG["ad_log_bede"] = "Удалена следующая запись: ";
 
-$PMF_LANG["msgVisits"] = "Визиты";
 $PMF_LANG["ad_start_articles"] = "Статьи";
 $PMF_LANG["msgComments"] = "Комментарии";
 
@@ -448,7 +427,6 @@ $PMF_LANG["msgCopy"] = "Копировать";
 $PMF_LANG["ad_categ_process"] = "Обработка категорий...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Вы не авторизованы.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "предыдущая страница";
@@ -514,7 +492,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "Адрес электронн
 $LANG_CONF["main.contactInformation"] = ["area", "Контактная информация"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Максимальный размер вложений в байтах (макс. %s байт)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Включить видимость вложений"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Включить отслеживание пользователей"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Использовать журнал администратора?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Включить ограничения категорий"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Проверять IP в администрировании"];
@@ -579,9 +556,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Использовать к
 $PMF_LANG['ad_session_expiring'] = 'Ваша сессия истечет через %d минут: хотите ли вы продолжить работу?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Управление сессиями';
-$PMF_LANG['ad_stat_choose'] = 'Выберите месяц';
-$PMF_LANG['ad_stat_delete'] = 'Немедленно удалить выбранные сессии?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Глоссарий FAQ';
@@ -614,7 +588,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Учетная запись по�
 $PMF_LANG['ad_user_deleteUser'] = "Удалить пользователя";
 $PMF_LANG['ad_user_status'] = "Статус";
 $PMF_LANG['ad_user_lastModified'] = "последнее изменение";
-$PMF_LANG['ad_gen_cancel'] = "Отмена";
 $PMF_LANG['permission::addglossary'] = "Добавлять элементы глоссария";
 $PMF_LANG['permission::editglossary'] = "Редактировать элементы глоссария";
 $PMF_LANG['permission::delglossary'] = "Удалять элементы глоссария";
@@ -1124,7 +1097,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Разрешить
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Внимание! Если вы введете пароль, вы перезапишете пароль пользователя.";
 $PMF_LANG["ad_delete_all_votings"] = "Очистить все голосования";
 $PMF_LANG["categoryModeratorLabel"] = "Модераторы";
-$PMF_LANG['ad_clear_all_visits'] = "Очистить все визиты";
 $PMF_LANG['ad_reset_visits_success'] = 'Сброс визитов был выполнен успешно.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Включить встроенный Markdown редактор'];
 
@@ -1349,10 +1321,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Импорт и Экспорт';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Похоже, что файл не имеет правильной структуры. Пожалуйста, проверьте структуру на основе заданных требований еще раз.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Экспортировать сессии как CSV-файл';
-$PMF_LANG['msgExportSessions'] = 'Экспортировать сессии';
-$PMF_LANG['msgExportSessionsFrom'] = 'С';
-$PMF_LANG['msgExportSessionsTo'] = 'До';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Редактировать формы';
@@ -1670,7 +1638,6 @@ $PMF_LANG['ad_category_inactive'] = 'неактивна';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Не указан действительный ID категории.';
 $PMF_LANG['ad_category_toggle'] = 'Показать или скрыть подкатегории категории';
 $PMF_LANG['ad_category_translations'] = 'Переводы';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Это безвозвратно удалит все данные отслеживания и сессий. Это действие нельзя отменить. Продолжить?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Ограничения по категориям';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Выберите группу, чтобы управлять ограничениями по категориям для её разрешений.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Выберите категории, чтобы ограничить это разрешение. Оставьте пустым для неограниченного доступа.';
@@ -1690,9 +1657,6 @@ $PMF_LANG['ad_group_select_group'] = 'Выберите группу из спи�
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Не указан поддерживаемый код языка.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Не задавать режим отображения принудительно';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Это разрешение действует в более широкой области языков или категорий, чем ваша. Вы можете изменять разрешения только в пределах своей области.';
-$PMF_LANG['ad_sess_count'] = 'Записанные сессии';
-$PMF_LANG['ad_sess_no_sessions'] = 'За этот день сессии не записывались.';
-$PMF_LANG['ad_sess_view'] = 'Просмотр';
 $PMF_LANG['ad_user_filter'] = 'Фильтр пользователей…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Ограничения по языкам';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Не удалось сохранить ограничения по языкам.';
@@ -1767,7 +1731,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Слишком много неудачных 
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Двухфакторная аутентификация активна. Чтобы зарегистрировать новое устройство, сначала удалите текущую конфигурацию.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Слишком много неверных кодов. Пожалуйста, попробуйте позже.';
 $PMF_LANG['msgUnknownUser'] = 'Неизвестный пользователь (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Период посещений';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Публиковать FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'На вопрос дан ответ';

@@ -615,7 +615,7 @@ class PdoSqlsrvTest extends TestCase
         $statements = [
             'UPDATE faqvoting SET usr = usr + 1 WHERE artikel = 1',
             "insert into faqjobs (queue) VALUES ('default')",
-            'DELETE FROM faqsessions WHERE time < 1',
+            'DELETE FROM faqvisitsdaily WHERE visits < 1',
             "IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_hash') CREATE INDEX idx_hash ON faqadminlog (hash)",
         ];
         foreach ($statements as $query) {

@@ -16,13 +16,15 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
-use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
+use phpMyFAQ\Visits\DailyVisits;
+use phpMyFAQ\Visits\DailyVisitsRepositoryInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -106,6 +108,7 @@ final class DashboardControllerTest extends TestCase
     {
         return new DashboardController(
             $this->createStub(AdminSession::class),
+            $this->createDailyVisits(),
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
@@ -131,7 +134,6 @@ final class DashboardControllerTest extends TestCase
     public function testIndexRendersDashboardForAuthenticatedUser(): void
     {
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(3);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(1);
 
         $adminFaq = $this->createStub(AdminFaq::class);
@@ -147,6 +149,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -170,7 +173,6 @@ final class DashboardControllerTest extends TestCase
         $this->overrideConfigurationValues(['main.enableRecentNews' => true]);
 
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(3);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(1);
 
         $adminFaq = $this->createStub(AdminFaq::class);
@@ -186,6 +188,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -209,7 +212,6 @@ final class DashboardControllerTest extends TestCase
         $this->overrideConfigurationValues(['main.enableRecentNews' => false]);
 
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(3);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(1);
 
         $adminFaq = $this->createStub(AdminFaq::class);
@@ -225,6 +227,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -250,8 +253,10 @@ final class DashboardControllerTest extends TestCase
     public function testIndexRendersEmptyDashboardForUserWithoutAdminRights(): void
     {
         $adminSession = $this->createMock(AdminSession::class);
-        $adminSession->expects(self::never())->method('getNumberOfSessions');
         $adminSession->expects(self::never())->method('getNumberOfOnlineUsers');
+
+        $dailyVisitsRepository = $this->createMock(DailyVisitsRepositoryInterface::class);
+        $dailyVisitsRepository->expects(self::never())->method('countTotal');
 
         $adminFaq = $this->createMock(AdminFaq::class);
         $adminFaq->expects(self::never())->method('getInactiveFaqsData');
@@ -261,6 +266,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            new DailyVisits($dailyVisitsRepository),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -305,14 +311,13 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $this->createStub(AdminSession::class),
+            $this->createDailyVisits(),
             $adminFaq,
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $controller->setContainer(
-            $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::FAQ_EDIT]),
-        );
+        $controller->setContainer($this->createAuthenticatedContainer(grantedPermissions: [PermissionType::FAQ_EDIT]));
 
         $request = new Request();
         $request->attributes->set('_route', 'admin.dashboard');
@@ -341,17 +346,15 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $this->createStub(AdminSession::class),
+            $this->createDailyVisits(),
             new AdminFaq($this->configuration),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $controller->setContainer(
-            $this->createAuthenticatedContainer(
-                grantedPermissions: [PermissionType::FAQ_EDIT],
-                editableCategoryIds: [1],
-            ),
-        );
+        $controller->setContainer($this->createAuthenticatedContainer(grantedPermissions: [
+            PermissionType::FAQ_EDIT,
+        ], editableCategoryIds: [1]));
 
         $request = new Request();
         $request->attributes->set('_route', 'admin.dashboard');
@@ -373,19 +376,19 @@ final class DashboardControllerTest extends TestCase
     public function testIndexLinksToFaqOverviewOnlyWithFaqEditRight(): void
     {
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(3);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(1);
 
         $withoutEdit = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $withoutEdit->setContainer(
-            $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::STATISTICS_VIEWLOGS]),
-        );
+        $withoutEdit->setContainer($this->createAuthenticatedContainer(grantedPermissions: [
+            PermissionType::STATISTICS_VIEWLOGS,
+        ]));
 
         $request = new Request();
         $request->attributes->set('_route', 'admin.dashboard');
@@ -396,16 +399,16 @@ final class DashboardControllerTest extends TestCase
 
         $withEdit = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $this->createStub(AdminFaq::class),
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $withEdit->setContainer(
-            $this->createAuthenticatedContainer(
-                grantedPermissions: [PermissionType::STATISTICS_VIEWLOGS, PermissionType::FAQ_EDIT],
-            ),
-        );
+        $withEdit->setContainer($this->createAuthenticatedContainer(grantedPermissions: [
+            PermissionType::STATISTICS_VIEWLOGS,
+            PermissionType::FAQ_EDIT,
+        ]));
 
         $content = (string) $withEdit->index($request)->getContent();
 
@@ -423,14 +426,13 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $this->createStub(AdminSession::class),
+            $this->createDailyVisits(),
             $adminFaq,
             $this->createStub(Backup::class),
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $controller->setContainer(
-            $this->createAuthenticatedContainer(grantedPermissions: [PermissionType::USER_EDIT]),
-        );
+        $controller->setContainer($this->createAuthenticatedContainer(grantedPermissions: [PermissionType::USER_EDIT]));
 
         $request = new Request();
         $request->attributes->set('_route', 'admin.dashboard');
@@ -448,10 +450,7 @@ final class DashboardControllerTest extends TestCase
      */
     public function testIndexShowsStatisticsAndBackupWidgetsWithMatchingRights(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => true]);
-
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(3);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(1);
 
         $backup = $this->createStub(Backup::class);
@@ -464,16 +463,16 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $this->createStub(AdminFaq::class),
             $backup,
             new RecentUsers($this->configuration),
             $this->createStub(QueueStatus::class),
         );
-        $controller->setContainer(
-            $this->createAuthenticatedContainer(
-                grantedPermissions: [PermissionType::STATISTICS_VIEWLOGS, PermissionType::BACKUP],
-            ),
-        );
+        $controller->setContainer($this->createAuthenticatedContainer(grantedPermissions: [
+            PermissionType::STATISTICS_VIEWLOGS,
+            PermissionType::BACKUP,
+        ]));
 
         $request = new Request();
         $request->attributes->set('_route', 'admin.dashboard');
@@ -489,6 +488,14 @@ final class DashboardControllerTest extends TestCase
         self::assertStringContainsString('2026-03-01', $content);
         self::assertStringNotContainsString('data-pmf-widget="inactive-faqs"', $content);
         self::assertStringNotContainsString('data-pmf-widget="recent-users"', $content);
+    }
+
+    private function createDailyVisits(int $totalVisits = 3): DailyVisits
+    {
+        $repository = $this->createStub(DailyVisitsRepositoryInterface::class);
+        $repository->method('countTotal')->willReturn($totalVisits);
+
+        return new DailyVisits($repository);
     }
 
     /**
@@ -527,19 +534,20 @@ final class DashboardControllerTest extends TestCase
         $permission = $this->createStub(PermissionInterface::class);
         $permission
             ->method('hasPermission')
-            ->willReturnCallback(
-                static function (int $userId, mixed $right) use ($allowConfigEdit, $grantedRights): bool {
-                    if ($userId !== 42) {
-                        return false;
-                    }
+            ->willReturnCallback(static function (int $userId, mixed $right) use (
+                $allowConfigEdit,
+                $grantedRights,
+            ): bool {
+                if ($userId !== 42) {
+                    return false;
+                }
 
-                    if ($grantedRights !== null) {
-                        return in_array($right, $grantedRights, true);
-                    }
+                if ($grantedRights !== null) {
+                    return in_array($right, $grantedRights, true);
+                }
 
-                    return $right !== PermissionType::CONFIGURATION_EDIT->value || $allowConfigEdit;
-                },
-            );
+                return $right !== PermissionType::CONFIGURATION_EDIT->value || $allowConfigEdit;
+            });
 
         $permission->method('getScopeForRight')->willReturn($this->scopeOfCategories($editableCategoryIds));
 
@@ -598,14 +606,15 @@ final class DashboardControllerTest extends TestCase
     private function createQuietWidgets(): array
     {
         $adminSession = $this->createStub(AdminSession::class);
-        $adminSession->method('getNumberOfSessions')->willReturn(0);
         $adminSession->method('getNumberOfOnlineUsers')->willReturn(0);
 
         $adminFaq = $this->createStub(AdminFaq::class);
         $adminFaq->method('getInactiveFaqsData')->willReturn([]);
 
         $backup = $this->createStub(Backup::class);
-        $backup->method('getLastBackupInfo')->willReturn(['lastBackupDate' => '2026-03-01', 'isBackupOlderThan30Days' => false]);
+        $backup
+            ->method('getLastBackupInfo')
+            ->willReturn(['lastBackupDate' => '2026-03-01', 'isBackupOlderThan30Days' => false]);
 
         return [$adminSession, $adminFaq, $backup];
     }
@@ -620,6 +629,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -635,6 +645,7 @@ final class DashboardControllerTest extends TestCase
         self::assertStringContainsString('card bg-danger text-white', (string) $response->getContent());
         self::assertStringContainsString('4.0.0', (string) $response->getContent());
     }
+
     /**
      * @throws \Exception
      */
@@ -645,6 +656,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -671,6 +683,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -694,6 +707,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -718,6 +732,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),
@@ -744,6 +759,7 @@ final class DashboardControllerTest extends TestCase
 
         $controller = new DashboardController(
             $adminSession,
+            $this->createDailyVisits(),
             $adminFaq,
             $backup,
             new RecentUsers($this->configuration),

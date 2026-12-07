@@ -243,7 +243,6 @@ class Migration420RC3Test extends TestCase
         $db->query('CREATE TABLE b_faqconfig (config_name VARCHAR(255) PRIMARY KEY, config_value TEXT)');
         $db->query('CREATE TABLE b_faqadminlog (id INTEGER PRIMARY KEY, hash VARCHAR(64))');
         $db->query('CREATE INDEX idx_hash ON b_faqadminlog (hash)');
-        $db->query('CREATE TABLE b_faqsessions (sid INTEGER PRIMARY KEY, time INTEGER)');
         $db->query('CREATE TABLE b_faqapi_keys (id INTEGER PRIMARY KEY, api_key VARCHAR(64) NOT NULL)');
         $db->query('CREATE TABLE b_faqpush_subscriptions (id INTEGER PRIMARY KEY, endpoint_hash VARCHAR(64) NOT NULL)');
         $db->query(
@@ -274,7 +273,6 @@ class Migration420RC3Test extends TestCase
         // The index that had the shared name moved to the prefixed one, the missing ones exist
         $this->assertSame('', $this->indexDefinition('idx_hash'));
         $this->assertSame('CREATE INDEX idx_hash_b_ ON b_faqadminlog (hash)', $this->indexDefinition('idx_hash_b_'));
-        $this->assertSame('CREATE INDEX idx_time_b_ ON b_faqsessions (time)', $this->indexDefinition('idx_time_b_'));
         $this->assertSame('', $this->indexDefinition('idx_faquserdata_entra_oid'));
 
         foreach ([

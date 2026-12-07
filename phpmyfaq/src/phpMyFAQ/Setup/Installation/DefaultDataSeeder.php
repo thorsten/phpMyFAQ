@@ -170,7 +170,6 @@ class DefaultDataSeeder
             'main.administrationMail' => 'webmaster@example.org',
             'main.contactInformation' => '',
             'main.enableAdminLog' => 'true',
-            'main.enableUserTracking' => 'true',
             'main.contentGapRetentionDays' => '180',
             'main.metaDescription' => 'phpMyFAQ should be the answer for all questions in life',
             'main.metaPublisher' => '__PHPMYFAQ_PUBLISHER__',

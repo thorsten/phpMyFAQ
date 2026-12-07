@@ -147,7 +147,6 @@ $PMF_LANG["ad_menu_news_edit"] = "FAQ Nyheder";
 $PMF_LANG["ad_menu_open"] = "Åbne spørgsmål";
 $PMF_LANG["ad_menu_stat"] = "Statistik";
 $PMF_LANG["ad_menu_cookie"] = "Indstil cookies";
-$PMF_LANG["ad_menu_session"] = "Vis sessioner";
 $PMF_LANG["ad_menu_adminlog"] = "Vis admin-log";
 $PMF_LANG["ad_menu_passwd"] = "Skift adgangskode";
 $PMF_LANG["ad_menu_logout"] = "Log ud";
@@ -310,27 +309,18 @@ $PMF_LANG["ad_adus_exerr"] = "Brugernavn eksisterer allerede.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Tid";
-$PMF_LANG["ad_sess_pageviews"] = "Sidevisninger";
 $PMF_LANG["ad_sess_search"] = "Søg";
 $PMF_LANG["ad_sess_sfs"] = "Søg efter sessioner";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. handlinger";
-$PMF_LANG["ad_sess_s_date"] = "Dato";
 $PMF_LANG["ad_sess_s_after"] = "efter";
 $PMF_LANG["ad_sess_s_before"] = "før";
 $PMF_LANG["ad_sess_s_search"] = "Søg";
-$PMF_LANG["ad_sess_session"] = "Session";
 $PMF_LANG["ad_sess_r"] = "Søgeresultater for";
-$PMF_LANG["ad_sess_referer"] = "Referer";
-$PMF_LANG["ad_sess_browser"] = "Browser";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategori";
 $PMF_LANG["ad_sess_ai_artikel"] = "Post";
 $PMF_LANG["ad_sess_ai_sb"] = "Søgestrenge";
 $PMF_LANG["ad_sess_ai_sid"] = "Session ID";
-$PMF_LANG["ad_sess_back"] = "Tilbage";
-$PMF_LANG['ad_sess_noentry'] = "Ingen post";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Vurderingsstatistik";
@@ -410,18 +400,8 @@ $PMF_LANG["ad_adminlog_date"] = "Dato";
 $PMF_LANG["ad_adminlog_user"] = "Bruger";
 $PMF_LANG["ad_adminlog_ip"] = "IP-adresse";
 
-$PMF_LANG["ad_stat_sess"] = "Sessioner";
-$PMF_LANG["ad_stat_days"] = "Dage";
-$PMF_LANG["ad_stat_vis"] = "Sessioner (Besøg)";
-$PMF_LANG["ad_stat_vpd"] = "Besøg pr. dag";
-$PMF_LANG["ad_stat_fien"] = "Første log";
-$PMF_LANG["ad_stat_laen"] = "Sidste log";
-$PMF_LANG["ad_stat_browse"] = "gennemse sessioner";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Tid";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
-$PMF_LANG["ad_sess_ip"] = "IP-adresse";
 
 $PMF_LANG["ad_ques_take"] = "Besvar spørgsmålet";
 $PMF_LANG["no_cats"] = "Ingen kategorier fundet.";
@@ -437,7 +417,6 @@ $PMF_LANG["ad_log_usde"] = "Slettede følgende bruger: ";
 $PMF_LANG["ad_log_beed"] = "Redigeringsformular for følgende bruger: ";
 $PMF_LANG["ad_log_bede"] = "Slettede følgende post: ";
 
-$PMF_LANG["msgVisits"] = "Besøg";
 $PMF_LANG["ad_start_articles"] = "Artikler";
 $PMF_LANG["msgComments"] = "Kommentarer";
 
@@ -448,7 +427,6 @@ $PMF_LANG["msgCopy"] = "Kopier";
 $PMF_LANG["ad_categ_process"] = "Behandler kategorier...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Du er ikke autoriseret.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "forrige side";
@@ -516,7 +494,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "E-mail-adresse på administra
 $LANG_CONF["main.contactInformation"] = ["area", "Kontaktinformation"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Maksimal størrelse for vedhæftninger i bytes (maks. %s bytes)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Aktiver synlighed af vedhæftninger"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Aktiver brugersporing"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Brug admin log?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Aktiver kategoribegrænsninger"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Kontroller IP i administration"];
@@ -581,9 +558,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Brug en captcha kode for at
 $PMF_LANG['ad_session_expiring'] = 'Din session udløber om %d minutter: vil du fortsætte med at arbejde?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Session styring';
-$PMF_LANG['ad_stat_choose'] = 'Vælg måneden';
-$PMF_LANG['ad_stat_delete'] = 'Slet de valgte sessioner med det samme?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'FAQ Ordliste';
@@ -616,7 +590,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Brugerkontoen er beskyttet. ";
 $PMF_LANG['ad_user_deleteUser'] = "Slet bruger";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "sidst ændret";
-$PMF_LANG['ad_gen_cancel'] = "Annuller";
 $PMF_LANG['permission::addglossary'] = "Tilføj ordliste-element";
 $PMF_LANG['permission::editglossary'] = "Rediger ordliste-element";
 $PMF_LANG['permission::delglossary'] = "Slet ordliste-element";
@@ -1126,7 +1099,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Tillad downloads f
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Bemærk! Hvis du indtaster en adgangskode, overskriver du brugerens adgangskode.";
 $PMF_LANG["ad_delete_all_votings"] = "Ryd alle stemmer";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatorer";
-$PMF_LANG['ad_clear_all_visits'] = "Ryd alle besøg";
 $PMF_LANG['ad_reset_visits_success'] = 'Nulstillingen af besøg var succesfuld.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Aktiver indbygget Markdown editor'];
 
@@ -1351,10 +1323,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Import & Eksport';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Det ser ud til at filen ikke har den rigtige struktur. Kontroller venligst strukturen baseret på de givne krav igen.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Eksporter sessioner som CSV-fil';
-$PMF_LANG['msgExportSessions'] = 'Eksporter sessioner';
-$PMF_LANG['msgExportSessionsFrom'] = 'Fra';
-$PMF_LANG['msgExportSessionsTo'] = 'Til';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Rediger formularer';
@@ -1673,7 +1641,6 @@ $PMF_LANG['ad_category_inactive'] = 'inaktiv';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Der er ikke angivet et gyldigt kategori-ID.';
 $PMF_LANG['ad_category_toggle'] = 'Vis eller skjul underkategorier af';
 $PMF_LANG['ad_category_translations'] = 'Oversættelser';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Dette sletter permanent alle sporings- og sessionsdata. Handlingen kan ikke fortrydes. Vil du fortsætte?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategoribegrænsninger';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Vælg en gruppe for at administrere kategoribegrænsninger for dens rettigheder.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Vælg kategorier for at begrænse denne rettighed. Lad feltet være tomt for ubegrænset adgang.';
@@ -1693,9 +1660,6 @@ $PMF_LANG['ad_group_select_group'] = 'Vælg en gruppe på listen for at se og re
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Der er ikke angivet en understøttet sprogkode.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Gennemtving ikke en layouttilstand';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Denne rettighed gælder for et bredere sprog- eller kategoriområde end dit eget. Du kan kun ændre rettigheder inden for dit eget område.';
-$PMF_LANG['ad_sess_count'] = 'Registrerede sessioner';
-$PMF_LANG['ad_sess_no_sessions'] = 'Der blev ikke registreret nogen sessioner denne dag.';
-$PMF_LANG['ad_sess_view'] = 'Vis';
 $PMF_LANG['ad_user_filter'] = 'Filtrer brugere…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Sprogbegrænsninger';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Sprogbegrænsningerne kunne ikke gemmes.';
@@ -1770,7 +1734,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'For mange mislykkede forsøg. Prøv igen sene
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'To-faktor-autentificering er aktiv. Fjern først den nuværende konfiguration for at registrere en ny enhed.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'For mange forkerte koder. Prøv igen senere.';
 $PMF_LANG['msgUnknownUser'] = 'Ukendt bruger (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Datointerval for besøgende';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Udgiv FAQs';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Spørgsmål besvaret';

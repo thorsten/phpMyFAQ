@@ -62,8 +62,6 @@ final class OverviewControllerWebTest extends ControllerWebTestCase
 {
     public function testOverviewPageIsReachable(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/overview.html');
 
         self::assertResponseIsSuccessful($response);

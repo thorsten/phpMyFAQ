@@ -17,7 +17,6 @@ use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +31,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         ?Comments $comments = null,
         ?StopWords $stopWords = null,
         ?User $user = null,
-        ?UserSession $userSession = null,
         ?Notification $notification = null,
         ?Gravatar $gravatar = null,
     ): CommentController {
@@ -49,7 +47,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             $faq,
             $comments ?? $this->createStub(Comments::class),
             $stopWords ?? $this->createStub(StopWords::class),
-            $userSession ?? $this->createStub(UserSession::class),
             $language,
             $user ?? $this->createStub(User::class),
             $notification ?? $this->createStub(Notification::class),
@@ -633,10 +630,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_comment', 1);
-
         $notification = $this->createMock(Notification::class);
         $notification->expects($this->once())->method('sendFaqCommentNotification');
 
@@ -651,7 +644,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             faq: $faq,
             comments: $comments,
             stopWords: $stopWords,
-            userSession: $userSession,
             notification: $notification,
             gravatar: $gravatar,
         );
@@ -701,16 +693,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->exactly(2))->method('userTracking')->withAnyParameters();
-
-        $controller = $this->createController(
-            faq: $faq,
-            comments: $comments,
-            stopWords: $stopWords,
-            userSession: $userSession,
-        );
+        $controller = $this->createController(faq: $faq, comments: $comments, stopWords: $stopWords);
         [$session, $csrfToken] = $this->createValidCsrfSession();
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
@@ -761,10 +744,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_comment', 1);
-
         $notification = $this->createMock(Notification::class);
         $notification->expects($this->once())->method('sendFaqCommentNotification');
 
@@ -779,7 +758,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             faq: $faq,
             comments: $comments,
             stopWords: $stopWords,
-            userSession: $userSession,
             notification: $notification,
             gravatar: $gravatar,
         );
@@ -825,7 +803,13 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $notification = $this->createMock(Notification::class);
         $notification->expects($this->never())->method('sendFaqCommentNotification');
 
-        $response = $this->createGuestComment($user, $comments, $notification, 'Registered User', 'registered@example.com');
+        $response = $this->createGuestComment(
+            $user,
+            $comments,
+            $notification,
+            'Registered User',
+            'registered@example.com',
+        );
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
@@ -923,9 +907,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $stopWords = $this->createStub(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);
 
-        $userSession = $this->createStub(UserSession::class);
-        $userSession->method('setCurrentUser')->willReturnSelf();
-
         $gravatar = $this->createStub(Gravatar::class);
         $gravatar->method('getImageUrl')->willReturn('https://secure.gravatar.com/avatar/guest');
 
@@ -934,7 +915,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             comments: $comments,
             stopWords: $stopWords,
             user: $user,
-            userSession: $userSession,
             notification: $notification,
             gravatar: $gravatar,
         );
@@ -946,15 +926,23 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
 
-        $request = Request::create('/api/comment/create', 'POST', [], [], [], ['REQUEST_TIME' => 1758355200], json_encode([
-            'pmf-csrf-token' => $csrfToken,
-            'type' => 'faq',
-            'id' => 1,
-            'user' => $username,
-            'mail' => $email,
-            'comment_text' => 'probe',
-            'captcha' => '',
-        ], JSON_THROW_ON_ERROR));
+        $request = Request::create(
+            '/api/comment/create',
+            'POST',
+            [],
+            [],
+            [],
+            ['REQUEST_TIME' => 1758355200],
+            json_encode([
+                'pmf-csrf-token' => $csrfToken,
+                'type' => 'faq',
+                'id' => 1,
+                'user' => $username,
+                'mail' => $email,
+                'comment_text' => 'probe',
+                'captcha' => '',
+            ], JSON_THROW_ON_ERROR),
+        );
 
         return $controller->create($request);
     }

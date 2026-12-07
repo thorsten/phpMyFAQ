@@ -14,8 +14,6 @@ final class ContactControllerWebTest extends ControllerWebTestCase
 {
     public function testContactPageRenders(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/contact.html');
 
         self::assertResponseIsSuccessful($response);
@@ -26,7 +24,6 @@ final class ContactControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.contactInformation' => "Line one\nLine two",
             'layout.contactInformationHTML' => false,
         ]);
@@ -42,7 +39,6 @@ final class ContactControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.contactInformation' => '&lt;strong&gt;HTML contact&lt;/strong&gt;',
             'layout.contactInformationHTML' => true,
         ]);
@@ -57,7 +53,6 @@ final class ContactControllerWebTest extends ControllerWebTestCase
     {
         $this->getConfiguration()->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.contactInformation' => '&lt;strong&gt;Escaped contact&lt;/strong&gt;',
             'layout.contactInformationHTML' => false,
         ]);

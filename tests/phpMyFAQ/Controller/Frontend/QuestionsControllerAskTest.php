@@ -15,7 +15,6 @@ use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -65,7 +64,6 @@ final class QuestionsControllerAskTest extends TestCase
         $this->initializeDatabaseStatics($this->dbHandle);
         $this->configuration->getAll();
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'records.allowQuestionsForGuests' => 0,
         ]);
 
@@ -101,7 +99,6 @@ final class QuestionsControllerAskTest extends TestCase
         ]);
 
         $controller = new QuestionsController(
-            new UserSession($this->configuration),
             $this->createMock(CaptchaInterface::class),
             $this->createMock(CaptchaHelperInterface::class),
         );

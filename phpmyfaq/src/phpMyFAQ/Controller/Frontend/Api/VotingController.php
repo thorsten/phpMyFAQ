@@ -30,7 +30,6 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,7 +48,6 @@ final class VotingController extends AbstractController
 
     public function __construct(
         private readonly Rating $rating,
-        private readonly UserSession $userSession,
         private readonly ContentGapService $contentGapService,
     ) {
         parent::__construct();
@@ -61,8 +59,6 @@ final class VotingController extends AbstractController
     #[Route(path: 'voting', name: 'api.public.voting.create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -102,11 +98,8 @@ final class VotingController extends AbstractController
         }
 
         if (!$this->rating->check($faqId, $userIp)) {
-            $this->userSession->userTracking('error_save_voting', $faqId);
             return $this->json(['error' => Translation::get(key: 'err_VoteTooMuch')], Response::HTTP_BAD_REQUEST);
         }
-
-        $this->userSession->userTracking('save_voting', $faqId);
 
         $votingData = new Vote();
         $votingData->setFaqId($faqId)->setVote($vote)->setIp($userIp);

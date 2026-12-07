@@ -138,6 +138,20 @@ Changes to review when updating to phpMyFAQ 4.3:
 - **E-mail queue.** Queued e-mail (`mail.useQueue`) is processed by every runner, so it no longer needs its own worker
   call. Without an active runner no e-mail is sent; saving the configuration with `mail.useQueue` enabled and no active
   runner shows a warning.
+- **Visitor tracking removed (privacy).** phpMyFAQ no longer records what a single visitor did. The page
+  **Statistics >> View sessions**, the setting **Enable user tracking** (`main.enableUserTracking`) and the `pmf-sid`
+  cookie are gone. The update **deletes the tracking data for good**: it drops the table `faqsessions` and deletes the
+  tracking files `content/core/data/tracking<DDMMYYYY>`. If you still need this data, export the sessions as CSV in
+  4.2 (**Statistics >> View sessions**) or copy the table and the files **before** you update; a database backup made
+  with 4.3 no longer contains them. Only the number of sessions per day is kept, in the new table `faqvisitsdaily`, so
+  the visitor chart on the dashboard keeps its history. The days are cut with the current UTC offset of the server.
+  Counts from 4.0 to 4.2 are too high, because every page view was counted as a new session in these versions. From
+  4.3 on a visit is counted once per day and PHP session, for public pages and for visitors that are not on the bot
+  ignore list; nothing but the number of the day is stored. Remove `pmf-sid` from your cookie policy. The number of
+  users online on the dashboard now always counts the logged-in users. The right `viewlog` is kept and is now called
+  "View statistics"; it still guards the ratings, the search statistics, the content gaps and the dashboard charts.
+  The scheduler task `session_cleanup` and the admin API routes `DELETE statistics/sessions`,
+  `DELETE statistics/visits/clear` and `POST session/export` were removed.
 - **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
   install from Git or with Composer, run `composer install`. The runners keep their lock files in
   `content/core/locks/`, which ships with the package and must be writable. If it is not, web cron answers with HTTP
@@ -204,10 +218,11 @@ refuses every LDAP login.
 **Passkeys.** phpMyFAQ tracks the signature counter of an authenticator and refuses a login when the counter does not
 increase. The browser origin has to match `main.referenceURL` including the port.
 
-**Visitor session cookie.** With `main.enableUserTracking` enabled, phpMyFAQ sets the `pmf-sid` cookie again (HttpOnly,
-SameSite=Lax, Secure on HTTPS, one hour, renewed on each tracked page view). Since 4.0 the cookie was missing and every
-tracked page view was counted as a new session, so the session statistics of that time are inflated. Add `pmf-sid` to
-your cookie policy or disable user tracking. The cookie is scoped to the host and path of `main.referenceURL`.
+**Visitor session cookie.** With `main.enableUserTracking` enabled, phpMyFAQ 4.2 sets the `pmf-sid` cookie again
+(HttpOnly, SameSite=Lax, Secure on HTTPS, one hour, renewed on each tracked page view). Since 4.0 the cookie was missing
+and every tracked page view was counted as a new session, so the session statistics of that time are inflated. The
+cookie is scoped to the host and path of `main.referenceURL`. phpMyFAQ 4.3 removes the visitor tracking and this cookie,
+see [Updating from phpMyFAQ 4.2.x to 4.3](#updating-from-phpmyfaq-42x-to-43).
 
 **E-mail.**
 
