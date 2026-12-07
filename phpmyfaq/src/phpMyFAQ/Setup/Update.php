@@ -281,7 +281,8 @@ class Update extends AbstractSetup
     /**
      * Returns the migrations this update has to execute, in version order: everything newer
      * than the installed version, already-applied migrations that were amended after this
-     * installation executed them, and back-ported migrations it never executed.
+     * installation executed them, back-ported migrations it never executed, and the migration
+     * of an installed development version when this installation never executed it.
      *
      * @return array<string, MigrationInterface>
      */
@@ -295,9 +296,34 @@ class Update extends AbstractSetup
             $this->version,
             array_keys($appliedChecksums),
         );
+        $pendingMigrations += $this->getUnrecordedDevelopmentMigration($appliedChecksums);
         uksort($pendingMigrations, callback: 'version_compare');
 
         return $pendingMigrations;
+    }
+
+    /**
+     * Returns the migration of an installed development version when no execution of it is
+     * recorded. An installation made at that version got its schema from the installer, which
+     * records no migration: the migration of an unreleased version keeps growing, and its later
+     * steps would never reach such an installation, as it is neither older than the migration
+     * nor known to have applied it. Migration operations are required to be re-run safe.
+     *
+     * Released versions are left alone: their migrations are final, so an installation made at
+     * one has nothing to catch up on.
+     *
+     * @param array<string, string|null> $appliedChecksums
+     * @return array<string, MigrationInterface>
+     */
+    private function getUnrecordedDevelopmentMigration(array $appliedChecksums): array
+    {
+        if (!str_ends_with($this->version, '-dev') || array_key_exists($this->version, $appliedChecksums)) {
+            return [];
+        }
+
+        $migration = $this->migrationRegistry->getMigration($this->version);
+
+        return $migration instanceof MigrationInterface ? [$this->version => $migration] : [];
     }
 
     /**

@@ -6,6 +6,9 @@ namespace phpMyFAQ\Setup;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Setup\Migration\AbstractMigration;
+use phpMyFAQ\Setup\Migration\MigrationRegistry;
+use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -84,6 +87,7 @@ final class UpdateRunnerDryRunTest extends TestCase
 
     public function testRunDryRunFromTheCurrentVersionHasNothingToApply(): void
     {
+        $this->recordAllMigrationsAsExecuted();
         $runner = new UpdateRunner($this->configuration, new System());
 
         $this->assertSame(Command::SUCCESS, $runner->runDryRun($this->style(), System::getVersion()));
@@ -148,5 +152,24 @@ final class UpdateRunnerDryRunTest extends TestCase
         $this->assertStringContainsString('Total Migrations: 1', $rendered);
         $this->assertStringContainsString('Total Operations: 8', $rendered);
         $this->assertStringContainsString('- sql: 1', $rendered);
+    }
+
+    /**
+     * An installation that executed every migration up to the current version; one made at an
+     * unreleased version without such records runs the migration of that version on its first update.
+     */
+    private function recordAllMigrationsAsExecuted(): void
+    {
+        $tracker = new MigrationTracker($this->configuration);
+        $tracker->ensureTableExists();
+
+        foreach (new MigrationRegistry($this->configuration)->getMigrations() as $migration) {
+            $tracker->recordMigration(
+                $migration->getVersion(),
+                1,
+                $migration instanceof AbstractMigration ? $migration->getChecksum() : null,
+                $migration->getDescription(),
+            );
+        }
     }
 }

@@ -172,6 +172,29 @@ class UpdateTest extends TestCase
         $this->assertSame(1, $this->dbHandle->numRows($result), 'Missing column must be added by the update');
     }
 
+    public function testApplyUpdatesRunsTheMigrationOfTheInstalledVersionThatWasNeverRecorded(): void
+    {
+        // Simulate an installation made at 4.3.0-dev before its migration dropped the session
+        // tracking: the installer records no migration, so neither the version comparison nor
+        // the checksum comparison selects 4.3.0-dev, and the sessions would stay unconverted.
+        $this->dbHandle->query('CREATE TABLE faqsessions (sid INTEGER PRIMARY KEY, user_id INTEGER, ip VARCHAR(64), time INTEGER)');
+        $this->dbHandle->query("INSERT INTO faqsessions (sid, user_id, ip, time) VALUES (1, 0, '192.168.0.0', 1728000000)");
+        $this->dbHandle->query('DELETE FROM faqvisitsdaily');
+
+        $configuration = new Configuration($this->dbHandle);
+        $configuration->set('main.currentVersion', '4.3.0-dev');
+
+        $update = new Update(new System(), $configuration);
+        $update->version = '4.3.0-dev';
+        $this->assertTrue($update->applyUpdates());
+
+        $sessionTable = $this->dbHandle->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'faqsessions'");
+        $this->assertSame(0, $this->dbHandle->numRows($sessionTable), 'The session table must be dropped');
+
+        $visits = $this->dbHandle->fetchObject($this->dbHandle->query('SELECT SUM(visits) AS total FROM faqvisitsdaily'));
+        $this->assertSame(1, (int) $visits->total, 'The recorded session must survive as a visit');
+    }
+
     public function testApplyUpdatesReRunsMigrationRecordedWithoutChecksum(): void
     {
         // Simulate an installation that executed 4.2.0-alpha.2 before checksums were

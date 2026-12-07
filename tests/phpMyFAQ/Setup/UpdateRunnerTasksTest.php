@@ -6,6 +6,9 @@ namespace phpMyFAQ\Setup;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Setup\Migration\AbstractMigration;
+use phpMyFAQ\Setup\Migration\MigrationRegistry;
+use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -318,6 +321,7 @@ final class UpdateRunnerTasksTest extends TestCase
 
     public function testUpdateDatabaseFromTheCurrentVersionAppliesNothingAndLeavesMaintenanceMode(): void
     {
+        $this->recordAllMigrationsAsExecuted();
         $this->configuration->set('main.currentVersion', System::getVersion());
         $runner = $this->runner();
         $this->setProperty($runner, 'installedVersion', System::getVersion());
@@ -396,6 +400,25 @@ final class UpdateRunnerTasksTest extends TestCase
 
         foreach ($entries as $entry) {
             $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+    }
+
+    /**
+     * An installation that executed every migration up to the current version; one made at an
+     * unreleased version without such records runs the migration of that version on its first update.
+     */
+    private function recordAllMigrationsAsExecuted(): void
+    {
+        $tracker = new MigrationTracker($this->configuration);
+        $tracker->ensureTableExists();
+
+        foreach (new MigrationRegistry($this->configuration)->getMigrations() as $migration) {
+            $tracker->recordMigration(
+                $migration->getVersion(),
+                1,
+                $migration instanceof AbstractMigration ? $migration->getChecksum() : null,
+                $migration->getDescription(),
+            );
         }
     }
 }
