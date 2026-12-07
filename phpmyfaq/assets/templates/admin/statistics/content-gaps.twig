@@ -121,7 +121,7 @@
               <th scope="col" class="text-end">{{ 'msgContentGapsAverage' | translate }}</th>
               <th scope="col" class="text-end">{{ 'msgContentGapsVotes' | translate }}</th>
               {% for reason in reasons %}
-                <th scope="col" class="text-end">{{ reason.translationKey() | translate }}</th>
+                <th scope="col" class="text-end text-wrap">{{ reason.translationKey() | translate }}</th>
               {% endfor %}
               <th scope="col" class="text-end">{{ 'msgContentGapsAction' | translate }}</th>
             </tr>
