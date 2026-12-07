@@ -146,7 +146,6 @@ $PMF_LANG["ad_menu_news_edit"] = "FAQ خبریں";
 $PMF_LANG["ad_menu_open"] = "کھلے سوالات";
 $PMF_LANG["ad_menu_stat"] = "اعداد و شمار";
 $PMF_LANG["ad_menu_cookie"] = "کوکیز سیٹ کریں";
-$PMF_LANG["ad_menu_session"] = "سیشن دیکھیں";
 $PMF_LANG["ad_menu_adminlog"] = "ایڈمن لاگ دیکھیں";
 $PMF_LANG["ad_menu_passwd"] = "پاس ورڈ تبدیل کریں";
 $PMF_LANG["ad_menu_logout"] = "لاگ آؤٹ";
@@ -309,27 +308,18 @@ $PMF_LANG["ad_adus_exerr"] = "صارف نام پہلے ہی موجود ہے۔";
 // سیشنز
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "سیشن ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "وقت";
-$PMF_LANG["ad_sess_pageviews"] = "صفحہ نظارے";
 $PMF_LANG["ad_sess_search"] = "تلاش";
 $PMF_LANG["ad_sess_sfs"] = "سیشنز کی تلاش کریں";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "کم از کم اعمال";
-$PMF_LANG["ad_sess_s_date"] = "تاریخ";
 $PMF_LANG["ad_sess_s_after"] = "بعد";
 $PMF_LANG["ad_sess_s_before"] = "پہلے";
 $PMF_LANG["ad_sess_s_search"] = "تلاش کریں";
-$PMF_LANG["ad_sess_session"] = "سیشن";
 $PMF_LANG["ad_sess_r"] = "تلاش کے نتائج برائے";
-$PMF_LANG["ad_sess_referer"] = "حوالہ دینے والا";
-$PMF_LANG["ad_sess_browser"] = "براؤزر";
 $PMF_LANG["ad_sess_ai_rubrik"] = "زمرہ";
 $PMF_LANG["ad_sess_ai_artikel"] = "ریکارڈ";
 $PMF_LANG["ad_sess_ai_sb"] = "تلاش کے الفاظ";
 $PMF_LANG["ad_sess_ai_sid"] = "سیشن ID";
-$PMF_LANG["ad_sess_back"] = "واپس";
-$PMF_LANG['ad_sess_noentry'] = "کوئی اندراج نہیں ملا";
 
 // اعداد و شمار
 $PMF_LANG["ad_rs"] = "ریٹنگ کے اعداد و شمار";
@@ -409,18 +399,8 @@ $PMF_LANG["ad_adminlog_date"] = "تاریخ";
 $PMF_LANG["ad_adminlog_user"] = "صارف";
 $PMF_LANG["ad_adminlog_ip"] = "IP پتہ";
 
-$PMF_LANG["ad_stat_sess"] = "سیشنز";
-$PMF_LANG["ad_stat_days"] = "دن";
-$PMF_LANG["ad_stat_vis"] = "سیشنز (دورے)";
-$PMF_LANG["ad_stat_vpd"] = "فی دن دورے";
-$PMF_LANG["ad_stat_fien"] = "پہلا لاگ";
-$PMF_LANG["ad_stat_laen"] = "آخری لاگ";
-$PMF_LANG["ad_stat_browse"] = "سیشنز براؤز کریں";
-$PMF_LANG["ad_stat_ok"] = "ٹھیک ہے";
 
-$PMF_LANG["ad_sess_time"] = "وقت";
 $PMF_LANG["ad_sess_sid"] = "سیشن ID";
-$PMF_LANG["ad_sess_ip"] = "IP پتہ";
 
 $PMF_LANG["ad_ques_take"] = "سوال کا جواب دیں";
 $PMF_LANG["no_cats"] = "کوئی زمرہ نہیں ملا۔";
@@ -436,7 +416,6 @@ $PMF_LANG["ad_log_usde"] = "مندرجہ ذیل صارف کو حذف کر دیا
 $PMF_LANG["ad_log_beed"] = "مندرجہ ذیل صارف کے لیے ترمیم کا فارم: ";
 $PMF_LANG["ad_log_bede"] = "مندرجہ ذیل اندراج کو حذف کر دیا گیا: ";
 
-$PMF_LANG["msgVisits"] = "دورے";
 $PMF_LANG["ad_start_articles"] = "مضامین";
 $PMF_LANG["msgComments"] = "تبصرے";
 
@@ -447,7 +426,6 @@ $PMF_LANG["msgCopy"] = "کاپی کریں";
 $PMF_LANG["ad_categ_process"] = "زمرے پر عمل درآمد ہو رہا ہے...";
 
 // شامل کیا گیا v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "آپ کو اجازت نہیں ہے۔";
 
 // شامل کیا گیا v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "پچھلا صفحہ";
@@ -516,7 +494,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "ایڈمن کا ای میل �
 $LANG_CONF["main.contactInformation"] = ["area", "رابطہ کی معلومات"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "منسلکات کے لیے زیادہ سے زیادہ سائز بائٹس میں (زیادہ سے زیادہ %s بائٹس)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "منسلکات کی مرئیت کو فعال کریں"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "صارف کی ٹریکنگ کو فعال کریں"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "ایڈمن لاگ استعمال کریں؟"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "زمرے کی پابندیوں کو فعال کریں"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "ایڈمنسٹریشن میں IP چیک کریں"];
@@ -581,9 +558,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "عوامی فارم جمع 
 $PMF_LANG['ad_session_expiring'] = 'آپ کا سیشن %d منٹ میں ختم ہو جائے گا: کیا آپ کام جاری رکھنا چاہتے ہیں؟';
 
 // شامل کیا گیا v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'سیشنز کا انتظام';
-$PMF_LANG['ad_stat_choose'] = 'مہینہ منتخب کریں';
-$PMF_LANG['ad_stat_delete'] = 'منتخب شدہ سیشنز کو فوری طور پر حذف کریں؟';
 
 // شامل کیا گیا v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'FAQ لغت';
@@ -616,7 +590,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "یہ صارف اکاؤنٹ محف
 $PMF_LANG['ad_user_deleteUser'] = "صارف کو حذف کریں";
 $PMF_LANG['ad_user_status'] = "حالت";
 $PMF_LANG['ad_user_lastModified'] = "آخری ترمیم";
-$PMF_LANG['ad_gen_cancel'] = "منسوخ کریں";
 $PMF_LANG['permission::addglossary'] = "لغت میں نیا اندراج شامل کریں";
 $PMF_LANG['permission::editglossary'] = "لغت میں اندراج میں ترمیم کریں";
 $PMF_LANG['permission::delglossary'] = "لغت کا اندراج حذف کریں";
@@ -1113,7 +1086,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'مہمانوں ک�
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "توجہ! اگر آپ پاس ورڈ درج کرتے ہیں، تو یہ صارف کے پاس ورڈ کو اوور رائٹ کر دے گا۔";
 $PMF_LANG["ad_delete_all_votings"] = "تمام ووٹنگ کو صاف کریں";
 $PMF_LANG["categoryModeratorLabel"] = "ناظمین";
-$PMF_LANG['ad_clear_all_visits'] = "تمام دوروں کو صاف کریں";
 $PMF_LANG['ad_reset_visits_success'] = 'دوروں کو کامیابی سے دوبارہ ترتیب دیا گیا۔';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'بنڈل شدہ مارک ڈاؤن ایڈیٹر کو فعال کریں'];
 
@@ -1493,10 +1465,6 @@ $PMF_LANG['msgActivateMaintenanceMode'] = 'مرمت کا موڈ فعال کری�
 $PMF_LANG['msgCSVFileNotValidated'] = 'ایسا لگتا ہے کہ فائل میں صحیح ڈھانچہ نہیں ہے۔ براہ کرم دیے گئے تقاضوں کی بنیاد پر ڈھانچے کو دوبارہ چیک کریں۔';
 $PMF_LANG['msgCategoryImageReset'] = 'زمرے کی تصویر ری سیٹ کریں';
 $PMF_LANG['msgCreateDate'] = 'تخلیق کی تاریخ';
-$PMF_LANG['msgExportSessions'] = 'سیشنز برآمد کریں';
-$PMF_LANG['msgExportSessionsAsCSV'] = 'سیشنز کو CSV فائل کے طور پر برآمد کریں';
-$PMF_LANG['msgExportSessionsFrom'] = 'سے';
-$PMF_LANG['msgExportSessionsTo'] = 'تک';
 $PMF_LANG['msgImportRecordsColumnStructure'] = 'درآمد کی جانے والی CSV فائل میں اس ترتیب میں مندرجہ ذیل کالم ہونے چاہئیں، کالم ہیڈرز کے بغیر۔ ہر قطار کا مقصد ایک FAQ اندراج کی تعریف کرنا ہے۔ ستارے * سے نشان زد کالموں میں تمام خانوں میں قدر ہونی چاہیے۔';
 $PMF_LANG['msgNoHashAllowed'] = "'#' کا استعمال جائز نہیں ہے۔";
 $PMF_LANG['msgNoStickyFaqs'] = 'آپ کے پاس ابھی تک کوئی چسپاں ریکارڈز نہیں ہیں۔ آپ <a href="./faqs" class="alert-link">FAQ کے جائزے</a> میں ریکارڈز کو چسپاں کے طور پر نشان زد کر سکتے ہیں۔';
@@ -1650,7 +1618,6 @@ $PMF_LANG['ad_category_inactive'] = 'غیر فعال';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'کوئی درست زمرہ ID فراہم نہیں کی گئی۔';
 $PMF_LANG['ad_category_toggle'] = 'ذیلی زمرے دکھائیں یا چھپائیں:';
 $PMF_LANG['ad_category_translations'] = 'تراجم';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'یہ تمام ٹریکنگ اور سیشن ڈیٹا کو مستقل طور پر حذف کر دے گا۔ اس عمل کو واپس نہیں کیا جا سکتا۔ کیا آپ جاری رکھنا چاہتے ہیں؟';
 $PMF_LANG['ad_group_category_restrictions'] = 'زمرہ پابندیاں';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'کسی گروپ کی اجازتوں کے لیے زمرہ پابندیوں کا انتظام کرنے کے لیے گروپ منتخب کریں۔';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'اس اجازت کو محدود کرنے کے لیے زمرے منتخب کریں۔ غیر محدود رسائی کے لیے خالی چھوڑ دیں۔';
@@ -1670,9 +1637,6 @@ $PMF_LANG['ad_group_select_group'] = 'ترتیبات دیکھنے اور ترم�
 $PMF_LANG['ad_language_restrictions_no_language'] = 'کوئی معاون زبان کوڈ فراہم نہیں کیا گیا۔';
 $PMF_LANG['ad_layout_force_mode_none'] = 'لے آؤٹ موڈ لازمی نہ کریں';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'یہ اجازت آپ کے اپنے دائرے سے زیادہ وسیع زبان یا زمرے کے دائرے میں لاگو ہے۔ آپ صرف اپنے دائرے کے اندر ہی اجازتیں تبدیل کر سکتے ہیں۔';
-$PMF_LANG['ad_sess_count'] = 'ریکارڈ شدہ سیشنز';
-$PMF_LANG['ad_sess_no_sessions'] = 'اس دن کے لیے کوئی سیشن ریکارڈ نہیں ہوا۔';
-$PMF_LANG['ad_sess_view'] = 'دیکھیں';
 $PMF_LANG['ad_user_filter'] = 'صارفین فلٹر کریں…';
 $PMF_LANG['ad_user_language_restrictions'] = 'زبان کی پابندیاں';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'زبان کی پابندیاں محفوظ کرنے میں ناکامی ہوئی۔';
@@ -1747,7 +1711,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'بہت زیادہ ناکام کوششیں۔ �
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'دو مرحلہ توثیق فعال ہے۔ نیا آلہ رجسٹر کرنے کے لیے پہلے موجودہ کنفیگریشن ہٹائیں۔';
 $PMF_LANG['msgTwofactorLockedOut'] = 'بہت زیادہ غلط کوڈز۔ براہ کرم بعد میں دوبارہ کوشش کریں۔';
 $PMF_LANG['msgUnknownUser'] = 'نامعلوم صارف (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'وزیٹرز کی تاریخ کی حد';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQs شائع کریں';
 $PMF_LANG['questionHistoryEventAnswered'] = 'سوال کا جواب دیا گیا';

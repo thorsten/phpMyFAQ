@@ -86,7 +86,6 @@ class DatabaseSchema
 
             'faqsearches' => $this->faqsearches(),
             'faqseo' => $this->faqseo(),
-            'faqsessions' => $this->faqsessions(),
             'faqstopwords' => $this->faqstopwords(),
             'faqtags' => $this->faqtags(),
             'faquser' => $this->faquser(),
@@ -96,6 +95,7 @@ class DatabaseSchema
             'faquser_right' => $this->faquserRight(),
             'faquser_right_language' => $this->faquserRightLanguage(),
             'faqvisits' => $this->faqvisits(),
+            'faqvisitsdaily' => $this->faqvisitsdaily(),
             'faqvoting' => $this->faqvoting(),
             'faqchat_messages' => $this->faqchatMessages(),
             'faqpush_subscriptions' => $this->faqpushSubscriptions(),
@@ -697,18 +697,6 @@ class DatabaseSchema
             ->primaryKey('id');
     }
 
-    public function faqsessions(): TableBuilder
-    {
-        return new TableBuilder($this->dialect)
-            ->table('faqsessions')
-            ->integer('sid', false)
-            ->integer('user_id', false)
-            ->varchar('ip', 64, false)
-            ->integer('time', false)
-            ->primaryKey('sid')
-            ->index('idx_time', 'time');
-    }
-
     public function faqstopwords(): TableBuilder
     {
         return new TableBuilder($this->dialect)
@@ -837,6 +825,18 @@ class DatabaseSchema
             ->integer('visits', false)
             ->integer('last_visit', false)
             ->primaryKey(['id', 'lang']);
+    }
+
+    /**
+     * One row per calendar day ("Y-m-d") with its number of visits; nothing about a single visitor is stored.
+     */
+    public function faqvisitsdaily(): TableBuilder
+    {
+        return new TableBuilder($this->dialect)
+            ->table('faqvisitsdaily')
+            ->varchar('day', 10, false)
+            ->integer('visits', false)
+            ->primaryKey('day');
     }
 
     public function faqvoting(): TableBuilder

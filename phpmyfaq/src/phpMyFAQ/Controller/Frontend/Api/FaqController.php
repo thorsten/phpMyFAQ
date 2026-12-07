@@ -42,7 +42,6 @@ use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +56,6 @@ final class FaqController extends AbstractController
         private readonly FaqHelper $faqHelper,
         private readonly Question $question,
         private readonly StopWords $stopWords,
-        private readonly UserSession $userSession,
         private readonly Language $language,
         private readonly CategoryHelper $categoryHelper,
         private readonly Notification $notification,
@@ -72,8 +70,6 @@ final class FaqController extends AbstractController
     #[Route(path: 'faq/create', name: 'api.private.faq.create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-
         $categoryPermission = new CategoryPermission($this->configuration);
         $faqPermission = new FaqPermission($this->configuration);
 
@@ -172,8 +168,6 @@ final class FaqController extends AbstractController
             if ($answer !== '' && !$this->stopWords->checkBannedWord(strip_tags($answer))) {
                 return $this->json(['error' => Translation::get(key: 'errSaveEntries')], Response::HTTP_BAD_REQUEST);
             }
-
-            $this->userSession->userTracking('save_new_entry', 0);
 
             $autoActivate = $this->configuration->get(item: 'records.defaultActivation');
 

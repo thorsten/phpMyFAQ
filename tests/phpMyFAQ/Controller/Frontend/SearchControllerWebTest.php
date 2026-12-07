@@ -15,7 +15,6 @@ final class SearchControllerWebTest extends ControllerWebTestCase
     public function testSearchPageRendersAdvancedSearchView(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'search.enableElasticsearch' => false,
             'search.enableOpenSearch' => false,
         ]);
@@ -30,7 +29,6 @@ final class SearchControllerWebTest extends ControllerWebTestCase
     public function testSearchPageRendersTaggedEntriesView(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'search.enableElasticsearch' => false,
             'search.enableOpenSearch' => false,
         ]);
@@ -46,7 +44,6 @@ final class SearchControllerWebTest extends ControllerWebTestCase
     public function testSearchPageChecksAllLanguagesToggleWhenRequested(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'search.enableElasticsearch' => false,
             'search.enableOpenSearch' => false,
         ]);
@@ -61,7 +58,6 @@ final class SearchControllerWebTest extends ControllerWebTestCase
     public function testAdvancedSearchPageShowsPopularSearchesSidebar(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'search.enableElasticsearch' => false,
             'search.enableOpenSearch' => false,
         ]);

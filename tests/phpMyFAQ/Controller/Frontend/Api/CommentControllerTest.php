@@ -21,7 +21,6 @@ use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -42,7 +41,6 @@ class CommentControllerTest extends TestCase
     private Faq $faq;
     private Comments $comments;
     private StopWords $stopWords;
-    private UserSession $userSession;
     private Language $language;
     private User $user;
     private Notification $notification;
@@ -69,7 +67,6 @@ class CommentControllerTest extends TestCase
         $this->faq = $this->createStub(Faq::class);
         $this->comments = $this->createStub(Comments::class);
         $this->stopWords = $this->createStub(StopWords::class);
-        $this->userSession = $this->createStub(UserSession::class);
         $this->language = $this->createStub(Language::class);
         $this->user = $this->createStub(User::class);
         $this->notification = $this->createStub(Notification::class);
@@ -91,7 +88,6 @@ class CommentControllerTest extends TestCase
             $this->faq,
             $this->comments,
             $this->stopWords,
-            $this->userSession,
             $this->language,
             $this->user,
             $this->notification,

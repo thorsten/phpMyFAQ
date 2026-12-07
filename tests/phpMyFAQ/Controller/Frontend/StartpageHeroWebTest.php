@@ -29,7 +29,6 @@ final class StartpageHeroWebTest extends ControllerWebTestCase
 
     public function testStartPageTilesShowTheFaqCountOfTheirCategory(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $this->seedStartPageCategoryWithOneFaq(821, 9821);
 
         $content = (string) $this->requestPublic('GET', '/')->getContent();

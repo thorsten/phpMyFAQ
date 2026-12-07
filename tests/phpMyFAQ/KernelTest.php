@@ -25,6 +25,7 @@ use phpMyFAQ\Tenant\TenantQuotas;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
@@ -44,6 +45,30 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(\phpMyFAQ\Queue\Runner\PostResponseCapability::class)]
 #[UsesClass(\phpMyFAQ\Queue\Runner\RunState::class)]
 #[UsesClass(\phpMyFAQ\Queue\Runner\RunThrottle::class)]
+#[UsesClass(\phpMyFAQ\EventListener\VisitCounterListener::class)]
+#[UsesClass(\phpMyFAQ\Visits\DailyVisits::class)]
+#[UsesClass(\phpMyFAQ\Visits\DailyVisitsRepository::class)]
+#[UsesClass(\phpMyFAQ\Attachment\AttachmentFactory::class)]
+#[UsesClass(\phpMyFAQ\Auth::class)]
+#[UsesClass(\phpMyFAQ\Auth\AuthDatabase::class)]
+#[UsesClass(\phpMyFAQ\Auth\PasswordHasher::class)]
+#[UsesClass(\phpMyFAQ\Configuration\LayoutSettings::class)]
+#[UsesClass(\phpMyFAQ\Controller\AbstractController::class)]
+#[UsesClass(\phpMyFAQ\Controller\Frontend\AbstractFrontController::class)]
+#[UsesClass(\phpMyFAQ\Encryption::class)]
+#[UsesClass(\phpMyFAQ\Permission::class)]
+#[UsesClass(\phpMyFAQ\Permission\BasicPermission::class)]
+#[UsesClass(\phpMyFAQ\Permission\BasicPermissionRepository::class)]
+#[UsesClass(\phpMyFAQ\Permission\LanguagePermissionRepository::class)]
+#[UsesClass(\phpMyFAQ\Seo::class)]
+#[UsesClass(\phpMyFAQ\Seo\SeoRepository::class)]
+#[UsesClass(\phpMyFAQ\Session\SessionWrapper::class)]
+#[UsesClass(\phpMyFAQ\Twig\TwigWrapper::class)]
+#[UsesClass(\phpMyFAQ\User::class)]
+#[UsesClass(\phpMyFAQ\User\CurrentUser::class)]
+#[UsesClass(\phpMyFAQ\User\UserData::class)]
+#[UsesClass(\phpMyFAQ\User\UserSession::class)]
+#[UsesTrait(\phpMyFAQ\User\CurrentUserSessionLookupTrait::class)]
 #[UsesClass(Configuration::class)]
 #[UsesClass(ContainerControllerResolver::class)]
 #[UsesClass(ApiExceptionListener::class)]

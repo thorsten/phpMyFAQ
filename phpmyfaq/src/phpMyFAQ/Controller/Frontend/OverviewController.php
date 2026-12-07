@@ -28,7 +28,6 @@ use phpMyFAQ\Twig\Extensions\CategoryNameTwigExtension;
 use phpMyFAQ\Twig\Extensions\CreateLinkTwigExtension;
 use phpMyFAQ\Twig\Extensions\FaqTwigExtension;
 use phpMyFAQ\User\CurrentUser;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -38,7 +37,6 @@ use Twig\Extension\AttributeExtension;
 final class OverviewController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly FaqHelper $faqHelper,
         private readonly Faq $faq,
     ) {
@@ -53,9 +51,6 @@ final class OverviewController extends AbstractFrontController
     #[Route(path: '/overview.html', name: 'public.overview', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('overview', 0);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentGroups, true);

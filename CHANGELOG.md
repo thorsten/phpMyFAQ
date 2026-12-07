@@ -11,6 +11,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - changed the minimum version for updates to phpMyFAQ 3.2.0 (Thorsten)
 - improved the remember-me login (Thorsten)
 - improved the background job queue with web cron and in-request runners, scheduled tasks and an administration page (Thorsten)
+- removed the per-session visitor tracking and the "View sessions" page, visits are only counted per day (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

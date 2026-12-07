@@ -154,13 +154,13 @@ class PdoPgsqlTest extends TestCase
             'faqright',
             'faqsearches',
             'faqseo',
-            'faqsessions',
             'faqstopwords',
             'faqtags',
             'faquser',
             'faquserdata',
             'faquserlogin',
             'faqvisits',
+            'faqvisitsdaily',
             'faqvoting',
             'faqchat_messages',
         ];
@@ -242,7 +242,9 @@ class PdoPgsqlTest extends TestCase
         $allQueries = implode("\n", $executedQueries);
         $this->assertStringContainsString('CREATE INDEX', $allQueries);
         $this->assertStringContainsString('idx_records', $allQueries);
-        $this->assertStringContainsString('idx_time', $allQueries);
+        $this->assertStringContainsString('idx_faqsearches_searchterm', $allQueries);
+        $this->assertStringContainsString('faqvisitsdaily', $allQueries);
+        $this->assertStringNotContainsString('faqsessions', $allQueries);
     }
 
     public function testCreateTablesWithPrefixOnDualArgIndexStatements(): void
@@ -259,11 +261,29 @@ class PdoPgsqlTest extends TestCase
 
         $allQueries = implode("\n", $executedQueries);
 
-        // idx_records and faqsessions_idx have two %s placeholders
+        // idx_records and faqquestion_history_idx have two %s placeholders
         $this->assertStringContainsString('idx_records_test_', $allQueries);
-        $this->assertStringContainsString('idx_time_test_', $allQueries);
+        $this->assertStringContainsString('idx_faqquestion_history_test_', $allQueries);
         $this->assertStringContainsString('ON test_faqcategoryrelations', $allQueries);
-        $this->assertStringContainsString('ON test_faqsessions', $allQueries);
+        $this->assertStringContainsString('ON test_faqquestion_history', $allQueries);
+    }
+
+    public function testCreateTablesCreatesTheDailyVisitsTableInsteadOfTheSessionsTable(): void
+    {
+        $executedQueries = [];
+        $this->dbMock
+            ->method('query')
+            ->willReturnCallback(function (string $query) use (&$executedQueries) {
+                $executedQueries[] = $query;
+                return true;
+            });
+
+        $this->pdoPgsql->createTables('test_');
+
+        $allQueries = implode("\n", $executedQueries);
+
+        $this->assertStringContainsString('CREATE TABLE test_faqvisitsdaily', $allQueries);
+        $this->assertStringNotContainsString('faqsessions', $allQueries);
     }
 
     public function testCreateTablesWithSchemaCreatesSchema(): void

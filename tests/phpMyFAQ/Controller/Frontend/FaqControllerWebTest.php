@@ -15,7 +15,6 @@ final class FaqControllerWebTest extends ControllerWebTestCase
     public function testAddFaqRendersDisabledStateWhenGuestsAreAllowedButNoCategoriesExist(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'records.allowNewFaqsForGuests' => true,
         ]);
 

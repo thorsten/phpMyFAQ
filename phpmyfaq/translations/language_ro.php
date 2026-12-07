@@ -147,7 +147,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Noutăți FAQ";
 $PMF_LANG["ad_menu_open"] = "Întrebări deschise";
 $PMF_LANG["ad_menu_stat"] = "Statistici";
 $PMF_LANG["ad_menu_cookie"] = "Setează cookie-uri";
-$PMF_LANG["ad_menu_session"] = "Vezi sesiuni";
 $PMF_LANG["ad_menu_adminlog"] = "Vezi jurnal administrare";
 $PMF_LANG["ad_menu_passwd"] = "Schimbă parola";
 $PMF_LANG["ad_menu_logout"] = "Deconectare";
@@ -310,27 +309,18 @@ $PMF_LANG["ad_adus_exerr"] = "Numele de utilizator există deja.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID sesiune";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Ora";
-$PMF_LANG["ad_sess_pageviews"] = "Vizualizări pagină";
 $PMF_LANG["ad_sess_search"] = "Căutare";
 $PMF_LANG["ad_sess_sfs"] = "Căutare sesiuni";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "min. acțiuni";
-$PMF_LANG["ad_sess_s_date"] = "Data";
 $PMF_LANG["ad_sess_s_after"] = "după";
 $PMF_LANG["ad_sess_s_before"] = "înainte";
 $PMF_LANG["ad_sess_s_search"] = "Căutare";
-$PMF_LANG["ad_sess_session"] = "Sesiune";
 $PMF_LANG["ad_sess_r"] = "Rezultate căutare pentru";
-$PMF_LANG["ad_sess_referer"] = "Referință";
-$PMF_LANG["ad_sess_browser"] = "Browser";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Categorie";
 $PMF_LANG["ad_sess_ai_artikel"] = "Înregistrare";
 $PMF_LANG["ad_sess_ai_sb"] = "Șiruri de căutare";
 $PMF_LANG["ad_sess_ai_sid"] = "ID sesiune";
-$PMF_LANG["ad_sess_back"] = "Înapoi";
-$PMF_LANG['ad_sess_noentry'] = "Nicio intrare";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Statistici evaluări";
@@ -410,18 +400,8 @@ $PMF_LANG["ad_adminlog_date"] = "Data";
 $PMF_LANG["ad_adminlog_user"] = "Utilizator";
 $PMF_LANG["ad_adminlog_ip"] = "Adresă IP";
 
-$PMF_LANG["ad_stat_sess"] = "Sesiuni";
-$PMF_LANG["ad_stat_days"] = "Zile";
-$PMF_LANG["ad_stat_vis"] = "Sesiuni (Vizite)";
-$PMF_LANG["ad_stat_vpd"] = "Vizite pe zi";
-$PMF_LANG["ad_stat_fien"] = "Primul jurnal";
-$PMF_LANG["ad_stat_laen"] = "Ultimul jurnal";
-$PMF_LANG["ad_stat_browse"] = "răsfoiește sesiuni";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Ora";
 $PMF_LANG["ad_sess_sid"] = "ID sesiune";
-$PMF_LANG["ad_sess_ip"] = "Adresă IP";
 
 $PMF_LANG["ad_ques_take"] = "Răspunde la întrebare";
 $PMF_LANG["no_cats"] = "Nu au fost găsite categorii.";
@@ -437,7 +417,6 @@ $PMF_LANG["ad_log_usde"] = "Următorul utilizator a fost șters: ";
 $PMF_LANG["ad_log_beed"] = "Formular de editare pentru următorul utilizator: ";
 $PMF_LANG["ad_log_bede"] = "Următoarea intrare a fost ștearsă: ";
 
-$PMF_LANG["msgVisits"] = "Vizite";
 $PMF_LANG["ad_start_articles"] = "Articole";
 $PMF_LANG["msgComments"] = "Comentarii";
 
@@ -448,7 +427,6 @@ $PMF_LANG["msgCopy"] = "Copiază";
 $PMF_LANG["ad_categ_process"] = "Procesare categorii...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Nu sunteți autorizat.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "pagina anterioară";
@@ -514,7 +492,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "Adresa de email a administrat
 $LANG_CONF["main.contactInformation"] = ["area", "Informații de contact"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Dimensiune maximă pentru atașamente în bytes (max. %s bytes)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Activează vizibilitatea atașamentelor"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Activează urmărirea utilizatorilor"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Folosește jurnal administrare?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Activează restricții categorii"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Verifică IP-ul în administrare"];
@@ -579,9 +556,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Folosește un cod captcha p
 $PMF_LANG['ad_session_expiring'] = 'Sesiunea dumneavoastră va expira în %d minute: doriți să continuați lucrul?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Gestionare sesiuni';
-$PMF_LANG['ad_stat_choose'] = 'Alegeți luna';
-$PMF_LANG['ad_stat_delete'] = 'Ștergeți imediat sesiunile selectate?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Glosar FAQ';
@@ -614,7 +588,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Contul utilizatorului este protej
 $PMF_LANG['ad_user_deleteUser'] = "Șterge utilizator";
 $PMF_LANG['ad_user_status'] = "Stare";
 $PMF_LANG['ad_user_lastModified'] = "ultima modificare";
-$PMF_LANG['ad_gen_cancel'] = "Anulează";
 $PMF_LANG['permission::addglossary'] = "Adaugă element în glosar";
 $PMF_LANG['permission::editglossary'] = "Editează element din glosar";
 $PMF_LANG['permission::delglossary'] = "Șterge element din glosar";
@@ -1124,7 +1097,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Permite descărcă
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Atenție! Dacă introduceți o parolă, veți suprascrie parola utilizatorului.";
 $PMF_LANG["ad_delete_all_votings"] = "Șterge toate voturile";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatori";
-$PMF_LANG['ad_clear_all_visits'] = "Șterge toate vizitele";
 $PMF_LANG['ad_reset_visits_success'] = 'Resetarea vizitelor a avut succes.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Activează editorul Markdown integrat'];
 
@@ -1349,10 +1321,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Import & Export';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Se pare că fișierul nu are structura corectă. Vă rugăm să verificați din nou structura pe baza cerințelor date.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Exportă sesiuni ca fișier CSV';
-$PMF_LANG['msgExportSessions'] = 'Exportă sesiuni';
-$PMF_LANG['msgExportSessionsFrom'] = 'De la';
-$PMF_LANG['msgExportSessionsTo'] = 'Până la';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Editează formulare';
@@ -1671,7 +1639,6 @@ $PMF_LANG['ad_category_inactive'] = 'inactivă';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nu a fost furnizat un ID de categorie valid.';
 $PMF_LANG['ad_category_toggle'] = 'Afișează sau ascunde subcategoriile pentru';
 $PMF_LANG['ad_category_translations'] = 'Traduceri';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Aceasta șterge definitiv toate datele de urmărire și de sesiune. Această acțiune nu poate fi anulată. Doriți să continuați?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Restricții de categorie';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Selectați un grup pentru a gestiona restricțiile de categorie pentru permisiunile sale.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Selectați categoriile la care se restricționează această permisiune. Lăsați gol pentru acces nerestricționat.';
@@ -1691,9 +1658,6 @@ $PMF_LANG['ad_group_select_group'] = 'Selectați un grup din listă pentru a-i v
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nu a fost furnizat un cod de limbă acceptat.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Nu impune un mod de afișare';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Această permisiune se aplică unui domeniu de limbi sau categorii mai larg decât al dumneavoastră. Puteți modifica permisiunile numai în cadrul propriului domeniu.';
-$PMF_LANG['ad_sess_count'] = 'Sesiuni înregistrate';
-$PMF_LANG['ad_sess_no_sessions'] = 'Nu au fost înregistrate sesiuni în această zi.';
-$PMF_LANG['ad_sess_view'] = 'Vizualizare';
 $PMF_LANG['ad_user_filter'] = 'Filtrare utilizatori…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Restricții de limbă';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Salvarea restricțiilor de limbă a eșuat.';
@@ -1768,7 +1732,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Prea multe încercări eșuate. Vă rugăm s�
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Autentificarea cu doi factori este activă. Pentru a înregistra un dispozitiv nou, eliminați mai întâi configurația actuală.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Prea multe coduri greșite. Vă rugăm să încercați mai târziu.';
 $PMF_LANG['msgUnknownUser'] = 'Utilizator necunoscut (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Interval de date al vizitelor';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publicare FAQ-uri';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Întrebare răspunsă';

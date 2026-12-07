@@ -34,7 +34,6 @@ use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use phpMyFAQ\Utils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,7 +42,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class NewsController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly CaptchaInterface $captcha,
         private readonly Date $date,
         private readonly Mail $mail,
@@ -76,9 +74,6 @@ final class NewsController extends AbstractFrontController
                 ...$this->getHeader($request),
             ]);
         }
-
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('news_view', $newsId);
 
         $newsService = new NewsService($this->configuration, $this->currentUser);
         $news = $newsService->getProcessedNews($newsId);

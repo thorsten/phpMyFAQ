@@ -46,7 +46,6 @@ final class UserControllerWebTest extends ControllerWebTestCase
     public function testRegisterPageRendersWhenRegistrationIsEnabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableRegistration' => true,
         ]);
 
@@ -59,7 +58,6 @@ final class UserControllerWebTest extends ControllerWebTestCase
     public function testRegisterPageShowsPasskeySectionWhenWebAuthnIsEnabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableRegistration' => true,
             'security.enableWebAuthnSupport' => true,
         ]);
@@ -73,7 +71,6 @@ final class UserControllerWebTest extends ControllerWebTestCase
     public function testRegisterPageHidesPasskeySectionWhenWebAuthnIsDisabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableRegistration' => true,
             'security.enableWebAuthnSupport' => false,
         ]);

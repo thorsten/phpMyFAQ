@@ -208,10 +208,6 @@ readonly class Backup
                         continue;
                     }
 
-                    if (Database::getTablePrefix() . 'faqsessions' === trim($table)) {
-                        continue;
-                    }
-
                     if ($this->holdsTransientData(trim($table))) {
                         continue;
                     }
@@ -222,10 +218,7 @@ readonly class Backup
                 break;
             case BackupType::BACKUP_TYPE_LOGS:
                 foreach ($tables as $table) {
-                    if (
-                        Database::getTablePrefix() . 'faqadminlog' !== trim($table)
-                        && Database::getTablePrefix() . 'faqsessions' !== trim($table)
-                    ) {
+                    if (Database::getTablePrefix() . 'faqadminlog' !== trim($table)) {
                         continue;
                     }
 

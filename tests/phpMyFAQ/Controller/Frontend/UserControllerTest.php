@@ -17,7 +17,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\PasswordResetTokenService;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -98,7 +97,6 @@ final class UserControllerTest extends TestCase
     public function testRequestRemovalRendersForLoggedInUser(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.privacyURL' => 'https://localhost/privacy.html',
         ]);
 
@@ -117,7 +115,6 @@ final class UserControllerTest extends TestCase
     {
         // Stored in the database: a configuration reload must not drop the value again
         $this->configuration->update(['main.privacyURL' => $privacyUrl]);
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
 
         $controller = $this->createController();
         $this->setCurrentUser($controller, $this->createLoggedInCurrentUser());
@@ -150,8 +147,6 @@ final class UserControllerTest extends TestCase
 
     public function testBookmarksRendersForLoggedInUser(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $controller = $this->createController();
         $this->setCurrentUser($controller, $this->createLoggedInCurrentUser());
 
@@ -166,7 +161,6 @@ final class UserControllerTest extends TestCase
     public function testUcpRendersForLoggedInUser(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
@@ -189,7 +183,6 @@ final class UserControllerTest extends TestCase
     public function testUcpAsksAPasswordAccountForItsPasswordBeforeAddingAPasskey(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
         ]);
         // Configuration::get() reloads the whole array from the database as soon as a key is
@@ -210,7 +203,6 @@ final class UserControllerTest extends TestCase
     public function testUcpListsTheRegisteredPasskeysWithARevokeButton(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
         ]);
         self::assertTrue($this->configuration->set('security.enableWebAuthnSupport', 'true'));
@@ -235,7 +227,6 @@ final class UserControllerTest extends TestCase
     public function testUcpExposesTheSecretOnlyDuringEnrolment(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
@@ -257,7 +248,6 @@ final class UserControllerTest extends TestCase
     public function testUcpNeverRendersTheSecretOnceTwoFactorIsEnabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
@@ -282,7 +272,6 @@ final class UserControllerTest extends TestCase
 
     public function testResetPasswordRendersTheFormForAValidToken(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $user = new CurrentUser($this->configuration);
         self::assertTrue($user->getUserById(1, true));
         $token = new PasswordResetTokenService()->issue($user);
@@ -304,8 +293,6 @@ final class UserControllerTest extends TestCase
 
     public function testResetPasswordRejectsAForgedSignature(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $controller = $this->createController();
         $response = $controller->resetPassword(Request::create('/user/password/reset', 'GET', [
             'u' => '1',
@@ -321,7 +308,6 @@ final class UserControllerTest extends TestCase
 
     public function testResetPasswordRejectsAnUnknownUserAndMissingParameters(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
         $controller = $this->createController();
 
         $unknownUser = $controller->resetPassword(Request::create('/user/password/reset', 'GET', [
@@ -338,7 +324,6 @@ final class UserControllerTest extends TestCase
     public function testUcpRendersTheGravatarWhenEnabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
         // Configuration::get() reloads the whole array from the database as soon as a key is
@@ -353,7 +338,6 @@ final class UserControllerTest extends TestCase
             ->willReturn('<img src="https://www.gravatar.com/avatar/abc" alt="">');
 
         $controller = new UserController(
-            new UserSession($this->configuration),
             $this->createMock(CaptchaInterface::class),
             $this->createMock(CaptchaHelperInterface::class),
             $gravatar,
@@ -373,7 +357,7 @@ final class UserControllerTest extends TestCase
         $captchaHelper = $this->createMock(CaptchaHelperInterface::class);
         $gravatar = $this->createMock(Gravatar::class);
 
-        return new UserController(new UserSession($this->configuration), $captcha, $captchaHelper, $gravatar);
+        return new UserController($captcha, $captchaHelper, $gravatar);
     }
 
     private function createLoggedInCurrentUser(): CurrentUser
@@ -414,7 +398,6 @@ final class UserControllerTest extends TestCase
     public function testUcpGeneratesAndStoresASecretWhenNoneIsConfiguredYet(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
             'security.enableWebAuthnSupport' => false,
         ]);
@@ -435,7 +418,6 @@ final class UserControllerTest extends TestCase
     public function testUcpStillRendersWhenTheSecondFactorSetupFails(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'main.enableGravatarSupport' => false,
             'security.enableWebAuthnSupport' => false,
         ]);

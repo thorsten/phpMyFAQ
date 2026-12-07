@@ -56,19 +56,19 @@ final class QuestionsControllerWebTest extends ControllerWebTestCase
 {
     public function testOpenQuestionsPageIsReachable(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/open-questions.html');
 
         self::assertResponseIsSuccessful($response);
-        self::assertResponseContains('<h1 id="page-header" class="h2 pmf-display-2 mb-0">Open questions</h1>', $response);
+        self::assertResponseContains(
+            '<h1 id="page-header" class="h2 pmf-display-2 mb-0">Open questions</h1>',
+            $response,
+        );
         self::assertResponseContains('Currently there are no pending questions.', $response);
     }
 
     public function testAskQuestionPageRendersWhenGuestQuestionsAreEnabled(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'records.allowQuestionsForGuests' => 1,
         ]);
 
@@ -84,7 +84,6 @@ final class QuestionsControllerWebTest extends ControllerWebTestCase
     public function testAskQuestionPageOmitsDeactivatedFormInputs(): void
     {
         $this->overrideConfigurationValues([
-            'main.enableUserTracking' => false,
             'records.allowQuestionsForGuests' => 1,
         ]);
         $db = $this->getConfiguration()->getDb();

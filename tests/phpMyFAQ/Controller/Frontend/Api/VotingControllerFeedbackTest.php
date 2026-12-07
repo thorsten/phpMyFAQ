@@ -6,10 +6,9 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
-use phpMyFAQ\Rating;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Rating;
 use phpMyFAQ\Session\Token;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -46,7 +45,7 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
     {
         $db = $this->configuration->getDb();
         self::assertNotFalse($db->query(sprintf(
-            "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, "
+            'INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, '
             . "email, comment, updated, date_start, date_end, notes, sticky_order) VALUES (%d, 'en', %d, 0, '%s', 0, '', "
             . "'Question %d', 'Answer', 'Author', 'author@example.org', 'y', '20261201100000', '00000000000000', "
             . "'99991231235959', '', 0)",
@@ -56,14 +55,16 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
             $id,
         )));
         self::assertNotFalse($db->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $id)));
-        self::assertNotFalse($db->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $id)));
+        self::assertNotFalse($db->query(sprintf(
+            'INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)',
+            $id,
+        )));
     }
 
     private function controller(): VotingController
     {
         $controller = new VotingController(
             $this->createStub(Rating::class),
-            $this->createStub(UserSession::class),
             new ContentGapService(new ContentGapRepository($this->configuration)),
         );
         $currentUser = $this->createAuthenticatedUserMock();
@@ -78,7 +79,8 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
      */
     private function request(array $overrides = []): Request
     {
-        $body = $overrides + [
+        $body = $overrides
+        + [
             'id' => $this->faqId,
             'lang' => $this->faqLanguage,
             'reason' => 'outdated',
@@ -134,11 +136,17 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
     {
         self::assertSame(
             Response::HTTP_BAD_REQUEST,
-            $this->controller()->feedback($this->request(['lang' => "en'; DROP"]))->getStatusCode(),
+            $this
+                ->controller()
+                ->feedback($this->request(['lang' => "en'; DROP"]))
+                ->getStatusCode(),
         );
         self::assertSame(
             Response::HTTP_BAD_REQUEST,
-            $this->controller()->feedback($this->request(['id' => 'abc']))->getStatusCode(),
+            $this
+                ->controller()
+                ->feedback($this->request(['id' => 'abc']))
+                ->getStatusCode(),
         );
         self::assertSame(0, $this->storedRows());
     }
@@ -213,7 +221,6 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
 
         $controller = new VotingController(
             $rating,
-            $this->createStub(UserSession::class),
             new ContentGapService(new ContentGapRepository($this->configuration)),
         );
         $currentUser = $this->createAuthenticatedUserMock();

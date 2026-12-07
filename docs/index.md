@@ -6,7 +6,7 @@ The system features a multi-language Content Management System equipped with a W
 It also provides optional real-time search capabilities with Elasticsearch or OpenSearch.
 
 phpMyFAQ supports flexible multi-user functionality, offering user and group-based permissions on categories and FAQs.
-It includes a wiki-like revision feature, a news system, and configurable user-tracking.
+It includes a wiki-like revision feature, a news system, and privacy-friendly visit statistics without visitor tracking.
 Administrators can monitor user activities through detailed log files.
 Additionally, phpMyFAQ supports adding its own custom pages to the FAQ system.
 With support for over 40 languages, it also boasts enhanced automatic content negotiation and HTML5- / CSS3-based

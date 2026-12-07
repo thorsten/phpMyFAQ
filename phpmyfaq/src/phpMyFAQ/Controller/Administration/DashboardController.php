@@ -33,6 +33,7 @@ use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
+use phpMyFAQ\Visits\DailyVisits;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -42,6 +43,7 @@ final class DashboardController extends AbstractAdministrationController
 {
     public function __construct(
         private readonly AdminSession $adminSession,
+        private readonly DailyVisits $dailyVisits,
         private readonly AdminFaq $adminFaq,
         private readonly Backup $backup,
         private readonly RecentUsers $recentUsers,
@@ -89,7 +91,6 @@ final class DashboardController extends AbstractAdministrationController
             'adminDashboardInfoUser' => Translation::get(key: 'msgNews'),
             'adminDashboardHeaderUsersOnline' => Translation::get(key: 'msgUserOnline'),
             'adminDashboardHeaderVisits' => Translation::get(key: 'ad_stat_report_visits'),
-            'hasUserTracking' => $this->configuration->get(item: 'main.enableUserTracking'),
             'adminDashboardHeaderInactiveFaqs' => Translation::get(key: 'ad_record_inactive'),
             // Holding FAQ_EDIT is not enough: the right can be limited to categories and languages,
             // and a draft outside that scope must not leak its title here.
@@ -111,7 +112,7 @@ final class DashboardController extends AbstractAdministrationController
             $faqTableInfo = $this->configuration->getDb()->getTableStatus(Database::getTablePrefix());
             $templateVars = [
                 ...$templateVars,
-                'adminDashboardInfoNumVisits' => $this->adminSession->getNumberOfSessions(),
+                'adminDashboardInfoNumVisits' => $this->dailyVisits->getTotal(),
                 'adminDashboardInfoNumFaqs' => $faqTableInfo[Database::getTablePrefix() . 'faqdata'],
                 'adminDashboardInfoNumComments' => $faqTableInfo[Database::getTablePrefix() . 'faqcomments'],
                 'adminDashboardInfoNumQuestions' => $faqTableInfo[Database::getTablePrefix() . 'faqquestions'],

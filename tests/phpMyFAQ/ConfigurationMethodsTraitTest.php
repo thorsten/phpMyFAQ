@@ -46,10 +46,10 @@ final class ConfigurationMethodsTraitTest extends TestCase
     public function testGetConvertsStoredBooleansAndReturnsNullForUnknownKeys(): void
     {
         $this->configuration->set('main.enableRewriteRules', 'true');
-        $this->configuration->set('main.enableUserTracking', 'false');
+        $this->configuration->set('main.enableRecentNews', 'false');
 
         $this->assertTrue($this->configuration->get('main.enableRewriteRules'));
-        $this->assertFalse($this->configuration->get('main.enableUserTracking'));
+        $this->assertFalse($this->configuration->get('main.enableRecentNews'));
         $this->assertNull($this->configuration->get('does.not.exist'));
     }
 

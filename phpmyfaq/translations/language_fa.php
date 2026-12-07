@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "اخبار پرسش و پاسخ";
 $PMF_LANG["ad_menu_open"] = "پرسش‌های باز";
 $PMF_LANG["ad_menu_stat"] = "آمار";
 $PMF_LANG["ad_menu_cookie"] = "تنظیم کوکی‌ها";
-$PMF_LANG["ad_menu_session"] = "مشاهده نشست‌ها";
 $PMF_LANG["ad_menu_adminlog"] = "مشاهده گزارش مدیر";
 $PMF_LANG["ad_menu_passwd"] = "تغییر رمز عبور";
 $PMF_LANG["ad_menu_logout"] = "خروج";
@@ -311,27 +310,18 @@ $PMF_LANG["ad_adus_exerr"] = "نام کاربری قبلاً وجود دارد."
 // Sessions
 $PMF_LANG["ad_sess_id"] = "شناسه";
 $PMF_LANG["ad_sess_sid"] = "شناسه نشست";
-$PMF_LANG["ad_sess_ip"] = "آی‌پی";
-$PMF_LANG["ad_sess_time"] = "زمان";
-$PMF_LANG["ad_sess_pageviews"] = "بازدیدهای صفحه";
 $PMF_LANG["ad_sess_search"] = "جستجو";
 $PMF_LANG["ad_sess_sfs"] = "جستجوی نشست‌ها";
 $PMF_LANG["ad_sess_s_ip"] = "آی‌پی";
 $PMF_LANG["ad_sess_s_minct"] = "حداقل اقدامات";
-$PMF_LANG["ad_sess_s_date"] = "تاریخ";
 $PMF_LANG["ad_sess_s_after"] = "بعد از";
 $PMF_LANG["ad_sess_s_before"] = "قبل از";
 $PMF_LANG["ad_sess_s_search"] = "جستجو";
-$PMF_LANG["ad_sess_session"] = "نشست";
 $PMF_LANG["ad_sess_r"] = "نتایج جستجو برای";
-$PMF_LANG["ad_sess_referer"] = "مرجع";
-$PMF_LANG["ad_sess_browser"] = "مرورگر";
 $PMF_LANG["ad_sess_ai_rubrik"] = "دسته‌بندی";
 $PMF_LANG["ad_sess_ai_artikel"] = "رکورد";
 $PMF_LANG["ad_sess_ai_sb"] = "رشته‌های جستجو";
 $PMF_LANG["ad_sess_ai_sid"] = "شناسه نشست";
-$PMF_LANG["ad_sess_back"] = "بازگشت";
-$PMF_LANG['ad_sess_noentry'] = "هیچ مدخلی";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "آمار امتیازدهی";
@@ -411,18 +401,8 @@ $PMF_LANG["ad_adminlog_date"] = "تاریخ";
 $PMF_LANG["ad_adminlog_user"] = "کاربر";
 $PMF_LANG["ad_adminlog_ip"] = "آدرس آی‌پی";
 
-$PMF_LANG["ad_stat_sess"] = "نشست‌ها";
-$PMF_LANG["ad_stat_days"] = "روزها";
-$PMF_LANG["ad_stat_vis"] = "نشست‌ها (بازدیدها)";
-$PMF_LANG["ad_stat_vpd"] = "بازدید در روز";
-$PMF_LANG["ad_stat_fien"] = "اولین گزارش";
-$PMF_LANG["ad_stat_laen"] = "آخرین گزارش";
-$PMF_LANG["ad_stat_browse"] = "مرور نشست‌ها";
-$PMF_LANG["ad_stat_ok"] = "تأیید";
 
-$PMF_LANG["ad_sess_time"] = "زمان";
 $PMF_LANG["ad_sess_sid"] = "شناسه نشست";
-$PMF_LANG["ad_sess_ip"] = "آدرس آی‌پی";
 
 $PMF_LANG["ad_ques_take"] = "پاسخ به پرسش";
 $PMF_LANG["no_cats"] = "هیچ دسته‌بندی یافت نشد.";
@@ -438,7 +418,6 @@ $PMF_LANG["ad_log_usde"] = "کاربر زیر حذف شد: ";
 $PMF_LANG["ad_log_beed"] = "فرم ویرایش برای کاربر زیر: ";
 $PMF_LANG["ad_log_bede"] = "مدخل زیر حذف شد: ";
 
-$PMF_LANG["msgVisits"] = "بازدیدها";
 $PMF_LANG["ad_start_articles"] = "مقالات";
 $PMF_LANG["msgComments"] = "نظرات";
 
@@ -449,7 +428,6 @@ $PMF_LANG["msgCopy"] = "کپی";
 $PMF_LANG["ad_categ_process"] = "پردازش دسته‌بندی‌ها...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "شما مجاز نیستید.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "صفحه قبلی";
@@ -517,7 +495,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "آدرس ایمیل مدیر"
 $LANG_CONF["main.contactInformation"] = ["area", "اطلاعات تماس"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "حداکثر اندازه برای پیوست‌ها به بایت (حداکثر %s بایت)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "فعال‌سازی نمایش پیوست‌ها"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "فعال‌سازی ردیابی کاربر"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "استفاده از گزارش مدیر؟"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "فعال‌سازی محدودیت‌های دسته‌بندی"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "بررسی آی‌پی در مدیریت"];
@@ -582,9 +559,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "استفاده از کد ا
 $PMF_LANG['ad_session_expiring'] = 'نشست شما در %d دقیقه منقضی می‌شود: آیا می‌خواهید به کار ادامه دهید؟';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'مدیریت نشست‌ها';
-$PMF_LANG['ad_stat_choose'] = 'انتخاب ماه';
-$PMF_LANG['ad_stat_delete'] = 'بلافاصله نشست‌های انتخاب شده حذف شوند؟';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'واژه‌نامه پرسش و پاسخ';
@@ -617,7 +591,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "حساب کاربری محافظ�
 $PMF_LANG['ad_user_deleteUser'] = "حذف کاربر";
 $PMF_LANG['ad_user_status'] = "وضعیت";
 $PMF_LANG['ad_user_lastModified'] = "آخرین ویرایش";
-$PMF_LANG['ad_gen_cancel'] = "لغو";
 $PMF_LANG['permission::addglossary'] = "افزودن مورد واژه‌نامه";
 $PMF_LANG['permission::editglossary'] = "ویرایش مورد واژه‌نامه";
 $PMF_LANG['permission::delglossary'] = "حذف مورد واژه‌نامه";
@@ -1127,7 +1100,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'اجازه دان�
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "توجه! اگر رمز عبور وارد کنید، رمز عبور کاربر را بازنویسی می‌کنید.";
 $PMF_LANG["ad_delete_all_votings"] = "پاک کردن همه رأی‌گیری‌ها";
 $PMF_LANG["categoryModeratorLabel"] = "مدیران";
-$PMF_LANG['ad_clear_all_visits'] = "پاک کردن همه بازدیدها";
 $PMF_LANG['ad_reset_visits_success'] = 'بازنشانی بازدیدها با موفقیت انجام شد.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'فعال‌سازی ویرایشگر Markdown داخلی'];
 
@@ -1352,10 +1324,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'وارد کردن و صادرات
 $PMF_LANG['msgCSVFileNotValidated'] = 'به نظر می‌رسد فایل ساختار صحیحی ندارد. لطفاً ساختار را بر اساس الزامات داده شده دوباره بررسی کنید.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'صادرات نشست‌ها به عنوان فایل CSV';
-$PMF_LANG['msgExportSessions'] = 'صادرات نشست‌ها';
-$PMF_LANG['msgExportSessionsFrom'] = 'از';
-$PMF_LANG['msgExportSessionsTo'] = 'تا';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'ویرایش فرم‌ها';
@@ -1674,7 +1642,6 @@ $PMF_LANG['ad_category_inactive'] = 'غیرفعال';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'شناسه دسته‌بندی معتبری ارائه نشده است.';
 $PMF_LANG['ad_category_toggle'] = 'نمایش یا پنهان کردن زیردسته‌های';
 $PMF_LANG['ad_category_translations'] = 'ترجمه‌ها';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'این کار همه داده‌های ردیابی و نشست‌ها را برای همیشه حذف می‌کند. این عمل قابل بازگشت نیست. آیا می‌خواهید ادامه دهید؟';
 $PMF_LANG['ad_group_category_restrictions'] = 'محدودیت‌های دسته‌بندی';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'یک گروه را برای مدیریت محدودیت‌های دسته‌بندی مجوزهای آن انتخاب کنید.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'دسته‌بندی‌ها را برای محدود کردن این مجوز انتخاب کنید. برای دسترسی نامحدود خالی بگذارید.';
@@ -1694,9 +1661,6 @@ $PMF_LANG['ad_group_select_group'] = 'یک گروه را از فهرست انت�
 $PMF_LANG['ad_language_restrictions_no_language'] = 'کد زبان پشتیبانی‌شده‌ای ارائه نشده است.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'حالت چیدمان اجباری نشود';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'این مجوز در دامنهٔ زبان یا دسته‌بندی گسترده‌تری از دامنهٔ شما اعمال می‌شود. شما فقط می‌توانید مجوزها را در دامنهٔ خودتان تغییر دهید.';
-$PMF_LANG['ad_sess_count'] = 'نشست‌های ثبت‌شده';
-$PMF_LANG['ad_sess_no_sessions'] = 'هیچ نشستی برای این روز ثبت نشده است.';
-$PMF_LANG['ad_sess_view'] = 'مشاهده';
 $PMF_LANG['ad_user_filter'] = 'فیلتر کاربران…';
 $PMF_LANG['ad_user_language_restrictions'] = 'محدودیت‌های زبان';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'ذخیره محدودیت‌های زبان ناموفق بود.';
@@ -1771,7 +1735,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'تلاش‌های ناموفق بیش از ح
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'احراز هویت دومرحله‌ای فعال است. برای ثبت دستگاه جدید، ابتدا پیکربندی فعلی را حذف کنید.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'کدهای نادرست بیش از حد. لطفاً بعداً دوباره تلاش کنید.';
 $PMF_LANG['msgUnknownUser'] = 'کاربر ناشناخته (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'بازه تاریخ بازدیدکنندگان';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'انتشار پرسش و پاسخ‌ها';
 $PMF_LANG['questionHistoryEventAnswered'] = 'به پرسش پاسخ داده شد';

@@ -77,7 +77,7 @@ class BackupTest extends TestCase
             $dataBackup,
         );
 
-        $tableNames = 'faqadminlog faqsessions';
+        $tableNames = 'faqadminlog';
         $backupQueries = $this->backup->generateBackupQueries($tableNames);
         $logsBackup = $this->backup->createBackup(BackupType::BACKUP_TYPE_LOGS->value, $backupQueries);
         $this->assertMatchesRegularExpression(
@@ -319,7 +319,7 @@ class BackupTest extends TestCase
             'faqconfig',
             'faqdata',
             'faqadminlog', // Should be excluded for DATA backup
-            'faqsessions', // Should be excluded for DATA backup
+            'faqvisitsdaily', // Aggregated visits per day are data, not a log
             'faqcategories',
         ];
 
@@ -330,8 +330,8 @@ class BackupTest extends TestCase
         $this->assertStringContainsString('faqconfig', $result);
         $this->assertStringContainsString('faqdata', $result);
         $this->assertStringContainsString('faqcategories', $result);
+        $this->assertStringContainsString('faqvisitsdaily', $result);
         $this->assertStringNotContainsString('faqadminlog', $result);
-        $this->assertStringNotContainsString('faqsessions', $result);
     }
 
     /**
@@ -370,7 +370,7 @@ class BackupTest extends TestCase
             'faqconfig',
             'faqdata',
             'faqadminlog', // Should be included for LOGS backup
-            'faqsessions', // Should be included for LOGS backup
+            'faqvisitsdaily', // Should be excluded for LOGS backup
             'faqcategories',
         ];
 
@@ -378,8 +378,8 @@ class BackupTest extends TestCase
 
         $result = $this->backup->getBackupTableNames(BackupType::BACKUP_TYPE_LOGS);
 
-        $this->assertStringContainsString('faqadminlog', $result);
-        $this->assertStringContainsString('faqsessions', $result);
+        $this->assertSame('faqadminlog ', $result);
+        $this->assertStringNotContainsString('faqvisitsdaily', $result);
         $this->assertStringNotContainsString('faqconfig', $result);
         $this->assertStringNotContainsString('faqdata', $result);
         $this->assertStringNotContainsString('faqcategories', $result);
@@ -782,7 +782,7 @@ class BackupTest extends TestCase
      */
     public function testExportForLogsBackup(): void
     {
-        $mockTables = ['faqadminlog', 'faqsessions'];
+        $mockTables = ['faqadminlog'];
         $mockQueries = ['INSERT INTO faqadminlog VALUES (1);'];
 
         $this->mockDb->method('getTableNames')->willReturn($mockTables);

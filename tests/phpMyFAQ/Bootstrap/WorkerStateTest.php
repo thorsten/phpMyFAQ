@@ -15,7 +15,6 @@ use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
-use phpMyFAQ\User\Tracking;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -35,7 +34,6 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 #[UsesClass(Strings::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(TwigWrapper::class)]
-#[UsesClass(Tracking::class)]
 final class WorkerStateTest extends TestCase
 {
     /** @var array<string, array{ReflectionProperty, mixed}> */
@@ -52,7 +50,6 @@ final class WorkerStateTest extends TestCase
                 [Translation::class, 'translation'],
                 [Strings::class, 'instance'],
                 [Token::class, 'token'],
-                [Tracking::class, 'tracking'],
                 [ContainerRegistry::class, 'container'],
                 [TwigWrapper::class, 'templateSetName'],
                 [InstanceDatabase::class, 'driver'],
@@ -111,7 +108,6 @@ final class WorkerStateTest extends TestCase
         ContainerRegistry::set($this->createStub(ContainerInterface::class));
         TwigWrapper::setTemplateSetName('tenant-theme');
         new ReflectionProperty(Token::class, 'token')->setValue(null, $this->createStub(Token::class));
-        new ReflectionProperty(Tracking::class, 'tracking')->setValue(null, $this->createStub(Tracking::class));
         new ReflectionProperty(InstanceDatabase::class, 'driver')->setValue(
             null,
             $this->createStub(\phpMyFAQ\Instance\Database\DriverInterface::class),
@@ -124,7 +120,6 @@ final class WorkerStateTest extends TestCase
         $this->assertNull(ContainerRegistry::get());
         $this->assertSame('default', TwigWrapper::getTemplateSetName());
         $this->assertNull(new ReflectionProperty(Token::class, 'token')->getValue());
-        $this->assertNull(new ReflectionProperty(Tracking::class, 'tracking')->getValue());
         $this->assertNull(InstanceDatabase::getInstance());
     }
 }

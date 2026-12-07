@@ -50,7 +50,12 @@ final class Migration430DevMysqlTest extends TestCase
                     throw new Exception("Table 'faqscheduler_tasks' doesn't exist");
                 }
 
-                return 'result';
+                // An installation that is already rid of the session tracking
+                if (str_contains($query, 'SHOW COLUMNS FROM faqsessions')) {
+                    throw new Exception("Table 'faqsessions' doesn't exist");
+                }
+
+                return $query;
             });
         $driver->method('numRows')->willReturn(1);
         $driver->method('fetchObject')->willReturn((object) ['idx_count' => 1]);
@@ -65,5 +70,53 @@ final class Migration430DevMysqlTest extends TestCase
         $this->assertCount(1, $queries);
         $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS faqscheduler_tasks (', $queries[0]);
         $this->assertCount(11, $recorder->getOperationsByType('config_add'));
+    }
+
+    public function testUpKeepsTheSessionsOfAMysqlInstallationAsVisitsPerDay(): void
+    {
+        new ReflectionProperty(Database::class, 'dbType')->setValue(null, 'pdo_mysql');
+        Database::setTablePrefix('');
+
+        $rows = [(object) ['day_number' => 20_000, 'visits' => 7], (object) ['day_number' => 20_001, 'visits' => 3]];
+        $aggregateQuery = '';
+
+        $driver = $this->createStub(DatabaseDriver::class);
+        $driver->method('escape')->willReturnArgument(0);
+        $driver
+            ->method('query')
+            ->willReturnCallback(static function (string $query) use (&$aggregateQuery): mixed {
+                if (str_contains($query, 'SHOW COLUMNS FROM faqvisitsdaily')) {
+                    throw new Exception("Table 'faqvisitsdaily' doesn't exist");
+                }
+
+                if (str_contains($query, 'day_number')) {
+                    $aggregateQuery = $query;
+                }
+
+                return $query;
+            });
+        $driver->method('numRows')->willReturn(1);
+        $driver->method('fetchObject')->willReturn((object) ['idx_count' => 1]);
+        $driver
+            ->method('fetchAll')
+            ->willReturnCallback(static fn(mixed $result): array => str_contains((string) $result, 'day_number')
+                ? $rows
+                : []);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($driver);
+
+        $recorder = new OperationRecorder($configuration);
+        new Migration430Dev($configuration)->up($recorder);
+
+        $queries = $recorder->getSqlQueries();
+        $this->assertStringContainsString('FLOOR((time + ', $aggregateQuery);
+        $this->assertContains("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-04', 7)", $queries);
+        $this->assertContains("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-05', 3)", $queries);
+        $this->assertSame('DROP TABLE faqsessions', $queries[array_key_last($queries)]);
+        $this->assertGreaterThan(
+            array_search("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-05', 3)", $queries, strict: true),
+            array_search('DROP TABLE faqsessions', $queries, strict: true),
+        );
     }
 }

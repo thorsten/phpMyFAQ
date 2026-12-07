@@ -25,13 +25,9 @@ vi.mock('./dashboard-layout', () => ({
 // Mock statistics
 vi.mock('./statistics', () => ({
   handleClearRatings: vi.fn(() => trackCall('handleClearRatings')),
-  handleClearVisits: vi.fn(() => trackCall('handleClearVisits')),
   handleCreateReport: vi.fn(() => trackCall('handleCreateReport')),
   handleDeleteAdminLog: vi.fn(() => trackCall('handleDeleteAdminLog')),
-  handleDeleteSessions: vi.fn(() => trackCall('handleDeleteSessions')),
   handleExportAdminLog: vi.fn(() => trackCall('handleExportAdminLog')),
-  handleSessions: vi.fn(() => trackCall('handleSessions')),
-  handleSessionsFilter: vi.fn(() => trackCall('handleSessionsFilter')),
   handleStatistics: vi.fn(() => trackCall('handleStatistics')),
   handleTruncateSearchTerms: vi.fn(() => trackCall('handleTruncateSearchTerms')),
   handleClearContentGaps: vi.fn(() => trackCall('handleClearContentGaps')),
@@ -229,10 +225,6 @@ describe('admin index.ts', () => {
     expect(calls).toContain('handleTruncateSearchTerms');
     expect(calls).toContain('handleClearContentGaps');
     expect(calls).toContain('handleClearRatings');
-    expect(calls).toContain('handleClearVisits');
-    expect(calls).toContain('handleDeleteSessions');
-    expect(calls).toContain('handleSessionsFilter');
-    expect(calls).toContain('handleSessions');
 
     // Configuration
     expect(calls).toContain('handleConfiguration');

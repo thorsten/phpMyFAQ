@@ -24,13 +24,13 @@ use JsonException;
 use phpMyFAQ\Administration\DashboardLayout;
 use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Administration\RemoteApiClient;
-use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Search;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
+use phpMyFAQ\Visits\DailyVisits;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Cache\InvalidArgumentException;
 use Symfony\Component\HttpClient\HttpClient;
@@ -74,7 +74,7 @@ final class DashboardController extends AbstractController
      * dashboard offline in tests.
      */
     public function __construct(
-        private readonly AdminSession $adminSession,
+        private readonly DailyVisits $dailyVisits,
         private readonly CacheItemPoolInterface $cache,
         private readonly RemoteApiClient $remoteApiClient,
         private readonly ?HttpClientInterface $httpClient = null,
@@ -211,15 +211,12 @@ final class DashboardController extends AbstractController
     {
         $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
 
-        if ($this->configuration->get(item: 'main.enableUserTracking')) {
-            $requestTime = (int) $request->server->get('REQUEST_TIME');
-            $endDate = $requestTime !== 0 ? $requestTime : time();
-            $days = (int) $request->query->get('days', 30);
-            $days = max(7, min($days, 365));
-            return $this->json($this->adminSession->getVisitsForDays($endDate, $days));
-        }
+        $requestTime = (int) $request->server->get('REQUEST_TIME');
+        $endDate = $requestTime !== 0 ? $requestTime : time();
+        $days = (int) $request->query->get('days', 30);
+        $days = max(7, min($days, 365));
 
-        return $this->json(['error' => 'User tracking is disabled.'], 400);
+        return $this->json($this->dailyVisits->getVisitsForDays($endDate, $days));
     }
 
     /**
@@ -230,12 +227,9 @@ final class DashboardController extends AbstractController
     {
         $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
 
-        if ($this->configuration->get(item: 'main.enableUserTracking')) {
-            $faqStatistics = new Faq\Statistics($this->configuration);
-            return $this->json($faqStatistics->getTopTenData());
-        }
+        $faqStatistics = new Faq\Statistics($this->configuration);
 
-        return $this->json(['error' => 'User tracking is disabled.'], 400);
+        return $this->json($faqStatistics->getTopTenData());
     }
 
     /**

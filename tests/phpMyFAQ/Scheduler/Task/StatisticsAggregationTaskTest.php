@@ -3,11 +3,12 @@
 namespace phpMyFAQ\Scheduler\Task;
 
 use Monolog\Logger;
-use phpMyFAQ\Administration\Session;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Scheduler\TaskResult;
 use phpMyFAQ\Translation;
+use phpMyFAQ\Visits\DailyVisits;
+use phpMyFAQ\Visits\DailyVisitsRepositoryInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,7 @@ use RuntimeException;
 #[CoversClass(StatisticsAggregationTask::class)]
 #[UsesClass(TaskResult::class)]
 #[UsesClass(Translation::class)]
+#[UsesClass(DailyVisits::class)]
 class StatisticsAggregationTaskTest extends TestCase
 {
     private ?Translation $savedTranslation = null;
@@ -48,17 +50,20 @@ class StatisticsAggregationTaskTest extends TestCase
             ->with($this->stringContains('statistics aggregation failed'), $this->arrayHasKey('message'));
         $configuration->method('getLogger')->willReturn($logger);
 
-        $session = $this->createStub(Session::class);
         $statistics = $this->createStub(Statistics::class);
         $statistics->method('totalFaqs')->willThrowException(new RuntimeException('Query failed'));
 
-        $task = new StatisticsAggregationTask($configuration, $session, static fn(): Statistics => $statistics);
+        $task = new StatisticsAggregationTask(
+            $configuration,
+            $this->createDailyVisits(),
+            static fn(): Statistics => $statistics,
+        );
         $result = $task->run();
 
         $this->assertFalse($result->success);
         $this->assertArrayHasKey('generatedAt', $result->details);
         $this->assertNull($result->details['totalFaqs']);
-        $this->assertNull($result->details['totalSessions']);
+        $this->assertNull($result->details['totalVisits']);
         $this->assertSame('Query failed', $result->details['error']);
     }
 
@@ -67,7 +72,7 @@ class StatisticsAggregationTaskTest extends TestCase
         $built = false;
         $task = new StatisticsAggregationTask(
             $this->createConfigurationStub([]),
-            $this->createStub(Session::class),
+            $this->createDailyVisits(),
             function () use (&$built): Statistics {
                 $built = true;
 
@@ -84,19 +89,18 @@ class StatisticsAggregationTaskTest extends TestCase
 
     public function testRunWithoutARequestLanguageFallsBackToTheDefaultLanguage(): void
     {
-        $session = $this->createStub(Session::class);
-        $session->method('getNumberOfSessions')->willReturn(3);
         $statistics = $this->createStub(Statistics::class);
         $statistics->method('totalFaqs')->willReturn(7);
 
         $result = new StatisticsAggregationTask(
             $this->createConfigurationStub([]),
-            $session,
+            $this->createDailyVisits(totalVisits: 3),
             static fn(): Statistics => $statistics,
         )->run();
 
         $this->assertTrue($result->success);
         $this->assertSame(7, $result->details['totalFaqs']);
+        $this->assertSame(3, $result->details['totalVisits']);
         $this->assertSame('en', Translation::getInstance()->getCurrentLanguage());
     }
 
@@ -109,11 +113,19 @@ class StatisticsAggregationTaskTest extends TestCase
 
         new StatisticsAggregationTask(
             $this->createConfigurationStub([]),
-            $this->createStub(Session::class),
+            $this->createDailyVisits(),
             fn(): Statistics => $this->createStub(Statistics::class),
         )->run();
 
         $this->assertSame('de', Translation::getInstance()->getCurrentLanguage());
+    }
+
+    private function createDailyVisits(int $totalVisits = 0): DailyVisits
+    {
+        $repository = $this->createStub(DailyVisitsRepositoryInterface::class);
+        $repository->method('countTotal')->willReturn($totalVisits);
+
+        return new DailyVisits($repository);
     }
 
     /**

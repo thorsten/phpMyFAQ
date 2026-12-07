@@ -77,7 +77,7 @@
       <div class="pmf-metric-card pmf-metric-card--accent">
         <div class="pmf-metric-card-body">
           <span class="pmf-metric-card-label">
-            <a href="./statistics/sessions">{{ 'msgVisits' | translate }}</a>
+            {{ 'msgVisits' | translate }}
           </span>
           <div class="pmf-metric-card-value">{{ adminDashboardInfoNumVisits }}</div>
         </div>
@@ -152,7 +152,7 @@
   </section>
   {% endif %}
 
-  {% if canViewStatistics and hasUserTracking %}
+  {% if canViewStatistics %}
     <section class="row">
       <div class="col-lg-8 mb-4">
         <div class="card shadow h-100 mb-4">

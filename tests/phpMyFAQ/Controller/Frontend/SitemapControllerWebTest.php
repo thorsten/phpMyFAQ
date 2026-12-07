@@ -14,8 +14,6 @@ final class SitemapControllerWebTest extends ControllerWebTestCase
 {
     public function testSitemapPageRendersDefaultHeaderForZeroLetter(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/sitemap/0/en.html');
 
         self::assertResponseIsSuccessful($response);
@@ -25,8 +23,6 @@ final class SitemapControllerWebTest extends ControllerWebTestCase
 
     public function testSitemapPageRendersSpecificLetterHeader(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/sitemap/a/en.html');
 
         self::assertResponseIsSuccessful($response);

@@ -46,7 +46,6 @@ use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
-use phpMyFAQ\User\UserSession;
 use phpMyFAQ\Utils;
 use phpMyFAQ\Visits;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -61,7 +60,6 @@ final class FaqController extends AbstractFrontController
 {
     /* @mago-expect lint:excessive-parameter-list - the controller dependencies are injected explicitly */
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly CaptchaInterface $captcha,
         private readonly CaptchaHelperInterface $captchaHelper,
         private readonly Faq $faq,
@@ -82,9 +80,6 @@ final class FaqController extends AbstractFrontController
     #[Route(path: '/add-faq.html', name: 'public.faq.add', methods: ['GET'])]
     public function add(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('new_entry', 0);
-
         // Get current groups
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());
 
@@ -304,8 +299,6 @@ final class FaqController extends AbstractFrontController
     )]
     public function show(Request $request): Response
     {
-        $this->faqSession->setCurrentUser($this->currentUser);
-
         // Get parameters
         $categoryId = Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT, 0);
 
@@ -369,7 +362,6 @@ final class FaqController extends AbstractFrontController
         }
 
         // Track visit
-        $this->faqSession->userTracking('article_view', $faqId);
         $faqVisits = new Visits($this->configuration);
         $faqVisits->logViews($faqId);
 

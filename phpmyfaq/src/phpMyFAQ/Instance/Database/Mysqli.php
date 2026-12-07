@@ -318,13 +318,6 @@ class Mysqli extends Database implements DriverInterface
             slug TEXT DEFAULT NULL,
             created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id)) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
-        'faqsessions' => 'CREATE TABLE %sfaqsessions (
-            sid INT(11) NOT NULL,
-            user_id INT(11) NOT NULL,
-            ip VARCHAR(64) NOT NULL,
-            time INT(11) NOT NULL,
-            PRIMARY KEY (sid)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
-        'faqsessions_idx' => 'CREATE INDEX idx_time ON %sfaqsessions (time)',
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang ON %sfaqsearches (searchdate, searchterm, lang)',
@@ -389,6 +382,10 @@ class Mysqli extends Database implements DriverInterface
             visits INT(11) NOT NULL,
             last_visit INT(11) NOT NULL,
             PRIMARY KEY (id, lang)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
+        'faqvisitsdaily' => 'CREATE TABLE %sfaqvisitsdaily (
+            day VARCHAR(10) NOT NULL,
+            visits INT(11) NOT NULL,
+            PRIMARY KEY (day)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faqvoting' => 'CREATE TABLE %sfaqvoting (
             id INT(11) NOT NULL,
             artikel INT(11) NOT NULL,

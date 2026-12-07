@@ -20,7 +20,6 @@ in the admin panel" are set automatically or can only be changed directly in the
 | `main.administrationMail`          | Email address of the Admin | *(set during install)* | The administrator's email address, used as the sender/recipient for system notifications. The installer uses the email address of the first administrator account. |
 | `main.contactInformation`          | Contact information | *(empty)* | Free-text contact information displayed on the contact page. |
 | `main.enableAdminLog`              | Use admin log? | `true` | Enables logging of administrative actions for auditing purposes. |
-| `main.enableUserTracking`          | Enable user tracking | `true` | Tracks user visits and page views for statistics. Visitors that are not on the bot ignore list get the cookie `pmf-sid` (HttpOnly, SameSite=Lax, Secure on HTTPS, renewed for one hour with every tracked page view), which holds the number of their visitor session so that all page views of one visit are counted as one session. The cookie is set whether or not the cookie consent banner is enabled; disable user tracking if you must not set it. |
 | `main.metaDescription`             | Description | `phpMyFAQ should be the answer for all questions in life` | The HTML meta description used on the FAQ pages. |
 | `main.metaPublisher`               | Name of the Publisher | *(set during install)* | The publisher name used in HTML meta tags. The installer uses the real name of the first administrator account. |
 | `main.titleFAQ`                    | Title of your FAQ | `phpMyFAQ Codename Phaethon` | The main title displayed in the FAQ header and browser title bar. |
@@ -44,7 +43,7 @@ in the admin panel" are set automatically or can only be changed directly in the
 | `main.enableAutoUpdateHint`        | Automatic check for new versions | `true` | When enabled, the admin panel checks for new phpMyFAQ versions and displays an update notification. |
 | `main.enableAskQuestions`          | Enable "Ask question" | `false` | Enables the "Ask question" feature that allows users to submit questions from the frontend. While disabled, submitted questions are rejected. |
 | `main.enableNotifications`         | Enable notifications | `false` | Enables email notifications for events such as new questions, new FAQs, or new comments. |
-| `main.botIgnoreList`               | Bot-ignore-list (Separate with commas) | *(long list of known bots)* | A comma-separated list of user-agent strings to ignore in user tracking. Common search engine crawlers and bots are included by default. |
+| `main.botIgnoreList`               | Bot-ignore-list (Separate with commas) | *(long list of known bots)* | A comma-separated list of user-agent strings that are not counted as visits. Common search engine crawlers and bots are included by default. |
 | `main.enableRecentNews`            | Enable recent phpMyFAQ news on dashboard | `true` | Shows a widget with the latest news from phpmyfaq.de on the admin dashboard. |
 
 ### 8.1.2 FAQ Records settings

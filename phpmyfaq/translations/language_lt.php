@@ -148,7 +148,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Redaguoti naujienas";
 $PMF_LANG["ad_menu_open"] = "Atviri klausimai";
 $PMF_LANG["ad_menu_stat"] = "Statistika";
 $PMF_LANG["ad_menu_cookie"] = "Nustatyti slapukus";
-$PMF_LANG["ad_menu_session"] = "Peržiūrėti seansus";
 $PMF_LANG["ad_menu_adminlog"] = "Peržiūrėti administravimo žurnalą";
 $PMF_LANG["ad_menu_passwd"] = "Keisti slaptažodį";
 $PMF_LANG["ad_menu_logout"] = "Atsijungti";
@@ -315,27 +314,18 @@ $PMF_LANG["ad_adus_exerr"] = "Naudotojo vardas jau egzistuoja.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "Identifikatorius";
 $PMF_LANG["ad_sess_sid"] = "Seanso identifikatorius";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Laikas";
-$PMF_LANG["ad_sess_pageviews"] = "Tinklalapio peržiūros";
 $PMF_LANG["ad_sess_search"] = "Paieška";
 $PMF_LANG["ad_sess_sfs"] = "Ieškoti seansų";
 $PMF_LANG["ad_sess_s_ip"] = "IP adresas";
 $PMF_LANG["ad_sess_s_minct"] = "min. veiksmai";
-$PMF_LANG["ad_sess_s_date"] = "Data";
 $PMF_LANG["ad_sess_s_after"] = "po";
 $PMF_LANG["ad_sess_s_before"] = "prieš";
 $PMF_LANG["ad_sess_s_search"] = "Ieškoti";
-$PMF_LANG["ad_sess_session"] = "Seansas";
 $PMF_LANG["ad_sess_r"] = "Paieškos rezultatai";
-$PMF_LANG["ad_sess_referer"] = "Referalai";
-$PMF_LANG["ad_sess_browser"] = "Naršyklė";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Grupė";
 $PMF_LANG["ad_sess_ai_artikel"] = "Įrašas";
 $PMF_LANG["ad_sess_ai_sb"] = "Paieškos eilutės";
 $PMF_LANG["ad_sess_ai_sid"] = "Seanso identifikatorius";
-$PMF_LANG["ad_sess_back"] = "Atgal";
-$PMF_LANG['ad_sess_noentry'] = "Nėra įrašų";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Įverčių statistika";
@@ -417,18 +407,8 @@ $PMF_LANG["ad_adminlog_date"] = "Data";
 $PMF_LANG["ad_adminlog_user"] = "Naudotojas";
 $PMF_LANG["ad_adminlog_ip"] = "IP adresas";
 
-$PMF_LANG["ad_stat_sess"] = "Seansai";
-$PMF_LANG["ad_stat_days"] = "Dienos";
-$PMF_LANG["ad_stat_vis"] = "Seansai (apsilankymai)";
-$PMF_LANG["ad_stat_vpd"] = "Apsilankymų per dieną";
-$PMF_LANG["ad_stat_fien"] = "Pirmas įrašas";
-$PMF_LANG["ad_stat_laen"] = "Paskutinis įrašas";
-$PMF_LANG["ad_stat_browse"] = "Naršyti seansus";
-$PMF_LANG["ad_stat_ok"] = "Gerai";
 
-$PMF_LANG["ad_sess_time"] = "Laikas";
 $PMF_LANG["ad_sess_sid"] = "Seanso identifikatorius";
-$PMF_LANG["ad_sess_ip"] = "IP adresas";
 
 $PMF_LANG["ad_ques_take"] = "Imtis klausimo ir redaguoti";
 $PMF_LANG["no_cats"] = "Nerasta grupė";
@@ -444,7 +424,6 @@ $PMF_LANG["ad_log_usde"] = "Pašalinti šie naudotojai: ";
 $PMF_LANG["ad_log_beed"] = "Redagavimo forma šiems naudotojams: ";
 $PMF_LANG["ad_log_bede"] = "Pašalintas šis įrašas: ";
 
-$PMF_LANG["msgVisits"] = "Apsilankymai";
 $PMF_LANG["ad_start_articles"] = "Straipsniai";
 $PMF_LANG["msgComments"] = "Komentarai";
 
@@ -456,7 +435,6 @@ $PMF_LANG["msgCopy"] = "kopijuoti";
 $PMF_LANG["ad_categ_process"] = "Apdorojamos grupės...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Jūs nesate sankcionuotas.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "ankstesnis tinklalapis";
@@ -525,7 +503,6 @@ $LANG_CONF['main.administrationMail'] = array("input", "Administratoriaus el. pa
 $LANG_CONF["main.contactInformation"] = array("area", "Kontaktinė informacija");
 $LANG_CONF['records.maxAttachmentSize'] = array("input", "Maksimalus priedo dydis baitais (maks. %sB)");
 $LANG_CONF["records.disableAttachments"] = array("checkbox", "Rodyti priedų nuorodas po įrašais?");
-$LANG_CONF["main.enableUserTracking"] = array("checkbox", "Naudoti sekimą?");
 $LANG_CONF["main.enableAdminLog"] = array("checkbox", "Naudoti administravimo žurnalą?");
 $LANG_CONF["security.ipCheck"] = array("checkbox", "Ar norite, kad būtų tikrinamas IP, kai tikrinami UIN tinklalapyje „admin.php“?");
 $LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Puslapyje rodomų temų skaičius");
@@ -590,9 +567,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Naudoti CAPTCHA kodus 
 $PMF_LANG['ad_session_expiring'] = 'Jūsų seansas baigs galioti po %d minučių: ar norėtumėte tęsti darbą?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Seansų tvarkymas';
-$PMF_LANG['ad_stat_choose'] = 'Pasirinkite mėnesį';
-$PMF_LANG['ad_stat_delete'] = 'Nedelsiant pašalinti išrinktus seansus';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Specialių terminų žodynas';
@@ -625,7 +599,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Naudotojo paskyra apsaugota. ";
 $PMF_LANG['ad_user_deleteUser'] = "Šalinti naudotoją";
 $PMF_LANG['ad_user_status'] = "Būsena";
 $PMF_LANG['ad_user_lastModified'] = "paskutinių keitimų data";
-$PMF_LANG['ad_gen_cancel'] = "Atsisakyti";
 $PMF_LANG['permission::addglossary'] = "pridėti specialių terminų žodyno įrašą";
 $PMF_LANG['permission::editglossary'] = "redaguoti specialių terminų žodyno įrašą";
 $PMF_LANG['permission::delglossary'] = "šalinti specialių terminų žodyno įrašą";
@@ -1143,7 +1116,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Leisti atsisiuntim
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Dėmesio! Jei įvesite slaptažodį, perrašysite vartotojo slaptažodį.";
 $PMF_LANG["ad_delete_all_votings"] = "Išvalyti visus balsavimus";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatoriai";
-$PMF_LANG['ad_clear_all_visits'] = "Išvalyti visus apsilankymus";
 $PMF_LANG['ad_reset_visits_success'] = 'Apsilankymų atkūrimas buvo sėkmingas.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Įjungti integruotą Markdown redaktorių'];
 
@@ -1368,10 +1340,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Importas ir eksportas';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Atrodo, kad failas neturi tinkamos struktūros. Prašome patikrinti struktūrą pagal nurodytus reikalavimus.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Eksportuoti sesijas kaip CSV failą';
-$PMF_LANG['msgExportSessions'] = 'Eksportuoti sesijas';
-$PMF_LANG['msgExportSessionsFrom'] = 'Nuo';
-$PMF_LANG['msgExportSessionsTo'] = 'Iki';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Redaguoti formas';
@@ -1690,7 +1658,6 @@ $PMF_LANG['ad_category_inactive'] = 'neaktyvi';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Nepateiktas galiojantis kategorijos ID.';
 $PMF_LANG['ad_category_toggle'] = 'Rodyti arba slėpti kategorijos subkategorijas:';
 $PMF_LANG['ad_category_translations'] = 'Vertimai';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Bus negrįžtamai ištrinti visi stebėjimo ir sesijų duomenys. Šio veiksmo atšaukti negalima. Ar norite tęsti?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategorijų apribojimai';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Pasirinkite grupę, kad valdytumėte jos leidimų kategorijų apribojimus.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Pasirinkite kategorijas, kuriomis bus apribotas šis leidimas. Palikite tuščią, jei prieiga neribojama.';
@@ -1710,9 +1677,6 @@ $PMF_LANG['ad_group_select_group'] = 'Pasirinkite grupę iš sąrašo, kad perž
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Nepateiktas palaikomas kalbos kodas.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Neprimesti išdėstymo režimo';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Šis leidimas galioja platesnei kalbų ar kategorijų apimčiai nei jūsų. Leidimus galite keisti tik savo apimties ribose.';
-$PMF_LANG['ad_sess_count'] = 'Įrašytos sesijos';
-$PMF_LANG['ad_sess_no_sessions'] = 'Šią dieną sesijų neįrašyta.';
-$PMF_LANG['ad_sess_view'] = 'Peržiūrėti';
 $PMF_LANG['ad_user_filter'] = 'Filtruoti vartotojus…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Kalbų apribojimai';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Nepavyko išsaugoti kalbų apribojimų.';
@@ -1787,7 +1751,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Per daug nesėkmingų bandymų. Bandykite vė
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Dviejų faktorių autentifikacija aktyvi. Norėdami užregistruoti naują įrenginį, pirmiausia pašalinkite dabartinę konfigūraciją.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Per daug neteisingų kodų. Bandykite vėliau.';
 $PMF_LANG['msgUnknownUser'] = 'Nežinomas vartotojas (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Apsilankymų laikotarpis';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Publikuoti DUK';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Į klausimą atsakyta';

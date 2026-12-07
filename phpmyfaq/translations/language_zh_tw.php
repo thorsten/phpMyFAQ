@@ -147,7 +147,6 @@ $PMF_LANG["ad_menu_news_edit"] = "FAQ 新聞";
 $PMF_LANG["ad_menu_open"] = "待回答問題";
 $PMF_LANG["ad_menu_stat"] = "統計";
 $PMF_LANG["ad_menu_cookie"] = "設定 cookies";
-$PMF_LANG["ad_menu_session"] = "檢視連線數";
 $PMF_LANG["ad_menu_adminlog"] = "檢視管理員日誌";
 $PMF_LANG["ad_menu_passwd"] = "變更密碼";
 $PMF_LANG["ad_menu_logout"] = "登出";
@@ -313,26 +312,18 @@ $PMF_LANG["ad_adus_exerr"] = "使用者帳號已被註冊使用。";
 // Sessions 連線(數)
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "連線 ID";
-$PMF_LANG["ad_sess_ip"] = "IP 位置";
-$PMF_LANG["ad_sess_time"] = "時間";
-$PMF_LANG["ad_sess_pageviews"] = "頁面檢視次數";
 $PMF_LANG["ad_sess_search"] = "搜尋";
 $PMF_LANG["ad_sess_sfs"] = "搜尋連線";
 $PMF_LANG["ad_sess_s_ip"] = "IP 位置";
 $PMF_LANG["ad_sess_s_minct"] = "分鐘. 動作: ";
-$PMF_LANG["ad_sess_s_date"] = "日期";
 $PMF_LANG["ad_sess_s_after"] = "此日期之後";
 $PMF_LANG["ad_sess_s_before"] = "此日期之前";
 $PMF_LANG["ad_sess_s_search"] = "搜尋";
-$PMF_LANG["ad_sess_session"] = "連線 Session";
 $PMF_LANG["ad_sess_r"] = "搜尋符合以下條件的結果";
-$PMF_LANG["ad_sess_referer"] = "引用:";
-$PMF_LANG["ad_sess_browser"] = "網頁瀏覽器";
 $PMF_LANG["ad_sess_ai_rubrik"] = "類別";
 $PMF_LANG["ad_sess_ai_artikel"] = "記錄";
 $PMF_LANG["ad_sess_ai_sb"] = "搜尋字串";
 $PMF_LANG["ad_sess_ai_sid"] = "連線 ";
-$PMF_LANG["ad_sess_back"] = "返回";
 
 // Statistik / statistic / 統計
 $PMF_LANG["ad_rs"] = "評價統計 ";
@@ -414,18 +405,8 @@ $PMF_LANG["ad_adminlog_date"] = "日期 ";
 $PMF_LANG["ad_adminlog_user"] = "使用者 ";
 $PMF_LANG["ad_adminlog_ip"] = "IP 位置 ";
 
-$PMF_LANG["ad_stat_sess"] = "連線 ";
-$PMF_LANG["ad_stat_days"] = "天數";
-$PMF_LANG["ad_stat_vis"] = "連線 ";
-$PMF_LANG["ad_stat_vpd"] = "每日訪問人數 ";
-$PMF_LANG["ad_stat_fien"] = "最新的記錄 ";
-$PMF_LANG["ad_stat_laen"] = "最後記錄 ";
-$PMF_LANG["ad_stat_browse"] = "瀏覽連線的 ";
-$PMF_LANG["ad_stat_ok"] = "確定 OK";
 
-$PMF_LANG["ad_sess_time"] = "時間";
 $PMF_LANG["ad_sess_sid"] = "連線 ";
-$PMF_LANG["ad_sess_ip"] = "IP-位置";
 
 $PMF_LANG["ad_ques_take"] = "回答此問題";
 $PMF_LANG["no_cats"] = "沒有找到類別。";
@@ -441,7 +422,6 @@ $PMF_LANG["ad_log_usde"] = "刪除下列的使用者 ";
 $PMF_LANG["ad_log_beed"] = "編輯下列使用者 ";
 $PMF_LANG["ad_log_bede"] = "刪除下列記錄: ";
 
-$PMF_LANG["msgVisits"] = "訪客次數 (Visits)";
 $PMF_LANG["ad_start_articles"] = "文章";
 $PMF_LANG["msgComments"] = "評論";
 
@@ -453,7 +433,6 @@ $PMF_LANG["msgCopy"] = "複製";
 $PMF_LANG["ad_categ_process"] = "處理類別中...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten 開發者
-$PMF_LANG["msgNoPermission"] = "您沒有足夠的權限。";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten 開發者
 $PMF_LANG["msgPreviousPage"] = "前一頁";
@@ -521,7 +500,6 @@ $LANG_CONF['main.administrationMail'] = ['input', "管理員的 Email 地址"];
 $LANG_CONF["main.contactInformation"] = ["area", "聯絡資訊"];
 $LANG_CONF['records.maxAttachmentSize'] = ['input', "上傳檔案最大容量(最大 %sByte)"];
 $LANG_CONF["records.disableAttachments"] = ['checkbox', "啟用附加檔案預覽"];
-$LANG_CONF["main.enableUserTracking"] = ['checkbox', "啟用使用者追蹤"];
 $LANG_CONF["main.enableAdminLog"] = ['checkbox', "使用管理日誌檔案?"];
 $LANG_CONF["security.ipCheck"] = ['checkbox', "管理區查看 IP"];
 $LANG_CONF["records.numberOfRecordsPerPage"] = ['input', "每頁顯示主題數"];
@@ -586,9 +564,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ['checkbox', "使用 captcha 驗證碼來
 $PMF_LANG['ad_session_expiring'] = "您的連線 session 時間將於 %d 分鐘結束:您想要延長繼續使用嗎?";
 
 // added v1.6.2 - 2006-06-13 by Matteo 開發者
-$PMF_LANG['ad_stat_management'] = "連線 Sessions 管理";
-$PMF_LANG['ad_stat_choose'] = "選擇月份";
-$PMF_LANG['ad_stat_delete'] = "馬上刪除已選取的連線 sessions?";
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA 開發者
 $PMF_LANG['ad_menu_glossary'] = "FAQ 專門辭典";
@@ -621,7 +596,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "使用者帳號受到保護。";
 $PMF_LANG['ad_user_deleteUser'] = "刪除使用者";
 $PMF_LANG['ad_user_status'] = "狀態:";
 $PMF_LANG['ad_user_lastModified'] = "最後一次修改:";
-$PMF_LANG['ad_gen_cancel'] = "取消";
 $PMF_LANG['permission::addglossary'] = "增加辭典項目";
 $PMF_LANG['permission::editglossary'] = "編輯辭典項目";
 $PMF_LANG['permission::delglossary'] = "刪除辭典項目";
@@ -871,7 +845,6 @@ $LANG_CONF['records.attachmentsPath'] = ['input', "附加檔案的儲存路徑(�
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "您嘗試下載的檔案不在此主機上。";
-$PMF_LANG['ad_sess_noentry'] = "沒有內容";
 
 // added 2.6.0-alpha - 2009-07-30 by Aurimas Fi禳eras 開發者
 //P.S. "One User online" is also possible, since sprintf just ignores extra args
@@ -1133,7 +1106,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', '允許訪客下載
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "注意!如果您輸入密碼,將會覆寫使用者的原密碼。";
 $PMF_LANG["ad_delete_all_votings"] = "清除所有投票";
 $PMF_LANG["categoryModeratorLabel"] = "版主";
-$PMF_LANG['ad_clear_all_visits'] = "清除所有訪問記錄";
 $PMF_LANG['ad_reset_visits_success'] = '訪問記錄已成功重設。';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', '啟用內建 Markdown 編輯器'];
 
@@ -1358,10 +1330,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = '匯入與匯出';
 $PMF_LANG['msgCSVFileNotValidated'] = '檔案似乎沒有正確的結構。請根據給定的要求再次檢查結構。';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = '將工作階段匯出為 CSV 檔案';
-$PMF_LANG['msgExportSessions'] = '匯出工作階段';
-$PMF_LANG['msgExportSessionsFrom'] = '從';
-$PMF_LANG['msgExportSessionsTo'] = '到';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = '編輯表單';
@@ -1680,7 +1648,6 @@ $PMF_LANG['ad_category_inactive'] = '未啟用';
 $PMF_LANG['ad_category_restrictions_no_category'] = '未提供有效的分類 ID。';
 $PMF_LANG['ad_category_toggle'] = '顯示或隱藏以下分類的子分類：';
 $PMF_LANG['ad_category_translations'] = '翻譯';
-$PMF_LANG['ad_clear_all_visits_confirm'] = '此操作將永久刪除所有追蹤與連線資料，且無法復原。是否繼續？';
 $PMF_LANG['ad_group_category_restrictions'] = '分類限制';
 $PMF_LANG['ad_group_category_restrictions_help'] = '選擇一個群組，以管理其權限的分類限制。';
 $PMF_LANG['ad_group_category_restrictions_select'] = '選擇要限制此權限的分類。留空則不限制存取。';
@@ -1700,9 +1667,6 @@ $PMF_LANG['ad_group_select_group'] = '從清單中選擇一個群組以檢視及
 $PMF_LANG['ad_language_restrictions_no_language'] = '未提供支援的語言代碼。';
 $PMF_LANG['ad_layout_force_mode_none'] = '不強制版面模式';
 $PMF_LANG['ad_permission_scope_exceeded'] = '此權限適用的語言或分類範圍比您自己的範圍更廣。您只能在自己的範圍內變更權限。';
-$PMF_LANG['ad_sess_count'] = '已記錄的連線';
-$PMF_LANG['ad_sess_no_sessions'] = '當天沒有記錄任何連線。';
-$PMF_LANG['ad_sess_view'] = '檢視';
 $PMF_LANG['ad_user_filter'] = '篩選使用者…';
 $PMF_LANG['ad_user_language_restrictions'] = '語言限制';
 $PMF_LANG['ad_user_language_restrictions_error'] = '儲存語言限制失敗。';
@@ -1777,7 +1741,6 @@ $PMF_LANG['msgStepUpLockedOut'] = '失敗次數過多。請稍後再試。';
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = '兩步驟驗證已啟用。若要註冊新裝置，請先移除目前的設定。';
 $PMF_LANG['msgTwofactorLockedOut'] = '錯誤代碼次數過多。請稍後再試。';
 $PMF_LANG['msgUnknownUser'] = '未知的使用者（#%d）';
-$PMF_LANG['msgVisitsRange'] = '造訪日期範圍';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = '發佈 FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = '問題已回答';

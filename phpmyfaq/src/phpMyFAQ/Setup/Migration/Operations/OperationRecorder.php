@@ -114,6 +114,15 @@ class OperationRecorder
     }
 
     /**
+     * Records the deletion of the files matching a glob pattern.
+     */
+    public function deleteFiles(string $pattern): self
+    {
+        $this->operations[] = new FileDeleteOperation($pattern);
+        return $this;
+    }
+
+    /**
      * Records a permission grant operation. A right that already exists is left as it is,
      * so the operation is safe to re-run.
      */

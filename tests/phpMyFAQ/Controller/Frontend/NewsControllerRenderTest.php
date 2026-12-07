@@ -15,7 +15,6 @@ use phpMyFAQ\Mail;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -65,7 +64,6 @@ final class NewsControllerRenderTest extends TestCase
         // singleton; install this one explicitly so the controller under test uses it.
         $configurationProperty->setValue(null, $this->configuration);
         $this->initializeDatabaseStatics($this->dbHandle);
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
 
         $language = new Language($this->configuration, new Session(new MockArraySessionStorage()));
         $language->setLanguageFromConfiguration('en');
@@ -107,7 +105,6 @@ final class NewsControllerRenderTest extends TestCase
             ));
 
         $controller = new NewsController(
-            new UserSession($this->configuration),
             new BuiltinCaptcha($this->configuration),
             new Date($this->configuration),
             new Mail($this->configuration),
@@ -146,7 +143,6 @@ final class NewsControllerRenderTest extends TestCase
             ));
 
         $controller = new NewsController(
-            new UserSession($this->configuration),
             new BuiltinCaptcha($this->configuration),
             new Date($this->configuration),
             new Mail($this->configuration),
@@ -174,7 +170,6 @@ final class NewsControllerRenderTest extends TestCase
     public function testIndexReturnsNotFoundPageForNonNumericNewsId(): void
     {
         $controller = new NewsController(
-            new UserSession($this->configuration),
             new BuiltinCaptcha($this->configuration),
             new Date($this->configuration),
             new Mail($this->configuration),

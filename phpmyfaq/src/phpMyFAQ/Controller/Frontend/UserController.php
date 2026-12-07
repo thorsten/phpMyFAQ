@@ -34,7 +34,6 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\PasswordResetTokenService;
 use phpMyFAQ\User\TwoFactor;
-use phpMyFAQ\User\UserSession;
 use RobThree\Auth\TwoFactorAuthException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -44,7 +43,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class UserController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $faqSession,
         private readonly CaptchaInterface $captcha,
         private readonly CaptchaHelperInterface $captchaHelper,
         private readonly Gravatar $gravatar,
@@ -64,9 +62,6 @@ final class UserController extends AbstractFrontController
         if (!$this->currentUser->isLoggedIn()) {
             return new RedirectResponse($this->configuration->getDefaultUrl() . 'login');
         }
-
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('request_removal', 0);
 
         return $this->render('request-removal.twig', [
             ...$this->getHeader($request),
@@ -95,9 +90,6 @@ final class UserController extends AbstractFrontController
             return new RedirectResponse($this->configuration->getDefaultUrl());
         }
 
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('bookmarks', 0);
-
         $bookmark = new Bookmark($this->configuration, $this->currentUser);
 
         return $this->render('bookmarks.twig', [
@@ -125,9 +117,6 @@ final class UserController extends AbstractFrontController
         if (!$this->configuration->get('security.enableRegistration')) {
             return new RedirectResponse($this->configuration->getDefaultUrl());
         }
-
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('registration', 0);
 
         return $this->render('register.twig', [
             ...$this->getHeader($request),
@@ -159,8 +148,6 @@ final class UserController extends AbstractFrontController
     #[Route(path: '/user/reset-password', name: 'public.user.reset-password', methods: ['GET'])]
     public function resetPassword(Request $request): Response
     {
-        $this->faqSession->userTracking('reset_password', 0);
-
         $userId = (int) Filter::filterVar($request->query->get('u'), FILTER_VALIDATE_INT);
         $expires = (int) Filter::filterVar($request->query->get('exp'), FILTER_VALIDATE_INT);
         $signature = (string) Filter::filterVar($request->query->get('sig'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -232,9 +219,6 @@ final class UserController extends AbstractFrontController
         if (!$this->currentUser->isLoggedIn()) {
             return new RedirectResponse($this->configuration->getDefaultUrl());
         }
-
-        $this->faqSession->setCurrentUser($this->currentUser);
-        $this->faqSession->userTracking('user_control_panel', $this->currentUser->getUserId());
 
         $gravatarImg = '';
         if ($this->configuration->get('main.enableGravatarSupport')) {

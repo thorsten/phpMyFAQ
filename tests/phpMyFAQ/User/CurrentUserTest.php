@@ -628,7 +628,7 @@ class CurrentUserTest extends TestCase
             ['REQUEST_TIME' => 1_700_000_000, 'SCRIPT_NAME' => '/index.php'],
         );
         $cookies = [];
-        $userSession = new UserSession($this->configuration, $request, null, static function (
+        $userSession = new UserSession($this->configuration, $request, static function (
             string $name,
             string $value,
             array $options,
@@ -880,7 +880,7 @@ class CurrentUserTest extends TestCase
             [],
             ['REQUEST_TIME' => 1_700_000_000, 'SCRIPT_NAME' => '/index.php'],
         );
-        $userSession = new UserSession($this->configuration, $request, null, static function (
+        $userSession = new UserSession($this->configuration, $request, static function (
             string $name,
             string $value,
             array $options,

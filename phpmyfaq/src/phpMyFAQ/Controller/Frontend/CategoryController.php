@@ -29,7 +29,6 @@ use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -40,7 +39,6 @@ class CategoryController extends AbstractFrontController
     private CategoryHelper $categoryHelper;
 
     public function __construct(
-        private readonly UserSession $userSession,
         private readonly Category $category,
         private readonly Faq $faq,
     ) {
@@ -55,8 +53,6 @@ class CategoryController extends AbstractFrontController
     #[Route(path: '/category/{categoryId}/{slug}.html', name: 'public.category.show', methods: ['GET'])]
     public function show(Request $request): Response
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-
         $categoryId = Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT, 0);
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());
 
@@ -71,7 +67,7 @@ class CategoryController extends AbstractFrontController
         $faq = $this->initializeFaq($currentGroups);
         $this->categoryHelper = $this->createCategoryHelper();
 
-        $templateVars = $this->renderSpecificCategory($request, $this->userSession, $categoryId, $category, $faq);
+        $templateVars = $this->renderSpecificCategory($request, $categoryId, $category, $faq);
 
         return $this->render('show.twig', $templateVars);
     }
@@ -109,14 +105,12 @@ class CategoryController extends AbstractFrontController
     #[Route(path: '/show-categories.html', name: 'public.category.showAll', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());
 
         $category = $this->initializeCategory($currentGroups);
         $this->categoryHelper = $this->createCategoryHelper();
 
-        $templateVars = $this->renderAllCategories($request, $this->userSession, $category);
+        $templateVars = $this->renderAllCategories($request, $category);
 
         return $this->render('show.twig', $templateVars);
     }
@@ -171,13 +165,10 @@ class CategoryController extends AbstractFrontController
      */
     private function renderSpecificCategory(
         Request $request,
-        UserSession $userSession,
         int $selectedCategoryId,
         Category $category,
         Faq $faq,
     ): array {
-        $userSession->userTracking('show_category', $selectedCategoryId);
-
         $categoryEntity = $category->getCategoryData($selectedCategoryId);
         $records = $this->getFaqRecords($faq, $selectedCategoryId);
         $subCategoryContent = $this->getSubCategoryContent($category, $selectedCategoryId, $records);
@@ -211,10 +202,8 @@ class CategoryController extends AbstractFrontController
      * @return array<string, mixed>
      * @throws Exception
      */
-    private function renderAllCategories(Request $request, UserSession $userSession, Category $category): array
+    private function renderAllCategories(Request $request, Category $category): array
     {
-        $userSession->userTracking('show_all_categories', 0);
-
         $this->categoryHelper->setConfiguration($this->configuration)->setCategory($category);
 
         $categoryHeader = Translation::getString(key: 'msgShowAllCategories');

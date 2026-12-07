@@ -23,7 +23,6 @@ use Exception;
 use phpMyFAQ\Captcha\CaptchaInterface;
 use phpMyFAQ\Captcha\Helper\CaptchaHelperInterface;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,7 +30,6 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ContactController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $userSession,
         private readonly CaptchaInterface $captcha,
         private readonly CaptchaHelperInterface $captchaHelper,
     ) {
@@ -45,9 +43,6 @@ final class ContactController extends AbstractFrontController
     #[Route(path: '/contact.html', name: 'public.contact', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-        $this->userSession->userTracking('contact', 0);
-
         $contactText = nl2br((string) $this->configuration->get('main.contactInformation'));
         if ($this->configuration->get('layout.contactInformationHTML')) {
             $contactText = html_entity_decode((string) $this->configuration->get('main.contactInformation'));

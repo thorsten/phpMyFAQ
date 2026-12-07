@@ -26,13 +26,9 @@ import { handleDashboardLayout } from './dashboard-layout';
 import {
   handleClearRatings,
   handleClearContentGaps,
-  handleClearVisits,
   handleCreateReport,
   handleDeleteAdminLog,
-  handleDeleteSessions,
   handleExportAdminLog,
-  handleSessions,
-  handleSessionsFilter,
   handleStatistics,
   handleTruncateSearchTerms,
   handleVerifyAdminLog,
@@ -224,9 +220,6 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
   handleTruncateSearchTerms();
   handleClearContentGaps();
   handleClearRatings();
-  handleClearVisits();
-  handleDeleteSessions();
-  handleSessionsFilter();
 
   // Configuration → FAQ configuration
   await handleConfiguration();
@@ -259,7 +252,6 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
   await handleUploadCSVForm();
 
   // Statistics → User-tracking
-  handleSessions();
 
   handleFormEdit();
   handleFormTranslations();

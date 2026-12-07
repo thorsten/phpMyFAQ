@@ -37,7 +37,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking';
     }
 
     /**
@@ -69,6 +69,137 @@ readonly class Migration430Dev extends AbstractMigration
         $this->upgradeJobQueue($recorder);
         $this->addRunnerConfiguration($recorder);
         $this->upgradeContentGaps($recorder);
+        $this->replaceSessionTracking($recorder);
+    }
+
+    /**
+     * Visitors are no longer tracked per session. The sessions recorded so far survive only as the number
+     * of visits per day; the session table, the tracking files and the tracking setting are removed.
+     */
+    private function replaceSessionTracking(OperationRecorder $recorder): void
+    {
+        $countedDays = [];
+        if ($this->tableExists('faqvisitsdaily', 'day')) {
+            $countedDays = $this->countedDays();
+        }
+
+        if (!$this->tableExists('faqvisitsdaily', 'day')) {
+            $recorder->addSql(
+                sprintf(
+                    'CREATE TABLE %s (day %s NOT NULL, visits %s NOT NULL, PRIMARY KEY (day))',
+                    $this->table('faqvisitsdaily'),
+                    $this->varcharType(10),
+                    $this->integerType(),
+                ),
+                'Create faqvisitsdaily',
+            );
+        }
+
+        if ($this->tableExists('faqsessions', 'sid')) {
+            foreach ($this->sessionsPerDay() as $day => $visits) {
+                // A day that is already counted comes from a run that stopped before the table was dropped
+                if (in_array($day, $countedDays, strict: true)) {
+                    continue;
+                }
+
+                $recorder->addSql(
+                    sprintf(
+                        "INSERT INTO %s (day, visits) VALUES ('%s', %d)",
+                        $this->table('faqvisitsdaily'),
+                        $day,
+                        $visits,
+                    ),
+                    sprintf('Keep the number of visits of %s', $day),
+                );
+            }
+
+            $recorder->addSql($this->dropTable('faqsessions'), 'Drop faqsessions');
+        }
+
+        if ($this->getConfig('main.enableUserTracking') !== null) {
+            $recorder->deleteConfig('main.enableUserTracking');
+        }
+
+        foreach ($this->trackingDirectories() as $trackingDirectory) {
+            // The files are named "tracking" plus the day as DDMMYYYY
+            $trackingFiles = $trackingDirectory . '/tracking' . str_repeat('[0-9]', times: 8);
+            if (glob($trackingFiles) === [] || glob($trackingFiles) === false) {
+                continue;
+            }
+
+            $recorder->deleteFiles($trackingFiles);
+        }
+    }
+
+    /**
+     * Returns the number of sessions per day. The day is cut with today's UTC offset of the server, so
+     * sessions within an hour of midnight can land on the neighbouring day across a DST change.
+     *
+     * @return array<string, int> sessions keyed by the day as "Y-m-d"
+     */
+    private function sessionsPerDay(): array
+    {
+        $localTime = sprintf('(time + %d)', (int) date(format: 'Z'));
+        // Integer division; MySQL and MariaDB divide integers into a decimal
+        $dayNumber = $this->isMySql() ? sprintf('FLOOR(%s / 86400)', $localTime) : sprintf('%s / 86400', $localTime);
+
+        $db = $this->configuration->getDb();
+        $result = $db->query(sprintf(
+            'SELECT %1$s AS day_number, COUNT(*) AS visits FROM %2$s GROUP BY %1$s ORDER BY %1$s',
+            $dayNumber,
+            $this->table('faqsessions'),
+        ));
+
+        $sessionsPerDay = [];
+        foreach ($db->fetchAll($result) ?? [] as $row) {
+            $sessionsPerDay[gmdate(format: 'Y-m-d', timestamp: (int) $row->day_number * 86_400)] = (int) $row->visits;
+        }
+
+        return $sessionsPerDay;
+    }
+
+    /**
+     * @return list<string> the days ("Y-m-d") that already have a row in faqvisitsdaily
+     */
+    private function countedDays(): array
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query(sprintf('SELECT day FROM %s', $this->table('faqvisitsdaily')));
+
+        $days = [];
+        foreach ($db->fetchAll($result) ?? [] as $row) {
+            $days[] = (string) $row->day;
+        }
+
+        return $days;
+    }
+
+    /**
+     * The tracking files were written below the root directory; the admin read them from the content directory.
+     *
+     * @return list<string>
+     */
+    private function trackingDirectories(): array
+    {
+        $directories = [(string) PMF_ROOT_DIR . '/content/core/data'];
+        if (defined('PMF_CONTENT_DIR')) {
+            $directories[] = PMF_CONTENT_DIR . '/core/data';
+        }
+
+        return array_values(array_unique($directories));
+    }
+
+    /**
+     * MySQL and MariaDB throw on SHOW COLUMNS for a missing table; the other databases return
+     * an empty result. Either way the table is missing.
+     */
+    private function tableExists(string $table, string $column): bool
+    {
+        try {
+            return $this->columnExists($table, $column);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function upgradeJobQueue(OperationRecorder $recorder): void

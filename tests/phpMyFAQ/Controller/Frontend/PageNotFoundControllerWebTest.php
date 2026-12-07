@@ -14,8 +14,6 @@ final class PageNotFoundControllerWebTest extends ControllerWebTestCase
 {
     public function testNotFoundPageRenders(): void
     {
-        $this->overrideConfigurationValues(['main.enableUserTracking' => false]);
-
         $response = $this->requestPublic('GET', '/404.html');
 
         self::assertResponseStatusCodeSame(404, $response);

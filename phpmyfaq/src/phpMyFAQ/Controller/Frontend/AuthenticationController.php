@@ -28,7 +28,6 @@ use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\TwoFactor;
 use phpMyFAQ\User\UserAuthentication;
 use phpMyFAQ\User\UserException;
-use phpMyFAQ\User\UserSession;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +37,6 @@ use Twig\Error\LoaderError;
 final class AuthenticationController extends AbstractFrontController
 {
     public function __construct(
-        private readonly UserSession $userSession,
         private readonly CurrentUser $currentUserService,
         private readonly TwoFactor $twoFactor,
     ) {
@@ -53,9 +51,6 @@ final class AuthenticationController extends AbstractFrontController
     #[Route(path: '/login', name: 'public.auth.login', methods: ['GET'])]
     public function login(Request $request): Response
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-        $this->userSession->userTracking('login', 0);
-
         // Redirect to authenticate if SSO is enabled and the user is already authenticated
         if (
             (bool) $this->configuration->get(item: 'security.ssoSupport')
@@ -104,9 +99,6 @@ final class AuthenticationController extends AbstractFrontController
     #[Route(path: '/forgot-password', name: 'public.forgot-password', methods: ['GET', 'POST'])]
     public function forgotPassword(Request $request): Response
     {
-        $this->userSession->setCurrentUser($this->currentUser);
-        $this->userSession->userTracking('forgot_password', 0);
-
         return $this->render('password.twig', [
             ...$this->getHeader($request),
             'title' => sprintf(
@@ -263,9 +255,6 @@ final class AuthenticationController extends AbstractFrontController
         if ($this->currentUser->isLoggedIn()) {
             return new RedirectResponse(url: './');
         }
-
-        $this->userSession->setCurrentUser($this->currentUser);
-        $this->userSession->userTracking('twofactor', 0);
 
         $userId = (int) Filter::filterVar($request->query->get(key: 'user-id'), FILTER_VALIDATE_INT);
 

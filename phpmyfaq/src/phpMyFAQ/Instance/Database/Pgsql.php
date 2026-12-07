@@ -311,13 +311,6 @@ class Pgsql extends Database implements DriverInterface
             slug TEXT,
             created DATE NOT NULL DEFAULT CURRENT_DATE,
             PRIMARY KEY (id))',
-        'faqsessions' => 'CREATE TABLE %sfaqsessions (
-            sid SERIAL NOT NULL,
-            user_id INTEGER NOT NULL,
-            ip VARCHAR(64) NOT NULL,
-            time INTEGER NOT NULL,
-            PRIMARY KEY (sid))',
-        'faqsessions_idx' => 'CREATE INDEX idx_time_%s ON %sfaqsessions (time)',
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm_%s ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term_%s ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang_%s ON %sfaqsearches (searchdate, searchterm, lang)',
@@ -381,6 +374,10 @@ class Pgsql extends Database implements DriverInterface
             visits INTEGER NOT NULL,
             last_visit INTEGER NOT NULL,
             PRIMARY KEY (id, lang))',
+        'faqvisitsdaily' => 'CREATE TABLE %sfaqvisitsdaily (
+            day VARCHAR(10) NOT NULL,
+            visits INTEGER NOT NULL,
+            PRIMARY KEY (day))',
         'faqvoting' => 'CREATE TABLE %sfaqvoting (
             id SERIAL NOT NULL,
             artikel INTEGER NOT NULL,
@@ -436,7 +433,6 @@ class Pgsql extends Database implements DriverInterface
         foreach ($this->createTableStatements as $key => $stmt) {
             $needsTwoPrefixes =
                 $key === 'idx_records'
-                || $key === 'faqsessions_idx'
                 || $key === 'faqquestion_history_idx'
                 || $key === 'faqrating_feedback_idx'
                 || str_starts_with($key, 'faqsearches_')

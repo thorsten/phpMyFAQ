@@ -146,7 +146,6 @@ $PMF_LANG["ad_menu_news_edit"] = "FAQ News";
 $PMF_LANG["ad_menu_open"] = "Нээлттэй асуултууд";
 $PMF_LANG["ad_menu_stat"] = "Статистик";
 $PMF_LANG["ad_menu_cookie"] = "Set cookies";
-$PMF_LANG["ad_menu_session"] = "View Sessions";
 $PMF_LANG["ad_menu_adminlog"] = "View Adminlog";
 $PMF_LANG["ad_menu_passwd"] = "Нууц үг өөрчлөх";
 $PMF_LANG["ad_menu_logout"] = "Гарах";
@@ -312,26 +311,18 @@ $PMF_LANG["ad_adus_exerr"] = "Энэ хэрэглэгчийн нэр ашигл�
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "Session ID";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Time";
-$PMF_LANG["ad_sess_pageviews"] = "Хуудас харах";
 $PMF_LANG["ad_sess_search"] = "Хайх";
 $PMF_LANG["ad_sess_sfs"] = "Search for sessions";
 $PMF_LANG["ad_sess_s_ip"] = "IP:";
 $PMF_LANG["ad_sess_s_minct"] = "min. actions:";
-$PMF_LANG["ad_sess_s_date"] = "Огноо";
 $PMF_LANG["ad_sess_s_after"] = "дараа";
 $PMF_LANG["ad_sess_s_before"] = "өмнө";
 $PMF_LANG["ad_sess_s_search"] = "Хайх";
-$PMF_LANG["ad_sess_session"] = "Session";
 $PMF_LANG["ad_sess_r"] = "Search results for";
-$PMF_LANG["ad_sess_referer"] = "Referer:";
-$PMF_LANG["ad_sess_browser"] = "Browser:";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Ангилал:";
 $PMF_LANG["ad_sess_ai_artikel"] = "Бичлэг:";
 $PMF_LANG["ad_sess_ai_sb"] = "Search-Strings:";
 $PMF_LANG["ad_sess_ai_sid"] = "Session ID:";
-$PMF_LANG["ad_sess_back"] = "Буцах";
 
 // Statistik
 $PMF_LANG["ad_rs"] = "Үнэлгээний статистик";
@@ -413,18 +404,8 @@ $PMF_LANG["ad_adminlog_date"] = "Огноо";
 $PMF_LANG["ad_adminlog_user"] = "хэрэглэгч";
 $PMF_LANG["ad_adminlog_ip"] = "IP-Хаяг";
 
-$PMF_LANG["ad_stat_sess"] = "Sessions";
-$PMF_LANG["ad_stat_days"] = "Өдөр";
-$PMF_LANG["ad_stat_vis"] = "Хандалт (Зочлолт)";
-$PMF_LANG["ad_stat_vpd"] = "Өдөрт зочилсон тоо";
-$PMF_LANG["ad_stat_fien"] = "Эхний лог";
-$PMF_LANG["ad_stat_laen"] = "Сүүлийн лог";
-$PMF_LANG["ad_stat_browse"] = "browse Sessions";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Time";
 $PMF_LANG["ad_sess_sid"] = "Session-ID";
-$PMF_LANG["ad_sess_ip"] = "IP-Address";
 
 $PMF_LANG["ad_ques_take"] = "Answer the question";
 $PMF_LANG["no_cats"] = "Ангилал алга.";
@@ -440,7 +421,6 @@ $PMF_LANG["ad_log_usde"] = "Дараах хэрэглэгч устгагдсан
 $PMF_LANG["ad_log_beed"] = "Дараах хэрэглэгчийг засах форм: ";
 $PMF_LANG["ad_log_bede"] = "Дараа хөгөгдөл устгагдсан: ";
 
-$PMF_LANG["msgVisits"] = "Зочлолт";
 $PMF_LANG["ad_start_articles"] = "Нийтлэлүүд";
 $PMF_LANG["msgComments"] = "Сэтгэгдлүүд";
 
@@ -452,7 +432,6 @@ $PMF_LANG["msgCopy"] = "copy";
 $PMF_LANG["ad_categ_process"] = "Ангилал боловсруулж байна...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Та зөвшөөрөлгүй байна.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "өмнөх хуудас";
@@ -520,7 +499,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "Админы e-mail хаяг"
 $LANG_CONF["main.contactInformation"] = ["area", "Холбоо барих мэдээлэл"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Хавсаргах файлын дээд хэмжээ (max. %sByte)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Enable visibilty of attachments"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Enable user tracking"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "use Adminlog?"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Check the IP in administration"];
 $LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Нэг хуудсанд хэдэн сэдвийн нэр харуулах"];
@@ -590,9 +568,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = [
 $PMF_LANG['ad_session_expiring'] = 'Your session will expire in %d minutes: would you like to go on working?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Sessions management';
-$PMF_LANG['ad_stat_choose'] = 'Сар сонгох';
-$PMF_LANG['ad_stat_delete'] = 'Immediately delete the selected sessions?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'FAQ Нэр томьёо';
@@ -625,7 +600,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Хэрэглэгчийн бүрт
 $PMF_LANG['ad_user_deleteUser'] = "Хэрэглэгч устгах";
 $PMF_LANG['ad_user_status'] = "Статус:";
 $PMF_LANG['ad_user_lastModified'] = "сүүлд засварласан:";
-$PMF_LANG['ad_gen_cancel'] = "Болих";
 $PMF_LANG['permission::addglossary'] = "нэгж нэр томьёо нэмэх";
 $PMF_LANG['permission::editglossary'] = "нэгж нэр томьёо засах";
 $PMF_LANG['permission::delglossary'] = "нэгж нэр томьёо устгах";
@@ -881,7 +855,6 @@ $LANG_CONF['records.attachmentsPath'] = [
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "Таны татах гэж буй энэ файл сервэрт алга";
-$PMF_LANG['ad_sess_noentry'] = "Өгөгдөл алга";
 
 // added 2.6.0-alpha - 2009-07-30 by Aurimas Fišeras
 //P.S. "One User online" is also possible, since sprintf just ignores extra args
@@ -1155,7 +1128,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Зочдод та�
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Анхаар! Хэрэв та нууц үг оруулбал хэрэглэгчийн нууц үгийг дарж бичих болно.";
 $PMF_LANG["ad_delete_all_votings"] = "Бүх саналыг цэвэрлэх";
 $PMF_LANG["categoryModeratorLabel"] = "Модераторууд";
-$PMF_LANG['ad_clear_all_visits'] = "Бүх зочилолтыг цэвэрлэх";
 $PMF_LANG['ad_reset_visits_success'] = 'Зочилолтыг дахин тохируулах амжилттай боллоо.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Markdown засварлагчийг идэвхжүүлэх'];
 
@@ -1380,10 +1352,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Импорт & Экспорт';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Файл зөв бүтэцтэй биш бололтой. Өгөгдсөн шаардлага дээр үндэслэн бүтцийг дахин шалгана уу.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Сессүүдийг CSV файл болгон экспортлох';
-$PMF_LANG['msgExportSessions'] = 'Сессүүд экспортлох';
-$PMF_LANG['msgExportSessionsFrom'] = 'Эхлэх';
-$PMF_LANG['msgExportSessionsTo'] = 'Дуусах';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Маягтууд засах';
@@ -1702,7 +1670,6 @@ $PMF_LANG['ad_category_inactive'] = 'идэвхгүй';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Хүчинтэй ангиллын ID өгөгдөөгүй байна.';
 $PMF_LANG['ad_category_toggle'] = 'Дараах ангиллын дэд ангиллыг харуулах эсвэл нуух:';
 $PMF_LANG['ad_category_translations'] = 'Орчуулгууд';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Энэ нь бүх хяналтын болон session өгөгдлийг бүрмөсөн устгана. Энэ үйлдлийг буцаах боломжгүй. Үргэлжлүүлэх үү?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Ангиллын хязгаарлалт';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Бүлгийн эрхийн ангиллын хязгаарлалтыг удирдахын тулд бүлгээ сонгоно уу.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Энэ эрхийг хязгаарлах ангиллуудыг сонгоно уу. Хоосон үлдээвэл хязгааргүй хандана.';
@@ -1722,9 +1689,6 @@ $PMF_LANG['ad_group_select_group'] = 'Тохиргоог нь харах, зас
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Дэмжигдсэн хэлний код өгөгдөөгүй байна.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Харагдах горимыг албадахгүй';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Энэ эрх нь таны хамрах хүрээнээс өргөн хэл эсвэл ангиллын хүрээнд хүчинтэй байна. Та зөвхөн өөрийн хамрах хүрээний дотор эрхийг өөрчлөх боломжтой.';
-$PMF_LANG['ad_sess_count'] = 'Бүртгэгдсэн session-ууд';
-$PMF_LANG['ad_sess_no_sessions'] = 'Энэ өдөр session бүртгэгдээгүй байна.';
-$PMF_LANG['ad_sess_view'] = 'Харах';
 $PMF_LANG['ad_user_filter'] = 'Хэрэглэгч шүүх…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Хэлний хязгаарлалт';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Хэлний хязгаарлалтыг хадгалж чадсангүй.';
@@ -1799,7 +1763,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Хэт олон удаа амжилтгүй �
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Хоёр шатлалт баталгаажуулалт идэвхтэй байна. Шинэ төхөөрөмж бүртгэхийн тулд эхлээд одоогийн тохиргоог устгана уу.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Хэт олон удаа буруу код оруулсан байна. Дараа дахин оролдоно уу.';
 $PMF_LANG['msgUnknownUser'] = 'Үл мэдэгдэх хэрэглэгч (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Зочилсон огнооны хүрээ';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'FAQ нийтлэх';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Асуултад хариулсан';

@@ -146,7 +146,6 @@ $PMF_LANG["ad_menu_news_edit"] = "Berita Soalan Lazim";
 $PMF_LANG["ad_menu_open"] = "Soalan terbuka";
 $PMF_LANG["ad_menu_stat"] = "Statistik";
 $PMF_LANG["ad_menu_cookie"] = "Tetapkan kuki";
-$PMF_LANG["ad_menu_session"] = "Lihat sesi";
 $PMF_LANG["ad_menu_adminlog"] = "Lihat log pentadbir";
 $PMF_LANG["ad_menu_passwd"] = "Tukar kata laluan";
 $PMF_LANG["ad_menu_logout"] = "Log keluar";
@@ -309,27 +308,18 @@ $PMF_LANG["ad_adus_exerr"] = "Nama pengguna sudah wujud.";
 // Sessions
 $PMF_LANG["ad_sess_id"] = "ID";
 $PMF_LANG["ad_sess_sid"] = "ID Sesi";
-$PMF_LANG["ad_sess_ip"] = "IP";
-$PMF_LANG["ad_sess_time"] = "Masa";
-$PMF_LANG["ad_sess_pageviews"] = "Paparan halaman";
 $PMF_LANG["ad_sess_search"] = "Cari";
 $PMF_LANG["ad_sess_sfs"] = "Cari sesi";
 $PMF_LANG["ad_sess_s_ip"] = "IP";
 $PMF_LANG["ad_sess_s_minct"] = "tindakan min.";
-$PMF_LANG["ad_sess_s_date"] = "Tarikh";
 $PMF_LANG["ad_sess_s_after"] = "selepas";
 $PMF_LANG["ad_sess_s_before"] = "sebelum";
 $PMF_LANG["ad_sess_s_search"] = "Cari";
-$PMF_LANG["ad_sess_session"] = "Sesi";
 $PMF_LANG["ad_sess_r"] = "Hasil carian untuk";
-$PMF_LANG["ad_sess_referer"] = "Rujukan";
-$PMF_LANG["ad_sess_browser"] = "Pelayar";
 $PMF_LANG["ad_sess_ai_rubrik"] = "Kategori";
 $PMF_LANG["ad_sess_ai_artikel"] = "Rekod";
 $PMF_LANG["ad_sess_ai_sb"] = "Rentetan carian";
 $PMF_LANG["ad_sess_ai_sid"] = "ID Sesi";
-$PMF_LANG["ad_sess_back"] = "Kembali";
-$PMF_LANG['ad_sess_noentry'] = "Tiada entri";
 
 // Statistics
 $PMF_LANG["ad_rs"] = "Statistik penilaian";
@@ -409,18 +399,8 @@ $PMF_LANG["ad_adminlog_date"] = "Tarikh";
 $PMF_LANG["ad_adminlog_user"] = "Pengguna";
 $PMF_LANG["ad_adminlog_ip"] = "Alamat IP";
 
-$PMF_LANG["ad_stat_sess"] = "Sesi";
-$PMF_LANG["ad_stat_days"] = "Hari";
-$PMF_LANG["ad_stat_vis"] = "Sesi (Lawatan)";
-$PMF_LANG["ad_stat_vpd"] = "Lawatan setiap Hari";
-$PMF_LANG["ad_stat_fien"] = "Log Pertama";
-$PMF_LANG["ad_stat_laen"] = "Log Terakhir";
-$PMF_LANG["ad_stat_browse"] = "layari Sesi";
-$PMF_LANG["ad_stat_ok"] = "OK";
 
-$PMF_LANG["ad_sess_time"] = "Masa";
 $PMF_LANG["ad_sess_sid"] = "ID Sesi";
-$PMF_LANG["ad_sess_ip"] = "Alamat IP";
 
 $PMF_LANG["ad_ques_take"] = "Jawab soalan";
 $PMF_LANG["no_cats"] = "Tiada Kategori dijumpai.";
@@ -436,7 +416,6 @@ $PMF_LANG["ad_log_usde"] = "Memadam pengguna berikut: ";
 $PMF_LANG["ad_log_beed"] = "Borang edit untuk pengguna berikut: ";
 $PMF_LANG["ad_log_bede"] = "Memadam entri berikut: ";
 
-$PMF_LANG["msgVisits"] = "Lawatan";
 $PMF_LANG["ad_start_articles"] = "Artikel";
 $PMF_LANG["msgComments"] = "Komen";
 
@@ -447,7 +426,6 @@ $PMF_LANG["msgCopy"] = "Salin";
 $PMF_LANG["ad_categ_process"] = "Memproses kategori...";
 
 // Added v1.1.4 - 07.05.2002 - Thorsten
-$PMF_LANG["msgNoPermission"] = "Anda tidak diberi kuasa.";
 
 // Added v1.2.3 - 29.11.2002 - Thorsten
 $PMF_LANG["msgPreviousPage"] = "halaman sebelumnya";
@@ -513,7 +491,6 @@ $LANG_CONF['main.administrationMail'] = ["input", "Alamat e-mel Pentadbir", 'Med
 $LANG_CONF["main.contactInformation"] = ["area", "Maklumat hubungan"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Saiz maksimum untuk lampiran dalam bait (maks. %s bait)"];
 $LANG_CONF["records.disableAttachments"] = ["checkbox", "Dayakan keterlihatan lampiran"];
-$LANG_CONF["main.enableUserTracking"] = ["checkbox", "Dayakan penjejakan pengguna"];
 $LANG_CONF["main.enableAdminLog"] = ["checkbox", "Gunakan log pentadbir?"];
 $LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Dayakan sekatan kategori"];
 $LANG_CONF["security.ipCheck"] = ["checkbox", "Semak IP dalam pentadbiran"];
@@ -578,9 +555,6 @@ $LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Gunakan kod captcha untuk m
 $PMF_LANG['ad_session_expiring'] = 'Sesi anda akan tamat dalam %d minit: adakah anda ingin meneruskan bekerja?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
-$PMF_LANG['ad_stat_management'] = 'Pengurusan sesi';
-$PMF_LANG['ad_stat_choose'] = 'Pilih bulan';
-$PMF_LANG['ad_stat_delete'] = 'Padam sesi yang dipilih dengan serta-merta?';
 
 // added v2.0.0 - 2005-09-15 by Thorsten and by Minoru TODA
 $PMF_LANG['ad_menu_glossary'] = 'Glosari Soalan Lazim';
@@ -613,7 +587,6 @@ $PMF_LANG['ad_user_error_protectedAccount'] = "Akaun pengguna dilindungi. ";
 $PMF_LANG['ad_user_deleteUser'] = "Padam pengguna";
 $PMF_LANG['ad_user_status'] = "Status";
 $PMF_LANG['ad_user_lastModified'] = "terakhir diubahsuai";
-$PMF_LANG['ad_gen_cancel'] = "Batal";
 $PMF_LANG['permission::addglossary'] = "Tambah item glosari";
 $PMF_LANG['permission::editglossary'] = "Edit item glosari";
 $PMF_LANG['permission::delglossary'] = "Padam item glosari";
@@ -1123,7 +1096,6 @@ $LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Benarkan muat turu
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Perhatian! Jika anda memasukkan kata laluan, anda akan menimpa kata laluan pengguna.";
 $PMF_LANG["ad_delete_all_votings"] = "Kosongkan semua undian";
 $PMF_LANG["categoryModeratorLabel"] = "Moderator";
-$PMF_LANG['ad_clear_all_visits'] = "Kosongkan semua lawatan";
 $PMF_LANG['ad_reset_visits_success'] = 'Set semula lawatan berjaya.';
 $LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Dayakan editor Markdown yang disertakan'];
 
@@ -1348,10 +1320,6 @@ $PMF_LANG['admin_mainmenu_imports_exports'] = 'Import & Eksport';
 $PMF_LANG['msgCSVFileNotValidated'] = 'Nampaknya fail tidak mempunyai struktur yang betul. Sila semak struktur berdasarkan keperluan yang diberikan semula.';
 
 // added v4.0.0-alpha - 2024-01-13 by Jan
-$PMF_LANG['msgExportSessionsAsCSV'] = 'Eksport Sesi sebagai fail CSV';
-$PMF_LANG['msgExportSessions'] = 'Eksport Sesi';
-$PMF_LANG['msgExportSessionsFrom'] = 'Dari';
-$PMF_LANG['msgExportSessionsTo'] = 'Ke';
 
 // added v4.0.0-alpha - 2024-03-21 by Jan
 $PMF_LANG['msgEditForms'] = 'Edit borang';
@@ -1670,7 +1638,6 @@ $PMF_LANG['ad_category_inactive'] = 'tidak aktif';
 $PMF_LANG['ad_category_restrictions_no_category'] = 'Tiada ID kategori yang sah diberikan.';
 $PMF_LANG['ad_category_toggle'] = 'Tunjukkan atau sembunyikan subkategori bagi';
 $PMF_LANG['ad_category_translations'] = 'Terjemahan';
-$PMF_LANG['ad_clear_all_visits_confirm'] = 'Ini akan memadam semua data penjejakan dan sesi secara kekal. Tindakan ini tidak boleh dibuat asal. Adakah anda mahu meneruskan?';
 $PMF_LANG['ad_group_category_restrictions'] = 'Sekatan Kategori';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Pilih kumpulan untuk mengurus sekatan kategori bagi kebenarannya.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Pilih kategori untuk menyekat kebenaran ini. Biarkan kosong untuk akses tanpa sekatan.';
@@ -1690,9 +1657,6 @@ $PMF_LANG['ad_group_select_group'] = 'Pilih kumpulan daripada senarai untuk meli
 $PMF_LANG['ad_language_restrictions_no_language'] = 'Tiada kod bahasa yang disokong diberikan.';
 $PMF_LANG['ad_layout_force_mode_none'] = 'Jangan paksa mod susun atur';
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Kebenaran ini meliputi skop bahasa atau kategori yang lebih luas daripada skop anda. Anda hanya boleh mengubah kebenaran dalam skop anda sendiri.';
-$PMF_LANG['ad_sess_count'] = 'Sesi yang direkodkan';
-$PMF_LANG['ad_sess_no_sessions'] = 'Tiada sesi direkodkan untuk hari ini.';
-$PMF_LANG['ad_sess_view'] = 'Lihat';
 $PMF_LANG['ad_user_filter'] = 'Tapis pengguna…';
 $PMF_LANG['ad_user_language_restrictions'] = 'Sekatan Bahasa';
 $PMF_LANG['ad_user_language_restrictions_error'] = 'Gagal menyimpan sekatan bahasa.';
@@ -1767,7 +1731,6 @@ $PMF_LANG['msgStepUpLockedOut'] = 'Terlalu banyak percubaan gagal. Sila cuba lag
 $PMF_LANG['msgTwofactorAlreadyConfigured'] = 'Pengesahan Dua Faktor aktif. Untuk mendaftarkan peranti baharu, alih keluar konfigurasi semasa terlebih dahulu.';
 $PMF_LANG['msgTwofactorLockedOut'] = 'Terlalu banyak kod salah. Sila cuba lagi kemudian.';
 $PMF_LANG['msgUnknownUser'] = 'Pengguna tidak diketahui (#%d)';
-$PMF_LANG['msgVisitsRange'] = 'Julat tarikh pelawat';
 $PMF_LANG['oidcControlCenter'] = 'OpenID Connect';
 $PMF_LANG['permission::faq_publish'] = 'Terbitkan FAQ';
 $PMF_LANG['questionHistoryEventAnswered'] = 'Soalan dijawab';

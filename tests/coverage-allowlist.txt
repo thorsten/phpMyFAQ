@@ -19,7 +19,6 @@ phpMyFAQ\Administration\DashboardLayout
 phpMyFAQ\Administration\Faq
 phpMyFAQ\Administration\FileDownloader
 phpMyFAQ\Administration\Report
-phpMyFAQ\Administration\Session
 phpMyFAQ\Administration\TranslationStatistics
 phpMyFAQ\Api\Filtering\FilterRequest
 phpMyFAQ\Api\MetaService
@@ -96,7 +95,6 @@ phpMyFAQ\Controller\Administration\Api\PageController
 phpMyFAQ\Controller\Administration\Api\PushController
 phpMyFAQ\Controller\Administration\Api\QuestionController
 phpMyFAQ\Controller\Administration\Api\SearchController
-phpMyFAQ\Controller\Administration\Api\SessionController
 phpMyFAQ\Controller\Administration\Api\StatisticsController
 phpMyFAQ\Controller\Administration\Api\StopWordController
 phpMyFAQ\Controller\Administration\Api\TagController
@@ -166,7 +164,6 @@ phpMyFAQ\Helper\CategoryHelper
 phpMyFAQ\Helper\FaqHelper
 phpMyFAQ\Helper\LanguageHelper
 phpMyFAQ\Helper\RegistrationHelper
-phpMyFAQ\Helper\StatisticsHelper
 phpMyFAQ\Helper\SvgSanitizer
 phpMyFAQ\Instance\Client
 phpMyFAQ\Instance\Database

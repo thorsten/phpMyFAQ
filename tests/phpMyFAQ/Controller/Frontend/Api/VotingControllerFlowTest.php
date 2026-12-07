@@ -11,7 +11,6 @@ use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
-use phpMyFAQ\User\UserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,7 +50,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
         $rating->expects($this->never())->method('create');
         $rating->expects($this->never())->method('update');
 
-        $controller = new VotingController($rating, $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($rating, $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -90,7 +89,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
 
     public function testCreateReturnsUnauthorizedForInvalidCsrfToken(): void
     {
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $session = $this->createSession();
@@ -107,7 +106,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
 
     public function testCreateThrowsExceptionForInvalidJson(): void
     {
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser);
@@ -122,7 +121,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -140,7 +139,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -158,7 +157,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -177,7 +176,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -196,7 +195,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -215,7 +214,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
     {
         [$session, $csrfToken] = $this->createValidCsrfSession();
 
-        $controller = new VotingController($this->createStub(Rating::class), $this->createStub(UserSession::class), $this->contentGapService());
+        $controller = new VotingController($this->createStub(Rating::class), $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -237,11 +236,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
         $rating = $this->createMock(Rating::class);
         $rating->expects($this->once())->method('check')->with(42, '127.0.0.1')->willReturn(false);
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('error_save_voting', 42);
-
-        $controller = new VotingController($rating, $userSession, $this->contentGapService());
+        $controller = new VotingController($rating, $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -275,11 +270,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
         $rating->expects($this->never())->method('update');
         $rating->expects($this->once())->method('get')->with(42)->willReturn('rating-html');
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_voting', 42);
-
-        $controller = new VotingController($rating, $userSession, $this->contentGapService());
+        $controller = new VotingController($rating, $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
@@ -315,11 +306,7 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
             ->willReturn(true);
         $rating->expects($this->once())->method('get')->with(42)->willReturn('updated-rating');
 
-        $userSession = $this->createMock(UserSession::class);
-        $userSession->expects($this->once())->method('setCurrentUser')->willReturnSelf();
-        $userSession->expects($this->once())->method('userTracking')->with('save_voting', 42);
-
-        $controller = new VotingController($rating, $userSession, $this->contentGapService());
+        $controller = new VotingController($rating, $this->contentGapService());
         $currentUser = $this->createAuthenticatedUserMock();
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
         $this->injectControllerState($controller, $currentUser, $session);
