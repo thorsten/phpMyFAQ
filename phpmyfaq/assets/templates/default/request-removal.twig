@@ -10,9 +10,11 @@
   <div class="pmf-callout mb-4">
     <p class="mb-1">
       {{ 'msgContactPrivacyNote' | translate }}
+      {% if privacyURL %}
       <a title="{{ 'msgPrivacyNote' | translate }}" href="{{ privacyURL }}" target="_blank" rel="noopener">
         {{ 'msgPrivacyNote' | translate }}
       </a>
+      {% endif %}
     </p>
     <p class="mb-0"><strong>{{ 'msgContactRemove' | translate }}</strong></p>
   </div>

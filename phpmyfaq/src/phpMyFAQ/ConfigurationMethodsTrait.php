@@ -268,6 +268,14 @@ trait ConfigurationMethodsTrait
         return $this->urlSettings->getDefaultUrl();
     }
 
+    /**
+     * Returns the privacy URL, or an empty string if none or no absolute http(s) URL is configured.
+     */
+    public function getPrivacyUrl(): string
+    {
+        return $this->urlSettings->getPrivacyUrl();
+    }
+
     public function getRootPath(): string
     {
         return (string) PMF_ROOT_DIR;

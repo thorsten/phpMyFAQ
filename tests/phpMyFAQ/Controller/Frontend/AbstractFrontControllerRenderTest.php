@@ -18,6 +18,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -326,6 +327,38 @@ final class AbstractFrontControllerRenderTest extends TestCase
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         self::assertStringContainsString('Error 404', (string) $response->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unsafeRedirectTargetProvider(): iterable
+    {
+        yield 'javascript authority form' => ['javascript://x/%0Aalert(1)//'];
+        yield 'bare javascript' => ['javascript:alert(1)'];
+        yield 'data url' => ['data:text/html,<script>alert(1)</script>'];
+        yield 'scheme relative' => ['//evil.example.test/'];
+        yield 'missing custom page' => ['page:does-not-exist'];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('unsafeRedirectTargetProvider')]
+    public function testHandleStaticPageRedirectReturns404ForUnsafeTarget(string $url): void
+    {
+        $controller = new AbstractFrontControllerRenderTestStub();
+        $controller->setContainer($this->createControllerContainer(
+            new Session(new MockArraySessionStorage()),
+            ['main.privacyURL' => $url],
+            false,
+            false,
+        ));
+
+        $response = $controller->redirectStaticPage('main.privacyURL');
+
+        self::assertNotInstanceOf(RedirectResponse::class, $response);
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     private function createControllerContainer(

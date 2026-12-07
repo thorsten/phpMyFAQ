@@ -121,6 +121,19 @@ checkout_sources() {
     git checkout-index -f -a --prefix="${CHECKOUT_DIR}/"
 }
 
+# A shipped database.php makes the installer refuse to run on a fresh installation.
+verify_no_database_configuration() {
+    log "Verifying that no database configuration is part of the sources"
+    for config_file in \
+        "${CHECKOUT_DIR}"/phpmyfaq/content/core/config/database.php \
+        "${CHECKOUT_DIR}"/phpmyfaq/config/database.php \
+        "${CHECKOUT_DIR}"/phpmyfaq/multisite/*/database.php; do
+        if [ -f "${config_file}" ]; then
+            fail "Database configuration must not be packaged: ${config_file}"
+        fi
+    done
+}
+
 install_php_dependencies() {
     log "Installing PHP dependencies"
     (
@@ -241,6 +254,7 @@ main() {
     check_prerequisites
     prepare_directories
     checkout_sources
+    verify_no_database_configuration
     install_php_dependencies
     install_js_dependencies
     build_frontend

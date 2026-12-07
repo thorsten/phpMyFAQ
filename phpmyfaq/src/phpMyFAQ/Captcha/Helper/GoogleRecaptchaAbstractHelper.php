@@ -46,10 +46,11 @@ class GoogleRecaptchaAbstractHelper extends AbstractHelper implements CaptchaHel
             $html .= sprintf('<label class="col-sm-3 col-form-label">%s</label>', $label);
             $html .= '    <div class="col-sm-9">';
             $html .= '        <script src="https://www.google.com/recaptcha/api.js" async defer></script>';
-            $html .= sprintf(
-                '<div class="g-recaptcha" data-sitekey="%s"></div>',
+            $html .= sprintf('<div class="g-recaptcha" data-sitekey="%s"></div>', htmlspecialchars(
                 (string) $this->configuration->get(item: 'security.googleReCaptchaV2SiteKey'),
-            );
+                ENT_QUOTES,
+                encoding: 'UTF-8',
+            ));
             $html .= '    </div>';
             $html .= '</div>';
         }

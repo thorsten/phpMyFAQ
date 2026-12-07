@@ -70,7 +70,7 @@ final class UserController extends AbstractFrontController
 
         return $this->render('request-removal.twig', [
             ...$this->getHeader($request),
-            'privacyURL' => $this->configuration->get('main.privacyURL'),
+            'privacyURL' => $this->getPrivacyLinkUrl(),
             'csrf' => Token::getInstance($this->session)->getTokenInput('request-removal'),
             'lang' => $this->configuration->getLanguage()->getLanguage(),
             'userId' => $this->currentUser->getUserId(),

@@ -110,4 +110,18 @@ final class UrlSettingsTest extends TestCase
             $this->createSettings(['records.allowedMediaHosts' => 'example.org'])->getAllowedMediaHosts(),
         );
     }
+
+    #[DataProvider('nonHttpUrlProvider')]
+    public function testGetPrivacyUrlReturnsEmptyStringForNonHttpUrl(string $url): void
+    {
+        $this->assertSame('', $this->createSettings(['main.privacyURL' => $url])->getPrivacyUrl());
+    }
+
+    public function testGetPrivacyUrlReturnsStoredHttpUrl(): void
+    {
+        $this->assertSame(
+            'https://faq.example.test/privacy.html',
+            $this->createSettings(['main.privacyURL' => 'https://faq.example.test/privacy.html'])->getPrivacyUrl(),
+        );
+    }
 }

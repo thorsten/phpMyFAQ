@@ -46,6 +46,18 @@ readonly class UrlSettings
     }
 
     /**
+     * Returns the configured privacy URL, or an empty string if it is not an absolute http(s) URL.
+     * Defense in depth: the value is rendered into href attributes on public pages and used as a
+     * redirect target, so a stored "javascript:" URL must never be handed out (see CVE-2023-5320).
+     */
+    public function getPrivacyUrl(): string
+    {
+        $privacyUrl = (string) $this->coreConfiguration->get(item: 'main.privacyURL');
+
+        return self::isAllowedReferenceUrl($privacyUrl) ? $privacyUrl : '';
+    }
+
+    /**
      * Returns true if the given value is an absolute http or https URL with a host.
      * FILTER_VALIDATE_URL alone is not enough: it accepts authority-form URLs of any scheme,
      * e.g. "javascript://x/%0Aalert(1)//".
