@@ -91,3 +91,18 @@ export const deleteSessions = async (csrfToken: string, month: string): Promise<
     referrerPolicy: 'no-referrer',
   });
 };
+
+export const clearContentGaps = async (csrfToken: string): Promise<ApiResponse> => {
+  return await fetchJson<ApiResponse>(`./api/content-gaps`, {
+    method: 'DELETE',
+    cache: 'no-cache',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      csrfToken: csrfToken,
+    }),
+    redirect: 'follow',
+    referrerPolicy: 'no-referrer',
+  });
+};

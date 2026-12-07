@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { deleteAdminLog, truncateSearchTerms, clearRatings, clearVisits, deleteSessions } from './statistics';
+import {
+  clearContentGaps,
+  deleteAdminLog,
+  truncateSearchTerms,
+  clearRatings,
+  clearVisits,
+  deleteSessions,
+} from './statistics';
 
 describe('Statistics API', () => {
   afterEach(() => {
@@ -185,6 +192,32 @@ describe('Statistics API', () => {
       const month = '2024-04';
 
       await expect(deleteSessions(csrfToken, month)).rejects.toThrow(mockError);
+    });
+  });
+
+  describe('clearContentGaps', () => {
+    it('sends a DELETE request with the CSRF token', async () => {
+      const mockResponse = { success: 'deleted' };
+      global.fetch = vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve(mockResponse),
+        } as Response)
+      );
+
+      const result = await clearContentGaps('csrf');
+
+      expect(result).toEqual(mockResponse);
+      expect(global.fetch).toHaveBeenCalledWith('./api/content-gaps', {
+        method: 'DELETE',
+        cache: 'no-cache',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ csrfToken: 'csrf' }),
+        redirect: 'follow',
+        referrerPolicy: 'no-referrer',
+      });
     });
   });
 });
