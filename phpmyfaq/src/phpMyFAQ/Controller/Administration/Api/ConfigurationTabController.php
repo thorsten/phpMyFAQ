@@ -241,6 +241,18 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
             unset($configurationData['main.referenceURL']);
         }
 
+        // The privacy URL is rendered into href attributes on public pages as well. It is optional,
+        // so an empty value is allowed, anything else must be an absolute http(s) URL or a
+        // reference to a custom page ("page:slug").
+        if (
+            array_key_exists('main.privacyURL', $configurationData)
+            && (string) $configurationData['main.privacyURL'] !== ''
+            && !str_starts_with((string) $configurationData['main.privacyURL'], 'page:')
+            && !UrlSettings::isAllowedReferenceUrl((string) $configurationData['main.privacyURL'])
+        ) {
+            unset($configurationData['main.privacyURL']);
+        }
+
         $invalidUrlKey = $this->findInvalidUrlValue($configurationData);
         if ($invalidUrlKey !== null) {
             return $this->json([

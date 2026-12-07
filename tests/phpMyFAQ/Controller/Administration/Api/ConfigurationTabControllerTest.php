@@ -1158,6 +1158,70 @@ final class ConfigurationTabControllerTest extends TestCase
         );
     }
 
+    /**
+     * @throws \Exception
+     */
+    public function testHttpsPrivacyUrlIsPersisted(): void
+    {
+        $stored = $this->saveConfiguration(['main.privacyURL' => 'https://new.example.test/privacy']);
+
+        self::assertSame('https://new.example.test/privacy', $stored['main.privacyURL']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCustomPageReferenceAsPrivacyUrlIsPersisted(): void
+    {
+        $stored = $this->saveConfiguration(['main.privacyURL' => 'page:privacy']);
+
+        self::assertSame('page:privacy', $stored['main.privacyURL']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testEmptyPrivacyUrlIsPersisted(): void
+    {
+        // The privacy URL is optional: an administrator must be able to clear it.
+        $this->configuration->update(['main.privacyURL' => 'https://faq.example.test/privacy.html']);
+
+        $stored = $this->saveConfiguration(['main.privacyURL' => '']);
+
+        self::assertSame('', $stored['main.privacyURL']);
+    }
+
+    /**
+     * The privacy URL is optional, so unlike the reference URL an empty string is a valid value.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function nonHttpPrivacyUrlProvider(): iterable
+    {
+        foreach (self::nonHttpReferenceUrlProvider() as $name => $data) {
+            if ($data[0] !== '') {
+                yield $name => $data;
+            }
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('nonHttpPrivacyUrlProvider')]
+    public function testNonHttpPrivacyUrlIsRejectedAndStoredValueKept(string $url): void
+    {
+        $this->configuration->update(['main.privacyURL' => 'https://faq.example.test/privacy.html']);
+
+        $stored = $this->saveConfiguration(['main.privacyURL' => $url]);
+
+        self::assertSame(
+            'https://faq.example.test/privacy.html',
+            $stored['main.privacyURL'],
+            'Only http(s) URLs may be stored as main.privacyURL',
+        );
+    }
+
     private function setCsrfCookie(string $page, string $token): void
     {
         $_COOKIE['pmf-csrf-token-' . substr(md5($page), 0, 10)] = $token;

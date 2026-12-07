@@ -50,6 +50,9 @@ phpmyfaq/content/user/attachments/*
 !phpmyfaq/content/user/attachments/.gitkeep
 !phpmyfaq/content/user/attachments/.htaccess
 
+# Multisite instance configurations
+phpmyfaq/multisite/*/
+
 # Legacy config folders
 phpmyfaq/config/database.php
 phpmyfaq/config/database.bak.php
