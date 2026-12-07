@@ -48,6 +48,8 @@ enum ApiKeyScope: string
 
     case USER_READ = 'user.read';
 
+    case STATISTICS_READ = 'statistics.read';
+
     /**
      * The permission the key owner has to hold to be granted this scope.
      */
@@ -65,6 +67,7 @@ enum ApiKeyScope: string
             self::QUESTION_WRITE => PermissionType::QUESTION_ADD,
             self::GROUP_READ => PermissionType::GROUP_EDIT,
             self::USER_READ => PermissionType::USER_EDIT,
+            self::STATISTICS_READ => PermissionType::STATISTICS_VIEWLOGS,
         };
     }
 }

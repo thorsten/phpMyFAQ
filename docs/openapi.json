@@ -606,6 +606,181 @@
         }
       }
     },
+    "/api/v4.0/content-gaps/searches": {
+      "get": {
+        "tags": ["Endpoints with Authentication"],
+        "description": "Returns the searches that found nothing, most frequent first. Requires the \"x-pmf-token\" or a bearer credential with the \"statistics.read\" scope.",
+        "operationId": "getContentGapSearches",
+        "parameters": [
+          {
+            "name": "x-pmf-token",
+            "in": "header",
+            "description": "phpMyFAQ client API Token, generated in admin backend",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language code, e.g. \"en\"",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only searches restricted to this category id",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day, YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day (inclusive), YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of rows, 1 to 500, default 50",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The searches without results.",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": [
+                  {
+                    "searchTerm": "single sign-on",
+                    "language": "en",
+                    "count": 12,
+                    "lastSearched": "2026-12-06 17:42:10"
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "A filter parameter is invalid; \"error\" names it."
+          },
+          "401": {
+            "description": "If the credential is missing or invalid."
+          }
+        }
+      }
+    },
+    "/api/v4.0/content-gaps/ratings": {
+      "get": {
+        "tags": ["Endpoints with Authentication"],
+        "description": "Returns the FAQs with the lowest average rating and, per FAQ, how often each reason was given. The time range restricts the reason counts. Requires the \"x-pmf-token\" or a bearer credential with the \"statistics.read\" scope.",
+        "operationId": "getContentGapRatings",
+        "parameters": [
+          {
+            "name": "x-pmf-token",
+            "in": "header",
+            "description": "phpMyFAQ client API Token, generated in admin backend",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Language code, e.g. \"en\"",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Only FAQs of this category id",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day of the reason counts, YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day (inclusive) of the reason counts, YYYY-MM-DD",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of rows, 1 to 500, default 50",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The lowest rated FAQs.",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": [
+                  {
+                    "faqId": 42,
+                    "language": "en",
+                    "question": "How do I reset my password?",
+                    "averageRating": 1.75,
+                    "votes": 8,
+                    "reasons": {
+                      "outdated": 3,
+                      "incomplete": 1,
+                      "hard_to_understand": 0,
+                      "did_not_answer": 2
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "400": {
+            "description": "A filter parameter is invalid; \"error\" names it."
+          },
+          "401": {
+            "description": "If the credential is missing or invalid."
+          }
+        }
+      }
+    },
     "/api/cron/run": {
       "get": {
         "tags": ["Public Endpoints"],

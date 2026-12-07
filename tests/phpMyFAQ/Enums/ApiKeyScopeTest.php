@@ -66,6 +66,7 @@ final class ApiKeyScopeTest extends TestCase
         yield 'question.write' => [ApiKeyScope::QUESTION_WRITE, PermissionType::QUESTION_ADD];
         yield 'group.read' => [ApiKeyScope::GROUP_READ, PermissionType::GROUP_EDIT];
         yield 'user.read' => [ApiKeyScope::USER_READ, PermissionType::USER_EDIT];
+        yield 'statistics.read' => [ApiKeyScope::STATISTICS_READ, PermissionType::STATISTICS_VIEWLOGS];
     }
 
     #[DataProvider('requiredPermissionProvider')]
