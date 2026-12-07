@@ -16,7 +16,7 @@ instead.
 
 ## Before you upgrade
 
-- Please make sure that you're running at least PHP 8.4 and that all required PHP extensions are loaded (see the
+- Please make sure that you're running at least PHP 8.5 and that all required PHP extensions are loaded (see the
   installation requirements), otherwise the upgrade won't work.
 - Make a full backup of your database and your phpMyFAQ directory.
 - Enable the maintenance mode: log in as admin into the admin section and enable it under
@@ -111,6 +111,8 @@ stable 4.2.x release, you can skip them.
 
 Changes to review when updating to phpMyFAQ 4.3:
 
+- **PHP 8.5 required.** phpMyFAQ 4.3 requires PHP 8.5.0 or later; phpMyFAQ 4.2 ran on PHP 8.4. Update PHP before you
+  update phpMyFAQ, the update refuses to start on an older PHP version.
 - **Minimum version for updates.** phpMyFAQ 4.3 can only be updated from phpMyFAQ 3.2.0 or later. Installations running
   3.1.x have to be updated to 3.2.x or to 4.2.x first.
 - **Background jobs.** The update adds columns to the table `faqjobs` and creates the table `faqscheduler_tasks`. Jobs

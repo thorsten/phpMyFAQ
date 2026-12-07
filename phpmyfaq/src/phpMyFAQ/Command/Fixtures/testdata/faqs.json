@@ -5,13 +5,13 @@
     "translations": {
       "en": {
         "question": "Which PHP version is required for phpMyFAQ 4.2?",
-        "answer": "<p>phpMyFAQ 4.2 requires <strong>PHP 8.4</strong> or later. The application relies on modern language features such as readonly properties, enums, and constructor property promotion. Make sure your web server ships with a compatible PHP runtime before running the installer.</p>",
-        "keywords": "php, version, requirements, 8.4"
+        "answer": "<p>phpMyFAQ 4.3 requires <strong>PHP 8.5</strong> or later. The application relies on modern language features such as readonly properties, enums, and constructor property promotion. Make sure your web server ships with a compatible PHP runtime before running the installer.</p>",
+        "keywords": "php, version, requirements, 8.5"
       },
       "de": {
         "question": "Welche PHP-Version wird für phpMyFAQ 4.2 benötigt?",
-        "answer": "<p>phpMyFAQ 4.2 benötigt <strong>PHP 8.4</strong> oder neuer. Die Anwendung nutzt moderne Sprachfeatures wie readonly-Eigenschaften, Enums und Constructor Property Promotion. Stellen Sie vor dem Start des Installers sicher, dass Ihr Webserver eine kompatible PHP-Version bereitstellt.</p>",
-        "keywords": "php, version, anforderungen, 8.4"
+        "answer": "<p>phpMyFAQ 4.3 benötigt <strong>PHP 8.5</strong> oder neuer. Die Anwendung nutzt moderne Sprachfeatures wie readonly-Eigenschaften, Enums und Constructor Property Promotion. Stellen Sie vor dem Start des Installers sicher, dass Ihr Webserver eine kompatible PHP-Version bereitstellt.</p>",
+        "keywords": "php, version, anforderungen, 8.5"
       }
     }
   },

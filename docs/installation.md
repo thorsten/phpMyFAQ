@@ -7,7 +7,7 @@ To install it, you will need a web server that meets the following requirements:
 
 ### PHP requirements
 
-- version 8.4 or later
+- version 8.5 or later
 - memory_limit = 128M (the more the better)
 - at least one database extension, see the database requirements below (PDO is preferred)
 - cURL support
@@ -101,7 +101,7 @@ content: `<?php phpinfo();`
 Upload this file to your webspace and open it using your browser. The installation-script checks which version of PHP
 is installed on your server. Should you not meet the requirements, you cannot start the installation process.
 
-In case you're running PHP before 8.4, you cannot use phpMyFAQ 4.2.
+In case you're running PHP before 8.5, you cannot use phpMyFAQ 4.3.
 
 ### Browser requirements
 
@@ -162,7 +162,7 @@ in the database.
 ### 2.2.2 Cloud Hosting via Docker
 
 Official images are published to the GitHub Container Registry as `ghcr.io/thorsten/phpmyfaq` (Apache) and
-`ghcr.io/thorsten/phpmyfaq:<version>-frankenphp` (FrankenPHP). They already contain PHP 8.4, all required extensions
+`ghcr.io/thorsten/phpmyfaq:<version>-frankenphp` (FrankenPHP). They already contain PHP 8.5, all required extensions
 and the built frontend assets. The recommended way to run them is the production Compose file
 `docker-compose.prod.yml` together with `.env.production.example`:
 
@@ -518,11 +518,11 @@ sudo htpasswd -c /etc/apache2/.htpasswd username
 Ensure that the `mod_php` module is enabled in Apache, then restart Apache to apply the new configuration:
 
 ```bash
-sudo a2enmod php8.4
+sudo a2enmod php8.5
 sudo systemctl restart apache2
 ```
 
-Make sure to replace `php8.4` with your PHP version if it differs.
+Make sure to replace `php8.5` with your PHP version if it differs.
 
 #### Step 3: Test the Configuration
 
@@ -558,7 +558,7 @@ hand PHP files to PHP-FPM and add the authentication for the admin section:
     DocumentRoot /var/www/html
 
     <FilesMatch "\.php$">
-        SetHandler "proxy:unix:/run/php/php8.4-fpm.sock|fcgi://localhost"
+        SetHandler "proxy:unix:/run/php/php8.5-fpm.sock|fcgi://localhost"
     </FilesMatch>
 
     <Directory "/var/www/html/admin">
@@ -582,10 +582,10 @@ After making these changes, restart both Apache and PHP-FPM to apply the configu
 
 ```bash
 sudo systemctl restart apache2
-sudo systemctl restart php8.4-fpm
+sudo systemctl restart php8.5-fpm
 ```
 
-The name of the PHP-FPM service depends on your distribution, e.g. `php-fpm` or `php8.4-fpm`.
+The name of the PHP-FPM service depends on your distribution, e.g. `php-fpm` or `php8.5-fpm`.
 
 #### Step 3: Test the Configuration
 
@@ -609,7 +609,7 @@ location ~ ^/(index|admin/index|api/index|admin/api/index|setup/index)\.php$ {
     auth_basic_user_file /etc/nginx/.htpasswd;
 
     # Other configurations
-    fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+    fastcgi_pass unix:/run/php/php8.5-fpm.sock;
     include fastcgi_params;
     fastcgi_param REMOTE_USER $remote_user;  # Pass REMOTE_USER to PHP
 }

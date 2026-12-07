@@ -35,7 +35,7 @@ CLI tools therefore live in `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector
 ## Tech stack, libraries, and frameworks
 
 - HTML 5, SCSS, TypeScript, Bootstrap, and Bootstrap Icons for the frontend. TypeScript in strict mode.
-- PHP 8.4 and later with Symfony components for the backend.
+- PHP 8.5 and later with Symfony components for the backend.
 - MySQL, MariaDB, PostgreSQL, SQLite3, and MS SQL for data storage. This option is configurable.
 - Elasticsearch and OpenSearch for search functionality. This option is configurable.
 - Apache, Nginx, IIS, and FrankenPHP as supported web servers. This option is configurable.

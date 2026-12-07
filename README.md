@@ -8,7 +8,7 @@
 ## What is phpMyFAQ?
 
 phpMyFAQ is a multilingual, AI-ready, and scalable FAQ platform built for modern knowledge management.
-Powered by PHP 8.4+ and a fully database-driven architecture, it delivers fast search with Elasticsearch/OpenSearch, 
+Powered by PHP 8.5+ and a fully database-driven architecture, it delivers fast search with Elasticsearch/OpenSearch, 
 flexible multi-user permissions, and a powerful content management system with revision history and WYSIWYG editing.
 
 With 40+ languages, responsive Twig-based templates, a REST API, 2FA security, enterprise authentication 
@@ -19,7 +19,7 @@ Deploy it on traditional hosting or run it in the cloud via Docker.
 
 ## Requirements
 
-phpMyFAQ requires PHP 8.4 or higher and a supported database system.
+phpMyFAQ requires PHP 8.5 or higher and a supported database system.
 Supported databases include MySQL, MariaDB, Percona Server, PostgreSQL, Microsoft SQL Server, and SQLite3.
 
 For enhanced search capabilities using Elasticsearch or OpenSearch, Elasticsearch 8.x or later or OpenSearch 2.x or 

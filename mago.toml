@@ -1,6 +1,6 @@
 # Mago configuration file
 # For more information, see https://mago.carthage.software/#/getting-started/configuration
-php-version = "8.4.0"
+php-version = "8.5.0"
 
 [source]
 paths = ["./phpmyfaq/src/phpMyFAQ"]

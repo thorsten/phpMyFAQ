@@ -13,7 +13,7 @@
 #
 # See docs/deployment.md and docker-compose.prod.yml for how to run it.
 
-ARG PHP_VERSION=8.4.28
+ARG PHP_VERSION=8.5.13
 ARG NODE_VERSION=26.13.1
 ARG FRANKENPHP_VERSION=1.14.0
 

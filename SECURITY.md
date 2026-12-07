@@ -13,6 +13,7 @@ The following branches are supported for security fixes:
 
 | Version | Status              | Minimum PHP | Supported until       |
 |---------|---------------------|-------------|-----------------------|
+| 4.3.x   | In development      | 8.5         | —                     |
 | 4.2.x   | Active support      | 8.4         | Until 4.3.0 + 6 months |
 | 4.1.x   | Security fixes only | 8.3         | 2027-06-30            |
 | < 4.1   | End of life (EOL)   | 8.2         | Unsupported           |

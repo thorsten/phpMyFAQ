@@ -31,7 +31,7 @@ Every phpMyFAQ release publishes two images to the GitHub Container Registry:
 newest stable release, pre-releases only get their exact version. Nightly builds of the development
 branch are published as `nightly` and `nightly-<date>` (also with the `-frankenphp` suffix); they are
 untested snapshots, not for production. The images are public, no login is needed to pull them. Images are built
-for `linux/amd64` and `linux/arm64`, and contain the same payload as the release archive: PHP 8.4, all required
+for `linux/amd64` and `linux/arm64`, and contain the same payload as the release archive: PHP 8.5, all required
 extensions, production dependencies and the built frontend assets.
 
 The application writes only below `content/`. These directories are volumes in the compose file:

@@ -305,7 +305,7 @@ work on your copy, and send pull requests.
 Before working on phpMyFAQ, set up a local environment with the following software:
 
 - Git
-- PHP 8.4 or later
+- PHP 8.5 or later
 - Composer (installs PHPUnit 13, Mago, and Rector into `phpmyfaq/src/libs/bin/`)
 - Node.js 26+
 - PNPM 12 (installs TypeScript, Vitest, oxlint, oxfmt, and Stylelint)

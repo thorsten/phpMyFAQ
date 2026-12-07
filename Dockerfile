@@ -1,5 +1,5 @@
 #
-# This image uses a php:8.4-cli base image and does not have any phpMyFAQ code with it.
+# This image uses a php:8.5-cli base image and does not have any phpMyFAQ code with it.
 # It's for testing only
 #
 

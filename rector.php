@@ -24,13 +24,12 @@ return static function (RectorConfig $rectorConfig): void {
 
     // define sets of rules
     $rectorConfig->sets([
-        LevelSetList::UP_TO_PHP_84,
+        LevelSetList::UP_TO_PHP_85,
         SetList::DEAD_CODE,
         SetList::CODE_QUALITY,
         SetList::CODING_STYLE,
         SetList::NAMING,
         SetList::EARLY_RETURN,
-        SetList::PHP_84,
         SetList::INSTANCEOF,
         SetList::TYPE_DECLARATION,
         PHPUnitSetList::PHPUNIT_110,
