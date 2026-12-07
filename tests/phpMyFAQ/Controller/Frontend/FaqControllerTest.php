@@ -385,6 +385,9 @@ final class FaqControllerTest extends TestCase
         // Comments are disabled on the record, so the invitation to comment is replaced.
         self::assertStringContainsString((string) Translation::get(key: 'msgWriteNoComment'), $content);
         self::assertStringNotContainsString('internal notes', $content);
+        // The negative-vote feedback form is rendered hidden, with the reasons as radios.
+        self::assertStringContainsString('id="pmf-rating-feedback"', $content);
+        self::assertStringContainsString('value="did_not_answer"', $content);
     }
 
     public function testShowRevealsNotesAndBookmarkStateToEditors(): void

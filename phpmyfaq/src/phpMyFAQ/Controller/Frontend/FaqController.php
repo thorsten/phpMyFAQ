@@ -29,6 +29,7 @@ use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\SeoEntity;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Enums\SeoType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\FaqCreationService;
@@ -469,6 +470,8 @@ final class FaqController extends AbstractFrontController
             'msgAverageVote' => Translation::get(key: 'msgAverageVote'),
             'renderVotingResult' => $faqDisplayService->getRating($faqId),
             'csrfTokenVoting' => Token::getInstance($this->session)->getTokenString('voting'),
+            'csrfTokenRatingFeedback' => Token::getInstance($this->session)->getTokenString('rating-feedback'),
+            'ratingFeedbackReasons' => RatingFeedbackReason::cases(),
             'languageUrls' => $languageUrls,
             'currentLanguage' => $faq->faqRecord['lang'],
             'msgVoteBad' => Translation::get(key: 'msgVoteBad'),

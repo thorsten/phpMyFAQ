@@ -20,6 +20,7 @@ import {
   handleAddFaq,
   handleComments,
   handleSaveComment,
+  handleRatingFeedback,
   handleShareLinkButton,
   handleShowFaq,
   handleSidebarToggle,
@@ -89,6 +90,7 @@ document.addEventListener('DOMContentLoaded', (): void => {
 
   // Handle votings
   handleUserVoting();
+  handleRatingFeedback();
 
   // Handle comments
   handleSaveComment();

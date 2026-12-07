@@ -2210,5 +2210,10 @@ $PMF_LANG['msgRatingFeedbackReasonDidNotAnswer'] = 'It did not answer my questio
 
 $PMF_LANG['msgRatingFeedbackThanks'] = 'Thank you, your feedback helps us to improve this answer.';
 $PMF_LANG['msgRatingFeedbackInvalid'] = 'Your feedback could not be saved. Please choose one of the reasons; feedback can be given once per answer.';
+$PMF_LANG['msgRatingFeedbackTitle'] = 'What was wrong with this answer?';
+$PMF_LANG['msgRatingFeedbackComment'] = 'Anything else? (optional)';
+$PMF_LANG['msgRatingFeedbackPrivacy'] = 'Please do not enter personal data. Your feedback is stored without your name or IP address.';
+$PMF_LANG['msgRatingFeedbackSend'] = 'Send feedback';
+$PMF_LANG['msgRatingFeedbackSkip'] = 'Skip';
 
 return $PMF_LANG;
