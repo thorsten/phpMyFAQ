@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\ContentGap;
 
 use DateTimeImmutable;
+use DateTimeInterface;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\FaqStatus;
@@ -74,9 +75,9 @@ final readonly class ContentGapRepository
                 htmlspecialchars_decode((string) $row->searchterm, ENT_QUOTES | ENT_HTML5),
                 (string) $row->lang,
                 (int) $row->number,
-                (string) $row->last_searched,
+                self::formatTimestamp($row->last_searched),
             ),
-            $this->fetchRows($query),
+            $this->fetchRows($query, 'zero-result searches'),
         );
     }
 
@@ -114,13 +115,16 @@ final readonly class ContentGapRepository
             $this->limitClause($filter->limit),
         );
 
-        return array_map(static fn(stdClass $row): array => [
-            'faqId' => (int) $row->id,
-            'language' => (string) $row->lang,
-            'question' => trim((string) $row->question),
-            'averageRating' => round(is_numeric($row->average) ? (float) $row->average : 0.0, precision: 2),
-            'votes' => (int) $row->votes,
-        ], $this->fetchRows($query));
+        return array_map(
+            static fn(stdClass $row): array => [
+                'faqId' => (int) $row->id,
+                'language' => (string) $row->lang,
+                'question' => trim((string) $row->question),
+                'averageRating' => round(is_numeric($row->average) ? (float) $row->average : 0.0, precision: 2),
+                'votes' => (int) $row->votes,
+            ],
+            $this->fetchRows($query, 'lowest-rated FAQs'),
+        );
     }
 
     /**
@@ -144,7 +148,7 @@ final readonly class ContentGapRepository
         );
 
         $counts = [];
-        foreach ($this->fetchRows($query) as $row) {
+        foreach ($this->fetchRows($query, 'feedback reason counts') as $row) {
             $counts[self::feedbackKey((int) $row->faq_id, (string) $row->lang)][(string) $row->reason] =
                 (int) $row->number;
         }
@@ -171,7 +175,10 @@ final readonly class ContentGapRepository
             $this->limitClause($limit),
         );
 
-        return array_map(static fn(stdClass $row): string => (string) $row->comment, $this->fetchRows($query));
+        return array_map(
+            static fn(stdClass $row): string => (string) $row->comment,
+            $this->fetchRows($query, 'feedback comments'),
+        );
     }
 
     /**
@@ -205,7 +212,7 @@ final readonly class ContentGapRepository
                 (string) $row->question,
                 (string) $row->created,
             ),
-            $this->fetchRows($query),
+            $this->fetchRows($query, 'unanswered questions'),
         );
     }
 
@@ -291,14 +298,28 @@ final readonly class ContentGapRepository
     }
 
     /**
-     * @return list<stdClass>
+     * The drivers return timestamps as DateTime objects (sqlsrv), as 'Y-m-d H:i:s.000' (PDO SQL Server)
+     * or as 'Y-m-d H:i:s'; callers get the last form.
      */
-    private function fetchRows(string $query): array
+    private static function formatTimestamp(mixed $value): string
+    {
+        if ($value instanceof DateTimeInterface) {
+            return $value->format(self::DATE_FORMAT);
+        }
+
+        return substr(is_scalar($value) ? (string) $value : '', offset: 0, length: 19);
+    }
+
+    /**
+     * @return list<stdClass>
+     * @throws RuntimeException if the database rejects the query
+     */
+    private function fetchRows(string $query, string $list): array
     {
         $db = $this->configuration->getDb();
         $result = $db->query($query);
         if ($result === false) {
-            return [];
+            throw new RuntimeException(sprintf('Reading the content gap list "%s" failed: %s', $list, $db->error()));
         }
 
         $rows = [];

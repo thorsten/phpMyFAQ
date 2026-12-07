@@ -39,6 +39,7 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
         $this->faqId = 4711;
         $this->faqLanguage = 'en';
         $this->createFaq($this->faqId, 'published');
+        $this->session->set('pmf_rating_negative_vote', [$this->faqId, 4712, 999_999]);
     }
 
     private function createFaq(int $id, string $status): void
@@ -178,5 +179,95 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         self::assertSame(0, $this->storedRows());
+    }
+
+    public function testFeedbackWithoutAPriorNegativeVoteIsRejectedAndNothingIsStored(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+
+        $response = $this->controller()->feedback($this->request());
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(0, $this->storedRows());
+    }
+
+    public function testFeedbackIsRejectedForAFaqOtherThanTheOneVotedDown(): void
+    {
+        $this->createFaq(4713, 'published');
+
+        $response = $this->controller()->feedback($this->request(['id' => 4713]));
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(0, $this->storedRows());
+    }
+
+    private function vote(int $value): void
+    {
+        $rating = $this->createStub(Rating::class);
+        $rating->method('check')->willReturn(true);
+        $rating->method('getNumberOfVotings')->willReturn(0);
+        $rating->method('create')->willReturn(true);
+
+        $controller = new VotingController(
+            $rating,
+            $this->createStub(UserSession::class),
+            new ContentGapService(new ContentGapRepository($this->configuration)),
+        );
+        $currentUser = $this->createAuthenticatedUserMock();
+        $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
+        $this->injectControllerState($controller, $currentUser, $this->session);
+
+        $response = $controller->create(Request::create(
+            '/api/voting',
+            'POST',
+            server: ['REMOTE_ADDR' => '127.0.0.1'],
+            content: json_encode([
+                'id' => $this->faqId,
+                'value' => $value,
+                'csrfToken' => Token::getInstance($this->session)->getTokenString('voting'),
+            ], JSON_THROW_ON_ERROR),
+        ));
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    public function testAFiveStarVoteDoesNotUnlockFeedback(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+        $this->vote(5);
+
+        $response = $this->controller()->feedback($this->request());
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(0, $this->storedRows());
+    }
+
+    public function testAOneStarVoteUnlocksFeedbackForThatFaq(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+        $this->vote(1);
+
+        $response = $this->controller()->feedback($this->request());
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame(1, $this->storedRows());
+    }
+
+    public function testATwoStarVoteUnlocksButAThreeStarVoteDoesNot(): void
+    {
+        $this->session->set('pmf_rating_negative_vote', []);
+        $this->vote(3);
+        self::assertSame(Response::HTTP_BAD_REQUEST, $this->controller()->feedback($this->request())->getStatusCode());
+
+        $this->vote(2);
+        self::assertSame(Response::HTTP_OK, $this->controller()->feedback($this->request())->getStatusCode());
+    }
+
+    public function testTheLanguageIsStoredInLowerCase(): void
+    {
+        $response = $this->controller()->feedback($this->request(['lang' => 'EN']));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $db = $this->configuration->getDb();
+        self::assertSame('en', $db->fetchObject($db->query('SELECT lang FROM faqrating_feedback'))->lang);
     }
 }

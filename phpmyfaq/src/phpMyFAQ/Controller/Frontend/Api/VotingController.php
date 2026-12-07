@@ -41,6 +41,12 @@ final class VotingController extends AbstractController
     /** FAQ ids this session already gave feedback for: one feedback per FAQ and session */
     private const string SESSION_FEEDBACK_GIVEN = 'pmf_rating_feedback_given';
 
+    /** FAQ ids this session voted 1 or 2 stars for: only these may receive feedback */
+    private const string SESSION_NEGATIVE_VOTE = 'pmf_rating_negative_vote';
+
+    /** A vote up to this many stars is negative; keep in sync with NEGATIVE_RATING_THRESHOLD in rating-feedback.ts */
+    private const int NEGATIVE_RATING_THRESHOLD = 2;
+
     public function __construct(
         private readonly Rating $rating,
         private readonly UserSession $userSession,
@@ -114,6 +120,13 @@ final class VotingController extends AbstractController
             $this->rating->update($votingData);
         }
 
+        if ($vote <= self::NEGATIVE_RATING_THRESHOLD) {
+            $this->session->set(self::SESSION_NEGATIVE_VOTE, [
+                ...$this->faqIdsInSession(self::SESSION_NEGATIVE_VOTE),
+                $faqId,
+            ]);
+        }
+
         return $this->json([
             'success' => Translation::get(key: 'msgVoteThanks'),
             'rating' => $this->rating->get($faqId),
@@ -142,17 +155,19 @@ final class VotingController extends AbstractController
         }
 
         $faqId = (int) Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT, 0);
-        $language = is_string($data->lang ?? null) ? $data->lang : '';
+        $language = is_string($data->lang ?? null) ? strtolower($data->lang) : '';
         $reason = RatingFeedbackReason::tryFrom(is_string($data->reason ?? null) ? $data->reason : '');
         $comment = is_string($data->comment ?? null) ? $data->comment : null;
 
-        $alreadyGiven = $this->faqIdsWithFeedbackGiven();
+        $alreadyGiven = $this->faqIdsInSession(self::SESSION_FEEDBACK_GIVEN);
+        $votedDown = in_array($faqId, $this->faqIdsInSession(self::SESSION_NEGATIVE_VOTE), strict: true);
 
         if (
             $faqId <= 0
             || !$reason instanceof RatingFeedbackReason
             || preg_match(ContentGapFilter::LANGUAGE_PATTERN, $language) !== 1
             || in_array($faqId, $alreadyGiven, strict: true)
+            || !$votedDown
         ) {
             return $this->json([
                 'error' => Translation::get(key: 'msgRatingFeedbackInvalid'),
@@ -173,13 +188,9 @@ final class VotingController extends AbstractController
     /**
      * @return list<int>
      */
-    private function faqIdsWithFeedbackGiven(): array
+    private function faqIdsInSession(string $key): array
     {
-        $faqIds = filter_var(
-            $this->session->get(self::SESSION_FEEDBACK_GIVEN, []),
-            FILTER_VALIDATE_INT,
-            FILTER_REQUIRE_ARRAY,
-        );
+        $faqIds = filter_var($this->session->get($key, []), FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY);
 
         return is_array($faqIds) ? array_values(array_filter($faqIds, is_int(...))) : [];
     }

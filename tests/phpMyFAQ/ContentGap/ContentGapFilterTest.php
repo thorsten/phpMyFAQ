@@ -84,4 +84,10 @@ final class ContentGapFilterTest extends TestCase
 
         new ContentGapFilter(from: new DateTimeImmutable('2026-12-02'), to: new DateTimeImmutable('2026-12-01'));
     }
+
+    public function testTheLanguageIsLowerCased(): void
+    {
+        $this->assertSame('en', new ContentGapFilter(language: 'EN')->language);
+        $this->assertSame('pt_br', ContentGapFilter::fromQuery(['language' => 'PT_BR'])->language);
+    }
 }

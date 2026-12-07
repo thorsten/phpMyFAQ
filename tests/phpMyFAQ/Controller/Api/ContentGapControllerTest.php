@@ -145,4 +145,52 @@ final class ContentGapControllerTest extends TestCase
         self::assertSame(400, $response->getStatusCode());
         self::assertStringContainsString('from', (string) $response->getContent());
     }
+
+    public function testAWrongClientTokenIsRejected(): void
+    {
+        $_SERVER['HTTP_X_PMF_TOKEN'] = 'wrong-token';
+
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->controller()->searches(new Request());
+    }
+
+    private function storeApiKey(string $apiKey, string $scope): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('DELETE FROM faqapi_keys');
+        $db->query(sprintf(
+            'INSERT INTO faqapi_keys (id, user_id, api_key, name, scopes, last_used_at, expires_at, created)'
+            . " VALUES (1, 1, '%s', 'test key', '%s', NULL, NULL, %s)",
+            hash('sha256', $apiKey),
+            $db->escape((string) json_encode([$scope])),
+            $db->now(),
+        ));
+    }
+
+    private function bearerRequest(string $apiKey): Request
+    {
+        return Request::create('https://faq.example.org/api/v4.0/content-gaps/searches', server: [
+            'HTTP_AUTHORIZATION' => 'Bearer ' . $apiKey,
+        ]);
+    }
+
+    public function testABearerKeyWithoutTheStatisticsReadScopeIsRejected(): void
+    {
+        $apiKey = 'pmf_0123456789abcdef0123456789abcdef01234567';
+        $this->storeApiKey($apiKey, 'faq.read');
+
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionMessage('lacks the "statistics.read" scope');
+        $this->controller()->searches($this->bearerRequest($apiKey));
+    }
+
+    public function testABearerKeyWithTheStatisticsReadScopeIsAccepted(): void
+    {
+        $apiKey = 'pmf_0123456789abcdef0123456789abcdef01234567';
+        $this->storeApiKey($apiKey, 'statistics.read');
+
+        $response = $this->controller()->searches($this->bearerRequest($apiKey));
+
+        self::assertSame(200, $response->getStatusCode());
+    }
 }

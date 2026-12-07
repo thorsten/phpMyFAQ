@@ -34,8 +34,11 @@ final readonly class ContentGapFilter
 
     public const int MAX_LIMIT = 500;
 
+    /** Lower case: languages are stored lower case and PostgreSQL and SQLite compare case-sensitively */
+    public ?string $language;
+
     public function __construct(
-        public ?string $language = null,
+        ?string $language = null,
         public ?int $categoryId = null,
         public ?DateTimeImmutable $from = null,
         public ?DateTimeImmutable $to = null,
@@ -46,6 +49,8 @@ final readonly class ContentGapFilter
                 'Invalid "language" filter: expected a language code such as "en" or "pt_br".',
             );
         }
+
+        $this->language = $language === null ? null : strtolower($language);
 
         if ($categoryId !== null && $categoryId < 1) {
             throw new InvalidArgumentException('Invalid "category" filter: expected a positive category id.');
