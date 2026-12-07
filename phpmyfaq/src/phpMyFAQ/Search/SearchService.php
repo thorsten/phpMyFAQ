@@ -327,7 +327,7 @@ final class SearchService
         $numOfResults = $this->searchResultSet->getNumberOfResults();
 
         try {
-            $this->faqSearch->logSearchTerm($inputSearchTerm);
+            $this->faqSearch->logSearchTerm($inputSearchTerm, $numOfResults, $inputCategory);
         } catch (Exception $exception) {
             $this->configuration->getLogger()->debug($exception->getMessage());
         }
