@@ -20,8 +20,11 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend\Api;
 
 use Exception;
+use phpMyFAQ\ContentGap\ContentGapFilter;
+use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Entity\Vote;
+use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Rating;
@@ -35,9 +38,13 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class VotingController extends AbstractController
 {
+    /** FAQ ids this session already gave feedback for: one feedback per FAQ and session */
+    private const string SESSION_FEEDBACK_GIVEN = 'pmf_rating_feedback_given';
+
     public function __construct(
         private readonly Rating $rating,
         private readonly UserSession $userSession,
+        private readonly ContentGapService $contentGapService,
     ) {
         parent::__construct();
     }
@@ -114,15 +121,84 @@ final class VotingController extends AbstractController
     }
 
     /**
+     * Stores why a visitor rated a FAQ as not helpful. Neither the IP address nor the user is read.
+     *
      * @throws Exception
      */
-    private function isFaqAccessible(int $faqId): bool
+    #[Route(path: 'voting/feedback', name: 'api.public.voting.feedback', methods: ['POST'])]
+    public function feedback(Request $request): JsonResponse
+    {
+        $data = $this->decodeJsonObject($request);
+
+        if ($data === null) {
+            return $this->json([
+                'error' => Translation::get(key: 'msgRatingFeedbackInvalid'),
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $csrfToken = Filter::filterVar($data->csrfToken ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
+        if (!$this->verifySessionCsrfToken('rating-feedback', $csrfToken)) {
+            return $this->json(['error' => Translation::get(key: 'ad_msg_noauth')], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $faqId = (int) Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT, 0);
+        $language = is_string($data->lang ?? null) ? $data->lang : '';
+        $reason = RatingFeedbackReason::tryFrom(is_string($data->reason ?? null) ? $data->reason : '');
+        $comment = is_string($data->comment ?? null) ? $data->comment : null;
+
+        $alreadyGiven = $this->faqIdsWithFeedbackGiven();
+
+        if (
+            $faqId <= 0
+            || !$reason instanceof RatingFeedbackReason
+            || preg_match(ContentGapFilter::LANGUAGE_PATTERN, $language) !== 1
+            || in_array($faqId, $alreadyGiven, strict: true)
+        ) {
+            return $this->json([
+                'error' => Translation::get(key: 'msgRatingFeedbackInvalid'),
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // Never accept feedback for a FAQ the requester may not see (ACL, unpublished, expired, unknown).
+        if (!$this->isFaqAccessible($faqId, $language, mustExist: true)) {
+            return $this->json(['error' => Translation::get(key: 'msgAccessDenied')], Response::HTTP_NOT_FOUND);
+        }
+
+        $this->contentGapService->recordFeedback($faqId, $language, $reason, $comment);
+        $this->session->set(self::SESSION_FEEDBACK_GIVEN, [...$alreadyGiven, $faqId]);
+
+        return $this->json(['success' => Translation::get(key: 'msgRatingFeedbackThanks')], Response::HTTP_OK);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function faqIdsWithFeedbackGiven(): array
+    {
+        $faqIds = filter_var(
+            $this->session->get(self::SESSION_FEEDBACK_GIVEN, []),
+            FILTER_VALIDATE_INT,
+            FILTER_REQUIRE_ARRAY,
+        );
+
+        return is_array($faqIds) ? array_values(array_filter($faqIds, is_int(...))) : [];
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function isFaqAccessible(int $faqId, ?string $language = null, bool $mustExist = false): bool
     {
         [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $faq = new Faq($this->configuration);
         $faq->setUser($currentUserId)->setGroups($currentGroups);
 
-        return $faq->isFaqAccessibleForUser($faqId);
+        // Faq::isFaqAccessibleForUser() treats an unknown FAQ id as accessible; a write must not.
+        if ($mustExist && !$faq->hasTranslation($faqId, (string) $language)) {
+            return false;
+        }
+
+        return $faq->isFaqAccessibleForUser($faqId, $language);
     }
 }

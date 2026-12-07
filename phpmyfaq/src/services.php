@@ -1053,6 +1053,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(FrontendApiVotingController::class, FrontendApiVotingController::class)->args([
         service('phpmyfaq.rating'),
         service('phpmyfaq.user.session'),
+        service('phpmyfaq.content-gap.service'),
     ]);
 
     // Batch 3: Controller/Administration/Api/

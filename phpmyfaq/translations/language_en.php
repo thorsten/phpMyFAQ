@@ -2208,4 +2208,7 @@ $PMF_LANG['msgRatingFeedbackReasonIncomplete'] = 'The answer is incomplete';
 $PMF_LANG['msgRatingFeedbackReasonHardToUnderstand'] = 'The answer is hard to understand';
 $PMF_LANG['msgRatingFeedbackReasonDidNotAnswer'] = 'It did not answer my question';
 
+$PMF_LANG['msgRatingFeedbackThanks'] = 'Thank you, your feedback helps us to improve this answer.';
+$PMF_LANG['msgRatingFeedbackInvalid'] = 'Your feedback could not be saved. Please choose one of the reasons; feedback can be given once per answer.';
+
 return $PMF_LANG;
