@@ -24,6 +24,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\RatingFeedbackReason;
+use RuntimeException;
 use stdClass;
 
 /**
@@ -228,27 +229,38 @@ final readonly class ContentGapRepository
     /**
      * Deletes searches without results, all of them or those before the given time. Searches
      * with results and searches with an unknown result count are never touched.
+     *
+     * @throws RuntimeException if the database rejects the statement
      */
     public function deleteZeroResultSearches(?DateTimeImmutable $before = null): int
     {
         $db = $this->configuration->getDb();
-        $db->query(sprintf(
+        $result = $db->query(sprintf(
             'DELETE FROM %sfaqsearches WHERE results = 0%s',
             Database::getTablePrefix(),
             $before === null ? '' : sprintf(" AND searchdate < '%s'", $before->format(self::DATE_FORMAT)),
         ));
+        if ($result === false) {
+            throw new RuntimeException('Deleting content gap data failed: ' . $db->error());
+        }
 
         return $db->affectedRows();
     }
 
+    /**
+     * @throws RuntimeException if the database rejects the statement
+     */
     public function deleteFeedback(?DateTimeImmutable $before = null): int
     {
         $db = $this->configuration->getDb();
-        $db->query(sprintf(
+        $result = $db->query(sprintf(
             'DELETE FROM %sfaqrating_feedback%s',
             Database::getTablePrefix(),
             $before === null ? '' : sprintf(" WHERE created < '%s'", $before->format(self::DATE_FORMAT)),
         ));
+        if ($result === false) {
+            throw new RuntimeException('Deleting content gap data failed: ' . $db->error());
+        }
 
         return $db->affectedRows();
     }

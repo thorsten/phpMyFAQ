@@ -109,12 +109,17 @@ final readonly class ContentGapService
 
     /**
      * Deletes content gap data older than the cutoff and returns the number of deleted rows.
+     *
+     * @throws \RuntimeException if the database rejects a delete
      */
     public function purgeOlderThan(DateTimeImmutable $cutoff): int
     {
         return $this->repository->deleteZeroResultSearches($cutoff) + $this->repository->deleteFeedback($cutoff);
     }
 
+    /**
+     * @throws \RuntimeException if the database rejects a delete
+     */
     public function clear(): void
     {
         $this->repository->deleteZeroResultSearches();
