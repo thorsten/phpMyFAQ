@@ -525,6 +525,7 @@ $LANG_CONF['main.contactInformation'] = ['area', 'Kontaktdaten / Impressum'];
 $LANG_CONF['records.maxAttachmentSize'] = ['input', 'Maximalgröße von Anhängen in Bytes', 'max. %sByte'];
 $LANG_CONF['records.disableAttachments'] = ['checkbox', 'Anhänge unter den Beiträgen anzeigen'];
 $LANG_CONF['main.enableUserTracking'] = ['checkbox', 'Aktiviere das User-Tracking'];
+$LANG_CONF['main.contentGapRetentionDays'] = ['input', 'Content-Gap-Daten (Suchen ohne Treffer, Bewertungsfeedback) nach so vielen Tagen löschen, 0 behält sie dauerhaft'];
 $LANG_CONF['main.enableAdminLog'] = ['checkbox', 'Aktiviere das Admin-Logging'];
 $LANG_CONF['main.enableCategoryRestrictions'] = ['checkbox', 'Kategorie-Beschränkungen aktivieren'];
 $LANG_CONF['security.ipCheck'] = ['checkbox', 'IP zur Überprüfung im Admin-Bereich nutzen'];

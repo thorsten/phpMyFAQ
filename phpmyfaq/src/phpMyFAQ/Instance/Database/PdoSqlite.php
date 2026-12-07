@@ -273,6 +273,15 @@ class PdoSqlite extends Database implements DriverInterface
             created VARCHAR(20) NOT NULL,
             PRIMARY KEY (id))',
         'faqquestion_history_idx' => 'CREATE INDEX idx_faqquestion_history ON %sfaqquestion_history (question_id, question_lang)',
+        'faqrating_feedback' => 'CREATE TABLE %sfaqrating_feedback (
+            id INTEGER NOT NULL,
+            faq_id INTEGER NOT NULL,
+            lang VARCHAR(5) NOT NULL,
+            reason VARCHAR(32) NOT NULL,
+            comment TEXT NULL,
+            created DATETIME,
+            PRIMARY KEY (id))',
+        'faqrating_feedback_idx' => 'CREATE INDEX idx_faqrating_feedback_faq ON %sfaqrating_feedback (faq_id, lang)',
         'faqright' => 'CREATE TABLE %sfaqright (
             right_id INTEGER NOT NULL,
             name VARCHAR(50) NULL,
@@ -286,6 +295,8 @@ class PdoSqlite extends Database implements DriverInterface
             lang VARCHAR(5) NOT NULL ,
             searchterm VARCHAR(255) NOT NULL ,
             searchdate DATETIME,
+            results INTEGER NULL,
+            category_id INTEGER NULL,
             PRIMARY KEY (id, lang))',
         'faqseo' => 'CREATE TABLE %sfaqseo (
             id INT NOT NULL,
@@ -307,6 +318,7 @@ class PdoSqlite extends Database implements DriverInterface
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang ON %sfaqsearches (searchdate, searchterm, lang)',
+        'faqsearches_results_date_idx' => 'CREATE INDEX idx_faqsearches_results_date ON %sfaqsearches (results, searchdate)',
         'faqstopwords' => 'CREATE TABLE %sfaqstopwords (
             id INTEGER NOT NULL,
             lang VARCHAR(5) NOT NULL,

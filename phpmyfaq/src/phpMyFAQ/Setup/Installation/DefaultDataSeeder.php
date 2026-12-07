@@ -171,6 +171,7 @@ class DefaultDataSeeder
             'main.contactInformation' => '',
             'main.enableAdminLog' => 'true',
             'main.enableUserTracking' => 'true',
+            'main.contentGapRetentionDays' => '180',
             'main.metaDescription' => 'phpMyFAQ should be the answer for all questions in life',
             'main.metaPublisher' => '__PHPMYFAQ_PUBLISHER__',
             'main.titleFAQ' => 'phpMyFAQ Codename Phaethon',

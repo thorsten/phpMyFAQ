@@ -276,6 +276,15 @@ class Pgsql extends Database implements DriverInterface
             created VARCHAR(20) NOT NULL,
             PRIMARY KEY (id))',
         'faqquestion_history_idx' => 'CREATE INDEX idx_faqquestion_history_%s ON %sfaqquestion_history (question_id, question_lang)',
+        'faqrating_feedback' => 'CREATE TABLE %sfaqrating_feedback (
+            id INTEGER NOT NULL,
+            faq_id INTEGER NOT NULL,
+            lang VARCHAR(5) NOT NULL,
+            reason VARCHAR(32) NOT NULL,
+            comment TEXT NULL,
+            created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id))',
+        'faqrating_feedback_idx' => 'CREATE INDEX idx_faqrating_feedback_faq_%s ON %sfaqrating_feedback (faq_id, lang)',
         'faqright' => 'CREATE TABLE %sfaqright (
             right_id SERIAL NOT NULL,
             name VARCHAR(50) NULL,
@@ -289,6 +298,8 @@ class Pgsql extends Database implements DriverInterface
             lang VARCHAR(5) NOT NULL ,
             searchterm VARCHAR(255) NOT NULL ,
             searchdate TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            results INTEGER NULL,
+            category_id INTEGER NULL,
             PRIMARY KEY (id, lang))',
         'faqseo' => 'CREATE TABLE %sfaqseo (
             id SERIAL NOT NULL,
@@ -310,6 +321,7 @@ class Pgsql extends Database implements DriverInterface
         'faqsearches_searchterm_idx' => 'CREATE INDEX idx_faqsearches_searchterm_%s ON %sfaqsearches (searchterm)',
         'faqsearches_date_term_idx' => 'CREATE INDEX idx_faqsearches_date_term_%s ON %sfaqsearches (searchdate, searchterm)',
         'faqsearches_date_term_lang_idx' => 'CREATE INDEX idx_faqsearches_date_term_lang_%s ON %sfaqsearches (searchdate, searchterm, lang)',
+        'faqsearches_results_date_idx' => 'CREATE INDEX idx_faqsearches_results_date_%s ON %sfaqsearches (results, searchdate)',
         'faqstopwords' => 'CREATE TABLE %sfaqstopwords (
             id SERIAL NOT NULL,
             lang VARCHAR(5) NOT NULL,
@@ -426,6 +438,7 @@ class Pgsql extends Database implements DriverInterface
                 $key === 'idx_records'
                 || $key === 'faqsessions_idx'
                 || $key === 'faqquestion_history_idx'
+                || $key === 'faqrating_feedback_idx'
                 || str_starts_with($key, 'faqsearches_')
                 || str_starts_with($key, 'faqchat_messages_idx_');
 

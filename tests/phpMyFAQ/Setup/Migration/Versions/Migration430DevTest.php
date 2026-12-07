@@ -70,6 +70,7 @@ class Migration430DevTest extends TestCase
     public function testUpRecordsAllRotationColumnsWhenMissing(): void
     {
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
         $this->configuration
             ->getDb()
             ->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150), remember_me_expires INTEGER)');
@@ -90,6 +91,7 @@ class Migration430DevTest extends TestCase
     public function testUpIsANoOpWhenAllColumnsAlreadyExist(): void
     {
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
         $this->createCurrentFaqUserTable();
 
         $recorder = new OperationRecorder($this->configuration);
@@ -101,6 +103,7 @@ class Migration430DevTest extends TestCase
     public function testRecordedQueriesApplyToSqlite(): void
     {
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
         $db = $this->configuration->getDb();
         $db->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150))');
 
@@ -124,6 +127,7 @@ class Migration430DevTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
         $db->query(
             'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
             . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
@@ -153,6 +157,7 @@ class Migration430DevTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
         $db->query(
             'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
             . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
@@ -173,6 +178,7 @@ class Migration430DevTest extends TestCase
         $db = $this->configuration->getDb();
         $this->createCurrentFaqUserTable();
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
         $db->query('DROP TABLE faqscheduler_tasks');
         $db->query(
             'CREATE TABLE faqscheduler_tasks (name VARCHAR(100) PRIMARY KEY, last_run_at TIMESTAMP, '
@@ -201,6 +207,7 @@ class Migration430DevTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
         $db->query(
             'CREATE TABLE faqjobs (id INTEGER PRIMARY KEY, queue VARCHAR(100), body TEXT, headers TEXT, '
             . 'available_at TIMESTAMP, delivered_at TIMESTAMP, created TIMESTAMP)',
@@ -223,6 +230,7 @@ class Migration430DevTest extends TestCase
     {
         $this->createCurrentFaqUserTable();
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -234,6 +242,7 @@ class Migration430DevTest extends TestCase
     {
         $this->createCurrentFaqUserTable();
         $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -257,9 +266,81 @@ class Migration430DevTest extends TestCase
                 'queue.failedRetentionDays' => '30',
                 'queue.reservationTimeout' => '900',
                 'queue.scheduledBackupsToKeep' => '7',
+                'main.contentGapRetentionDays' => '180',
             ],
             $added,
         );
+    }
+
+    public function testUpAddsContentGapSchemaToA42Installation(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE faqsearches (id INTEGER, lang VARCHAR(5), searchterm VARCHAR(255), searchdate DATETIME)');
+        $db->query("INSERT INTO faqsearches (id, lang, searchterm, searchdate) VALUES (1, 'en', 'old', '2026-01-01 10:00:00')");
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $queries = $recorder->getSqlQueries();
+        $this->assertContains('ALTER TABLE faqsearches ADD COLUMN results INTEGER NULL', $queries);
+        $this->assertContains('ALTER TABLE faqsearches ADD COLUMN category_id INTEGER NULL', $queries);
+
+        foreach ($queries as $query) {
+            $this->assertNotFalse($db->query($query), $query);
+        }
+
+        // Rows written before the update have an unknown result count, not zero.
+        $row = $db->fetchObject($db->query('SELECT results FROM faqsearches WHERE id = 1'));
+        $this->assertNull($row->results);
+        $this->assertNotFalse($db->query(
+            "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
+            . "VALUES (1, 7, 'en', 'outdated', NULL, '2026-12-07 10:00:00')",
+        ));
+    }
+
+    public function testUpRecordsNoContentGapQueriesWhenSchemaIsCurrent(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $recorder->getSqlQueries());
+    }
+
+    public function testUpAddsTheRetentionSettingOnlyWhenMissing(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        $this->assertStringContainsString('main.contentGapRetentionDays', json_encode($recorder->toArray(), JSON_THROW_ON_ERROR));
+
+        $this->configuration->getDb()->query(
+            "INSERT INTO faqconfig (config_name, config_value) VALUES ('main.contentGapRetentionDays', '30')",
+        );
+        $this->configuration->getAll();
+
+        $second = new OperationRecorder($this->configuration);
+        $this->migration->up($second);
+        $this->assertStringNotContainsString('main.contentGapRetentionDays', json_encode($second->toArray(), JSON_THROW_ON_ERROR));
+    }
+
+    private function createCurrentContentGapTables(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE faqsearches (id INTEGER, lang VARCHAR(5), searchterm VARCHAR(255), '
+        . 'searchdate DATETIME, results INTEGER, category_id INTEGER)');
+        $db->query('CREATE INDEX idx_faqsearches_results_date ON faqsearches (results, searchdate)');
+        $db->query('CREATE TABLE faqrating_feedback (id INTEGER PRIMARY KEY, faq_id INTEGER, lang VARCHAR(5), '
+        . 'reason VARCHAR(32), comment TEXT, created TIMESTAMP)');
+        $db->query('CREATE INDEX idx_faqrating_feedback_faq ON faqrating_feedback (faq_id, lang)');
     }
 
     private function createCurrentQueueTables(): void

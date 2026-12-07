@@ -37,7 +37,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema';
     }
 
     /**
@@ -68,6 +68,7 @@ readonly class Migration430Dev extends AbstractMigration
 
         $this->upgradeJobQueue($recorder);
         $this->addRunnerConfiguration($recorder);
+        $this->upgradeContentGaps($recorder);
     }
 
     private function upgradeJobQueue(OperationRecorder $recorder): void
@@ -190,6 +191,71 @@ readonly class Migration430Dev extends AbstractMigration
         $db = $this->configuration->getDb();
 
         return $db->numRows($db->query($query)) > 0;
+    }
+
+    /**
+     * Content gap analytics: the result count and category of a search, and the reasons
+     * visitors give for a negative rating.
+     */
+    private function upgradeContentGaps(OperationRecorder $recorder): void
+    {
+        if (!$this->columnExists('faqsearches', 'results')) {
+            $recorder->addSql(
+                $this->addColumn('faqsearches', 'results', $this->integerType() . ' NULL'),
+                'Add results column to faqsearches',
+            );
+        }
+
+        if (!$this->columnExists('faqsearches', 'category_id')) {
+            $recorder->addSql(
+                $this->addColumn('faqsearches', 'category_id', $this->integerType() . ' NULL'),
+                'Add category_id column to faqsearches',
+            );
+        }
+
+        if (!$this->hasIndex('faqsearches', 'idx_faqsearches_results_date')) {
+            $recorder->addSql(
+                $this->createIndex('faqsearches', 'idx_faqsearches_results_date', ['results', 'searchdate']),
+                'Index zero-result searches',
+            );
+        }
+
+        if (!$this->ratingFeedbackTableExists()) {
+            $columns = sprintf(
+                'id %1$s NOT NULL, faq_id %1$s NOT NULL, lang %2$s NOT NULL, reason %3$s NOT NULL, '
+                . 'comment %4$s NULL, created %5$s NOT NULL, PRIMARY KEY (id)',
+                $this->integerType(),
+                $this->varcharType(5),
+                $this->varcharType(32),
+                $this->textType(),
+                $this->timestampType(false),
+            );
+            $recorder->addSql(
+                sprintf('CREATE TABLE %s (%s)', $this->table('faqrating_feedback'), $columns),
+                'Create faqrating_feedback',
+            );
+            $recorder->addSql(
+                $this->createIndex('faqrating_feedback', 'idx_faqrating_feedback_faq', ['faq_id', 'lang']),
+                'Index rating feedback by FAQ',
+            );
+        }
+
+        if ($this->getConfig('main.contentGapRetentionDays') === null) {
+            $recorder->addConfig('main.contentGapRetentionDays', '180');
+        }
+    }
+
+    /**
+     * MySQL and MariaDB throw on SHOW COLUMNS for a missing table; the other databases return
+     * an empty result. Either way the table is missing.
+     */
+    private function ratingFeedbackTableExists(): bool
+    {
+        try {
+            return $this->columnExists('faqrating_feedback', 'id');
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private function addRunnerConfiguration(OperationRecorder $recorder): void

@@ -81,6 +81,7 @@ class DatabaseSchema
             'faqscheduler_tasks' => $this->faqschedulerTasks(),
             'faqquestions' => $this->faqquestions(),
             'faqquestion_history' => $this->faqquestionHistory(),
+            'faqrating_feedback' => $this->faqratingFeedback(),
             'faqright' => $this->faqright(),
 
             'faqsearches' => $this->faqsearches(),
@@ -655,10 +656,30 @@ class DatabaseSchema
             ->varchar('lang', 5, false)
             ->varchar('searchterm', 255, false)
             ->timestamp('searchdate', false, true)
+            ->integer('results')
+            ->integer('category_id')
             ->primaryKey(['id', 'lang'])
             ->index('idx_faqsearches_searchterm', 'searchterm')
             ->index('idx_faqsearches_date_term', ['searchdate', 'searchterm'])
-            ->index('idx_faqsearches_date_term_lang', ['searchdate', 'searchterm', 'lang']);
+            ->index('idx_faqsearches_date_term_lang', ['searchdate', 'searchterm', 'lang'])
+            ->index('idx_faqsearches_results_date', ['results', 'searchdate']);
+    }
+
+    /**
+     * Reasons visitors gave for a negative rating. Deliberately without IP address or user id.
+     */
+    public function faqratingFeedback(): TableBuilder
+    {
+        return new TableBuilder($this->dialect)
+            ->table('faqrating_feedback')
+            ->integer('id', false)
+            ->integer('faq_id', false)
+            ->varchar('lang', 5, false)
+            ->varchar('reason', 32, false)
+            ->text('comment')
+            ->timestamp('created', false, true)
+            ->primaryKey('id')
+            ->index('idx_faqrating_feedback_faq', ['faq_id', 'lang']);
     }
 
     public function faqseo(): TableBuilder
