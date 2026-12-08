@@ -158,27 +158,58 @@ final readonly class DatabaseDumper
         $primaryKey = $this->tableKeys->primaryKey($this->withoutPrefix($table));
         if ($primaryKey === []) {
             // Without a key there is no stable order to page by.
-            return $this->writeRows($table, 'SELECT * FROM ' . $table, 0, 0, $writer);
+            return $this->writeRows($table, 'SELECT * FROM ' . $table, 0, $writer)['written'];
         }
 
-        $query = sprintf('SELECT * FROM %s ORDER BY %s', $table, implode(', ', $primaryKey));
-        $offset = 0;
+        // Keyset paging: each page starts after the key of the last row written, so rows that are
+        // inserted or deleted while the dump runs cannot shift a row into a second page or out of all.
+        $written = 0;
+        $after = '';
         do {
-            $written = $this->writeRows($table, $query, $offset, $this->pageSize, $writer);
-            $offset += $written;
-        } while ($written === $this->pageSize);
+            $query = sprintf('SELECT * FROM %s%s ORDER BY %s', $table, $after, implode(', ', $primaryKey));
+            $page = $this->writeRows($table, $query, $this->pageSize, $writer);
+            $written += $page['written'];
+            if ($page['lastRow'] !== null) {
+                $after = ' WHERE ' . $this->afterKey($table, $primaryKey, $page['lastRow']);
+            }
+        } while ($page['written'] === $this->pageSize);
 
-        return $offset;
+        return $written;
     }
 
     /**
-     * @return int number of rows written
+     * The rows that sort after the given row, as an expanded comparison that SQL Server
+     * understands too: (a > x) OR (a = x AND b > y).
+     *
+     * @param list<string> $primaryKey
+     * @param array<array-key, mixed> $row
      */
-    private function writeRows(string $table, string $query, int $offset, int $rowCount, GzipWriter $writer): int
+    private function afterKey(string $table, array $primaryKey, array $row): string
+    {
+        $conditions = [];
+        $equalBefore = [];
+        foreach ($primaryKey as $column) {
+            if (!array_key_exists($column, $row)) {
+                throw BackupException::tableUnreadable($table, sprintf('the key column %s is missing.', $column));
+            }
+
+            $literal = $this->databaseHelper->stringLiteral($row[$column]);
+            $conditions[] = '(' . implode(' AND ', [...$equalBefore, $column . ' > ' . $literal]) . ')';
+            $equalBefore[] = $column . ' = ' . $literal;
+        }
+
+        return '(' . implode(' OR ', $conditions) . ')';
+    }
+
+    /**
+     * @param int $rowCount 0 for all rows
+     * @return array{written: int, lastRow: array<array-key, mixed>|null}
+     */
+    private function writeRows(string $table, string $query, int $rowCount, GzipWriter $writer): array
     {
         $database = $this->configuration->getDb();
         try {
-            $result = $database->query($query, $offset, $rowCount);
+            $result = $database->query($query, 0, $rowCount);
         } catch (Throwable $throwable) {
             throw BackupException::tableUnreadable($table, $throwable->getMessage());
         }
@@ -188,6 +219,7 @@ final readonly class DatabaseDumper
         }
 
         $written = 0;
+        $lastRow = null;
         while (true) {
             $row = $database->fetchArray($result);
             if ($row === false || $row === null || $row === []) {
@@ -195,10 +227,11 @@ final readonly class DatabaseDumper
             }
 
             $writer->write($this->databaseHelper->buildInsertQuery($row, $table) . "\n");
+            $lastRow = $row;
             ++$written;
         }
 
-        return $written;
+        return ['written' => $written, 'lastRow' => $lastRow];
     }
 
     private function withoutPrefix(string $table): string

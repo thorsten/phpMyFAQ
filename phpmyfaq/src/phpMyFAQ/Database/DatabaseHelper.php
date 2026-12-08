@@ -141,6 +141,15 @@ readonly class DatabaseHelper
             return 'NULL';
         }
 
+        return $this->stringLiteral($value);
+    }
+
+    /**
+     * Returns the value as a quoted and escaped SQL string, the way a dump writes every value
+     * that is not a bare number.
+     */
+    public function stringLiteral(mixed $value): string
+    {
         // The sqlsrv driver returns DATETIME columns as DateTime objects.
         if ($value instanceof DateTimeInterface) {
             $value = $value->format('Y-m-d H:i:s.v');
