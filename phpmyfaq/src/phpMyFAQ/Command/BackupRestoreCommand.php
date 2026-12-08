@@ -88,7 +88,7 @@ final class BackupRestoreCommand extends Command
                 );
             }
 
-            // Without a terminal there is nobody to ask; --no-interaction is the confirmation.
+            // --no-interaction is the confirmation; without an answer the default is not to restore.
             $question = sprintf('Replace all data of this installation with backup %s?', $id->value);
             if ($input->isInteractive() && !$symfonyStyle->confirm($question, default: false)) {
                 $errorStyle->warning('Nothing was restored.');

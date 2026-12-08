@@ -295,6 +295,15 @@ final class DatabaseRestorerTest extends TestCase
         $this->assertContains("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_BACKSLASH_ESCAPES'", $driver->queries);
     }
 
+    public function testAMariaDbModeNameWithDigitsIsAccepted(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, false, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'MYSQL40,DB2']],
+        ]);
+
+        $this->assertContains("SET SESSION sql_mode = 'MYSQL40,DB2,NO_BACKSLASH_ESCAPES'", $driver->queries);
+    }
+
     public function testAMysqlSessionThatMatchesTheDumpIsLeftAlone(): void
     {
         $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, [
