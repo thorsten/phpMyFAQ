@@ -36,6 +36,38 @@ class FilesystemStorageTest extends TestCase
         $this->assertFalse($storage->exists('foo/bar.txt'));
     }
 
+    public function testReadStreamReturnsTheFileContents(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir);
+        $storage->put('a/b.txt', 'hello');
+
+        $stream = $storage->readStream('a/b.txt');
+
+        $this->assertIsResource($stream);
+        $this->assertSame('hello', stream_get_contents($stream));
+        fclose($stream);
+    }
+
+    public function testReadStreamThrowsForAMissingFile(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir);
+
+        $this->expectException(StorageException::class);
+        $storage->readStream('missing.txt');
+    }
+
+    public function testListReturnsSortedRelativePathsBelowThePrefix(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir);
+        $storage->put('sets/2/part.gz', 'x');
+        $storage->put('sets/1/manifest.json', 'x');
+        $storage->put('other/file.txt', 'x');
+
+        $this->assertSame(['sets/1/manifest.json', 'sets/2/part.gz'], $storage->list('sets'));
+        $this->assertSame(['other/file.txt', 'sets/1/manifest.json', 'sets/2/part.gz'], $storage->list());
+        $this->assertSame([], $storage->list('nothing-here'));
+    }
+
     public function testPutStreamWritesContents(): void
     {
         $storage = new FilesystemStorage($this->tmpDir);

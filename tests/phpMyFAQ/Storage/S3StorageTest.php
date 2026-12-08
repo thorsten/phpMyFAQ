@@ -40,6 +40,46 @@ class S3StorageTest extends TestCase
         fclose($stream);
     }
 
+    public function testReadStreamReturnsTheObjectBody(): void
+    {
+        $client = new FakeS3Client();
+        $storage = new S3Storage($client, 'pmf-bucket', 'tenant');
+        $storage->put('a.txt', 'hello');
+
+        $stream = $storage->readStream('a.txt');
+
+        $this->assertSame('hello', stream_get_contents($stream));
+        fclose($stream);
+    }
+
+    public function testListFollowsContinuationTokensAndStripsThePrefix(): void
+    {
+        $client = new FakeS3Client();
+        $client->pageSize = 2;
+        $storage = new S3Storage($client, 'pmf-bucket', 'tenant');
+        $storage->put('sets/1/a', 'x');
+        $storage->put('sets/1/b', 'x');
+        $storage->put('sets/2/c', 'x');
+        $storage->put('other/d', 'x');
+
+        $this->assertSame(['sets/1/a', 'sets/1/b', 'sets/2/c'], $storage->list('sets'));
+        $this->assertSame(['other/d', 'sets/1/a', 'sets/1/b', 'sets/2/c'], $storage->list());
+    }
+
+    public function testPutStreamUsesTheMultipartCapableUpload(): void
+    {
+        $client = new FakeS3Client();
+        $storage = new S3Storage($client, 'pmf-bucket', 'tenant');
+        $stream = fopen('php://memory', 'rb+');
+        fwrite($stream, 'stream-data');
+        rewind($stream);
+
+        $storage->putStream('stream.txt', $stream);
+
+        $this->assertSame(['tenant/stream.txt'], $client->uploadedKeys);
+        fclose($stream);
+    }
+
     public function testGetAndSizeAcceptArrayAccessResults(): void
     {
         $client = new ArrayAccessS3Client();
@@ -149,6 +189,36 @@ final class FakeS3Client
 
     public array $lastPutObject = [];
 
+    public int $pageSize = 1000;
+
+    /** @var list<string> */
+    public array $uploadedKeys = [];
+
+    public function upload(string $bucket, string $key, mixed $body): array
+    {
+        $this->uploadedKeys[] = $key;
+
+        return $this->putObject(['Bucket' => $bucket, 'Key' => $key, 'Body' => $body]);
+    }
+
+    public function listObjectsV2(array $args): array
+    {
+        $keys = array_values(array_filter(
+            array_keys($this->objects),
+            static fn(string $key): bool => str_starts_with($key, (string) ($args['Prefix'] ?? '')),
+        ));
+        sort($keys);
+        $offset = (int) ($args['ContinuationToken'] ?? 0);
+        $page = array_slice($keys, $offset, $this->pageSize);
+        $next = $offset + $this->pageSize;
+
+        return [
+            'Contents' => array_map(static fn(string $key): array => ['Key' => $key], $page),
+            'IsTruncated' => $next < count($keys),
+            'NextContinuationToken' => (string) $next,
+        ];
+    }
+
     public function putObject(array $args): array
     {
         $this->lastPutObject = $args;
@@ -204,6 +274,17 @@ final class ArrayAccessS3Client
         }
 
         $this->objects[$args['Key']] = $body;
+
+        return new ArrayAccessResult([]);
+    }
+
+    public function upload(string $bucket, string $key, mixed $body): ArrayAccessResult
+    {
+        if (is_resource($body)) {
+            $body = stream_get_contents($body) ?: '';
+        }
+
+        $this->objects[$key] = $body;
 
         return new ArrayAccessResult([]);
     }

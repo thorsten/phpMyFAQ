@@ -82,4 +82,22 @@ interface StorageInterface
      * @throws StorageException
      */
     public function size(string $path): int;
+
+    /**
+     * Open a file for reading, for files too large to hold in memory.
+     *
+     * @param string $path the storage path
+     * @return resource a readable stream, positioned at the start
+     * @throws StorageException
+     */
+    public function readStream(string $path): mixed;
+
+    /**
+     * List all files below a prefix, recursively.
+     *
+     * @param string $prefix a storage folder; empty for everything
+     * @return list<string> sorted paths relative to the storage root, separated by "/"
+     * @throws StorageException
+     */
+    public function list(string $prefix = ''): array;
 }
