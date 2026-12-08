@@ -19,6 +19,7 @@
 require __DIR__ . '/../phpmyfaq/src/Bootstrap.php';
 require __DIR__ . '/../phpmyfaq/src/libs/autoload.php';
 
+use phpMyFAQ\Backup\BackupService;
 use phpMyFAQ\Bootstrap\ConfigDirectoryResolver;
 use phpMyFAQ\Command\BackupCreateCommand;
 use phpMyFAQ\Command\BackupListCommand;
@@ -78,7 +79,9 @@ if ($isInstalled) {
     $application->addCommand(new McpServerCommand($container->get('phpmyfaq.service.mcp-server')));
     $application->addCommand(new SeedTestDataCommand());
 
-    $backupService = $container->get('phpmyfaq.backup.service');
+    // Resolved when a backup command runs: a backup storage that cannot be built must not stop
+    // every other command from starting.
+    $backupService = static fn(): BackupService => $container->get('phpmyfaq.backup.service');
     $application->addCommand(new BackupCreateCommand($backupService));
     $application->addCommand(new BackupListCommand($backupService));
     $application->addCommand(new BackupRestoreCommand($backupService));

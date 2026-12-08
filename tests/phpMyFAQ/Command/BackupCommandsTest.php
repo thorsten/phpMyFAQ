@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
+use Closure;
 use phpMyFAQ\Backup\BackupException;
 use phpMyFAQ\Backup\BackupId;
 use phpMyFAQ\Backup\BackupManifest;
@@ -50,6 +51,8 @@ use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
@@ -133,6 +136,12 @@ final class BackupCommandsTest extends TestCase
         new Filesystem()->remove($this->root);
     }
 
+    /** @return Closure(): BackupService */
+    private function lazyService(): Closure
+    {
+        return fn(): BackupService => $this->service;
+    }
+
     /**
      * @param array<string, mixed> $input
      * @param list<string> $answers
@@ -146,9 +155,34 @@ final class BackupCommandsTest extends TestCase
         return $tester;
     }
 
+    public function testABackupStorageThatCannotBeBuiltOnlyFailsTheBackupCommands(): void
+    {
+        $broken = static fn(): BackupService => throw new RuntimeException(
+            'Missing required storage configuration key: storage.backup.s3.bucket',
+        );
+        $application = new Application();
+        $application->addCommand(new BackupCreateCommand($broken));
+        $application->addCommand(new BackupListCommand($broken));
+        $application->addCommand(new BackupRestoreCommand($broken));
+        $application->addCommand(new BackupPruneCommand($broken));
+
+        $this->assertTrue($application->has('phpmyfaq:backup:list'));
+        $commands = [
+            'phpmyfaq:backup:create' => [],
+            'phpmyfaq:backup:list' => [],
+            'phpmyfaq:backup:restore' => ['id' => '20261208-133005-0a1b2c3d'],
+            'phpmyfaq:backup:prune' => ['--keep-last' => '1'],
+        ];
+        foreach ($commands as $name => $input) {
+            $tester = $this->run_($application->find($name), $input, interactive: false);
+            $this->assertSame(Command::FAILURE, $tester->getStatusCode(), $name);
+            $this->assertStringContainsString('storage.backup.s3.bucket', $tester->getErrorOutput(), $name);
+        }
+    }
+
     public function testCreatePrintsTheIdAndTheParts(): void
     {
-        $tester = $this->run_(new BackupCreateCommand($this->service), ['--with-files' => true]);
+        $tester = $this->run_(new BackupCreateCommand($this->lazyService()), ['--with-files' => true]);
 
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
         $id = $this->service->list()[0]->id->value;
@@ -159,15 +193,15 @@ final class BackupCommandsTest extends TestCase
 
     public function testListShowsSetsAsATableOrAsJson(): void
     {
-        $empty = $this->run_(new BackupListCommand($this->service));
+        $empty = $this->run_(new BackupListCommand($this->lazyService()));
         $this->assertStringContainsString('No backups', $empty->getDisplay());
 
         $manifest = $this->service->create(withFiles: false);
 
-        $table = $this->run_(new BackupListCommand($this->service));
+        $table = $this->run_(new BackupListCommand($this->lazyService()));
         $this->assertStringContainsString($manifest->id->value, $table->getDisplay());
 
-        $json = $this->run_(new BackupListCommand($this->service), ['--format' => 'json']);
+        $json = $this->run_(new BackupListCommand($this->lazyService()), ['--format' => 'json']);
         $decoded = json_decode($json->getDisplay(), associative: true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame($manifest->id->value, $decoded[0]['id']);
         $this->assertSame($manifest->totalSize(), $decoded[0]['size']);
@@ -189,7 +223,7 @@ final class BackupCommandsTest extends TestCase
         ];
         file_put_contents($file, json_encode($data, JSON_THROW_ON_ERROR));
 
-        $json = $this->run_(new BackupListCommand($this->service), ['--format' => 'json']);
+        $json = $this->run_(new BackupListCommand($this->lazyService()), ['--format' => 'json']);
         $this->assertSame(Command::SUCCESS, $json->getStatusCode());
         $decoded = json_decode($json->getDisplay(), associative: true, flags: JSON_THROW_ON_ERROR);
         $this->assertCount(2, $decoded);
@@ -198,7 +232,7 @@ final class BackupCommandsTest extends TestCase
         $this->assertSame($good->id->value, $decoded[1]['id']);
         $this->assertSame($good->totalSize(), $decoded[1]['size']);
 
-        $table = $this->run_(new BackupListCommand($this->service));
+        $table = $this->run_(new BackupListCommand($this->lazyService()));
         $this->assertSame(Command::SUCCESS, $table->getStatusCode());
         $this->assertStringContainsString($hostile->id->value, $table->getDisplay());
         $this->assertStringContainsString($good->id->value, $table->getDisplay());
@@ -210,11 +244,11 @@ final class BackupCommandsTest extends TestCase
         $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
         $arguments = ['id' => $manifest->id->value, '--force-version' => true];
 
-        $declined = $this->run_(new BackupRestoreCommand($this->service), $arguments, ['no']);
+        $declined = $this->run_(new BackupRestoreCommand($this->lazyService()), $arguments, ['no']);
         $this->assertSame(Command::FAILURE, $declined->getStatusCode());
         $this->assertFalse($this->titleExists());
 
-        $confirmed = $this->run_(new BackupRestoreCommand($this->service), $arguments, ['yes']);
+        $confirmed = $this->run_(new BackupRestoreCommand($this->lazyService()), $arguments, ['yes']);
         $this->assertSame(Command::SUCCESS, $confirmed->getStatusCode());
         $this->assertTrue($this->titleExists());
     }
@@ -225,7 +259,7 @@ final class BackupCommandsTest extends TestCase
         $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
 
         $tester = $this->run_(
-            new BackupRestoreCommand($this->service),
+            new BackupRestoreCommand($this->lazyService()),
             ['id' => $manifest->id->value, '--force-version' => true],
             interactive: false,
         );
@@ -236,11 +270,11 @@ final class BackupCommandsTest extends TestCase
 
     public function testRestoreReportsARefusalOnStderrWithExitCodeOne(): void
     {
-        $unknown = $this->run_(new BackupRestoreCommand($this->service), ['id' => '20200101-000000-00000000'], interactive: false);
+        $unknown = $this->run_(new BackupRestoreCommand($this->lazyService()), ['id' => '20200101-000000-00000000'], interactive: false);
         $this->assertSame(Command::FAILURE, $unknown->getStatusCode());
         $this->assertStringContainsString('no manifest', $unknown->getErrorOutput());
 
-        $invalid = $this->run_(new BackupRestoreCommand($this->service), ['id' => '../etc'], interactive: false);
+        $invalid = $this->run_(new BackupRestoreCommand($this->lazyService()), ['id' => '../etc'], interactive: false);
         $this->assertSame(Command::FAILURE, $invalid->getStatusCode());
         $this->assertStringContainsString('Invalid backup id', $invalid->getErrorOutput());
     }
@@ -251,7 +285,7 @@ final class BackupCommandsTest extends TestCase
         unlink($this->root . '/backup.key');
 
         $tester = $this->run_(
-            new BackupRestoreCommand($this->service),
+            new BackupRestoreCommand($this->lazyService()),
             ['id' => $manifest->id->value, '--force-version' => true, '--skip-signature' => true],
             interactive: false,
         );
@@ -266,18 +300,18 @@ final class BackupCommandsTest extends TestCase
         sleep(1);
         $newest = $this->service->create(withFiles: false);
 
-        $withoutLimit = $this->run_(new BackupPruneCommand($this->service));
+        $withoutLimit = $this->run_(new BackupPruneCommand($this->lazyService()));
         $this->assertSame(Command::FAILURE, $withoutLimit->getStatusCode());
         $this->assertStringContainsString('--keep-last', $withoutLimit->getErrorOutput());
 
-        $notANumber = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => 'two']);
+        $notANumber = $this->run_(new BackupPruneCommand($this->lazyService()), ['--keep-last' => 'two']);
         $this->assertSame(Command::FAILURE, $notANumber->getStatusCode());
 
-        $dryRun = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => '1', '--dry-run' => true]);
+        $dryRun = $this->run_(new BackupPruneCommand($this->lazyService()), ['--keep-last' => '1', '--dry-run' => true]);
         $this->assertSame(Command::SUCCESS, $dryRun->getStatusCode());
         $this->assertCount(2, $this->service->list());
 
-        $real = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => '1']);
+        $real = $this->run_(new BackupPruneCommand($this->lazyService()), ['--keep-last' => '1']);
         $this->assertSame(Command::SUCCESS, $real->getStatusCode());
         $remaining = array_map(static fn(BackupManifest $manifest): string => $manifest->id->value, $this->service->list());
         $this->assertSame([$newest->id->value], $remaining);

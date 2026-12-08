@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
+use Closure;
 use phpMyFAQ\Backup\BackupPart;
 use phpMyFAQ\Backup\BackupService;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -35,8 +36,12 @@ use Throwable;
 )]
 final class BackupCreateCommand extends Command
 {
+    /**
+     * @param Closure(): BackupService $backupService resolved when the command runs, so that a backup
+     *                                               storage that cannot be built only fails this command
+     */
     public function __construct(
-        private readonly BackupService $backupService,
+        private readonly Closure $backupService,
     ) {
         parent::__construct();
     }
@@ -56,7 +61,7 @@ final class BackupCreateCommand extends Command
         $symfonyStyle = new SymfonyStyle($input, $output);
 
         try {
-            $manifest = $this->backupService->create($input->getOption('with-files') === true);
+            $manifest = ($this->backupService)()->create($input->getOption('with-files') === true);
         } catch (Throwable $throwable) {
             $symfonyStyle->getErrorStyle()->error('The backup failed: ' . $throwable->getMessage());
             return Command::FAILURE;

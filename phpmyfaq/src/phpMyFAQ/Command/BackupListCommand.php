@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
+use Closure;
 use phpMyFAQ\Backup\BackupManifest;
 use phpMyFAQ\Backup\BackupPart;
 use phpMyFAQ\Backup\BackupService;
@@ -33,8 +34,12 @@ use Throwable;
 #[AsCommand(name: 'phpmyfaq:backup:list', description: 'List the available backups, newest first')]
 final class BackupListCommand extends Command
 {
+    /**
+     * @param Closure(): BackupService $backupService resolved when the command runs, so that a backup
+     *                                               storage that cannot be built only fails this command
+     */
     public function __construct(
-        private readonly BackupService $backupService,
+        private readonly Closure $backupService,
     ) {
         parent::__construct();
     }
@@ -61,7 +66,7 @@ final class BackupListCommand extends Command
                 'size' => $this->sizeOf($manifest),
                 'version' => $manifest->phpMyFaqVersion,
                 'parts' => array_map(static fn(BackupPart $part): string => $part->name, $manifest->parts),
-            ], $this->backupService->list());
+            ], ($this->backupService)()->list());
         } catch (Throwable $throwable) {
             $symfonyStyle->getErrorStyle()->error('The backups cannot be listed: ' . $throwable->getMessage());
             return Command::FAILURE;

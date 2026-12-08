@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
+use Closure;
 use InvalidArgumentException;
 use phpMyFAQ\Backup\BackupService;
 use phpMyFAQ\Backup\RetentionPolicy;
@@ -33,8 +34,12 @@ use Throwable;
 #[AsCommand(name: 'phpmyfaq:backup:prune', description: 'Delete backups that are older than the given limits')]
 final class BackupPruneCommand extends Command
 {
+    /**
+     * @param Closure(): BackupService $backupService resolved when the command runs, so that a backup
+     *                                               storage that cannot be built only fails this command
+     */
     public function __construct(
-        private readonly BackupService $backupService,
+        private readonly Closure $backupService,
     ) {
         parent::__construct();
     }
@@ -54,7 +59,7 @@ final class BackupPruneCommand extends Command
 
         try {
             $policy = new RetentionPolicy($this->limit($input, 'keep-last'), $this->limit($input, 'keep-days'));
-            $deleted = $this->backupService->prune($policy, $dryRun);
+            $deleted = ($this->backupService)()->prune($policy, $dryRun);
         } catch (Throwable $throwable) {
             $symfonyStyle->getErrorStyle()->error('Pruning failed: ' . $throwable->getMessage());
             return Command::FAILURE;
