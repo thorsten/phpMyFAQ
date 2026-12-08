@@ -1,0 +1,228 @@
+<?php
+
+/**
+ * Creates and extracts the archive of attachments and uploaded images of a backup set.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2026-12-08
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Backup;
+
+use FilesystemIterator;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Storage\StorageInterface;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use Symfony\Component\Filesystem\Filesystem;
+use ZipArchive;
+
+final readonly class FilesArchiver
+{
+    public const string PART_NAME = 'files.zip';
+
+    private const string OBJECT_FOLDER = 'storage';
+
+    /**
+     * @param array<string, string> $directories archive folder => local directory
+     * @param StorageInterface|null $objectStorage attachment storage that is not one of the directories
+     */
+    public function __construct(
+        private array $directories,
+        private ?StorageInterface $objectStorage = null,
+    ) {
+    }
+
+    /**
+     * Unencrypted attachments go through the storage abstraction, encrypted ones are written
+     * directly below the attachments directory, so both places belong to a backup.
+     */
+    public static function forInstallation(Configuration $configuration, StorageInterface $attachmentStorage): self
+    {
+        $attachments = defined('PMF_ATTACHMENTS_DIR') && PMF_ATTACHMENTS_DIR !== false
+            ? (string) PMF_ATTACHMENTS_DIR
+            : (string) PMF_ROOT_DIR . '/content/user/attachments';
+        $directories = [
+            'attachments' => $attachments,
+            'images' => PMF_CONTENT_DIR . '/user/images',
+        ];
+
+        if (strtolower((string) ($configuration->get('storage.type') ?? 'filesystem')) !== 'filesystem') {
+            return new self($directories, $attachmentStorage);
+        }
+
+        $root = $configuration->get('storage.filesystem.root');
+        if (is_string($root) && trim($root) !== '' && realpath(trim($root)) !== realpath($attachments)) {
+            $directories['storage-root'] = trim($root);
+        }
+
+        return new self($directories);
+    }
+
+    public function create(string $targetFile): BackupPart
+    {
+        $filesystem = new Filesystem();
+        $workDirectory = $targetFile . '.work';
+
+        $zip = new ZipArchive();
+        if ($zip->open($targetFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw BackupException::archiveFailed($targetFile . ' cannot be created.');
+        }
+
+        try {
+            $filesystem->mkdir($workDirectory, mode: 0o700);
+            foreach ($this->directories as $folder => $directory) {
+                // An entry per folder keeps the archive valid when there is nothing to back up.
+                $zip->addEmptyDir($folder);
+                foreach ($this->filesBelow($directory) as $relativePath => $file) {
+                    $this->add($zip, $file, $folder . '/' . $relativePath);
+                }
+            }
+
+            if ($this->objectStorage !== null) {
+                $zip->addEmptyDir(self::OBJECT_FOLDER);
+                foreach ($this->objectStorage->list() as $number => $path) {
+                    // ZipArchive reads the files when it is closed, so the copies must exist until then.
+                    $copy = sprintf('%s/%d', $workDirectory, $number);
+                    $this->copyStream($this->objectStorage->readStream($path), $copy);
+                    $this->add($zip, $copy, self::OBJECT_FOLDER . '/' . $path);
+                }
+            }
+
+            if (!$zip->close()) {
+                throw BackupException::archiveFailed($targetFile . ' cannot be written.');
+            }
+        } finally {
+            $filesystem->remove($workDirectory);
+        }
+
+        return BackupPart::fromFile(self::PART_NAME, $targetFile);
+    }
+
+    /**
+     * @return int number of files written
+     */
+    public function extract(string $archiveFile): int
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($archiveFile, ZipArchive::RDONLY) !== true) {
+            throw BackupException::archiveFailed($archiveFile . ' cannot be opened.');
+        }
+
+        try {
+            // Check every entry before the first file is written.
+            $entries = [];
+            for ($index = 0; $index < $zip->numFiles; ++$index) {
+                $name = (string) $zip->getNameIndex($index);
+                if (str_ends_with($name, '/')) {
+                    $this->assertSafe(rtrim($name, characters: '/') . '/x');
+                    continue;
+                }
+
+                $this->assertSafe($name);
+                $entries[$index] = $name;
+            }
+
+            foreach ($entries as $index => $name) {
+                $stream = $zip->getStreamIndex($index);
+                if ($stream === false) {
+                    throw BackupException::archiveFailed(sprintf('the entry %s cannot be read.', $name));
+                }
+
+                [$folder, $relativePath] = explode('/', $name, limit: 2);
+                if ($folder === self::OBJECT_FOLDER && $this->objectStorage !== null) {
+                    $this->objectStorage->putStream($relativePath, $stream);
+                    fclose($stream);
+                    continue;
+                }
+
+                $this->copyStream($stream, $this->directories[$folder] . '/' . $relativePath);
+            }
+        } finally {
+            $zip->close();
+        }
+
+        return count($entries);
+    }
+
+    /**
+     * @return iterable<string, string> relative path with "/" => absolute path
+     */
+    private function filesBelow(string $directory): iterable
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
+            $directory,
+            FilesystemIterator::SKIP_DOTS,
+        ));
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            if (!$file->isFile() || $file->isLink()) {
+                continue;
+            }
+
+            $relativePath = substr($file->getPathname(), strlen(rtrim($directory, characters: '/\\')) + 1);
+            yield str_replace(search: '\\', replace: '/', subject: $relativePath) => $file->getPathname();
+        }
+    }
+
+    private function add(ZipArchive $zip, string $file, string $entry): void
+    {
+        if (!$zip->addFile($file, $entry)) {
+            throw BackupException::archiveFailed(sprintf('%s cannot be added.', $entry));
+        }
+    }
+
+    private function assertSafe(string $entry): void
+    {
+        $segments = explode('/', $entry);
+        $folders = array_keys($this->directories);
+        if ($this->objectStorage !== null) {
+            $folders[] = self::OBJECT_FOLDER;
+        }
+
+        $unsafe =
+            count($segments) < 2
+            || str_contains($entry, '\\')
+            || str_contains($entry, "\0")
+            || !in_array($segments[0], $folders, strict: true)
+            || array_intersect($segments, ['', '.', '..']) !== [];
+
+        if ($unsafe) {
+            throw BackupException::unsafeArchiveEntry($entry);
+        }
+    }
+
+    /**
+     * @param resource $source closed by this method
+     */
+    private function copyStream(mixed $source, string $targetFile): void
+    {
+        new Filesystem()->mkdir(dirname($targetFile));
+        $target = fopen($targetFile, mode: 'wb');
+        try {
+            if ($target === false || stream_copy_to_stream($source, $target) === false) {
+                throw BackupException::archiveFailed($targetFile . ' cannot be written.');
+            }
+        } finally {
+            fclose($source);
+            if ($target !== false) {
+                fclose($target);
+            }
+        }
+    }
+}
