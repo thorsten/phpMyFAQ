@@ -57,6 +57,7 @@ use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -294,6 +295,40 @@ final class BackupCommandsTest extends TestCase
             new BackupRestoreCommand($this->lazyService()),
             ['id' => $manifest->id->value, '--force-version' => true],
             interactive: false,
+        );
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertTrue($this->titleExists());
+    }
+
+    public function testRestoreWithoutAnAnswerRestoresNothing(): void
+    {
+        // Cron or docker exec without -i: the question reads the end of the input, which means no.
+        $manifest = $this->service->create(withFiles: false)->manifest;
+        $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
+
+        $tester = $this->run_(
+            new BackupRestoreCommand($this->lazyService()),
+            ['id' => $manifest->id->value, '--force-version' => true],
+        );
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('Nothing was restored', $tester->getErrorOutput());
+        $this->assertFalse($this->titleExists());
+    }
+
+    public function testRestoreWithQuietRunsWithoutAPrompt(): void
+    {
+        $manifest = $this->service->create(withFiles: false)->manifest;
+        $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
+        $application = new Application();
+        $application->setAutoExit(false);
+        $application->addCommand(new BackupRestoreCommand($this->lazyService()));
+
+        $tester = new ApplicationTester($application);
+        $tester->run(
+            ['command' => 'phpmyfaq:backup:restore', 'id' => $manifest->id->value, '--force-version' => true, '-q' => true],
+            ['interactive' => true],
         );
 
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
