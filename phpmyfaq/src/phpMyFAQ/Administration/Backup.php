@@ -24,6 +24,7 @@ use phpMyFAQ\Administration\Backup\BackupExecuteResult;
 use phpMyFAQ\Administration\Backup\BackupExportResult;
 use phpMyFAQ\Administration\Backup\BackupParseResult;
 use phpMyFAQ\Administration\Backup\BackupRepository;
+use phpMyFAQ\Backup\SqlStatementReader;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -351,7 +352,7 @@ readonly class Backup
         $tablePrefix = '';
         $currentQuery = '';
         $inString = false;
-        $backslashEscapes = $this->usesBackslashEscapes();
+        $statementReader = new SqlStatementReader($this->usesBackslashEscapes());
         $backupPrefixPattern = '-- pmftableprefix:';
 
         while (true) {
@@ -380,7 +381,7 @@ readonly class Backup
 
             // Accumulate lines to handle multi-line SQL statements
             $currentQuery .= $line;
-            $inString = $this->endsInsideStringLiteral($line, $inString, $backslashEscapes);
+            $inString = $statementReader->endsInsideStringLiteral($line, $inString);
 
             // The statement is complete when it ends with ; outside a string literal
             if (!$inString && str_ends_with(rtrim($currentQuery), ';')) {
@@ -462,45 +463,5 @@ readonly class Backup
         $databaseDriver = $this->configuration->getDb();
 
         return $databaseDriver instanceof Mysqli || $databaseDriver instanceof PdoMysql;
-    }
-
-    /**
-     * Follows the string literals of one line of SQL and tells whether the line ends inside one.
-     *
-     * @param bool $inString Whether the line starts inside a string literal
-     */
-    private function endsInsideStringLiteral(string $line, bool $inString, bool $backslashEscapes): bool
-    {
-        $length = strlen($line);
-
-        for ($i = 0; $i < $length; ++$i) {
-            $char = $line[$i];
-
-            // A backslash escapes the next character, whatever it is: two backslashes are one
-            // backslash and leave a following quote alone, backslash-quote does not end the string.
-            if ($inString && $backslashEscapes && $char === '\\') {
-                ++$i;
-                continue;
-            }
-
-            if ($char !== "'") {
-                continue;
-            }
-
-            if (!$inString) {
-                $inString = true;
-                continue;
-            }
-
-            // Double single quote escape ('')
-            if (($i + 1) < $length && $line[$i + 1] === "'") {
-                ++$i;
-                continue;
-            }
-
-            $inString = false;
-        }
-
-        return $inString;
     }
 }

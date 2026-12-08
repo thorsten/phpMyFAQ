@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Backup;
+
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Configuration\ConfigurationRepository;
+use phpMyFAQ\Configuration\LayoutSettings;
+use phpMyFAQ\Configuration\LdapSettings;
+use phpMyFAQ\Configuration\MailSettings;
+use phpMyFAQ\Configuration\SearchSettings;
+use phpMyFAQ\Configuration\SecuritySettings;
+use phpMyFAQ\Configuration\Storage\ConfigurationStorageSettings;
+use phpMyFAQ\Configuration\Storage\ConfigurationStorageSettingsResolver;
+use phpMyFAQ\Configuration\Storage\DatabaseConfigurationStore;
+use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
+use phpMyFAQ\Configuration\Storage\HybridConfigurationStore;
+use phpMyFAQ\Configuration\UrlSettings;
+use phpMyFAQ\Database;
+use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Environment;
+use phpMyFAQ\Plugin\PluginDiscovery;
+use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\System;
+use phpMyFAQ\Translation;
+use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(DatabaseRestorer::class)]
+#[UsesClass(SqlStatementReader::class)]
+#[UsesClass(DatabaseFamily::class)]
+#[UsesClass(TableKeys::class)]
+#[UsesClass(BackupException::class)]
+#[UsesClass(Configuration::class)]
+#[UsesClass(ConfigurationRepository::class)]
+#[UsesClass(LayoutSettings::class)]
+#[UsesClass(LdapSettings::class)]
+#[UsesClass(MailSettings::class)]
+#[UsesClass(SearchSettings::class)]
+#[UsesClass(SecuritySettings::class)]
+#[UsesClass(ConfigurationStorageSettings::class)]
+#[UsesClass(ConfigurationStorageSettingsResolver::class)]
+#[UsesClass(DatabaseConfigurationStore::class)]
+#[UsesClass(FilesystemConfigurationCache::class)]
+#[UsesClass(HybridConfigurationStore::class)]
+#[UsesClass(UrlSettings::class)]
+#[UsesClass(Database::class)]
+#[UsesClass(Sqlite3::class)]
+#[UsesClass(Environment::class)]
+#[UsesClass(PluginDiscovery::class)]
+#[UsesClass(PluginManager::class)]
+#[UsesClass(System::class)]
+#[UsesClass(Translation::class)]
+final class DatabaseRestorerTest extends TestCase
+{
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
+
+    protected function setUp(): void
+    {
+        $this->configuration = $this->createTestConfiguration();
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE resta (id INTEGER NOT NULL, body TEXT NULL, PRIMARY KEY (id))');
+        $db->query('CREATE TABLE restb (id INTEGER NOT NULL, PRIMARY KEY (id))');
+        $db->query("INSERT INTO resta (id, body) VALUES (1, 'old')");
+        $db->query('INSERT INTO restb (id) VALUES (9)');
+    }
+
+    private function restorer(): DatabaseRestorer
+    {
+        return new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, new TableKeys([], []));
+    }
+
+    /** @return resource */
+    private function dump(string $sql): mixed
+    {
+        $stream = fopen('php://memory', 'rb+');
+        fwrite($stream, $sql);
+        rewind($stream);
+
+        return $stream;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function rows(string $table): array
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query('SELECT * FROM ' . $table . ' ORDER BY id');
+        $rows = [];
+        while (($row = $db->fetchArray($result)) !== false && $row !== null && $row !== []) {
+            $rows[] = array_filter($row, is_string(...), ARRAY_FILTER_USE_KEY);
+        }
+
+        return $rows;
+    }
+
+    public function testTheTablesOfTheManifestAreReplacedByTheDump(): void
+    {
+        $dump = $this->dump("-- Table: resta\nINSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (6,NULL);\n-- Table: restb\n");
+
+        $inserted = $this->restorer()->restore($dump, ['resta', 'restb'], '');
+
+        $this->assertSame(2, $inserted);
+        $this->assertEquals([['id' => 5, 'body' => 'new'], ['id' => 6, 'body' => null]], $this->rows('resta'));
+        $this->assertSame([], $this->rows('restb'));
+    }
+
+    public function testAFailingStatementRollsEverythingBack(): void
+    {
+        $dump = $this->dump("INSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (5,'duplicate key');\n");
+
+        try {
+            $this->restorer()->restore($dump, ['resta', 'restb'], '');
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('rolled back', $exception->getMessage());
+        }
+
+        $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'));
+        $this->assertEquals([['id' => 9]], $this->rows('restb'));
+    }
+
+    public function testAnythingButAnInsertIntoAManifestTableIsRefusedAndRolledBack(): void
+    {
+        $statements = [
+            'DROP TABLE resta;',
+            "UPDATE resta SET body = 'x';",
+            'INSERT INTO faquser (user_id) VALUES (99);',
+            "INSERT INTO resta (id,body) VALUES (5,'a'); DELETE FROM restb;",
+        ];
+
+        foreach ($statements as $statement) {
+            try {
+                $this->restorer()->restore($this->dump($statement . "\n"), ['resta', 'restb'], '');
+                $this->fail('Expected a BackupException for: ' . $statement);
+            } catch (BackupException) {
+                $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'), $statement);
+                $this->assertEquals([['id' => 9]], $this->rows('restb'), $statement);
+            }
+        }
+    }
+
+    public function testADifferentTablePrefixIsAlignedWithoutTouchingTheData(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE new_resta (id INTEGER NOT NULL, body TEXT NULL, PRIMARY KEY (id))');
+        Database::setTablePrefix('new_');
+        $dump = $this->dump("INSERT INTO old_resta (id,body) VALUES (1,'INSERT INTO old_resta stays old_resta');\n");
+
+        $this->restorer()->restore($dump, ['old_resta'], 'old_');
+
+        Database::setTablePrefix('');
+        $this->assertEquals(
+            [['id' => 1, 'body' => 'INSERT INTO old_resta stays old_resta']],
+            $this->rows('new_resta'),
+        );
+        $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'));
+    }
+
+    public function testAnEmptyDumpEmptiesTheTables(): void
+    {
+        $this->assertSame(0, $this->restorer()->restore($this->dump(''), ['resta', 'restb'], ''));
+        $this->assertSame([], $this->rows('resta'));
+        $this->assertSame([], $this->rows('restb'));
+    }
+
+    public function testATableThatDoesNotCarryTheSourcePrefixIsRefused(): void
+    {
+        $this->expectException(BackupException::class);
+        $this->restorer()->restore($this->dump(''), ['resta'], 'old_');
+    }
+}
