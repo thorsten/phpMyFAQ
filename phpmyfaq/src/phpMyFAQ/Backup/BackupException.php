@@ -106,6 +106,17 @@ final class BackupException extends RuntimeException
         ));
     }
 
+    /**
+     * @param list<string> $tables
+     */
+    public static function foreignTables(array $tables): self
+    {
+        return new self(sprintf('The backup lists tables that this installation does not back up: %s. Nothing was restored.', implode(
+            ', ',
+            $tables,
+        )));
+    }
+
     public static function unsupportedDatabase(string $driverType): self
     {
         return new self(sprintf('Backups do not support the database driver "%s".', $driverType));
