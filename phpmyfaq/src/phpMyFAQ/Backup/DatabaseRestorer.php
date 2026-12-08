@@ -49,7 +49,8 @@ final readonly class DatabaseRestorer
             $targets[$table] = $this->targetTable($table, $sourcePrefix);
         }
 
-        $reader = new SqlStatementReader($this->family->usesBackslashEscapes());
+        $backslashEscapes = $this->prepareSession();
+        $reader = new SqlStatementReader($backslashEscapes);
         $this->execute($this->family->beginTransaction());
 
         try {
@@ -60,10 +61,14 @@ final readonly class DatabaseRestorer
             $inserted = 0;
             $identityTable = null;
             foreach ($reader->statements($dump) as $statement) {
-                $target = $this->targetOf($statement, $targets, $reader);
+                $insert = InsertStatement::parse($statement, $backslashEscapes);
+                if (!array_key_exists($insert->table, $targets)) {
+                    throw BackupException::unexpectedStatement($statement);
+                }
+
+                $target = $targets[$insert->table];
                 $identityTable = $this->switchIdentityInsert($identityTable, $target);
-                $source = (string) array_search($target, $targets, strict: true);
-                $this->execute(self::INSERT . $target . substr($statement, strlen(self::INSERT . $source)));
+                $this->execute(self::INSERT . $target . $insert->afterTable);
                 ++$inserted;
             }
 
@@ -94,30 +99,36 @@ final readonly class DatabaseRestorer
     }
 
     /**
-     * Only "INSERT INTO <table of the backup> ..." is allowed, as one single statement.
+     * Makes the server read string literals the way InsertStatement does, and tells how that is.
      *
-     * @param array<string, string> $targets
+     * @return bool whether a backslash in a string literal is an escape character
      */
-    private function targetOf(string $statement, array $targets, SqlStatementReader $reader): string
+    private function prepareSession(): bool
     {
-        $matches = [];
-        if (
-            preg_match('/^INSERT INTO (\w+) \(/', $statement, $matches) !== 1
-            || !array_key_exists($matches[1], $targets)
-        ) {
-            throw BackupException::unexpectedStatement($statement);
+        if ($this->family === DatabaseFamily::Pgsql) {
+            $this->execute('SET standard_conforming_strings = on');
+
+            return false;
         }
 
-        // A semicolon outside a string literal would start a second statement.
-        $inString = false;
-        foreach (explode(';', $statement, -1) as $piece) {
-            $inString = $reader->endsInsideStringLiteral($piece, $inString);
-            if (!$inString) {
-                throw BackupException::unexpectedStatement($statement);
-            }
+        if ($this->family !== DatabaseFamily::Mysql) {
+            return false;
         }
 
-        return $targets[$matches[1]];
+        $database = $this->configuration->getDb();
+        $query = 'SELECT @@SESSION.sql_mode';
+        try {
+            /** @var mixed $sqlMode */
+            $sqlMode = $database->fetchRow($database->query($query));
+        } catch (Throwable $throwable) {
+            throw BackupException::statementFailed($query, $throwable->getMessage());
+        }
+
+        if (!is_string($sqlMode)) {
+            throw BackupException::statementFailed($query, 'the SQL mode of the session cannot be read');
+        }
+
+        return !str_contains(strtoupper($sqlMode), 'NO_BACKSLASH_ESCAPES');
     }
 
     /**
