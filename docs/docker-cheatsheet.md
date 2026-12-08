@@ -247,6 +247,24 @@ docker volume rm phpmyfaq_phpmyfaq_data
 docker volume prune
 ```
 
+## Backups
+
+The phpMyFAQ console creates and restores backups of the database and, optionally, of the attachments and images, see
+the administration guide.
+
+```bash
+docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:create --with-files
+docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:list
+docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:restore <id> --no-interaction
+```
+
+The backups are stored in the attachments volume, in the folder `0/backups`. The signing key `backup.key` lives in
+the config volume. Copy the key out of the container once and store it apart from the backups:
+
+```bash
+docker cp phpmyfaq-apache:/var/www/html/content/core/config/backup.key ./backup.key
+```
+
 ## Container Shell Access
 
 ### Execute Commands

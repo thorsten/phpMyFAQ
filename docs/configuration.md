@@ -324,6 +324,25 @@ The Keycloak integration is experimental.
 | `storage.cacheRedisConnectTimeout` | Redis connection timeout for cache in seconds | `1.0` | The timeout (in seconds) for establishing a connection to the Redis cache. |
 | `storage.cacheDefaultTtl`          | Default cache TTL in seconds | `3600` | The default lifetime of cache entries in seconds. Default is 1 hour. |
 
+#### Backup location
+
+Backups created with `phpmyfaq:backup:create` use the same storage backend as attachments by default (the keys
+`storage.type` and `storage.filesystem.*` or `storage.s3.*`), in the folder `0/backups`. To keep them somewhere else,
+set the following keys. They are optional, are not created during installation, and are not shown in the admin panel:
+add them as rows to the `faqconfig` database table, with the key in `config_name` and the value in `config_value`.
+
+| Key                              | Value                                                                |
+|----------------------------------|----------------------------------------------------------------------|
+| `storage.backup.type`            | empty (default), `filesystem` or `s3`                                |
+| `storage.backup.filesystem.root` | absolute path of the backup directory, required for `filesystem`     |
+| `storage.backup.s3.bucket`       | bucket for backups, required for `s3`                                |
+| `storage.backup.s3.prefix`       | optional key prefix inside the bucket                                |
+
+The directory of `storage.backup.filesystem.root` is created when it does not exist and must be writable. A separate
+S3 bucket uses the region, endpoint and credentials of the `storage.s3.*` keys. Any other value of
+`storage.backup.type` makes the backup commands fail with an error. On the local filesystem, choose a location outside
+the web root.
+
 ### 8.5.7 Session settings (not yet available in the admin panel)
 
 | Key                | Label | Default | Description |
