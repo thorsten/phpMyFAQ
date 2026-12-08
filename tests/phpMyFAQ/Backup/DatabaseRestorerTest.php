@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DatabaseRestorer::class)]
 #[UsesClass(SqlStatementReader::class)]
+#[UsesClass(InsertStatement::class)]
 #[UsesClass(DatabaseFamily::class)]
 #[UsesClass(TableKeys::class)]
 #[UsesClass(BackupException::class)]
@@ -131,6 +132,12 @@ final class DatabaseRestorerTest extends TestCase
             "UPDATE resta SET body = 'x';",
             'INSERT INTO faquser (user_id) VALUES (99);',
             "INSERT INTO resta (id,body) VALUES (5,'a'); DELETE FROM restb;",
+            "INSERT INTO resta (id) VALUES (1) -- '\n; DELETE FROM restb; -- '",
+            'INSERT INTO resta (id,body) VALUES (1,"\'"); DELETE FROM restb; -- \'',
+            'INSERT INTO resta (id) SELECT id FROM restb',
+            "INSERT INTO resta (id) EXEC('DELETE FROM restb')",
+            "INSERT INTO resta (id,body) VALUES (1,lower('X'))",
+            'INSERT INTO resta (id) VALUES (1) ON CONFLICT DO NOTHING',
         ];
 
         foreach ($statements as $statement) {
@@ -148,12 +155,15 @@ final class DatabaseRestorerTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $db->query('CREATE TABLE new_resta (id INTEGER NOT NULL, body TEXT NULL, PRIMARY KEY (id))');
-        Database::setTablePrefix('new_');
         $dump = $this->dump("INSERT INTO old_resta (id,body) VALUES (1,'INSERT INTO old_resta stays old_resta');\n");
 
-        $this->restorer()->restore($dump, ['old_resta'], 'old_');
+        Database::setTablePrefix('new_');
+        try {
+            $this->restorer()->restore($dump, ['old_resta'], 'old_');
+        } finally {
+            Database::setTablePrefix('');
+        }
 
-        Database::setTablePrefix('');
         $this->assertEquals(
             [['id' => 1, 'body' => 'INSERT INTO old_resta stays old_resta']],
             $this->rows('new_resta'),
