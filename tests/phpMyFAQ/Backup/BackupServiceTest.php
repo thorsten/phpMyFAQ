@@ -42,6 +42,7 @@ use ZipArchive;
 #[CoversClass(BackupService::class)]
 #[CoversClass(RestoreOptions::class)]
 #[CoversClass(RestoreResult::class)]
+#[CoversClass(CreatedBackup::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(BackupId::class)]
 #[UsesClass(BackupManifest::class)]
@@ -52,6 +53,7 @@ use ZipArchive;
 #[UsesClass(DatabaseFamily::class)]
 #[UsesClass(DatabaseRestorer::class)]
 #[UsesClass(FilesArchiver::class)]
+#[UsesClass(FilesArchive::class)]
 #[UsesClass(InsertStatement::class)]
 #[UsesClass(ManifestSigner::class)]
 #[UsesClass(RetentionPolicy::class)]
@@ -213,7 +215,7 @@ final class BackupServiceTest extends TestCase
         $before = $this->snapshot();
         $this->assertSame($this->largeValue, $this->storedValue('backup.test.large'));
         $this->assertNull($before['faqgroup'][0]['description']);
-        $manifest = $this->service()->create(withFiles: true);
+        $manifest = $this->service()->create(withFiles: true)->manifest;
 
         $db = $this->configuration->getDb();
         $db->query('DELETE FROM faqgroup WHERE group_id = 77');
@@ -240,7 +242,7 @@ final class BackupServiceTest extends TestCase
 
     public function testTheManifestDescribesTheSet(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
 
         $this->assertSame('20261208-133005', substr($manifest->id->value, 0, 15));
         $this->assertSame(DatabaseFamily::Sqlite, $manifest->databaseFamily);
@@ -252,9 +254,17 @@ final class BackupServiceTest extends TestCase
         $this->assertEquals([$manifest], $this->service()->list());
     }
 
+    public function testCreateReportsTheFilesItLeftOut(): void
+    {
+        file_put_contents($this->root . '/images/screenshot.php.png', 'png');
+
+        $this->assertSame(['images/screenshot.php.png'], $this->service()->create(withFiles: true)->skippedFiles);
+        $this->assertSame([], $this->service()->create(withFiles: false)->skippedFiles);
+    }
+
     public function testRestoreSkipsTheFilesOnRequest(): void
     {
-        $manifest = $this->service()->create(withFiles: true);
+        $manifest = $this->service()->create(withFiles: true)->manifest;
         unlink($this->root . '/images/logo.png');
 
         $result = $this->service()->restore($manifest->id, new RestoreOptions(skipFiles: true, forceVersion: true));
@@ -272,7 +282,7 @@ final class BackupServiceTest extends TestCase
         RestoreOptions $options = new RestoreOptions(forceVersion: true),
         bool $withFiles = false,
     ): void {
-        $manifest = $this->service()->create($withFiles);
+        $manifest = $this->service()->create($withFiles)->manifest;
         $this->configuration
             ->getDb()
             ->query("UPDATE faqconfig SET config_value = 'current' WHERE config_name = 'backup.test.syntax'");
@@ -405,7 +415,7 @@ final class BackupServiceTest extends TestCase
 
     public function testAFilesFailureAfterTheDatabaseSaysThatOnlyTheDatabaseWasRestored(): void
     {
-        $manifest = $this->service()->create(withFiles: true);
+        $manifest = $this->service()->create(withFiles: true)->manifest;
         $db = $this->configuration->getDb();
         $db->query("UPDATE faqconfig SET config_value = 'current' WHERE config_name = 'backup.test.syntax'");
         // The images folder is a file now, so writing images/logo.png must fail.
@@ -447,7 +457,7 @@ final class BackupServiceTest extends TestCase
 
     public function testAPartLongerThanTheManifestSaysIsNotDownloadedInFull(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
         $size = $manifest->part('database.sql.gz')?->size ?? 0;
         $inner = new StorageBackupStorage(new FilesystemStorage($this->root . '/sets'));
         $endless = new class($inner) implements BackupStorage {
@@ -525,7 +535,7 @@ final class BackupServiceTest extends TestCase
         $this->assertRestoreRefused(
             function (BackupManifest $manifest): void {
                 $this->now = $this->now->modify('+1 hour');
-                $other = $this->service()->create(withFiles: false);
+                $other = $this->service()->create(withFiles: false)->manifest;
                 copy($this->setFile($other, 'manifest.json'), $this->setFile($manifest, 'manifest.json'));
             },
             'another backup set',
@@ -534,7 +544,7 @@ final class BackupServiceTest extends TestCase
 
     public function testABackupSignedWithAnotherKeyIsRefused(): void
     {
-        $manifest = $this->service(keyFile: 'other.key')->create(withFiles: false);
+        $manifest = $this->service(keyFile: 'other.key')->create(withFiles: false)->manifest;
         $this->service()->create(withFiles: false);
 
         $this->expectException(BackupException::class);
@@ -544,7 +554,7 @@ final class BackupServiceTest extends TestCase
 
     public function testWithoutAKeyTheSignatureCheckMustBeSkippedExplicitly(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
         unlink($this->root . '/backup.key');
 
         try {
@@ -560,7 +570,7 @@ final class BackupServiceTest extends TestCase
 
     public function testSkippingTheSignatureDoesNotSkipAMismatchWhenAKeyExists(): void
     {
-        $manifest = $this->service(keyFile: 'other.key')->create(withFiles: false);
+        $manifest = $this->service(keyFile: 'other.key')->create(withFiles: false)->manifest;
         $this->service()->create(withFiles: false);
 
         $this->expectException(BackupException::class);
@@ -569,7 +579,7 @@ final class BackupServiceTest extends TestCase
 
     public function testAnotherSchemaVersionIsRefusedUnlessForced(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
         $this->configuration
             ->getDb()
             ->query("UPDATE faqconfig SET config_value = '9.9.9' WHERE config_name = 'main.currentVersion'");
@@ -591,7 +601,7 @@ final class BackupServiceTest extends TestCase
 
     public function testAnotherDatabaseTypeIsRefused(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
         $keys = new TableKeys([], []);
         $onMysql = new BackupService(
             new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
@@ -672,9 +682,9 @@ final class BackupServiceTest extends TestCase
 
     public function testListSkipsASetWhoseManifestCannotBeRead(): void
     {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create(withFiles: false)->manifest;
         $this->now = $this->now->modify('+1 hour');
-        $broken = $this->service()->create(withFiles: false);
+        $broken = $this->service()->create(withFiles: false)->manifest;
         file_put_contents($this->setFile($broken, 'manifest.json'), '{');
 
         $this->assertEquals([$manifest], $this->service()->list());
@@ -682,9 +692,9 @@ final class BackupServiceTest extends TestCase
 
     public function testListIsNewestFirst(): void
     {
-        $older = $this->service()->create(withFiles: false);
+        $older = $this->service()->create(withFiles: false)->manifest;
         $this->now = $this->now->modify('+1 hour');
-        $newer = $this->service()->create(withFiles: false);
+        $newer = $this->service()->create(withFiles: false)->manifest;
 
         $this->assertEquals([$newer, $older], $this->service()->list());
     }
@@ -692,11 +702,11 @@ final class BackupServiceTest extends TestCase
     public function testPruneDeletesExpiredSetsAndStaleIncompleteOnes(): void
     {
         $this->now = new DateTimeImmutable('2026-12-01 12:00 UTC');
-        $oldest = $this->service()->create(withFiles: false);
+        $oldest = $this->service()->create(withFiles: false)->manifest;
         $this->now = new DateTimeImmutable('2026-12-02 12:00 UTC');
-        $middle = $this->service()->create(withFiles: false);
+        $middle = $this->service()->create(withFiles: false)->manifest;
         $this->now = new DateTimeImmutable('2026-12-03 12:00 UTC');
-        $newest = $this->service()->create(withFiles: false);
+        $newest = $this->service()->create(withFiles: false)->manifest;
         mkdir($this->root . '/sets/20261201-000000-0000dead');
         file_put_contents($this->root . '/sets/20261201-000000-0000dead/database.sql.gz', 'x');
         mkdir($this->root . '/sets/20261203-110000-0000beef');

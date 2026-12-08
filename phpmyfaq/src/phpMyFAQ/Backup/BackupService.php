@@ -51,12 +51,13 @@ final readonly class BackupService
         $this->now = $now ?? static fn(): DateTimeImmutable => new DateTimeImmutable();
     }
 
-    public function create(bool $withFiles): BackupManifest
+    public function create(bool $withFiles): CreatedBackup
     {
         $now = ($this->now)();
         $id = BackupId::generate($now);
         $tables = $this->dumper->tables();
         $temporaryFiles = [];
+        $skippedFiles = [];
 
         try {
             $dumpFile = $this->temporaryFile();
@@ -68,7 +69,9 @@ final readonly class BackupService
             if ($withFiles) {
                 $archiveFile = $this->temporaryFile();
                 $temporaryFiles[] = $archiveFile;
-                $parts[] = $this->archiver->create($archiveFile);
+                $files = $this->archiver->create($archiveFile);
+                $parts[] = $files->part;
+                $skippedFiles = $files->skipped;
                 $this->storage->writePart($id, FilesArchiver::PART_NAME, $archiveFile);
             }
 
@@ -90,7 +93,7 @@ final readonly class BackupService
             // Written last: a set without a manifest is incomplete and is never listed or restored.
             $this->storage->writeManifest($id, $manifest->toJson());
 
-            return $manifest;
+            return new CreatedBackup($manifest, $skippedFiles);
         } catch (Throwable $throwable) {
             $this->removeQuietly($id);
             throw $throwable;

@@ -61,19 +61,41 @@ final class BackupCreateCommand extends Command
         $symfonyStyle = new SymfonyStyle($input, $output);
 
         try {
-            $manifest = ($this->backupService)()->create($input->getOption('with-files') === true);
+            $created = ($this->backupService)()->create($input->getOption('with-files') === true);
         } catch (Throwable $throwable) {
             $symfonyStyle->getErrorStyle()->error('The backup failed: ' . $throwable->getMessage());
             return Command::FAILURE;
         }
 
+        $manifest = $created->manifest;
         $symfonyStyle->table(['Part', 'Size (bytes)', 'SHA-256'], array_map(static fn(BackupPart $part): array => [
             $part->name,
             $part->size,
             $part->sha256,
         ], $manifest->parts));
+        $this->warnAboutSkippedFiles($symfonyStyle, $created->skippedFiles);
         $symfonyStyle->success(sprintf('Backup %s created.', $manifest->id->value));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @param list<string> $skippedFiles
+     */
+    private function warnAboutSkippedFiles(SymfonyStyle $symfonyStyle, array $skippedFiles): void
+    {
+        if ($skippedFiles === []) {
+            return;
+        }
+
+        $errorStyle = $symfonyStyle->getErrorStyle();
+        $errorStyle->warning(sprintf(
+            '%s left out of the files archive because a web server could run it or the name cannot be restored '
+            . 'safely. Run the command with -v to see the names.',
+            count($skippedFiles) === 1 ? '1 file was' : count($skippedFiles) . ' files were',
+        ));
+        if ($errorStyle->isVerbose()) {
+            $errorStyle->listing($skippedFiles);
+        }
     }
 }

@@ -10,6 +10,8 @@ use phpMyFAQ\Backup\BackupId;
 use phpMyFAQ\Backup\BackupManifest;
 use phpMyFAQ\Backup\BackupPart;
 use phpMyFAQ\Backup\BackupService;
+use phpMyFAQ\Backup\CreatedBackup;
+use phpMyFAQ\Backup\FilesArchive;
 use phpMyFAQ\Backup\DatabaseDump;
 use phpMyFAQ\Backup\DatabaseDumper;
 use phpMyFAQ\Backup\GzipWriter;
@@ -54,6 +56,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -72,6 +75,8 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesClass(DatabaseFamily::class)]
 #[UsesClass(DatabaseRestorer::class)]
 #[UsesClass(FilesArchiver::class)]
+#[UsesClass(FilesArchive::class)]
+#[UsesClass(CreatedBackup::class)]
 #[UsesClass(InsertStatement::class)]
 #[UsesClass(Configuration::class)]
 #[UsesClass(ConfigurationRepository::class)]
@@ -191,12 +196,29 @@ final class BackupCommandsTest extends TestCase
         $this->assertStringContainsString('files.zip', $tester->getDisplay());
     }
 
+    public function testCreateWarnsAboutFilesItLeftOutAndNamesThemWhenVerbose(): void
+    {
+        file_put_contents($this->root . '/images/screenshot.php.png', 'png');
+
+        $quiet = $this->run_(new BackupCreateCommand($this->lazyService()), ['--with-files' => true]);
+        $this->assertSame(Command::SUCCESS, $quiet->getStatusCode());
+        $this->assertStringContainsString('1 file was left out', $quiet->getErrorOutput());
+        $this->assertStringNotContainsString('screenshot.php.png', $quiet->getErrorOutput() . $quiet->getDisplay());
+
+        $tester = new CommandTester(new BackupCreateCommand($this->lazyService()));
+        $tester->execute(['--with-files' => true], [
+            'capture_stderr_separately' => true,
+            'verbosity' => OutputInterface::VERBOSITY_VERBOSE,
+        ]);
+        $this->assertStringContainsString('images/screenshot.php.png', $tester->getErrorOutput());
+    }
+
     public function testListShowsSetsAsATableOrAsJson(): void
     {
         $empty = $this->run_(new BackupListCommand($this->lazyService()));
         $this->assertStringContainsString('No backups', $empty->getDisplay());
 
-        $manifest = $this->service->create(withFiles: false);
+        $manifest = $this->service->create(withFiles: false)->manifest;
 
         $table = $this->run_(new BackupListCommand($this->lazyService()));
         $this->assertStringContainsString($manifest->id->value, $table->getDisplay());
@@ -210,9 +232,9 @@ final class BackupCommandsTest extends TestCase
 
     public function testListSurvivesASetWithHostilePartSizes(): void
     {
-        $good = $this->service->create(withFiles: false);
+        $good = $this->service->create(withFiles: false)->manifest;
         sleep(1);
-        $hostile = $this->service->create(withFiles: false);
+        $hostile = $this->service->create(withFiles: false)->manifest;
 
         $file = $this->root . '/sets/' . $hostile->id->value . '/manifest.json';
         /** @var array{parts: list<array<string, mixed>>} $data */
@@ -240,7 +262,7 @@ final class BackupCommandsTest extends TestCase
 
     public function testRestoreAsksBeforeItReplacesTheDatabase(): void
     {
-        $manifest = $this->service->create(withFiles: false);
+        $manifest = $this->service->create(withFiles: false)->manifest;
         $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
         $arguments = ['id' => $manifest->id->value, '--force-version' => true];
 
@@ -255,7 +277,7 @@ final class BackupCommandsTest extends TestCase
 
     public function testRestoreRunsWithoutAPromptWhenNotInteractive(): void
     {
-        $manifest = $this->service->create(withFiles: false);
+        $manifest = $this->service->create(withFiles: false)->manifest;
         $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
 
         $tester = $this->run_(
@@ -281,7 +303,7 @@ final class BackupCommandsTest extends TestCase
 
     public function testRestoreWarnsWhenTheSignatureWasNotVerified(): void
     {
-        $manifest = $this->service->create(withFiles: false);
+        $manifest = $this->service->create(withFiles: false)->manifest;
         unlink($this->root . '/backup.key');
 
         $tester = $this->run_(
@@ -298,7 +320,7 @@ final class BackupCommandsTest extends TestCase
     {
         $this->service->create(withFiles: false);
         sleep(1);
-        $newest = $this->service->create(withFiles: false);
+        $newest = $this->service->create(withFiles: false)->manifest;
 
         $withoutLimit = $this->run_(new BackupPruneCommand($this->lazyService()));
         $this->assertSame(Command::FAILURE, $withoutLimit->getStatusCode());
