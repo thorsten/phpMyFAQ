@@ -34,6 +34,32 @@ final readonly class FilesArchiver
 
     private const string OBJECT_FOLDER = 'storage';
 
+    /** Suffixes a web server may execute or interpret as its configuration. */
+    private const array FORBIDDEN_SUFFIXES = [
+        'php',
+        'php3',
+        'php4',
+        'php5',
+        'php7',
+        'php8',
+        'phtml',
+        'pht',
+        'phps',
+        'phar',
+        'shtml',
+        'cgi',
+        'pl',
+        'py',
+        'asp',
+        'aspx',
+        'ashx',
+        'asmx',
+        'jsp',
+        'htaccess',
+        'ini',
+        'config',
+    ];
+
     /**
      * @param array<string, string> $directories archive folder => local directory
      * @param StorageInterface|null $objectStorage attachment storage that is not one of the directories
@@ -86,6 +112,10 @@ final readonly class FilesArchiver
                 // An entry per folder keeps the archive valid when there is nothing to back up.
                 $zip->addEmptyDir($folder);
                 foreach ($this->filesBelow($directory) as $relativePath => $file) {
+                    if (!self::belongsInBackup($folder, $relativePath)) {
+                        continue;
+                    }
+
                     $this->add($zip, $file, $folder . '/' . $relativePath);
                 }
             }
@@ -93,6 +123,10 @@ final readonly class FilesArchiver
             if ($this->objectStorage !== null) {
                 $zip->addEmptyDir(self::OBJECT_FOLDER);
                 foreach ($this->objectStorage->list() as $number => $path) {
+                    if (!self::belongsInBackup(self::OBJECT_FOLDER, $path)) {
+                        continue;
+                    }
+
                     // ZipArchive reads the files when it is closed, so the copies must exist until then.
                     $copy = sprintf('%s/%d', $workDirectory, $number);
                     $this->copyStream($this->objectStorage->readStream($path), $copy);
@@ -200,11 +234,40 @@ final readonly class FilesArchiver
             || str_contains($entry, '\\')
             || str_contains($entry, "\0")
             || !in_array($segments[0], $folders, strict: true)
-            || array_intersect($segments, ['', '.', '..']) !== [];
+            || array_intersect($segments, ['', '.', '..']) !== []
+            || !self::belongsInBackup($segments[0], implode('/', array_slice($segments, 1)));
 
         if ($unsafe) {
             throw BackupException::unsafeArchiveEntry($entry);
         }
+    }
+
+    /**
+     * The one rule for what a files backup holds, used to skip files on create and to refuse
+     * an archive on extract: never backup storage, dotfiles, names Windows rewrites, or
+     * anything a web server would run or read as configuration.
+     */
+    private static function belongsInBackup(string $folder, string $relativePath): bool
+    {
+        $segments = explode('/', $relativePath);
+        if ($folder !== self::OBJECT_FOLDER && ($segments[1] ?? null) === 'backups' && ctype_digit($segments[0])) {
+            return false;
+        }
+
+        foreach ($segments as $segment) {
+            if (
+                str_starts_with($segment, '.')
+                || str_ends_with($segment, '.')
+                || str_ends_with($segment, ' ')
+                || preg_match('/[\\x00-\\x1f\\x7f:]/', $segment) === 1
+            ) {
+                return false;
+            }
+        }
+
+        $suffixes = array_slice(explode('.', strtolower(end($segments))), 1);
+
+        return array_intersect($suffixes, self::FORBIDDEN_SUFFIXES) === [];
     }
 
     /**
