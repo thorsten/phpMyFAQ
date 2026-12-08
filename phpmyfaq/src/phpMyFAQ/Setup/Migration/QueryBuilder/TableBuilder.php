@@ -35,6 +35,8 @@ class TableBuilder
     /** @var string[] */
     private array $primaryKey = [];
 
+    private ?string $autoIncrementColumn = null;
+
     /** @var array<string, array{columns: string[], unique: bool}> */
     private array $indexes = [];
 
@@ -184,6 +186,8 @@ class TableBuilder
      */
     public function autoIncrement(string $name = 'id'): self
     {
+        $this->autoIncrementColumn = $name;
+
         $this->columns[$name] = [
             'type' => 'AUTO_INCREMENT',
             'nullable' => false,
@@ -207,6 +211,19 @@ class TableBuilder
     {
         $this->primaryKey = (array) $columns;
         return $this;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getPrimaryKey(): array
+    {
+        return array_values($this->primaryKey);
+    }
+
+    public function getAutoIncrementColumn(): ?string
+    {
+        return $this->autoIncrementColumn;
     }
 
     /**

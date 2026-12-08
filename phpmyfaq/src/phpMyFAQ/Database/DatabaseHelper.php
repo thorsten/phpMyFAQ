@@ -102,37 +102,45 @@ readonly class DatabaseHelper
                 break;
             }
 
-            $columns = [];
-            $values = [];
-            foreach ($row as $key => $val) {
-                if (is_int($key)) {
-                    continue; // Fix for SQLite3
-                }
-
-                $columns[] = $key;
-                $bareNumber = 'rights' === $key ? null : self::bareNumber($val);
-                if ($bareNumber !== null) {
-                    $values[] = $bareNumber;
-                    continue;
-                }
-
-                if (is_null($val)) {
-                    $values[] = 'NULL';
-                    continue;
-                }
-
-                $values[] = sprintf("'%s'", $this->configuration->getDb()->escape((string) $val));
-            }
-
-            $queries[] = sprintf(
-                'INSERT INTO %s (%s) VALUES (%s);',
-                $table,
-                implode(',', $columns),
-                implode(',', $values),
-            );
+            $queries[] = $this->buildInsertQuery($row, $table);
         }
 
         return $queries;
+    }
+
+    /**
+     * Builds the INSERT statement that writes one row back.
+     *
+     * @param array<array-key, mixed> $row
+     */
+    public function buildInsertQuery(array $row, string $table): string
+    {
+        $columns = [];
+        $values = [];
+        foreach ($row as $key => $val) {
+            if (is_int($key)) {
+                continue; // Fix for SQLite3
+            }
+
+            $columns[] = $key;
+            $values[] = $this->sqlLiteral($key, $val);
+        }
+
+        return sprintf('INSERT INTO %s (%s) VALUES (%s);', $table, implode(',', $columns), implode(',', $values));
+    }
+
+    private function sqlLiteral(string $column, mixed $value): string
+    {
+        $bareNumber = 'rights' === $column ? null : self::bareNumber($value);
+        if ($bareNumber !== null) {
+            return $bareNumber;
+        }
+
+        if (is_null($value)) {
+            return 'NULL';
+        }
+
+        return sprintf("'%s'", $this->configuration->getDb()->escape((string) $value));
     }
 
     /**

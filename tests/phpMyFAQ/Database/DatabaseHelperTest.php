@@ -155,4 +155,17 @@ class DatabaseHelperTest extends TestCase
             $queries[1],
         );
     }
+
+    public function testBuildInsertQueryWritesOneStatementForOneRow(): void
+    {
+        $query = $this->databaseHelper->buildInsertQuery(
+            ['id' => 7, 0 => 7, 'login' => '00123', 'note' => null, 'name' => "O'Brien", 'rights' => '5'],
+            'faquser',
+        );
+
+        $this->assertSame(
+            "INSERT INTO faquser (id,login,note,name,rights) VALUES (7,'00123',NULL,'O''Brien','5');",
+            $query,
+        );
+    }
 }
