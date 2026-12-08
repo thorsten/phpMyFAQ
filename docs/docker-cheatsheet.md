@@ -255,6 +255,7 @@ the administration guide.
 ```bash
 docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:create --with-files
 docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:list
+# Replaces the database and the files with the backup, without asking:
 docker exec -u www-data phpmyfaq-apache php /var/www/bin/console phpmyfaq:backup:restore <id> --no-interaction
 ```
 
