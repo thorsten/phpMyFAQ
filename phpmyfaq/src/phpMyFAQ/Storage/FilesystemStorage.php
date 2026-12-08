@@ -39,14 +39,7 @@ final readonly class FilesystemStorage implements StorageInterface
     public function put(string $path, string $contents): bool
     {
         $fullPath = $this->buildFullPath($path);
-        $directory = dirname($fullPath);
-        if (
-            !is_dir($directory)
-            && !mkdir(directory: $directory, permissions: $this->private ? 0o700 : 0o775, recursive: true)
-            && !is_dir($directory)
-        ) {
-            throw new StorageException('Unable to create directory for storage path: ' . $directory);
-        }
+        $this->createDirectory(dirname($fullPath));
 
         $result = file_put_contents(filename: $fullPath, data: $contents, flags: LOCK_EX);
         if ($result === false) {
@@ -67,14 +60,7 @@ final readonly class FilesystemStorage implements StorageInterface
         }
 
         $fullPath = $this->buildFullPath($path);
-        $directory = dirname($fullPath);
-        if (
-            !is_dir($directory)
-            && !mkdir(directory: $directory, permissions: $this->private ? 0o700 : 0o775, recursive: true)
-            && !is_dir($directory)
-        ) {
-            throw new StorageException('Unable to create directory for storage path: ' . $directory);
-        }
+        $this->createDirectory(dirname($fullPath));
 
         $target = fopen(filename: $fullPath, mode: 'wb');
         if ($target === false) {
@@ -120,6 +106,8 @@ final readonly class FilesystemStorage implements StorageInterface
             throw new StorageException('Unable to delete file from storage path: ' . $path);
         }
 
+        $this->removeEmptyPrivateDirectory(dirname($fullPath));
+
         return true;
     }
 
@@ -148,6 +136,47 @@ final readonly class FilesystemStorage implements StorageInterface
         }
 
         return $size;
+    }
+
+    /**
+     * In private mode only the folder of the file is owner-only: its parents are shared with
+     * other files of the installation, such as the attachments of a tenant, and are created
+     * like any other folder.
+     */
+    private function createDirectory(string $directory): void
+    {
+        if (is_dir($directory)) {
+            return;
+        }
+
+        if ($this->private) {
+            $this->makeDirectory(dirname($directory), permissions: 0o775);
+        }
+
+        $this->makeDirectory($directory, permissions: $this->private ? 0o700 : 0o775);
+    }
+
+    private function makeDirectory(string $directory, int $permissions): void
+    {
+        if (
+            !is_dir($directory)
+            && !mkdir(directory: $directory, permissions: $permissions, recursive: true)
+            && !is_dir($directory)
+        ) {
+            throw new StorageException('Unable to create directory for storage path: ' . $directory);
+        }
+    }
+
+    /**
+     * A private folder holds one backup set; once its last file is gone, the folder goes too.
+     */
+    private function removeEmptyPrivateDirectory(string $directory): void
+    {
+        if (!$this->private || $directory === $this->rootPath || new FilesystemIterator($directory)->valid()) {
+            return;
+        }
+
+        rmdir($directory);
     }
 
     private function buildFullPath(string $path): string

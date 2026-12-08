@@ -51,6 +51,59 @@ class FilesystemStorageTest extends TestCase
         $this->assertSame(0o600, fileperms($this->tmpDir . '/set/database.sql.gz') & 0o777);
     }
 
+    public function testPrivateStorageCreatesOnlyTheFolderOfTheFileOwnerOnly(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir, private: true);
+        $umask = umask(0o022);
+        try {
+            $storage->put('0/backups/set/manifest.json', '{}');
+            $storage->putStream('1/backups/set/database.sql.gz', $this->stream('dump'));
+        } finally {
+            umask($umask);
+        }
+
+        foreach (['0', '0/backups', '1', '1/backups'] as $shared) {
+            $this->assertSame(0o755, fileperms($this->tmpDir . '/' . $shared) & 0o777, $shared);
+        }
+
+        $this->assertSame(0o700, fileperms($this->tmpDir . '/0/backups/set') & 0o777);
+        $this->assertSame(0o700, fileperms($this->tmpDir . '/1/backups/set') & 0o777);
+    }
+
+    public function testDeletingTheLastFileRemovesItsFolderInPrivateStorage(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir, private: true);
+        $storage->put('0/backups/set/manifest.json', '{}');
+        $storage->put('0/backups/set/database.sql.gz', 'dump');
+
+        $storage->delete('0/backups/set/manifest.json');
+        $this->assertDirectoryExists($this->tmpDir . '/0/backups/set');
+
+        $storage->delete('0/backups/set/database.sql.gz');
+        $this->assertDirectoryDoesNotExist($this->tmpDir . '/0/backups/set');
+        $this->assertDirectoryExists($this->tmpDir . '/0/backups');
+    }
+
+    public function testDeletingAFileKeepsItsFolderInSharedStorage(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir);
+        $storage->put('ab/cd/file.bin', 'x');
+
+        $storage->delete('ab/cd/file.bin');
+
+        $this->assertDirectoryExists($this->tmpDir . '/ab/cd');
+    }
+
+    /** @return resource */
+    private function stream(string $contents): mixed
+    {
+        $stream = fopen('php://memory', 'rb+');
+        fwrite($stream, $contents);
+        rewind($stream);
+
+        return $stream;
+    }
+
     public function testReadStreamReturnsTheFileContents(): void
     {
         $storage = new FilesystemStorage($this->tmpDir);
