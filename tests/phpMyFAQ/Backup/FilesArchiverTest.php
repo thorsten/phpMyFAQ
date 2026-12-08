@@ -14,6 +14,7 @@ use ZipArchive;
 
 #[CoversClass(FilesArchiver::class)]
 #[UsesClass(BackupPart::class)]
+#[UsesClass(FilesArchive::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(FilesystemStorage::class)]
 final class FilesArchiverTest extends TestCase
@@ -48,7 +49,7 @@ final class FilesArchiverTest extends TestCase
         new FilesystemStorage($this->root . '/objects')->put('1/2/object.txt', 'object');
         $archive = $this->root . '/files.zip';
 
-        $part = $this->archiver()->create($archive);
+        $part = $this->archiver()->create($archive)->part;
         $this->assertSame('files.zip', $part->name);
         $this->assertTrue($part->matches($archive));
 
@@ -81,7 +82,7 @@ final class FilesArchiverTest extends TestCase
         $archiver = new FilesArchiver(['images' => $this->root . '/does-not-exist']);
         $archive = $this->root . '/files.zip';
 
-        $part = $archiver->create($archive);
+        $part = $archiver->create($archive)->part;
 
         $this->assertGreaterThan(0, $part->size);
         $this->assertSame(0, $archiver->extract($archive));
@@ -106,7 +107,7 @@ final class FilesArchiverTest extends TestCase
         $archive = (string) tempnam(sys_get_temp_dir(), 'pmf-zip');
 
         try {
-            $part = $this->archiver()->create($archive);
+            $part = $this->archiver()->create($archive)->part;
 
             $this->assertTrue($part->matches($archive));
             $this->assertSame(2, $this->archiver()->extract($archive));
@@ -174,6 +175,35 @@ final class FilesArchiverTest extends TestCase
 
         $this->expectException(BackupException::class);
         $this->archiver()->assertExtractable($archive);
+    }
+
+    public function testFilesThatAreLeftOutAreReported(): void
+    {
+        file_put_contents($this->root . '/images/screenshot.php.png', 'png');
+        file_put_contents($this->root . '/images/back\\slash.png', 'png');
+        file_put_contents($this->root . '/images/.hidden', 'x');
+        mkdir($this->root . '/attachments/0/backups/20261208-133005-0a1b2c3d', recursive: true);
+        file_put_contents($this->root . '/attachments/0/backups/20261208-133005-0a1b2c3d/manifest.json', '{}');
+        new FilesystemStorage($this->root . '/objects')->put('settings.ini', 'x');
+        $archive = $this->root . '/files.zip';
+
+        $files = $this->archiver()->create($archive);
+
+        // Hidden files and the backup storage are left out by design and not worth a warning.
+        $this->assertSame(
+            ['images/back\\slash.png', 'images/screenshot.php.png', 'storage/settings.ini'],
+            $files->skipped,
+        );
+        $this->assertTrue($files->part->matches($archive));
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $names = array_map(fn(int $index): string => (string) $zip->getNameIndex($index), range(0, $zip->count() - 1));
+        $zip->close();
+        $this->assertNotContains('images/back/slash.png', $names);
+        $this->assertNotContains('images/back\\slash.png', $names);
+
+        // An archive written this way can be restored.
+        $this->assertSame(2, $this->archiver()->extract($archive));
     }
 
     public function testBackupSetsAndExecutableFilesAreLeftOutOfTheArchive(): void

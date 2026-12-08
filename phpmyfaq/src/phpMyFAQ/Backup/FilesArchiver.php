@@ -96,10 +96,11 @@ final readonly class FilesArchiver
         return new self($directories);
     }
 
-    public function create(string $targetFile): BackupPart
+    public function create(string $targetFile): FilesArchive
     {
         $filesystem = new Filesystem();
         $workDirectory = $targetFile . '.work';
+        $skipped = [];
 
         $zip = new ZipArchive();
         if ($zip->open($targetFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -113,6 +114,9 @@ final readonly class FilesArchiver
                 $zip->addEmptyDir($folder);
                 foreach ($this->filesBelow($directory) as $relativePath => $file) {
                     if (!self::belongsInBackup($folder, $relativePath)) {
+                        $skipped[] = self::leftOutByDesign($folder, $relativePath)
+                            ? null
+                            : $folder . '/' . $relativePath;
                         continue;
                     }
 
@@ -124,6 +128,9 @@ final readonly class FilesArchiver
                 $zip->addEmptyDir(self::OBJECT_FOLDER);
                 foreach ($this->objectStorage->list() as $number => $path) {
                     if (!self::belongsInBackup(self::OBJECT_FOLDER, $path)) {
+                        $skipped[] = self::leftOutByDesign(self::OBJECT_FOLDER, $path)
+                            ? null
+                            : self::OBJECT_FOLDER . '/' . $path;
                         continue;
                     }
 
@@ -141,7 +148,10 @@ final readonly class FilesArchiver
             $filesystem->remove($workDirectory);
         }
 
-        return BackupPart::fromFile(self::PART_NAME, $targetFile);
+        $skipped = array_values(array_filter($skipped, is_string(...)));
+        sort($skipped);
+
+        return new FilesArchive(BackupPart::fromFile(self::PART_NAME, $targetFile), $skipped);
     }
 
     /**
@@ -240,7 +250,9 @@ final readonly class FilesArchiver
             }
 
             $relativePath = substr($file->getPathname(), strlen(rtrim($directory, characters: '/\\')) + 1);
-            yield str_replace(search: '\\', replace: '/', subject: $relativePath) => $file->getPathname();
+            // Only the separator of this system: on Linux a backslash is part of the file name.
+            yield str_replace(search: DIRECTORY_SEPARATOR, replace: '/', subject: $relativePath) =>
+                $file->getPathname();
         }
     }
 
@@ -274,22 +286,21 @@ final readonly class FilesArchiver
 
     /**
      * The one rule for what a files backup holds, used to skip files on create and to refuse
-     * an archive on extract: never backup storage, dotfiles, names Windows rewrites, or
-     * anything a web server would run or read as configuration.
+     * an archive on extract: never backup storage, dotfiles, names Windows rewrites or that
+     * contain a backslash, or anything a web server would run or read as configuration.
      */
     private static function belongsInBackup(string $folder, string $relativePath): bool
     {
-        $segments = explode('/', $relativePath);
-        if ($folder !== self::OBJECT_FOLDER && ($segments[1] ?? null) === 'backups' && ctype_digit($segments[0])) {
+        if (self::leftOutByDesign($folder, $relativePath)) {
             return false;
         }
 
+        $segments = explode('/', $relativePath);
         foreach ($segments as $segment) {
             if (
-                str_starts_with($segment, '.')
-                || str_ends_with($segment, '.')
+                str_ends_with($segment, '.')
                 || str_ends_with($segment, ' ')
-                || preg_match('/[\\x00-\\x1f\\x7f:]/', $segment) === 1
+                || preg_match('/[\\x00-\\x1f\\x7f:\\\\]/', $segment) === 1
             ) {
                 return false;
             }
@@ -298,6 +309,20 @@ final readonly class FilesArchiver
         $suffixes = array_slice(explode('.', strtolower(end($segments))), 1);
 
         return array_intersect($suffixes, self::FORBIDDEN_SUFFIXES) === [];
+    }
+
+    /**
+     * The backup storage and dotfiles such as .htaccess or .gitkeep: every installation has them,
+     * so leaving them out is not worth a warning.
+     */
+    private static function leftOutByDesign(string $folder, string $relativePath): bool
+    {
+        $segments = explode('/', $relativePath);
+        if ($folder !== self::OBJECT_FOLDER && ($segments[1] ?? null) === 'backups' && ctype_digit($segments[0])) {
+            return true;
+        }
+
+        return array_filter($segments, static fn(string $segment): bool => str_starts_with($segment, '.')) !== [];
     }
 
     /**
