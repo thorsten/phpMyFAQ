@@ -1,0 +1,299 @@
+<?php
+
+/**
+ * Creates, lists, restores and prunes backup sets.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2026-12-08
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Backup;
+
+use Closure;
+use DateTimeImmutable;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Database;
+use phpMyFAQ\System;
+use Throwable;
+
+final readonly class BackupService
+{
+    /** An incomplete set younger than this may belong to a backup that is still running. */
+    private const string INCOMPLETE_SET_GRACE = '-24 hours';
+
+    /** @var Closure(): DateTimeImmutable */
+    private Closure $now;
+
+    /**
+     * @param (Closure(): DateTimeImmutable)|null $now injected by tests
+     */
+    /* @mago-expect lint:excessive-parameter-list - the service dependencies are injected explicitly */
+    public function __construct(
+        private BackupStorage $storage,
+        private ManifestSigner $signer,
+        private DatabaseDumper $dumper,
+        private DatabaseRestorer $restorer,
+        private FilesArchiver $archiver,
+        private Configuration $configuration,
+        private DatabaseFamily $family,
+        ?Closure $now = null,
+    ) {
+        $this->now = $now ?? static fn(): DateTimeImmutable => new DateTimeImmutable();
+    }
+
+    public function create(bool $withFiles): BackupManifest
+    {
+        $now = ($this->now)();
+        $id = BackupId::generate($now);
+        $tables = $this->dumper->tables();
+        $temporaryFiles = [];
+
+        try {
+            $dumpFile = $this->temporaryFile();
+            $temporaryFiles[] = $dumpFile;
+            $parts = [$this->dumper->dump($tables, $dumpFile)];
+            $this->storage->writePart($id, DatabaseDumper::PART_NAME, $dumpFile);
+
+            if ($withFiles) {
+                $archiveFile = $this->temporaryFile();
+                $temporaryFiles[] = $archiveFile;
+                $parts[] = $this->archiver->create($archiveFile);
+                $this->storage->writePart($id, FilesArchiver::PART_NAME, $archiveFile);
+            }
+
+            $manifest = $this->signer->sign(
+                new BackupManifest(
+                    $id,
+                    $now,
+                    System::getVersion(),
+                    $this->schemaVersion(),
+                    $this->family,
+                    Database::getTablePrefix(),
+                    $tables,
+                    $parts,
+                ),
+            );
+
+            // Written last: a set without a manifest is incomplete and is never listed or restored.
+            $this->storage->writeManifest($id, $manifest->toJson());
+
+            return $manifest;
+        } catch (Throwable $throwable) {
+            $this->removeQuietly($id);
+            throw $throwable;
+        } finally {
+            $this->removeTemporaryFiles($temporaryFiles);
+        }
+    }
+
+    /**
+     * @return list<BackupManifest> newest first; sets with an unreadable manifest are left out
+     */
+    public function list(): array
+    {
+        $manifests = [];
+        foreach ($this->storage->completeIds() as $id) {
+            try {
+                $manifests[] = BackupManifest::fromJson($this->storage->readManifest($id));
+            } catch (BackupException) {
+                continue;
+            }
+        }
+
+        return $manifests;
+    }
+
+    /**
+     * Checks the manifest, its signature, the database type and the schema version, then
+     * downloads and verifies every part. Only then are the database and the files replaced.
+     */
+    public function restore(BackupId $id, RestoreOptions $options): RestoreResult
+    {
+        $manifest = $this->readManifest($id);
+        $signatureVerified = $this->verifySignature($manifest, $options);
+        $this->assertCompatible($manifest, $options);
+
+        $dumpPart = $manifest->part(DatabaseDumper::PART_NAME) ?? throw BackupException::partMissing(
+            $id->value,
+            DatabaseDumper::PART_NAME,
+        );
+        $filesPart = $options->skipFiles ? null : $manifest->part(FilesArchiver::PART_NAME);
+
+        $temporaryFiles = [];
+        try {
+            $dumpFile = $this->download($id, $dumpPart);
+            $temporaryFiles[] = $dumpFile;
+            $archiveFile = null;
+            if ($filesPart !== null) {
+                $archiveFile = $this->download($id, $filesPart);
+                $temporaryFiles[] = $archiveFile;
+            }
+
+            $rows = $this->restoreDatabase($manifest, $dumpFile);
+            $files = $archiveFile === null ? 0 : $this->archiver->extract($archiveFile);
+
+            return new RestoreResult($rows, $files, $signatureVerified);
+        } finally {
+            $this->removeTemporaryFiles($temporaryFiles);
+        }
+    }
+
+    /**
+     * @return list<BackupId> the deleted sets; with $dryRun the sets that would be deleted
+     */
+    public function prune(RetentionPolicy $policy, bool $dryRun): array
+    {
+        $now = ($this->now)();
+        $expired = $policy->expired($this->storage->completeIds(), $now);
+
+        $staleLimit = $now->modify(self::INCOMPLETE_SET_GRACE);
+        $stale = array_filter(
+            $this->storage->incompleteIds(),
+            static fn(BackupId $id): bool => $id->createdAt() < $staleLimit,
+        );
+        $expired = [...$expired, ...$stale];
+
+        if (!$dryRun) {
+            foreach ($expired as $id) {
+                $this->storage->delete($id);
+            }
+        }
+
+        return $expired;
+    }
+
+    private function readManifest(BackupId $id): BackupManifest
+    {
+        $manifest = BackupManifest::fromJson($this->storage->readManifest($id));
+        if ($manifest->id->value !== $id->value) {
+            throw BackupException::invalidManifest('it belongs to another backup set.');
+        }
+
+        return $manifest;
+    }
+
+    /**
+     * @return bool whether the signature was verified
+     */
+    private function verifySignature(BackupManifest $manifest, RestoreOptions $options): bool
+    {
+        // Skipping only covers a server without the key; a key that says "no" is never overridden.
+        if (!$this->signer->hasKey() && $options->skipSignature) {
+            return false;
+        }
+
+        if (!$this->signer->verify($manifest)) {
+            throw BackupException::signatureMismatch($manifest->id->value);
+        }
+
+        return true;
+    }
+
+    private function assertCompatible(BackupManifest $manifest, RestoreOptions $options): void
+    {
+        if ($manifest->databaseFamily !== $this->family) {
+            throw BackupException::databaseTypeMismatch($manifest->databaseFamily->value, $this->family->value);
+        }
+
+        if (!$options->forceVersion && $manifest->schemaVersion !== $this->schemaVersion()) {
+            throw BackupException::schemaVersionMismatch($manifest->schemaVersion, $this->schemaVersion());
+        }
+    }
+
+    private function restoreDatabase(BackupManifest $manifest, string $dumpFile): int
+    {
+        $dump = fopen('compress.zlib://' . $dumpFile, mode: 'rb');
+        if ($dump === false) {
+            throw BackupException::temporaryFileFailed($dumpFile . ' cannot be read.');
+        }
+
+        try {
+            return $this->restorer->restore($dump, $manifest->tables, $manifest->tablePrefix);
+        } finally {
+            fclose($dump);
+        }
+    }
+
+    /**
+     * Copies a part into a temporary file and checks its size and checksum against the manifest.
+     */
+    private function download(BackupId $id, BackupPart $part): string
+    {
+        $file = $this->temporaryFile();
+
+        try {
+            $this->copyPart($id, $part, $file);
+            if (!$part->matches($file)) {
+                throw BackupException::checksumMismatch($part->name);
+            }
+        } catch (Throwable $throwable) {
+            $this->removeTemporaryFiles([$file]);
+            throw $throwable;
+        }
+
+        return $file;
+    }
+
+    private function copyPart(BackupId $id, BackupPart $part, string $file): void
+    {
+        $source = $this->storage->readPart($id, $part->name);
+        $target = fopen($file, mode: 'wb');
+
+        try {
+            if ($target === false || stream_copy_to_stream($source, $target) === false) {
+                throw BackupException::temporaryFileFailed($file . ' cannot be written.');
+            }
+        } finally {
+            fclose($source);
+            if ($target !== false) {
+                fclose($target);
+            }
+        }
+    }
+
+    private function schemaVersion(): string
+    {
+        return (string) $this->configuration->get('main.currentVersion');
+    }
+
+    private function temporaryFile(): string
+    {
+        // tempnam() creates the file with mode 0600.
+        $file = tempnam(sys_get_temp_dir(), sprintf('pmf-backup-%d-', getmypid()));
+        if ($file === false) {
+            throw BackupException::temporaryFileFailed(sys_get_temp_dir() . ' is not writable.');
+        }
+
+        return $file;
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private function removeTemporaryFiles(array $files): void
+    {
+        foreach (array_filter($files, is_file(...)) as $file) {
+            unlink($file);
+        }
+    }
+
+    private function removeQuietly(BackupId $id): void
+    {
+        try {
+            $this->storage->delete($id);
+        } catch (Throwable) {
+            // The incomplete set stays for phpmyfaq:backup:prune; the original failure is reported.
+            return;
+        }
+    }
+}
