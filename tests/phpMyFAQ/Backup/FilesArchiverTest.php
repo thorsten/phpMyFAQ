@@ -37,10 +37,10 @@ final class FilesArchiverTest extends TestCase
 
     private function archiver(): FilesArchiver
     {
-        return new FilesArchiver(
-            ['attachments' => $this->root . '/attachments', 'images' => $this->root . '/images'],
-            new FilesystemStorage($this->root . '/objects'),
-        );
+        return new FilesArchiver([
+            'attachments' => $this->root . '/attachments',
+            'images' => $this->root . '/images',
+        ], new FilesystemStorage($this->root . '/objects'));
     }
 
     public function testFilesComeBackAfterBeingDeleted(): void
@@ -52,7 +52,11 @@ final class FilesArchiverTest extends TestCase
         $this->assertSame('files.zip', $part->name);
         $this->assertTrue($part->matches($archive));
 
-        new Filesystem()->remove([$this->root . '/attachments/ab', $this->root . '/images/logo.png', $this->root . '/objects/1']);
+        new Filesystem()->remove([
+            $this->root . '/attachments/ab',
+            $this->root . '/images/logo.png',
+            $this->root . '/objects/1',
+        ]);
         $written = $this->archiver()->extract($archive);
 
         $this->assertSame(3, $written);
@@ -152,6 +156,24 @@ final class FilesArchiverTest extends TestCase
             $this->assertFileDoesNotExist($this->root . '/escaped.txt');
             $this->assertFileDoesNotExist($this->root . '/' . $entry);
         }
+    }
+
+    public function testTheCheckAloneWritesNothing(): void
+    {
+        $archive = $this->root . '/files.zip';
+        $this->archiver()->create($archive);
+        unlink($this->root . '/images/logo.png');
+
+        $this->archiver()->assertExtractable($archive);
+        $this->assertFileDoesNotExist($this->root . '/images/logo.png');
+
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $zip->addFromString('images/x.php', 'evil');
+        $zip->close();
+
+        $this->expectException(BackupException::class);
+        $this->archiver()->assertExtractable($archive);
     }
 
     public function testBackupSetsAndExecutableFilesAreLeftOutOfTheArchive(): void

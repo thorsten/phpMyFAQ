@@ -141,10 +141,11 @@ final readonly class BackupService
             if ($filesPart !== null) {
                 $archiveFile = $this->download($id, $filesPart);
                 $temporaryFiles[] = $archiveFile;
+                $this->archiver->assertExtractable($archiveFile);
             }
 
             $rows = $this->restoreDatabase($manifest, $dumpFile);
-            $files = $archiveFile === null ? 0 : $this->archiver->extract($archiveFile);
+            $files = $archiveFile === null ? 0 : $this->extractFiles($archiveFile);
 
             return new RestoreResult($rows, $files, $signatureVerified);
         } finally {
@@ -237,6 +238,19 @@ final readonly class BackupService
             return $this->restorer->restore($dump, $manifest);
         } finally {
             fclose($dump);
+        }
+    }
+
+    /**
+     * The archive was checked before the database was replaced; a failure now (a full disk, a
+     * folder without write permission) leaves a restored database and files that are not.
+     */
+    private function extractFiles(string $archiveFile): int
+    {
+        try {
+            return $this->archiver->extract($archiveFile);
+        } catch (Throwable $throwable) {
+            throw BackupException::filesNotRestored($throwable->getMessage());
         }
     }
 
