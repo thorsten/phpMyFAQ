@@ -120,7 +120,7 @@ final class BackupCommandsTest extends TestCase
         $this->service = new BackupService(
             new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
             new ManifestSigner(new SigningKey($this->root . '/backup.key')),
-            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys),
+            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Sqlite),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
             new FilesArchiver(['images' => $this->root . '/images']),
             $this->configuration,

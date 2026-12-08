@@ -28,6 +28,7 @@ final class BackupManifestTest extends TestCase
             'pmf_',
             ['pmf_faqconfig', 'pmf_faqdata'],
             42,
+            false,
             [new BackupPart('database.sql.gz', 120, str_repeat('a', 64))],
         );
     }
@@ -78,6 +79,9 @@ final class BackupManifestTest extends TestCase
         yield 'bad date' => [json_encode(['createdAt' => 'yesterday'] + $valid)];
         yield 'missing statement count' => [json_encode(array_diff_key($valid, ['statements' => true]))];
         yield 'statement count is not a number' => [json_encode(['statements' => '42'] + $valid)];
+        yield 'missing escape dialect' => [json_encode(array_diff_key($valid, ['backslashEscapes' => true]))];
+        yield 'escape dialect is not a boolean' => [json_encode(['backslashEscapes' => 'false'] + $valid)];
+        yield 'backslash escapes outside MySQL' => [json_encode(['backslashEscapes' => true] + $valid)];
         yield 'negative statement count' => [json_encode(['statements' => -1] + $valid)];
     }
 
@@ -95,6 +99,7 @@ final class BackupManifestTest extends TestCase
             '',
             [],
             0,
+            false,
             [$part, $part],
         );
     }

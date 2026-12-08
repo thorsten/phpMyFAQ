@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DatabaseDumper::class)]
 #[UsesClass(TableKeys::class)]
 #[UsesClass(BackupPart::class)]
+#[UsesClass(DatabaseFamily::class)]
 #[UsesClass(DatabaseDump::class)]
 #[UsesClass(GzipWriter::class)]
 #[UsesClass(BackupException::class)]
@@ -87,6 +88,7 @@ final class DatabaseDumperTest extends TestCase
             $this->configuration,
             new DatabaseHelper($this->configuration),
             new TableKeys(['dumptest' => ['id', 'lang']], []),
+            DatabaseFamily::Sqlite,
             $pageSize,
         );
     }
@@ -237,6 +239,45 @@ final class DatabaseDumperTest extends TestCase
         } finally {
             FullDiskStream::unregister();
         }
+    }
+
+    /**
+     * @param array<string, list<array<string, mixed>>> $answers
+     * @return array{DatabaseDump, list<string>}
+     */
+    private function dumpWithRecordingDriver(DatabaseFamily $family, array $answers): array
+    {
+        $driver = new RecordingDriver($answers);
+        $this->configuration->setDatabase($driver);
+        $dumper = new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), new TableKeys([], []), $family);
+
+        return [$dumper->dump([], $this->file), $driver->queries];
+    }
+
+    public function testPostgresqlDumpsWithStandardConformingStrings(): void
+    {
+        [$dump, $queries] = $this->dumpWithRecordingDriver(DatabaseFamily::Pgsql, []);
+
+        $this->assertFalse($dump->backslashEscapes);
+        $this->assertSame(['SET standard_conforming_strings = on'], $queries);
+    }
+
+    public function testMysqlRecordsTheBackslashEscapesOfTheSession(): void
+    {
+        [$withEscapes] = $this->dumpWithRecordingDriver(DatabaseFamily::Mysql, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'STRICT_TRANS_TABLES']],
+        ]);
+        [$withoutEscapes] = $this->dumpWithRecordingDriver(DatabaseFamily::Mysql, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'STRICT_TRANS_TABLES,NO_BACKSLASH_ESCAPES']],
+        ]);
+
+        $this->assertTrue($withEscapes->backslashEscapes);
+        $this->assertFalse($withoutEscapes->backslashEscapes);
+    }
+
+    public function testSqliteDumpsWithoutBackslashEscapes(): void
+    {
+        $this->assertFalse($this->dumper()->dump([], $this->file)->backslashEscapes);
     }
 
     public function testAMissingTableStopsTheDump(): void

@@ -141,7 +141,7 @@ final class BackupServiceTest extends TestCase
         return new BackupService(
             $storage ?? new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
             new ManifestSigner(new SigningKey($this->root . '/' . $keyFile)),
-            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys),
+            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Sqlite),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
             new FilesArchiver(['images' => $this->root . '/images']),
             $this->configuration,
@@ -310,6 +310,7 @@ final class BackupServiceTest extends TestCase
                     $manifest->tablePrefix,
                     $manifest->tables,
                     $manifest->statements,
+                    $manifest->backslashEscapes,
                     [BackupPart::fromFile('database.sql.gz', $file)],
                     $manifest->signature,
                 );
@@ -338,6 +339,7 @@ final class BackupServiceTest extends TestCase
                     $manifest->tablePrefix,
                     $manifest->tables,
                     $manifest->statements,
+                    $manifest->backslashEscapes,
                     [BackupPart::fromFile('database.sql.gz', $file)],
                 );
                 $signer = new ManifestSigner(new SigningKey($this->root . '/backup.key'));
@@ -439,7 +441,7 @@ final class BackupServiceTest extends TestCase
         $onMysql = new BackupService(
             new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
             new ManifestSigner(new SigningKey($this->root . '/backup.key')),
-            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys),
+            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Mysql),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Mysql, $keys),
             new FilesArchiver([]),
             $this->configuration,

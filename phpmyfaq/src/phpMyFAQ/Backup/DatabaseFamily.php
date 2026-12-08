@@ -52,12 +52,4 @@ enum DatabaseFamily: string
             self::Pgsql, self::Sqlite => 'BEGIN',
         };
     }
-
-    /**
-     * Only MySQL and MariaDB escape with backslashes; everywhere else a backslash is plain data.
-     */
-    public function usesBackslashEscapes(): bool
-    {
-        return $this === self::Mysql;
-    }
 }

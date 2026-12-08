@@ -30,6 +30,7 @@ final readonly class BackupManifest
     /**
      * @param list<string> $tables table names with the table prefix, in dump order
      * @param int $statements number of INSERT statements in the database dump; a restore that reads another number is refused
+     * @param bool $backslashEscapes whether a backslash in a string literal of the dump is an escape character
      * @param list<BackupPart> $parts
      */
     /* @mago-expect lint:excessive-parameter-list - mirrors the fields of manifest.json as one immutable value */
@@ -42,6 +43,7 @@ final readonly class BackupManifest
         public string $tablePrefix,
         public array $tables,
         public int $statements,
+        public bool $backslashEscapes,
         public array $parts,
         public string $signature = '',
     ) {
@@ -57,6 +59,10 @@ final readonly class BackupManifest
 
         if ($statements < 0) {
             throw BackupException::invalidManifest('the statement count is negative.');
+        }
+
+        if ($backslashEscapes && $databaseFamily !== DatabaseFamily::Mysql) {
+            throw BackupException::invalidManifest('only a MySQL or MariaDB dump can use backslash escapes.');
         }
 
         $names = array_map(static fn(BackupPart $part): string => $part->name, $parts);
@@ -117,6 +123,7 @@ final readonly class BackupManifest
             self::string($data, 'tablePrefix'),
             $tables,
             self::int($data, 'statements'),
+            self::bool($data, 'backslashEscapes'),
             $parts,
             self::string($data, 'signature'),
         );
@@ -149,6 +156,7 @@ final readonly class BackupManifest
             $this->tablePrefix,
             $this->tables,
             $this->statements,
+            $this->backslashEscapes,
             $this->parts,
             $signature,
         );
@@ -179,6 +187,7 @@ final readonly class BackupManifest
             'tablePrefix' => $this->tablePrefix,
             'tables' => $this->tables,
             'statements' => $this->statements,
+            'backslashEscapes' => $this->backslashEscapes,
             'parts' => array_map(static fn(BackupPart $part): array => [
                 'name' => $part->name,
                 'size' => $part->size,
@@ -210,6 +219,20 @@ final readonly class BackupManifest
         $value = $data[$key] ?? null;
         if (!is_int($value)) {
             throw BackupException::invalidManifest(sprintf('"%s" is missing or not a whole number.', $key));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private static function bool(array $data, string $key): bool
+    {
+        /** @var mixed $value */
+        $value = $data[$key] ?? null;
+        if (!is_bool($value)) {
+            throw BackupException::invalidManifest(sprintf('"%s" is missing or not true or false.', $key));
         }
 
         return $value;

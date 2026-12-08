@@ -499,6 +499,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.configuration'),
         service('phpmyfaq.database.helper'),
         service('phpmyfaq.backup.table-keys'),
+        service('phpmyfaq.backup.database-family'),
     ]);
     $services->set('phpmyfaq.backup.restorer', DatabaseRestorer::class)->args([
         service('phpmyfaq.configuration'),
