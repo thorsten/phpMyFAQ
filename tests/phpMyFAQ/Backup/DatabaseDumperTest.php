@@ -18,14 +18,14 @@ use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
 use phpMyFAQ\Configuration\Storage\HybridConfigurationStore;
 use phpMyFAQ\Configuration\UrlSettings;
 use phpMyFAQ\Database;
+use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Environment;
 use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\System;
-use phpMyFAQ\Translation;
-use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\TestDatabaseTrait;
+use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +33,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DatabaseDumper::class)]
 #[UsesClass(TableKeys::class)]
 #[UsesClass(BackupPart::class)]
+#[UsesClass(DatabaseDump::class)]
+#[UsesClass(GzipWriter::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(DatabaseHelper::class)]
 #[UsesClass(Configuration::class)]
@@ -68,7 +70,9 @@ final class DatabaseDumperTest extends TestCase
         $this->configuration = $this->createTestConfiguration();
         $this->file = (string) tempnam(sys_get_temp_dir(), 'pmf-dump-');
         $db = $this->configuration->getDb();
-        $db->query('CREATE TABLE dumptest (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, body TEXT NULL, PRIMARY KEY (id, lang))');
+        $db->query(
+            'CREATE TABLE dumptest (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, body TEXT NULL, PRIMARY KEY (id, lang))',
+        );
         $db->query('CREATE TABLE dumpnokey (name VARCHAR(20) NULL)');
     }
 
@@ -110,7 +114,7 @@ final class DatabaseDumperTest extends TestCase
             $this->insert($id, 'en', 'row ' . $id);
         }
 
-        $part = $this->dumper(pageSize: 2)->dump(['dumptest'], $this->file);
+        $part = $this->dumper(pageSize: 2)->dump(['dumptest'], $this->file)->part;
 
         $this->assertSame('database.sql.gz', $part->name);
         $this->assertTrue($part->matches($this->file));
@@ -143,7 +147,7 @@ final class DatabaseDumperTest extends TestCase
         $this->dumper()->dump(['dumptest', 'dumpnokey'], $this->file);
         $this->assertSame(['-- Table: dumptest', '-- Table: dumpnokey'], $this->lines());
 
-        $part = $this->dumper()->dump([], $this->file);
+        $part = $this->dumper()->dump([], $this->file)->part;
         $this->assertSame('', file_get_contents('compress.zlib://' . $this->file));
         $this->assertTrue($part->matches($this->file));
     }
@@ -188,6 +192,51 @@ final class DatabaseDumperTest extends TestCase
         $this->assertNotContains('faqjobs', $tables);
         $this->assertNotContains('faqscheduler_tasks', $tables);
         $this->assertNotContains('faqoauth_access_tokens', $tables);
+    }
+
+    public function testTheDumpCountsItsStatements(): void
+    {
+        foreach ([1, 2, 3] as $id) {
+            $this->insert($id, 'en', null);
+        }
+
+        $dump = $this->dumper(pageSize: 2)->dump(['dumptest', 'dumpnokey'], $this->file);
+
+        $this->assertSame(3, $dump->statements);
+        $this->assertTrue($dump->part->matches($this->file));
+    }
+
+    public function testADiskThatFillsUpFailsTheDump(): void
+    {
+        foreach (range(1, 20) as $id) {
+            $this->insert($id, 'en', bin2hex(random_bytes(2000)));
+        }
+
+        FullDiskStream::register(capacity: 1000);
+        try {
+            $this->dumper()->dump(['dumptest'], FullDiskStream::PROTOCOL . '://dump');
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('disk full', $exception->getMessage());
+            $this->assertStringContainsString(FullDiskStream::PROTOCOL . '://dump', $exception->getMessage());
+        } finally {
+            FullDiskStream::unregister();
+        }
+    }
+
+    public function testAFailedFlushFailsTheDump(): void
+    {
+        $this->insert(1, 'en', 'row');
+
+        FullDiskStream::register(capacity: 1_000_000, flushFails: true);
+        try {
+            $this->dumper()->dump(['dumptest'], FullDiskStream::PROTOCOL . '://dump');
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString(FullDiskStream::PROTOCOL . '://dump', $exception->getMessage());
+        } finally {
+            FullDiskStream::unregister();
+        }
     }
 
     public function testAMissingTableStopsTheDump(): void

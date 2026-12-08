@@ -131,6 +131,16 @@ final class BackupException extends RuntimeException
         . 'of the backup: %s', mb_strimwidth($statement, start: 0, width: 200, trim_marker: '...')));
     }
 
+    public static function incompleteDump(int $expected, int $found): self
+    {
+        return new self(sprintf(
+            'The restore was rolled back: the manifest lists %d statements, the database dump holds %d. '
+            . 'The dump is incomplete; use another backup.',
+            $expected,
+            $found,
+        ));
+    }
+
     public static function temporaryFileFailed(string $reason): self
     {
         return new self('A temporary file could not be written: ' . $reason);

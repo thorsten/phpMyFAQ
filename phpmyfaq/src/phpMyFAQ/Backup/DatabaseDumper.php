@@ -74,51 +74,51 @@ final readonly class DatabaseDumper
      *
      * @param list<string> $tables
      */
-    public function dump(array $tables, string $targetFile): BackupPart
+    public function dump(array $tables, string $targetFile): DatabaseDump
     {
-        $stream = fopen('compress.zlib://' . $targetFile, mode: 'wb');
-        if ($stream === false) {
-            throw BackupException::temporaryFileFailed($targetFile . ' cannot be opened.');
-        }
+        $writer = GzipWriter::open($targetFile);
 
         try {
+            $statements = 0;
             foreach ($tables as $table) {
-                $this->dumpTable($table, $stream);
+                $statements += $this->dumpTable($table, $writer);
             }
+
+            $writer->finish();
         } finally {
-            fclose($stream);
+            $writer->close();
         }
 
-        return BackupPart::fromFile(self::PART_NAME, $targetFile);
+        return new DatabaseDump(BackupPart::fromFile(self::PART_NAME, $targetFile), $statements);
     }
 
     /**
-     * @param resource $stream
+     * @return int number of rows written
      */
-    private function dumpTable(string $table, mixed $stream): void
+    private function dumpTable(string $table, GzipWriter $writer): int
     {
-        $this->write($stream, '-- Table: ' . $table . "\n");
+        $writer->write('-- Table: ' . $table . "\n");
 
         $primaryKey = $this->tableKeys->primaryKey($this->withoutPrefix($table));
         if ($primaryKey === []) {
             // Without a key there is no stable order to page by.
-            $this->writeRows($table, 'SELECT * FROM ' . $table, 0, 0, $stream);
-            return;
+            return $this->writeRows($table, 'SELECT * FROM ' . $table, 0, 0, $writer);
         }
 
         $query = sprintf('SELECT * FROM %s ORDER BY %s', $table, implode(', ', $primaryKey));
         $offset = 0;
         do {
-            $written = $this->writeRows($table, $query, $offset, $this->pageSize, $stream);
+            $written = $this->writeRows($table, $query, $offset, $this->pageSize, $writer);
             $offset += $written;
         } while ($written === $this->pageSize);
+
+        return $offset;
     }
 
     /**
-     * @param resource $stream
      * @return int number of rows written
      */
-    private function writeRows(string $table, string $query, int $offset, int $rowCount, mixed $stream): int
+    private function writeRows(string $table, string $query, int $offset, int $rowCount, GzipWriter $writer): int
     {
         $database = $this->configuration->getDb();
         try {
@@ -138,21 +138,11 @@ final readonly class DatabaseDumper
                 break;
             }
 
-            $this->write($stream, $this->databaseHelper->buildInsertQuery($row, $table) . "\n");
+            $writer->write($this->databaseHelper->buildInsertQuery($row, $table) . "\n");
             ++$written;
         }
 
         return $written;
-    }
-
-    /**
-     * @param resource $stream
-     */
-    private function write(mixed $stream, string $text): void
-    {
-        if (fwrite($stream, $text) === false) {
-            throw BackupException::temporaryFileFailed('the database dump cannot be written.');
-        }
     }
 
     private function withoutPrefix(string $table): string

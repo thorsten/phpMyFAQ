@@ -35,18 +35,17 @@ final readonly class DatabaseRestorer
     }
 
     /**
-     * Replaces the rows of the given tables with the rows of the dump, in one transaction.
+     * Replaces the rows of the tables of the manifest with the rows of the dump, in one transaction.
      *
      * @param resource $dump an uncompressed SQL stream
-     * @param list<string> $tables table names as the backup knows them, with the source prefix
      * @return int number of rows inserted
      */
-    public function restore(mixed $dump, array $tables, string $sourcePrefix): int
+    public function restore(mixed $dump, BackupManifest $manifest): int
     {
         // Source table name => table name in this installation
         $targets = [];
-        foreach ($tables as $table) {
-            $targets[$table] = $this->targetTable($table, $sourcePrefix);
+        foreach ($manifest->tables as $table) {
+            $targets[$table] = $this->targetTable($table, $manifest->tablePrefix);
         }
 
         $backslashEscapes = $this->prepareSession();
@@ -70,6 +69,10 @@ final readonly class DatabaseRestorer
                 $identityTable = $this->switchIdentityInsert($identityTable, $target);
                 $this->execute(self::INSERT . $target . $insert->afterTable);
                 ++$inserted;
+            }
+
+            if ($inserted !== $manifest->statements) {
+                throw BackupException::incompleteDump($manifest->statements, $inserted);
             }
 
             $this->switchIdentityInsert($identityTable, null);

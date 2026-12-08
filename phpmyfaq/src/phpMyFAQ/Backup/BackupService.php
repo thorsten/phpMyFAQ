@@ -61,7 +61,8 @@ final readonly class BackupService
         try {
             $dumpFile = $this->temporaryFile();
             $temporaryFiles[] = $dumpFile;
-            $parts = [$this->dumper->dump($tables, $dumpFile)];
+            $dump = $this->dumper->dump($tables, $dumpFile);
+            $parts = [$dump->part];
             $this->storage->writePart($id, DatabaseDumper::PART_NAME, $dumpFile);
 
             if ($withFiles) {
@@ -80,6 +81,7 @@ final readonly class BackupService
                     $this->family,
                     Database::getTablePrefix(),
                     $tables,
+                    $dump->statements,
                     $parts,
                 ),
             );
@@ -218,7 +220,7 @@ final readonly class BackupService
         }
 
         try {
-            return $this->restorer->restore($dump, $manifest->tables, $manifest->tablePrefix);
+            return $this->restorer->restore($dump, $manifest);
         } finally {
             fclose($dump);
         }

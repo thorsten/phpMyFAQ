@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Backup;
 
+use DateTimeImmutable;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Configuration\ConfigurationRepository;
 use phpMyFAQ\Configuration\LayoutSettings;
@@ -31,6 +32,8 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DatabaseRestorer::class)]
 #[UsesClass(SqlStatementReader::class)]
+#[UsesClass(BackupManifest::class)]
+#[UsesClass(BackupId::class)]
 #[UsesClass(InsertStatement::class)]
 #[UsesClass(DatabaseFamily::class)]
 #[UsesClass(TableKeys::class)]
@@ -76,6 +79,27 @@ final class DatabaseRestorerTest extends TestCase
         return new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, new TableKeys([], []));
     }
 
+    /**
+     * @param list<string> $tables
+     * @param int|null $statements the statement count of the manifest; by default the INSERT lines of $sql
+     */
+    private function restore(string $sql, array $tables, string $prefix = '', ?int $statements = null): int
+    {
+        $manifest = new BackupManifest(
+            BackupId::fromString('20261208-133005-0a1b2c3d'),
+            new DateTimeImmutable('2026-12-08T13:30:05+00:00'),
+            '4.3.0',
+            '4.3.0',
+            DatabaseFamily::Sqlite,
+            $prefix,
+            $tables,
+            $statements ?? preg_match_all('/^INSERT INTO /m', $sql),
+            [],
+        );
+
+        return $this->restorer()->restore($this->dump($sql), $manifest);
+    }
+
     /** @return resource */
     private function dump(string $sql): mixed
     {
@@ -101,9 +125,9 @@ final class DatabaseRestorerTest extends TestCase
 
     public function testTheTablesOfTheManifestAreReplacedByTheDump(): void
     {
-        $dump = $this->dump("-- Table: resta\nINSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (6,NULL);\n-- Table: restb\n");
+        $dump = "-- Table: resta\nINSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (6,NULL);\n-- Table: restb\n";
 
-        $inserted = $this->restorer()->restore($dump, ['resta', 'restb'], '');
+        $inserted = $this->restore($dump, ['resta', 'restb']);
 
         $this->assertSame(2, $inserted);
         $this->assertEquals([['id' => 5, 'body' => 'new'], ['id' => 6, 'body' => null]], $this->rows('resta'));
@@ -112,10 +136,10 @@ final class DatabaseRestorerTest extends TestCase
 
     public function testAFailingStatementRollsEverythingBack(): void
     {
-        $dump = $this->dump("INSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (5,'duplicate key');\n");
+        $dump = "INSERT INTO resta (id,body) VALUES (5,'new');\nINSERT INTO resta (id,body) VALUES (5,'duplicate key');\n";
 
         try {
-            $this->restorer()->restore($dump, ['resta', 'restb'], '');
+            $this->restore($dump, ['resta', 'restb']);
             $this->fail('Expected a BackupException.');
         } catch (BackupException $exception) {
             $this->assertStringContainsString('rolled back', $exception->getMessage());
@@ -142,7 +166,7 @@ final class DatabaseRestorerTest extends TestCase
 
         foreach ($statements as $statement) {
             try {
-                $this->restorer()->restore($this->dump($statement . "\n"), ['resta', 'restb'], '');
+                $this->restore($statement . "\n", ['resta', 'restb']);
                 $this->fail('Expected a BackupException for: ' . $statement);
             } catch (BackupException) {
                 $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'), $statement);
@@ -155,11 +179,11 @@ final class DatabaseRestorerTest extends TestCase
     {
         $db = $this->configuration->getDb();
         $db->query('CREATE TABLE new_resta (id INTEGER NOT NULL, body TEXT NULL, PRIMARY KEY (id))');
-        $dump = $this->dump("INSERT INTO old_resta (id,body) VALUES (1,'INSERT INTO old_resta stays old_resta');\n");
+        $dump = "INSERT INTO old_resta (id,body) VALUES (1,'INSERT INTO old_resta stays old_resta');\n";
 
         Database::setTablePrefix('new_');
         try {
-            $this->restorer()->restore($dump, ['old_resta'], 'old_');
+            $this->restore($dump, ['old_resta'], 'old_');
         } finally {
             Database::setTablePrefix('');
         }
@@ -173,14 +197,31 @@ final class DatabaseRestorerTest extends TestCase
 
     public function testAnEmptyDumpEmptiesTheTables(): void
     {
-        $this->assertSame(0, $this->restorer()->restore($this->dump(''), ['resta', 'restb'], ''));
+        $this->assertSame(0, $this->restore('', ['resta', 'restb']));
         $this->assertSame([], $this->rows('resta'));
         $this->assertSame([], $this->rows('restb'));
+    }
+
+    public function testADumpWithFewerStatementsThanTheManifestIsRolledBack(): void
+    {
+        $dump = "INSERT INTO resta (id,body) VALUES (5,'new');\n";
+
+        try {
+            $this->restore($dump, ['resta', 'restb'], statements: 2);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('2 statements', $exception->getMessage());
+            $this->assertStringContainsString('1', $exception->getMessage());
+            $this->assertStringContainsString('rolled back', $exception->getMessage());
+        }
+
+        $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'));
+        $this->assertEquals([['id' => 9]], $this->rows('restb'));
     }
 
     public function testATableThatDoesNotCarryTheSourcePrefixIsRefused(): void
     {
         $this->expectException(BackupException::class);
-        $this->restorer()->restore($this->dump(''), ['resta'], 'old_');
+        $this->restore('', ['resta'], 'old_');
     }
 }

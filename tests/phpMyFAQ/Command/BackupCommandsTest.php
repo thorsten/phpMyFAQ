@@ -9,7 +9,9 @@ use phpMyFAQ\Backup\BackupId;
 use phpMyFAQ\Backup\BackupManifest;
 use phpMyFAQ\Backup\BackupPart;
 use phpMyFAQ\Backup\BackupService;
+use phpMyFAQ\Backup\DatabaseDump;
 use phpMyFAQ\Backup\DatabaseDumper;
+use phpMyFAQ\Backup\GzipWriter;
 use phpMyFAQ\Backup\DatabaseFamily;
 use phpMyFAQ\Backup\DatabaseRestorer;
 use phpMyFAQ\Backup\InsertStatement;
@@ -60,6 +62,8 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesClass(BackupId::class)]
 #[UsesClass(BackupManifest::class)]
 #[UsesClass(BackupPart::class)]
+#[UsesClass(DatabaseDump::class)]
+#[UsesClass(GzipWriter::class)]
 #[UsesClass(BackupService::class)]
 #[UsesClass(DatabaseDumper::class)]
 #[UsesClass(DatabaseFamily::class)]
