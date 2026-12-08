@@ -127,6 +127,27 @@ final class BackupException extends RuntimeException
         return new self(sprintf('The table %s cannot be read: %s', $table, $reason));
     }
 
+    /**
+     * @param list<string> $tables
+     */
+    public static function nonTransactionalTables(array $tables): self
+    {
+        return new self(sprintf(
+            'Nothing was restored: the tables %s do not use the InnoDB engine, so a failed restore could not be '
+            . 'rolled back. Convert them first: %s',
+            implode(', ', $tables),
+            implode(' ', array_map(static fn(string $table): string => sprintf(
+                'ALTER TABLE %s ENGINE=InnoDB;',
+                $table,
+            ), $tables)),
+        ));
+    }
+
+    public static function engineCheckFailed(string $reason): self
+    {
+        return new self(sprintf('Nothing was restored: the storage engines of the tables cannot be read: %s', $reason));
+    }
+
     public static function sessionNotPrepared(string $statement, string $reason): self
     {
         return new self(sprintf(
