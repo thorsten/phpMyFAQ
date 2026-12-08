@@ -33,24 +33,52 @@ final readonly class StorageFactory
 
     public function create(): StorageInterface
     {
+        return new TenantScopedStorage($this->createBackend(private: false), $this->tenantFolder('attachments'));
+    }
+
+    /**
+     * Storage for backup sets: the attachment backend with its own folder, or a separate
+     * location when storage.backup.type is set.
+     */
+    public function createForBackups(): StorageInterface
+    {
+        $type = strtolower($this->readStringConfig('storage.backup.type') ?? '');
+        $storage = match ($type) {
+            '' => $this->createBackend(private: true),
+            'filesystem' => new FilesystemStorage(
+                $this->ensureWritableDirectory($this->readRequiredConfig('storage.backup.filesystem.root')),
+                private: true,
+            ),
+            's3' => $this->createS3Storage(
+                $this->readRequiredConfig('storage.backup.s3.bucket'),
+                $this->readStringConfig('storage.backup.s3.prefix') ?? '',
+            ),
+            default => throw new StorageException('Unsupported backup storage type: ' . $type),
+        };
+
+        return new TenantScopedStorage($storage, $this->tenantFolder('backups'));
+    }
+
+    private function createBackend(bool $private): StorageInterface
+    {
         $type = strtolower((string) ($this->configuration->get('storage.type') ?? 'filesystem'));
 
-        $storage = match ($type) {
+        return match ($type) {
             'filesystem' => new FilesystemStorage(
                 $this->resolveFilesystemRoot(),
                 $this->readStringConfig('storage.filesystem.publicBaseUrl'),
+                $private,
             ),
-            's3' => $this->createS3Storage(),
+            's3' => $this->createS3Storage(
+                $this->readRequiredConfig('storage.s3.bucket'),
+                $this->readStringConfig('storage.s3.prefix') ?? '',
+            ),
             default => throw new StorageException('Unsupported storage type: ' . $type),
         };
-
-        return new TenantScopedStorage($storage, $this->tenantPrefix());
     }
 
-    private function createS3Storage(): S3Storage
+    private function createS3Storage(string $bucket, string $prefix): S3Storage
     {
-        $bucket = $this->readRequiredConfig('storage.s3.bucket');
-        $prefix = $this->readStringConfig('storage.s3.prefix') ?? '';
         $publicBaseUrl = $this->readStringConfig('storage.s3.publicBaseUrl');
         $region = $this->readStringConfig('storage.s3.region') ?? 'us-east-1';
 
@@ -93,14 +121,18 @@ final readonly class StorageFactory
 
     private function resolveFilesystemRoot(): string
     {
-        $configuredRoot = $this->readStringConfig('storage.filesystem.root');
-        $root = $configuredRoot;
+        $root = $this->readStringConfig('storage.filesystem.root');
         if ($root === null || $root === '') {
             $root = defined('PMF_ATTACHMENTS_DIR') && PMF_ATTACHMENTS_DIR !== false
                 ? (string) PMF_ATTACHMENTS_DIR
                 : (string) PMF_ROOT_DIR . '/content/user/attachments';
         }
 
+        return $this->ensureWritableDirectory($root);
+    }
+
+    private function ensureWritableDirectory(string $root): string
+    {
         /* @mago-expect lint:no-error-control-operator - mkdir may race a concurrent request; the re-check handles it */
         if (!is_dir($root) && !@mkdir($root, permissions: 0o775, recursive: true) && !is_dir($root)) {
             throw new StorageException('Storage root directory could not be created: ' . $root);
@@ -133,10 +165,8 @@ final readonly class StorageFactory
         return trim($value);
     }
 
-    private function tenantPrefix(): string
+    private function tenantFolder(string $folder): string
     {
-        $tenantId = $this->tenantContext?->getTenantId() ?? 0;
-
-        return sprintf('%d/attachments', $tenantId);
+        return sprintf('%d/%s', $this->tenantContext?->getTenantId() ?? 0, $folder);
     }
 }
