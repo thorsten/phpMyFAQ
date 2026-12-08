@@ -730,4 +730,26 @@ final class BackupServiceTest extends TestCase
         // An incomplete set younger than 24 hours may be a backup that is still running.
         $this->assertDirectoryExists($this->root . '/sets/20261203-110000-0000beef');
     }
+
+    public function testPruneCountsOnlyReadableSetsAndTreatsUnreadableOnesAsIncomplete(): void
+    {
+        $this->now = new DateTimeImmutable('2026-11-01 12:00 UTC');
+        $oldBroken = $this->service()->create(withFiles: false)->manifest;
+        $this->now = new DateTimeImmutable('2026-12-01 12:00 UTC');
+        $older = $this->service()->create(withFiles: false)->manifest;
+        $this->now = new DateTimeImmutable('2026-12-02 12:00 UTC');
+        $newer = $this->service()->create(withFiles: false)->manifest;
+        $this->now = new DateTimeImmutable('2026-12-03 12:00 UTC');
+        $newBroken = $this->service()->create(withFiles: false)->manifest;
+        file_put_contents($this->setFile($oldBroken, 'manifest.json'), '{');
+        file_put_contents($this->setFile($newBroken, 'manifest.json'), '{');
+        $this->now = new DateTimeImmutable('2026-12-03 13:00 UTC');
+
+        $deleted = $this->service()->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false);
+
+        $this->assertEqualsCanonicalizing([$older->id->value, $oldBroken->id->value], array_map(strval(...), $deleted));
+        $this->assertEquals([$newer], $this->service()->list());
+        // A set whose manifest cannot be read gets the same 24 hours as a set without one.
+        $this->assertFileExists($this->setFile($newBroken, 'manifest.json'));
+    }
 }
