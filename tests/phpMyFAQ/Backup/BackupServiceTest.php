@@ -32,10 +32,12 @@ use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
+use ZipArchive;
 
 #[CoversClass(BackupService::class)]
 #[CoversClass(RestoreOptions::class)]
@@ -268,8 +270,9 @@ final class BackupServiceTest extends TestCase
         callable $tamper,
         string $expectedMessage,
         RestoreOptions $options = new RestoreOptions(forceVersion: true),
+        bool $withFiles = false,
     ): void {
-        $manifest = $this->service()->create(withFiles: false);
+        $manifest = $this->service()->create($withFiles);
         $this->configuration
             ->getDb()
             ->query("UPDATE faqconfig SET config_value = 'current' WHERE config_name = 'backup.test.syntax'");
@@ -337,24 +340,87 @@ final class BackupServiceTest extends TestCase
                 $cut = array_search("-- Table: faquser\n", $lines, strict: true);
                 $this->assertIsInt($cut);
                 file_put_contents('compress.zlib://' . $file, implode('', array_slice($lines, 0, $cut)));
-
-                $truncated = new BackupManifest(
-                    $manifest->id,
-                    $manifest->createdAt,
-                    $manifest->phpMyFaqVersion,
-                    $manifest->schemaVersion,
-                    $manifest->databaseFamily,
-                    $manifest->tablePrefix,
-                    $manifest->tables,
-                    $manifest->statements,
-                    $manifest->backslashEscapes,
-                    [BackupPart::fromFile('database.sql.gz', $file)],
-                );
-                $signer = new ManifestSigner(new SigningKey($this->root . '/backup.key'));
-                file_put_contents($this->setFile($manifest, 'manifest.json'), $signer->sign($truncated)->toJson());
+                $this->signChangedPart($manifest, 'database.sql.gz');
             },
             'statements',
         );
+    }
+
+    /**
+     * Signs the manifest again after a part was changed, as somebody with the key could.
+     */
+    private function signChangedPart(BackupManifest $manifest, string $name): void
+    {
+        $parts = array_map(
+            fn(BackupPart $part): BackupPart => $part->name === $name
+                ? BackupPart::fromFile($name, $this->setFile($manifest, $name))
+                : $part,
+            $manifest->parts,
+        );
+        $changed = new BackupManifest(
+            $manifest->id,
+            $manifest->createdAt,
+            $manifest->phpMyFaqVersion,
+            $manifest->schemaVersion,
+            $manifest->databaseFamily,
+            $manifest->tablePrefix,
+            $manifest->tables,
+            $manifest->statements,
+            $manifest->backslashEscapes,
+            $parts,
+        );
+        $signer = new ManifestSigner(new SigningKey($this->root . '/backup.key'));
+        file_put_contents($this->setFile($manifest, 'manifest.json'), $signer->sign($changed)->toJson());
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function filesArchivesThatCannotBeExtracted(): iterable
+    {
+        yield 'not a zip' => ['', 'cannot be opened'];
+        yield 'unsafe entry' => ['images/../../escaped.txt', 'must not be extracted'];
+    }
+
+    #[DataProvider('filesArchivesThatCannotBeExtracted')]
+    public function testAFilesArchiveThatCannotBeExtractedIsRefusedBeforeTheDatabase(string $entry, string $message): void
+    {
+        $this->assertRestoreRefused(
+            function (BackupManifest $manifest) use ($entry): void {
+                $file = $this->setFile($manifest, 'files.zip');
+                unlink($file);
+                if ($entry === '') {
+                    file_put_contents($file, 'not a zip');
+                } else {
+                    $zip = new ZipArchive();
+                    $zip->open($file, ZipArchive::CREATE);
+                    $zip->addFromString($entry, 'evil');
+                    $zip->close();
+                }
+
+                $this->signChangedPart($manifest, 'files.zip');
+            },
+            $message,
+            withFiles: true,
+        );
+    }
+
+    public function testAFilesFailureAfterTheDatabaseSaysThatOnlyTheDatabaseWasRestored(): void
+    {
+        $manifest = $this->service()->create(withFiles: true);
+        $db = $this->configuration->getDb();
+        $db->query("UPDATE faqconfig SET config_value = 'current' WHERE config_name = 'backup.test.syntax'");
+        // The images folder is a file now, so writing images/logo.png must fail.
+        new Filesystem()->remove($this->root . '/images');
+        file_put_contents($this->root . '/images', 'in the way');
+
+        try {
+            $this->service()->restore($manifest->id, new RestoreOptions(forceVersion: true));
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('database was restored', $exception->getMessage());
+            $this->assertStringContainsString('files were not', $exception->getMessage());
+        }
+
+        $this->assertSame(self::AWKWARD_VALUES['backup.test.syntax'], $this->storedValue('backup.test.syntax'));
     }
 
     public function testAnUnverifiedManifestCannotChooseATableOutsideTheInstallation(): void

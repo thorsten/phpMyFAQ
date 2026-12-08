@@ -171,6 +171,15 @@ final class BackupException extends RuntimeException
         return new self(sprintf('The files archive contains an entry that must not be extracted: %s', $entry));
     }
 
+    public static function filesNotRestored(string $reason): self
+    {
+        return new self(sprintf(
+            'The database was restored, the files were not: %s. Fix the cause and run the restore again; '
+            . 'it replaces the database once more and then writes the files.',
+            $reason,
+        ));
+    }
+
     public static function archiveFailed(string $reason): self
     {
         return new self('The files archive failed: ' . $reason);

@@ -145,28 +145,28 @@ final readonly class FilesArchiver
     }
 
     /**
+     * Checks every entry of the archive without writing anything.
+     */
+    public function assertExtractable(string $archiveFile): void
+    {
+        $zip = $this->open($archiveFile);
+        try {
+            $this->checkedEntries($zip);
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
      * @return int number of files written
      */
     public function extract(string $archiveFile): int
     {
-        $zip = new ZipArchive();
-        if ($zip->open($archiveFile, ZipArchive::RDONLY) !== true) {
-            throw BackupException::archiveFailed($archiveFile . ' cannot be opened.');
-        }
+        $zip = $this->open($archiveFile);
 
         try {
             // Check every entry before the first file is written.
-            $entries = [];
-            for ($index = 0; $index < $zip->numFiles; ++$index) {
-                $name = (string) $zip->getNameIndex($index);
-                if (str_ends_with($name, '/')) {
-                    $this->assertSafe(rtrim($name, characters: '/') . '/x');
-                    continue;
-                }
-
-                $this->assertSafe($name);
-                $entries[$index] = $name;
-            }
+            $entries = $this->checkedEntries($zip);
 
             foreach ($entries as $index => $name) {
                 $stream = $zip->getStreamIndex($index);
@@ -188,6 +188,36 @@ final readonly class FilesArchiver
         }
 
         return count($entries);
+    }
+
+    private function open(string $archiveFile): ZipArchive
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($archiveFile, ZipArchive::RDONLY) !== true) {
+            throw BackupException::archiveFailed($archiveFile . ' cannot be opened.');
+        }
+
+        return $zip;
+    }
+
+    /**
+     * @return array<int, string> index => name of every file entry; folders are checked, not listed
+     */
+    private function checkedEntries(ZipArchive $zip): array
+    {
+        $entries = [];
+        for ($index = 0; $index < $zip->numFiles; ++$index) {
+            $name = (string) $zip->getNameIndex($index);
+            if (str_ends_with($name, '/')) {
+                $this->assertSafe(rtrim($name, characters: '/') . '/x');
+                continue;
+            }
+
+            $this->assertSafe($name);
+            $entries[$index] = $name;
+        }
+
+        return $entries;
     }
 
     /**
