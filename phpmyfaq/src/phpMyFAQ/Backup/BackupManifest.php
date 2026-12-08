@@ -29,6 +29,7 @@ final readonly class BackupManifest
 
     /**
      * @param list<string> $tables table names with the table prefix, in dump order
+     * @param int $statements number of INSERT statements in the database dump; a restore that reads another number is refused
      * @param list<BackupPart> $parts
      */
     /* @mago-expect lint:excessive-parameter-list - mirrors the fields of manifest.json as one immutable value */
@@ -40,6 +41,7 @@ final readonly class BackupManifest
         public DatabaseFamily $databaseFamily,
         public string $tablePrefix,
         public array $tables,
+        public int $statements,
         public array $parts,
         public string $signature = '',
     ) {
@@ -51,6 +53,10 @@ final readonly class BackupManifest
             if (preg_match('/^\w+\z/', $table) !== 1) {
                 throw BackupException::invalidManifest(sprintf('"%s" is not a table name.', $table));
             }
+        }
+
+        if ($statements < 0) {
+            throw BackupException::invalidManifest('the statement count is negative.');
         }
 
         $names = array_map(static fn(BackupPart $part): string => $part->name, $parts);
@@ -110,6 +116,7 @@ final readonly class BackupManifest
             $family,
             self::string($data, 'tablePrefix'),
             $tables,
+            self::int($data, 'statements'),
             $parts,
             self::string($data, 'signature'),
         );
@@ -141,6 +148,7 @@ final readonly class BackupManifest
             $this->databaseFamily,
             $this->tablePrefix,
             $this->tables,
+            $this->statements,
             $this->parts,
             $signature,
         );
@@ -170,6 +178,7 @@ final readonly class BackupManifest
             'databaseType' => $this->databaseFamily->value,
             'tablePrefix' => $this->tablePrefix,
             'tables' => $this->tables,
+            'statements' => $this->statements,
             'parts' => array_map(static fn(BackupPart $part): array => [
                 'name' => $part->name,
                 'size' => $part->size,
@@ -187,6 +196,20 @@ final readonly class BackupManifest
         $value = $data[$key] ?? null;
         if (!is_string($value)) {
             throw BackupException::invalidManifest(sprintf('"%s" is missing or not a string.', $key));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     */
+    private static function int(array $data, string $key): int
+    {
+        /** @var mixed $value */
+        $value = $data[$key] ?? null;
+        if (!is_int($value)) {
+            throw BackupException::invalidManifest(sprintf('"%s" is missing or not a whole number.', $key));
         }
 
         return $value;

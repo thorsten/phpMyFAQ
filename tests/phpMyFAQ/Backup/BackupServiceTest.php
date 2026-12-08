@@ -44,6 +44,8 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesClass(BackupId::class)]
 #[UsesClass(BackupManifest::class)]
 #[UsesClass(BackupPart::class)]
+#[UsesClass(DatabaseDump::class)]
+#[UsesClass(GzipWriter::class)]
 #[UsesClass(DatabaseDumper::class)]
 #[UsesClass(DatabaseFamily::class)]
 #[UsesClass(DatabaseRestorer::class)]
@@ -307,12 +309,41 @@ final class BackupServiceTest extends TestCase
                     $manifest->databaseFamily,
                     $manifest->tablePrefix,
                     $manifest->tables,
+                    $manifest->statements,
                     [BackupPart::fromFile('database.sql.gz', $file)],
                     $manifest->signature,
                 );
                 file_put_contents($this->setFile($manifest, 'manifest.json'), $forged->toJson());
             },
             'signature',
+        );
+    }
+
+    public function testADumpTruncatedOnAStatementBoundaryIsRefusedEvenWhenSigned(): void
+    {
+        $this->assertRestoreRefused(
+            function (BackupManifest $manifest): void {
+                $file = $this->setFile($manifest, 'database.sql.gz');
+                $lines = (array) file('compress.zlib://' . $file);
+                $cut = array_search("-- Table: faquser\n", $lines, strict: true);
+                $this->assertIsInt($cut);
+                file_put_contents('compress.zlib://' . $file, implode('', array_slice($lines, 0, $cut)));
+
+                $truncated = new BackupManifest(
+                    $manifest->id,
+                    $manifest->createdAt,
+                    $manifest->phpMyFaqVersion,
+                    $manifest->schemaVersion,
+                    $manifest->databaseFamily,
+                    $manifest->tablePrefix,
+                    $manifest->tables,
+                    $manifest->statements,
+                    [BackupPart::fromFile('database.sql.gz', $file)],
+                );
+                $signer = new ManifestSigner(new SigningKey($this->root . '/backup.key'));
+                file_put_contents($this->setFile($manifest, 'manifest.json'), $signer->sign($truncated)->toJson());
+            },
+            'statements',
         );
     }
 

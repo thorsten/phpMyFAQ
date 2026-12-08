@@ -27,6 +27,7 @@ final class BackupManifestTest extends TestCase
             DatabaseFamily::Sqlite,
             'pmf_',
             ['pmf_faqconfig', 'pmf_faqdata'],
+            42,
             [new BackupPart('database.sql.gz', 120, str_repeat('a', 64))],
         );
     }
@@ -39,6 +40,7 @@ final class BackupManifestTest extends TestCase
 
         $this->assertEquals($manifest, $restored);
         $this->assertSame(120, $restored->totalSize());
+        $this->assertSame(42, $restored->statements);
         $this->assertSame(120, $restored->part('database.sql.gz')?->size);
         $this->assertNull($restored->part('files.zip'));
     }
@@ -74,6 +76,9 @@ final class BackupManifestTest extends TestCase
         yield 'part without checksum' => [json_encode(['parts' => [['name' => 'a', 'size' => 1]]] + $valid)];
         yield 'bad database type' => [json_encode(['databaseType' => 'oracle'] + $valid)];
         yield 'bad date' => [json_encode(['createdAt' => 'yesterday'] + $valid)];
+        yield 'missing statement count' => [json_encode(array_diff_key($valid, ['statements' => true]))];
+        yield 'statement count is not a number' => [json_encode(['statements' => '42'] + $valid)];
+        yield 'negative statement count' => [json_encode(['statements' => -1] + $valid)];
     }
 
     public function testADuplicatePartNameIsRejected(): void
@@ -89,6 +94,7 @@ final class BackupManifestTest extends TestCase
             DatabaseFamily::Sqlite,
             '',
             [],
+            0,
             [$part, $part],
         );
     }
