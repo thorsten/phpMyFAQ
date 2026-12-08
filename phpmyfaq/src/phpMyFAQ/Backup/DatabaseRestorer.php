@@ -44,6 +44,7 @@ final readonly class DatabaseRestorer
     {
         $targets = $this->targets($manifest);
 
+        $this->assertTransactional(array_values($targets));
         $reader = new SqlStatementReader($manifest->backslashEscapes);
         $this->execute($this->family->beginTransaction());
 
@@ -108,6 +109,48 @@ final readonly class DatabaseRestorer
         }
 
         return Database::getTablePrefix() . substr($table, strlen($sourcePrefix));
+    }
+
+    /**
+     * MySQL and MariaDB commit a DELETE on a MyISAM or Aria table at once, so a failed restore
+     * would leave such a table empty although the transaction is rolled back.
+     *
+     * @param list<string> $tables
+     */
+    private function assertTransactional(array $tables): void
+    {
+        if ($this->family !== DatabaseFamily::Mysql || $tables === []) {
+            return;
+        }
+
+        $query = sprintf('SELECT TABLE_NAME AS table_name, ENGINE AS engine FROM information_schema.TABLES '
+        . 'WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (%s)', implode(', ', array_map(
+            static fn(string $table): string => "'" . $table . "'",
+            $tables,
+        )));
+        $database = $this->configuration->getDb();
+        try {
+            $result = $database->query($query);
+        } catch (Throwable $throwable) {
+            throw BackupException::engineCheckFailed($throwable->getMessage());
+        }
+
+        if ($result === false || $result === null) {
+            throw BackupException::engineCheckFailed($database->error());
+        }
+
+        $nonTransactional = [];
+        while (is_array($row = $database->fetchArray($result)) && $row !== []) {
+            /** @var mixed $engine */
+            $engine = $row['engine'] ?? null;
+            if (is_string($engine) && strtolower($engine) !== 'innodb') {
+                $nonTransactional[] = (string) ($row['table_name'] ?? '');
+            }
+        }
+
+        if ($nonTransactional !== []) {
+            throw BackupException::nonTransactionalTables($nonTransactional);
+        }
     }
 
     /**

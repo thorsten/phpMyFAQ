@@ -62,7 +62,12 @@ final class DatabaseRestorerTest extends TestCase
 {
     use TestDatabaseTrait;
 
+    private const string ENGINE_QUERY = 'SELECT TABLE_NAME AS table_name, ENGINE AS engine FROM information_schema.TABLES '
+        . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('resta')";
+
     private Configuration $configuration;
+
+    private RecordingDriver $recordingDriver;
 
     protected function setUp(): void
     {
@@ -113,6 +118,7 @@ final class DatabaseRestorerTest extends TestCase
         string $sql = '',
     ): RecordingDriver {
         $driver = new RecordingDriver($answers);
+        $this->recordingDriver = $driver;
         $this->configuration->setDatabase($driver);
         $manifest = new BackupManifest(
             BackupId::fromString('20261208-133005-0a1b2c3d'),
@@ -269,6 +275,7 @@ final class DatabaseRestorerTest extends TestCase
 
         $this->assertSame(
             [
+                self::ENGINE_QUERY,
                 'START TRANSACTION',
                 'SELECT @@SESSION.sql_mode',
                 "SET SESSION sql_mode = 'STRICT_TRANS_TABLES'",
@@ -295,7 +302,7 @@ final class DatabaseRestorerTest extends TestCase
         ]);
 
         $this->assertSame(
-            ['START TRANSACTION', 'SELECT @@SESSION.sql_mode', 'DELETE FROM resta', 'COMMIT'],
+            [self::ENGINE_QUERY, 'START TRANSACTION', 'SELECT @@SESSION.sql_mode', 'DELETE FROM resta', 'COMMIT'],
             $driver->queries,
         );
     }
@@ -310,6 +317,31 @@ final class DatabaseRestorerTest extends TestCase
 
         $this->expectException(BackupException::class);
         $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, false, $answers, $sql);
+    }
+
+    public function testAMysqlTableThatCannotBeRolledBackIsRefusedBeforeTheTransaction(): void
+    {
+        try {
+            $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, [
+                'SELECT TABLE_NAME' => [['table_name' => 'resta', 'engine' => 'MyISAM']],
+            ]);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('resta', $exception->getMessage());
+            $this->assertStringContainsString('ALTER TABLE resta ENGINE=InnoDB', $exception->getMessage());
+        }
+
+        $this->assertSame([self::ENGINE_QUERY], $this->recordingDriver->queries);
+    }
+
+    public function testInnodbTablesAreRestored(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, [
+            'SELECT TABLE_NAME' => [['table_name' => 'resta', 'engine' => 'InnoDB']],
+            'SELECT @@SESSION.sql_mode' => [['mode' => '']],
+        ]);
+
+        $this->assertContains('COMMIT', $driver->queries);
     }
 
     public function testATableThatDoesNotCarryTheSourcePrefixIsRefused(): void
