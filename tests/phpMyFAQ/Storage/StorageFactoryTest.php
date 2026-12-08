@@ -397,6 +397,29 @@ class StorageFactoryTest extends TestCase
         $this->assertDirectoryDoesNotExist($attachments . '/0/backups');
     }
 
+    public function testBackupsCanUseTheirOwnS3BucketAndPrefix(): void
+    {
+        $factory = new StorageFactory($this->configurationWith([
+            'storage.type' => 'filesystem',
+            'storage.backup.type' => 's3',
+            'storage.backup.s3.bucket' => 'pmf-backups',
+            'storage.backup.s3.prefix' => 'nightly',
+            'storage.s3.bucket' => 'pmf-attachments',
+            'storage.s3.region' => 'eu-central-1',
+            'storage.s3.key' => 'AKIAIOSFODNN7EXAMPLE',
+            'storage.s3.secret' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+        ]));
+
+        $storage = $factory->createForBackups();
+
+        $this->assertInstanceOf(TenantScopedStorage::class, $storage);
+        // The SDK builds the URL offline: it shows the bucket, the prefix and the backups folder.
+        $this->assertSame(
+            'https://pmf-backups.s3.eu-central-1.amazonaws.com/nightly/0/backups/set/manifest.json',
+            $storage->url('set/manifest.json'),
+        );
+    }
+
     public function testASeparateFilesystemBackupLocationNeedsARoot(): void
     {
         $factory = new StorageFactory($this->configurationWith(['storage.backup.type' => 'filesystem']));
