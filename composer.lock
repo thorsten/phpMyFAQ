@@ -8867,25 +8867,25 @@
         },
         {
             "name": "tecnickcom/tcpdf",
-            "version": "7.0.27",
+            "version": "7.0.28",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "783f69e194cccbd25bdf55ea34757949f017cd35"
+                "reference": "c91883c17afe4fffd638eb88299ff6199f7e843f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/783f69e194cccbd25bdf55ea34757949f017cd35",
-                "reference": "783f69e194cccbd25bdf55ea34757949f017cd35",
+                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/c91883c17afe4fffd638eb88299ff6199f7e843f",
+                "reference": "c91883c17afe4fffd638eb88299ff6199f7e843f",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "php": ">=8.2",
-                "tecnickcom/tc-lib-pdf": "^8.88"
+                "tecnickcom/tc-lib-pdf": "^8.89"
             },
             "require-dev": {
-                "carthage-software/mago": "1.60.2",
+                "carthage-software/mago": "1.62.0",
                 "pdepend/pdepend": "^3.1",
                 "phpunit/phpunit": "^11.5 || ^12.5 || ^13.4"
             },
@@ -8934,7 +8934,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-29T18:58:59+00:00"
+            "time": "2026-11-30T20:13:01+00:00"
         },
         {
             "name": "tivie/htaccess-parser",
