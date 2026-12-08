@@ -162,11 +162,23 @@ final readonly class BackupService
     public function prune(RetentionPolicy $policy, bool $dryRun): array
     {
         $now = ($this->now)();
-        $expired = $policy->expired($this->storage->completeIds(), $now);
+        // Only sets that can be listed count towards the limits. A set whose manifest cannot be
+        // read is treated like one without a manifest: it may still be being written.
+        $readable = [];
+        $unreadable = [];
+        foreach ($this->storage->completeIds() as $id) {
+            try {
+                $this->readManifest($id);
+                $readable[] = $id;
+            } catch (BackupException) {
+                $unreadable[] = $id;
+            }
+        }
 
+        $expired = $policy->expired($readable, $now);
         $staleLimit = $now->modify(self::INCOMPLETE_SET_GRACE);
         $stale = array_filter(
-            $this->storage->incompleteIds(),
+            [...$this->storage->incompleteIds(), ...$unreadable],
             static fn(BackupId $id): bool => $id->createdAt() < $staleLimit,
         );
         $expired = [...$expired, ...$stale];
