@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ;
 
+use phpMyFAQ\Backup\BackupService;
 use phpMyFAQ\Queue\WorkerFactory;
 use phpMyFAQ\Queue\Worker;
 use phpMyFAQ\Scheduler\TaskScheduler;
@@ -63,6 +64,26 @@ class ServicesConfigurationTest extends TestCase
         $container->compile();
 
         $this->assertInstanceOf($expectedClass, $container->get($serviceId));
+    }
+
+    /**
+     * bin/console builds the backup service the same way, to hand it to the phpmyfaq:backup:* commands.
+     */
+    public function test_backup_service_resolves_from_the_container(): void
+    {
+        $this->createTestConfiguration();
+        // bin/console has connected to the database by now, so the driver type is known.
+        Database::factory('sqlite3');
+
+        try {
+            $container = new ContainerBuilder();
+            $loader = new PhpFileLoader($container, new FileLocator(dirname($this->servicesFile)));
+            $loader->load(basename($this->servicesFile));
+
+            $this->assertInstanceOf(BackupService::class, $container->get('phpmyfaq.backup.service'));
+        } finally {
+            Database::reset();
+        }
     }
 
     /**

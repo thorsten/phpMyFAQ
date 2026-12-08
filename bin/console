@@ -20,6 +20,10 @@ require __DIR__ . '/../phpmyfaq/src/Bootstrap.php';
 require __DIR__ . '/../phpmyfaq/src/libs/autoload.php';
 
 use phpMyFAQ\Bootstrap\ConfigDirectoryResolver;
+use phpMyFAQ\Command\BackupCreateCommand;
+use phpMyFAQ\Command\BackupListCommand;
+use phpMyFAQ\Command\BackupPruneCommand;
+use phpMyFAQ\Command\BackupRestoreCommand;
 use phpMyFAQ\Command\CreateHashesCommand;
 use phpMyFAQ\Command\InstallCommand;
 use phpMyFAQ\Command\McpServerCommand;
@@ -73,6 +77,12 @@ if ($isInstalled) {
     $application->addCommand(new UpdateCommand());
     $application->addCommand(new McpServerCommand($container->get('phpmyfaq.service.mcp-server')));
     $application->addCommand(new SeedTestDataCommand());
+
+    $backupService = $container->get('phpmyfaq.backup.service');
+    $application->addCommand(new BackupCreateCommand($backupService));
+    $application->addCommand(new BackupListCommand($backupService));
+    $application->addCommand(new BackupRestoreCommand($backupService));
+    $application->addCommand(new BackupPruneCommand($backupService));
 }
 
 $application->run();

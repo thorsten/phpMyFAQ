@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Command;
+
+use phpMyFAQ\Backup\BackupException;
+use phpMyFAQ\Backup\BackupId;
+use phpMyFAQ\Backup\BackupManifest;
+use phpMyFAQ\Backup\BackupPart;
+use phpMyFAQ\Backup\BackupService;
+use phpMyFAQ\Backup\DatabaseDumper;
+use phpMyFAQ\Backup\DatabaseFamily;
+use phpMyFAQ\Backup\DatabaseRestorer;
+use phpMyFAQ\Backup\InsertStatement;
+use phpMyFAQ\Backup\FilesArchiver;
+use phpMyFAQ\Backup\ManifestSigner;
+use phpMyFAQ\Backup\RestoreOptions;
+use phpMyFAQ\Backup\RestoreResult;
+use phpMyFAQ\Backup\RetentionPolicy;
+use phpMyFAQ\Backup\SigningKey;
+use phpMyFAQ\Backup\SqlStatementReader;
+use phpMyFAQ\Backup\StorageBackupStorage;
+use phpMyFAQ\Backup\TableKeys;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Configuration\ConfigurationRepository;
+use phpMyFAQ\Configuration\LayoutSettings;
+use phpMyFAQ\Configuration\LdapSettings;
+use phpMyFAQ\Configuration\MailSettings;
+use phpMyFAQ\Configuration\SearchSettings;
+use phpMyFAQ\Configuration\SecuritySettings;
+use phpMyFAQ\Configuration\Storage\ConfigurationStorageSettings;
+use phpMyFAQ\Configuration\Storage\ConfigurationStorageSettingsResolver;
+use phpMyFAQ\Configuration\Storage\DatabaseConfigurationStore;
+use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
+use phpMyFAQ\Configuration\Storage\HybridConfigurationStore;
+use phpMyFAQ\Configuration\UrlSettings;
+use phpMyFAQ\Database;
+use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Environment;
+use phpMyFAQ\Plugin\PluginDiscovery;
+use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\System;
+use phpMyFAQ\Translation;
+use phpMyFAQ\Database\DatabaseHelper;
+use phpMyFAQ\Storage\FilesystemStorage;
+use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
+
+#[CoversClass(BackupCreateCommand::class)]
+#[CoversClass(BackupListCommand::class)]
+#[CoversClass(BackupRestoreCommand::class)]
+#[CoversClass(BackupPruneCommand::class)]
+#[UsesClass(BackupException::class)]
+#[UsesClass(BackupId::class)]
+#[UsesClass(BackupManifest::class)]
+#[UsesClass(BackupPart::class)]
+#[UsesClass(BackupService::class)]
+#[UsesClass(DatabaseDumper::class)]
+#[UsesClass(DatabaseFamily::class)]
+#[UsesClass(DatabaseRestorer::class)]
+#[UsesClass(FilesArchiver::class)]
+#[UsesClass(InsertStatement::class)]
+#[UsesClass(Configuration::class)]
+#[UsesClass(ConfigurationRepository::class)]
+#[UsesClass(LayoutSettings::class)]
+#[UsesClass(LdapSettings::class)]
+#[UsesClass(MailSettings::class)]
+#[UsesClass(SearchSettings::class)]
+#[UsesClass(SecuritySettings::class)]
+#[UsesClass(ConfigurationStorageSettings::class)]
+#[UsesClass(ConfigurationStorageSettingsResolver::class)]
+#[UsesClass(DatabaseConfigurationStore::class)]
+#[UsesClass(FilesystemConfigurationCache::class)]
+#[UsesClass(HybridConfigurationStore::class)]
+#[UsesClass(UrlSettings::class)]
+#[UsesClass(Database::class)]
+#[UsesClass(Sqlite3::class)]
+#[UsesClass(Environment::class)]
+#[UsesClass(PluginDiscovery::class)]
+#[UsesClass(PluginManager::class)]
+#[UsesClass(System::class)]
+#[UsesClass(Translation::class)]
+#[UsesClass(ManifestSigner::class)]
+#[UsesClass(RestoreOptions::class)]
+#[UsesClass(RestoreResult::class)]
+#[UsesClass(RetentionPolicy::class)]
+#[UsesClass(SigningKey::class)]
+#[UsesClass(SqlStatementReader::class)]
+#[UsesClass(StorageBackupStorage::class)]
+#[UsesClass(TableKeys::class)]
+#[UsesClass(DatabaseHelper::class)]
+#[UsesClass(FilesystemStorage::class)]
+final class BackupCommandsTest extends TestCase
+{
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
+
+    private string $root;
+
+    private BackupService $service;
+
+    protected function setUp(): void
+    {
+        $this->configuration = $this->createTestConfiguration();
+        $this->root = sys_get_temp_dir() . '/pmf-commands-' . bin2hex(random_bytes(4));
+        mkdir($this->root . '/sets', recursive: true);
+        mkdir($this->root . '/images', recursive: true);
+        $keys = new TableKeys([], []);
+        $this->service = new BackupService(
+            new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
+            new ManifestSigner(new SigningKey($this->root . '/backup.key')),
+            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys),
+            new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
+            new FilesArchiver(['images' => $this->root . '/images']),
+            $this->configuration,
+            DatabaseFamily::Sqlite,
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->root);
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @param list<string> $answers
+     */
+    private function run_(Command $command, array $input = [], array $answers = [], bool $interactive = true): CommandTester
+    {
+        $tester = new CommandTester($command);
+        $tester->setInputs($answers);
+        $tester->execute($input, ['interactive' => $interactive, 'capture_stderr_separately' => true]);
+
+        return $tester;
+    }
+
+    public function testCreatePrintsTheIdAndTheParts(): void
+    {
+        $tester = $this->run_(new BackupCreateCommand($this->service), ['--with-files' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $id = $this->service->list()[0]->id->value;
+        $this->assertStringContainsString($id, $tester->getDisplay());
+        $this->assertStringContainsString('database.sql.gz', $tester->getDisplay());
+        $this->assertStringContainsString('files.zip', $tester->getDisplay());
+    }
+
+    public function testListShowsSetsAsATableOrAsJson(): void
+    {
+        $empty = $this->run_(new BackupListCommand($this->service));
+        $this->assertStringContainsString('No backups', $empty->getDisplay());
+
+        $manifest = $this->service->create(withFiles: false);
+
+        $table = $this->run_(new BackupListCommand($this->service));
+        $this->assertStringContainsString($manifest->id->value, $table->getDisplay());
+
+        $json = $this->run_(new BackupListCommand($this->service), ['--format' => 'json']);
+        $decoded = json_decode($json->getDisplay(), associative: true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($manifest->id->value, $decoded[0]['id']);
+        $this->assertSame($manifest->totalSize(), $decoded[0]['size']);
+        $this->assertSame(['database.sql.gz'], $decoded[0]['parts']);
+    }
+
+    public function testListSurvivesASetWithHostilePartSizes(): void
+    {
+        $good = $this->service->create(withFiles: false);
+        sleep(1);
+        $hostile = $this->service->create(withFiles: false);
+
+        $file = $this->root . '/sets/' . $hostile->id->value . '/manifest.json';
+        /** @var array{parts: list<array<string, mixed>>} $data */
+        $data = json_decode((string) file_get_contents($file), associative: true, flags: JSON_THROW_ON_ERROR);
+        $data['parts'] = [
+            ['name' => 'one', 'size' => PHP_INT_MAX, 'sha256' => str_repeat('a', 64)],
+            ['name' => 'two', 'size' => PHP_INT_MAX, 'sha256' => str_repeat('b', 64)],
+        ];
+        file_put_contents($file, json_encode($data, JSON_THROW_ON_ERROR));
+
+        $json = $this->run_(new BackupListCommand($this->service), ['--format' => 'json']);
+        $this->assertSame(Command::SUCCESS, $json->getStatusCode());
+        $decoded = json_decode($json->getDisplay(), associative: true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(2, $decoded);
+        $this->assertSame($hostile->id->value, $decoded[0]['id']);
+        $this->assertNull($decoded[0]['size']);
+        $this->assertSame($good->id->value, $decoded[1]['id']);
+        $this->assertSame($good->totalSize(), $decoded[1]['size']);
+
+        $table = $this->run_(new BackupListCommand($this->service));
+        $this->assertSame(Command::SUCCESS, $table->getStatusCode());
+        $this->assertStringContainsString($hostile->id->value, $table->getDisplay());
+        $this->assertStringContainsString($good->id->value, $table->getDisplay());
+    }
+
+    public function testRestoreAsksBeforeItReplacesTheDatabase(): void
+    {
+        $manifest = $this->service->create(withFiles: false);
+        $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
+        $arguments = ['id' => $manifest->id->value, '--force-version' => true];
+
+        $declined = $this->run_(new BackupRestoreCommand($this->service), $arguments, ['no']);
+        $this->assertSame(Command::FAILURE, $declined->getStatusCode());
+        $this->assertFalse($this->titleExists());
+
+        $confirmed = $this->run_(new BackupRestoreCommand($this->service), $arguments, ['yes']);
+        $this->assertSame(Command::SUCCESS, $confirmed->getStatusCode());
+        $this->assertTrue($this->titleExists());
+    }
+
+    public function testRestoreRunsWithoutAPromptWhenNotInteractive(): void
+    {
+        $manifest = $this->service->create(withFiles: false);
+        $this->configuration->getDb()->query("DELETE FROM faqconfig WHERE config_name = 'main.titleFAQ'");
+
+        $tester = $this->run_(
+            new BackupRestoreCommand($this->service),
+            ['id' => $manifest->id->value, '--force-version' => true],
+            interactive: false,
+        );
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertTrue($this->titleExists());
+    }
+
+    public function testRestoreReportsARefusalOnStderrWithExitCodeOne(): void
+    {
+        $unknown = $this->run_(new BackupRestoreCommand($this->service), ['id' => '20200101-000000-00000000'], interactive: false);
+        $this->assertSame(Command::FAILURE, $unknown->getStatusCode());
+        $this->assertStringContainsString('no manifest', $unknown->getErrorOutput());
+
+        $invalid = $this->run_(new BackupRestoreCommand($this->service), ['id' => '../etc'], interactive: false);
+        $this->assertSame(Command::FAILURE, $invalid->getStatusCode());
+        $this->assertStringContainsString('Invalid backup id', $invalid->getErrorOutput());
+    }
+
+    public function testRestoreWarnsWhenTheSignatureWasNotVerified(): void
+    {
+        $manifest = $this->service->create(withFiles: false);
+        unlink($this->root . '/backup.key');
+
+        $tester = $this->run_(
+            new BackupRestoreCommand($this->service),
+            ['id' => $manifest->id->value, '--force-version' => true, '--skip-signature' => true],
+            interactive: false,
+        );
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertStringContainsString('signature was not verified', $tester->getDisplay() . $tester->getErrorOutput());
+    }
+
+    public function testPruneNeedsALimitAndHonoursDryRun(): void
+    {
+        $this->service->create(withFiles: false);
+        sleep(1);
+        $newest = $this->service->create(withFiles: false);
+
+        $withoutLimit = $this->run_(new BackupPruneCommand($this->service));
+        $this->assertSame(Command::FAILURE, $withoutLimit->getStatusCode());
+        $this->assertStringContainsString('--keep-last', $withoutLimit->getErrorOutput());
+
+        $notANumber = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => 'two']);
+        $this->assertSame(Command::FAILURE, $notANumber->getStatusCode());
+
+        $dryRun = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => '1', '--dry-run' => true]);
+        $this->assertSame(Command::SUCCESS, $dryRun->getStatusCode());
+        $this->assertCount(2, $this->service->list());
+
+        $real = $this->run_(new BackupPruneCommand($this->service), ['--keep-last' => '1']);
+        $this->assertSame(Command::SUCCESS, $real->getStatusCode());
+        $remaining = array_map(static fn(BackupManifest $manifest): string => $manifest->id->value, $this->service->list());
+        $this->assertSame([$newest->id->value], $remaining);
+    }
+
+    private function titleExists(): bool
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query("SELECT config_value FROM faqconfig WHERE config_name = 'main.titleFAQ'");
+        $row = $db->fetchArray($result);
+
+        return is_array($row) && $row !== [];
+    }
+}

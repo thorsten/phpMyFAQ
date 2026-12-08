@@ -1,0 +1,74 @@
+<?php
+
+/**
+ * Console command that creates a backup of the database and, optionally, the uploaded files
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2026-12-08
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Command;
+
+use phpMyFAQ\Backup\BackupPart;
+use phpMyFAQ\Backup\BackupService;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Throwable;
+
+#[AsCommand(
+    name: 'phpmyfaq:backup:create',
+    description: 'Create a backup of the database and, optionally, the uploaded files',
+)]
+final class BackupCreateCommand extends Command
+{
+    public function __construct(
+        private readonly BackupService $backupService,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption(
+            name: 'with-files',
+            shortcut: null,
+            mode: InputOption::VALUE_NONE,
+            description: 'Include attachments and uploaded images',
+        );
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $symfonyStyle = new SymfonyStyle($input, $output);
+
+        try {
+            $manifest = $this->backupService->create($input->getOption('with-files') === true);
+        } catch (Throwable $throwable) {
+            $symfonyStyle->getErrorStyle()->error('The backup failed: ' . $throwable->getMessage());
+            return Command::FAILURE;
+        }
+
+        $symfonyStyle->table(['Part', 'Size (bytes)', 'SHA-256'], array_map(static fn(BackupPart $part): array => [
+            $part->name,
+            $part->size,
+            $part->sha256,
+        ], $manifest->parts));
+        $symfonyStyle->success(sprintf('Backup %s created.', $manifest->id->value));
+
+        return Command::SUCCESS;
+    }
+}

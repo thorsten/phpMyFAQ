@@ -53,6 +53,15 @@ use phpMyFAQ\Bookmark;
 use phpMyFAQ\Cache\CacheFactory;
 use phpMyFAQ\Captcha\Captcha;
 use phpMyFAQ\Captcha\Helper\CaptchaHelper;
+use phpMyFAQ\Backup\BackupService;
+use phpMyFAQ\Backup\DatabaseDumper;
+use phpMyFAQ\Backup\DatabaseFamily;
+use phpMyFAQ\Backup\DatabaseRestorer;
+use phpMyFAQ\Backup\FilesArchiver;
+use phpMyFAQ\Backup\ManifestSigner;
+use phpMyFAQ\Backup\SigningKey;
+use phpMyFAQ\Backup\StorageBackupStorage;
+use phpMyFAQ\Backup\TableKeys;
 use phpMyFAQ\Category\Image;
 use phpMyFAQ\Category\Order;
 use phpMyFAQ\Category\Permission;
@@ -465,6 +474,52 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.storage', StorageInterface::class)->factory([
         service('phpmyfaq.storage.factory'),
         'create',
+    ]);
+    $services->set('phpmyfaq.storage.backups', StorageInterface::class)->factory([
+        service('phpmyfaq.storage.factory'),
+        'createForBackups',
+    ]);
+
+    $services->set('phpmyfaq.backup.storage', StorageBackupStorage::class)->args([
+        service('phpmyfaq.storage.backups'),
+    ]);
+    $services->set('phpmyfaq.backup.signing-key', SigningKey::class)->args([PMF_CONFIG_DIR . '/backup.key']);
+    $services->set('phpmyfaq.backup.signer', ManifestSigner::class)->args([
+        service('phpmyfaq.backup.signing-key'),
+    ]);
+    $services->set('phpmyfaq.backup.table-keys', TableKeys::class)->factory([
+        TableKeys::class,
+        'fromInstallationSchema',
+    ]);
+    $services->set('phpmyfaq.backup.database-family', DatabaseFamily::class)->factory([
+        DatabaseFamily::class,
+        'current',
+    ]);
+    $services->set('phpmyfaq.backup.dumper', DatabaseDumper::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.database.helper'),
+        service('phpmyfaq.backup.table-keys'),
+    ]);
+    $services->set('phpmyfaq.backup.restorer', DatabaseRestorer::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.backup.database-family'),
+        service('phpmyfaq.backup.table-keys'),
+    ]);
+    $services->set('phpmyfaq.backup.files-archiver', FilesArchiver::class)->factory([
+        FilesArchiver::class,
+        'forInstallation',
+    ])->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.storage'),
+    ]);
+    $services->set('phpmyfaq.backup.service', BackupService::class)->args([
+        service('phpmyfaq.backup.storage'),
+        service('phpmyfaq.backup.signer'),
+        service('phpmyfaq.backup.dumper'),
+        service('phpmyfaq.backup.restorer'),
+        service('phpmyfaq.backup.files-archiver'),
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.backup.database-family'),
     ]);
 
     $services->set('phpmyfaq.tenant.context-resolver', TenantContextResolver::class);
