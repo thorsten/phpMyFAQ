@@ -75,6 +75,18 @@ final class BackupRestoreCommand extends Command
         try {
             $backupService = ($this->backupService)();
             $id = BackupId::fromString((string) $input->getArgument('id'));
+            $options = new RestoreOptions(
+                skipFiles: $input->getOption('skip-files') === true,
+                forceVersion: $input->getOption('force-version') === true,
+                skipSignature: $input->getOption('skip-signature') === true,
+            );
+
+            if (!$backupService->willVerifySignature($options)) {
+                $errorStyle->warning(
+                    'The signature will not be verified: this server has no signing key and --skip-signature is '
+                    . 'set. Only the checksums are checked.',
+                );
+            }
 
             // Without a terminal there is nobody to ask; --no-interaction is the confirmation.
             $question = sprintf('Replace all data of this installation with backup %s?', $id->value);
@@ -83,14 +95,7 @@ final class BackupRestoreCommand extends Command
                 return Command::FAILURE;
             }
 
-            $result = $backupService->restore(
-                $id,
-                new RestoreOptions(
-                    skipFiles: $input->getOption('skip-files') === true,
-                    forceVersion: $input->getOption('force-version') === true,
-                    skipSignature: $input->getOption('skip-signature') === true,
-                ),
-            );
+            $result = $backupService->restore($id, $options);
         } catch (Throwable $throwable) {
             $errorStyle->error('The restore failed: ' . $throwable->getMessage());
             return Command::FAILURE;
