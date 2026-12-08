@@ -48,11 +48,11 @@ final readonly class DatabaseRestorer
             $targets[$table] = $this->targetTable($table, $manifest->tablePrefix);
         }
 
-        $backslashEscapes = $this->prepareSession();
-        $reader = new SqlStatementReader($backslashEscapes);
+        $reader = new SqlStatementReader($manifest->backslashEscapes);
         $this->execute($this->family->beginTransaction());
 
         try {
+            $this->matchSession($manifest->backslashEscapes);
             foreach ($targets as $target) {
                 $this->execute('DELETE FROM ' . $target);
             }
@@ -60,7 +60,7 @@ final readonly class DatabaseRestorer
             $inserted = 0;
             $identityTable = null;
             foreach ($reader->statements($dump) as $statement) {
-                $insert = InsertStatement::parse($statement, $backslashEscapes);
+                $insert = InsertStatement::parse($statement, $manifest->backslashEscapes);
                 if (!array_key_exists($insert->table, $targets)) {
                     throw BackupException::unexpectedStatement($statement);
                 }
@@ -102,22 +102,38 @@ final readonly class DatabaseRestorer
     }
 
     /**
-     * Makes the server read string literals the way InsertStatement does, and tells how that is.
-     *
-     * @return bool whether a backslash in a string literal is an escape character
+     * Makes the session read string literals the way the dump was written. The manifest
+     * guarantees that only a MySQL dump uses backslash escapes.
      */
-    private function prepareSession(): bool
+    private function matchSession(bool $backslashEscapes): void
     {
         if ($this->family === DatabaseFamily::Pgsql) {
-            $this->execute('SET standard_conforming_strings = on');
-
-            return false;
+            // SET LOCAL: with a connection pooler, only the transaction is sure to stay on one connection.
+            $this->execute('SET LOCAL standard_conforming_strings = on');
+            return;
         }
 
         if ($this->family !== DatabaseFamily::Mysql) {
-            return false;
+            return;
         }
 
+        $sqlMode = $this->sessionSqlMode();
+        $modes = array_values(array_filter(
+            explode(',', $sqlMode),
+            static fn(string $mode): bool => $mode !== '' && $mode !== 'NO_BACKSLASH_ESCAPES',
+        ));
+        if (!$backslashEscapes) {
+            $modes[] = 'NO_BACKSLASH_ESCAPES';
+        }
+
+        $wanted = implode(',', $modes);
+        if ($wanted !== $sqlMode) {
+            $this->execute(sprintf("SET SESSION sql_mode = '%s'", $wanted));
+        }
+    }
+
+    private function sessionSqlMode(): string
+    {
         $database = $this->configuration->getDb();
         $query = 'SELECT @@SESSION.sql_mode';
         try {
@@ -127,11 +143,12 @@ final readonly class DatabaseRestorer
             throw BackupException::statementFailed($query, $throwable->getMessage());
         }
 
-        if (!is_string($sqlMode)) {
+        // Mode names are upper-case words; anything else must not reach the SET statement.
+        if (!is_string($sqlMode) || preg_match('/^[A-Z_,]*\z/', strtoupper($sqlMode)) !== 1) {
             throw BackupException::statementFailed($query, 'the SQL mode of the session cannot be read');
         }
 
-        return !str_contains(strtoupper($sqlMode), 'NO_BACKSLASH_ESCAPES');
+        return strtoupper($sqlMode);
     }
 
     /**

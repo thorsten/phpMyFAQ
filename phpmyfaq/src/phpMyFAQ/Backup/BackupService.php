@@ -82,6 +82,7 @@ final readonly class BackupService
                     Database::getTablePrefix(),
                     $tables,
                     $dump->statements,
+                    $dump->backslashEscapes,
                     $parts,
                 ),
             );

@@ -23,10 +23,12 @@ final readonly class DatabaseDump
 {
     /**
      * @param int $statements number of INSERT statements in the dump
+     * @param bool $backslashEscapes whether a backslash in a string literal of the dump is an escape character
      */
     public function __construct(
         public BackupPart $part,
         public int $statements,
+        public bool $backslashEscapes,
     ) {
     }
 }

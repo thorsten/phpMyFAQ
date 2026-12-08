@@ -33,12 +33,6 @@ final class DatabaseFamilyTest extends TestCase
         yield 'pdo_sqlsrv' => ['pdo_sqlsrv', DatabaseFamily::Sqlsrv, 'BEGIN TRANSACTION'];
     }
 
-    public function testOnlyMysqlEscapesWithBackslashes(): void
-    {
-        $this->assertTrue(DatabaseFamily::Mysql->usesBackslashEscapes());
-        $this->assertFalse(DatabaseFamily::Pgsql->usesBackslashEscapes());
-    }
-
     public function testAnUnknownDriverTypeIsRejected(): void
     {
         $this->expectException(BackupException::class);

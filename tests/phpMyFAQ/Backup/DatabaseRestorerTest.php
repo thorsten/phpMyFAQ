@@ -94,10 +94,42 @@ final class DatabaseRestorerTest extends TestCase
             $prefix,
             $tables,
             $statements ?? preg_match_all('/^INSERT INTO /m', $sql),
+            false,
             [],
         );
 
         return $this->restorer()->restore($this->dump($sql), $manifest);
+    }
+
+    /**
+     * Restores into a server that is not there: the driver records the statements.
+     *
+     * @param array<string, list<array<string, mixed>>> $answers
+     */
+    private function restoreWithRecordingDriver(
+        DatabaseFamily $family,
+        bool $backslashEscapes,
+        array $answers,
+        string $sql = '',
+    ): RecordingDriver {
+        $driver = new RecordingDriver($answers);
+        $this->configuration->setDatabase($driver);
+        $manifest = new BackupManifest(
+            BackupId::fromString('20261208-133005-0a1b2c3d'),
+            new DateTimeImmutable('2026-12-08T13:30:05+00:00'),
+            '4.3.0',
+            '4.3.0',
+            $family,
+            '',
+            ['resta'],
+            preg_match_all('/^INSERT INTO /m', $sql),
+            $backslashEscapes,
+            [],
+        );
+
+        new DatabaseRestorer($this->configuration, $family, new TableKeys([], []))->restore($this->dump($sql), $manifest);
+
+        return $driver;
     }
 
     /** @return resource */
@@ -217,6 +249,67 @@ final class DatabaseRestorerTest extends TestCase
 
         $this->assertEquals([['id' => 1, 'body' => 'old']], $this->rows('resta'));
         $this->assertEquals([['id' => 9]], $this->rows('restb'));
+    }
+
+    public function testPostgresqlPinsStandardConformingStringsInsideTheTransaction(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Pgsql, false, []);
+
+        $this->assertSame(
+            ['BEGIN', 'SET LOCAL standard_conforming_strings = on', 'DELETE FROM resta', 'COMMIT'],
+            $driver->queries,
+        );
+    }
+
+    public function testTheMysqlSessionIsSwitchedToTheBackslashEscapesOfTheDump(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'STRICT_TRANS_TABLES,NO_BACKSLASH_ESCAPES']],
+        ]);
+
+        $this->assertSame(
+            [
+                'START TRANSACTION',
+                'SELECT @@SESSION.sql_mode',
+                "SET SESSION sql_mode = 'STRICT_TRANS_TABLES'",
+                'DELETE FROM resta',
+                'COMMIT',
+            ],
+            $driver->queries,
+        );
+    }
+
+    public function testTheMysqlSessionIsSwitchedToADumpWithoutBackslashEscapes(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, false, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'STRICT_TRANS_TABLES']],
+        ]);
+
+        $this->assertContains("SET SESSION sql_mode = 'STRICT_TRANS_TABLES,NO_BACKSLASH_ESCAPES'", $driver->queries);
+    }
+
+    public function testAMysqlSessionThatMatchesTheDumpIsLeftAlone(): void
+    {
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, [
+            'SELECT @@SESSION.sql_mode' => [['mode' => 'STRICT_TRANS_TABLES']],
+        ]);
+
+        $this->assertSame(
+            ['START TRANSACTION', 'SELECT @@SESSION.sql_mode', 'DELETE FROM resta', 'COMMIT'],
+            $driver->queries,
+        );
+    }
+
+    public function testTheStatementsAreReadWithTheBackslashEscapesOfTheDump(): void
+    {
+        $sql = "INSERT INTO resta (id,body) VALUES (1,'it\\'s');\n";
+        $answers = ['SELECT @@SESSION.sql_mode' => [['mode' => '']]];
+
+        $driver = $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, true, $answers, $sql);
+        $this->assertContains("INSERT INTO resta (id,body) VALUES (1,'it\\'s')", $driver->queries);
+
+        $this->expectException(BackupException::class);
+        $this->restoreWithRecordingDriver(DatabaseFamily::Mysql, false, $answers, $sql);
     }
 
     public function testATableThatDoesNotCarryTheSourcePrefixIsRefused(): void

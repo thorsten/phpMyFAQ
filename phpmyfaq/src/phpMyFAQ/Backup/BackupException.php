@@ -116,6 +116,15 @@ final class BackupException extends RuntimeException
         return new self(sprintf('The table %s cannot be read: %s', $table, $reason));
     }
 
+    public static function sessionNotPrepared(string $statement, string $reason): self
+    {
+        return new self(sprintf(
+            'The database session cannot be prepared for the dump: %s. Statement: %s',
+            $reason,
+            $statement,
+        ));
+    }
+
     public static function statementFailed(string $statement, string $reason): self
     {
         return new self(sprintf(

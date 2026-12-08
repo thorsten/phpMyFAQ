@@ -41,6 +41,7 @@ final readonly class DatabaseDumper
         private Configuration $configuration,
         private DatabaseHelper $databaseHelper,
         private TableKeys $tableKeys,
+        private DatabaseFamily $family,
         private int $pageSize = 1000,
     ) {
     }
@@ -76,6 +77,7 @@ final readonly class DatabaseDumper
      */
     public function dump(array $tables, string $targetFile): DatabaseDump
     {
+        $backslashEscapes = $this->prepareSession();
         $writer = GzipWriter::open($targetFile);
 
         try {
@@ -89,7 +91,61 @@ final readonly class DatabaseDumper
             $writer->close();
         }
 
-        return new DatabaseDump(BackupPart::fromFile(self::PART_NAME, $targetFile), $statements);
+        return new DatabaseDump(BackupPart::fromFile(self::PART_NAME, $targetFile), $statements, $backslashEscapes);
+    }
+
+    /**
+     * Fixes or reads how the session escapes string literals, which the manifest records for the restore.
+     *
+     * @return bool whether a backslash in a string literal of the dump is an escape character
+     */
+    private function prepareSession(): bool
+    {
+        return match ($this->family) {
+            DatabaseFamily::Pgsql => $this->pinStandardConformingStrings(),
+            DatabaseFamily::Mysql => $this->sessionUsesBackslashEscapes(),
+            DatabaseFamily::Sqlite, DatabaseFamily::Sqlsrv => false,
+        };
+    }
+
+    /**
+     * pg_escape_string() doubles backslashes on a session without standard_conforming_strings.
+     */
+    private function pinStandardConformingStrings(): false
+    {
+        $this->sessionQuery('SET standard_conforming_strings = on');
+
+        return false;
+    }
+
+    private function sessionUsesBackslashEscapes(): bool
+    {
+        $database = $this->configuration->getDb();
+        $query = 'SELECT @@SESSION.sql_mode';
+
+        /** @var mixed $sqlMode */
+        $sqlMode = $database->fetchRow($this->sessionQuery($query));
+        if (!is_string($sqlMode)) {
+            throw BackupException::sessionNotPrepared($query, 'the SQL mode of the session cannot be read');
+        }
+
+        return !str_contains(strtoupper($sqlMode), 'NO_BACKSLASH_ESCAPES');
+    }
+
+    private function sessionQuery(string $query): mixed
+    {
+        $database = $this->configuration->getDb();
+        try {
+            $result = $database->query($query);
+        } catch (Throwable $throwable) {
+            throw BackupException::sessionNotPrepared($query, $throwable->getMessage());
+        }
+
+        if ($result === false || $result === null) {
+            throw BackupException::sessionNotPrepared($query, $database->error());
+        }
+
+        return $result;
     }
 
     /**
