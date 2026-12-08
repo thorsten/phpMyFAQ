@@ -545,4 +545,21 @@ class TableBuilderTest extends TestCase
         $this->expectException(\RuntimeException::class);
         new MysqlDialect()->createUniqueIndex('idx_slug', 'test', ['slug'], [], true);
     }
+
+    public function testThePrimaryKeyAndAutoIncrementColumnCanBeRead(): void
+    {
+        $composite = new TableBuilder(new SqliteDialect())
+            ->table('faqdata')
+            ->integer('id', false)
+            ->varchar('lang', 5, false)
+            ->primaryKey(['id', 'lang']);
+        $automatic = new TableBuilder(new SqliteDialect())->table('faqjobs')->autoIncrement('id');
+        $none = new TableBuilder(new SqliteDialect())->table('faqforms')->integer('form_id', false);
+
+        $this->assertSame(['id', 'lang'], $composite->getPrimaryKey());
+        $this->assertNull($composite->getAutoIncrementColumn());
+        $this->assertSame(['id'], $automatic->getPrimaryKey());
+        $this->assertSame('id', $automatic->getAutoIncrementColumn());
+        $this->assertSame([], $none->getPrimaryKey());
+    }
 }
