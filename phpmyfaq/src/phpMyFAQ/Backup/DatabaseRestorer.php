@@ -195,8 +195,8 @@ final readonly class DatabaseRestorer
             throw BackupException::statementFailed($query, $throwable->getMessage());
         }
 
-        // Mode names are upper-case words; anything else must not reach the SET statement.
-        if (!is_string($sqlMode) || preg_match('/^[A-Z_,]*\z/', strtoupper($sqlMode)) !== 1) {
+        // Mode names are upper-case words, some with digits (MYSQL40); anything else must not reach the SET statement.
+        if (!is_string($sqlMode) || preg_match('/^[A-Z0-9_,]*\z/', strtoupper($sqlMode)) !== 1) {
             throw BackupException::statementFailed($query, 'the SQL mode of the session cannot be read');
         }
 
