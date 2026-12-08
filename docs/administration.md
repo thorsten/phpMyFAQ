@@ -838,6 +838,95 @@ To move an installation to another server, use the native tools of your database
 instead. To back up all files on your web server, you can run the backup script `scripts/backup.sh` from the phpMyFAQ
 source repository.
 
+### 7.5.1 Backup and restore on the command line
+
+For anything larger than a small FAQ, create and restore backups on the command line. The commands stream the data,
+so they are not bound by the memory and execution time limits of a web request. The backup page of the administration
+described above still exists and works as before; the command-line backups are a separate mechanism with their own
+storage location, so the two do not list or restore each other's backups.
+
+```bash
+php bin/console phpmyfaq:backup:create --with-files
+php bin/console phpmyfaq:backup:list
+php bin/console phpmyfaq:backup:restore 20261208-133005-0a1b2c3d
+php bin/console phpmyfaq:backup:prune --keep-last=7 --keep-days=30
+```
+
+`phpmyfaq:backup:list` shows the backups newest first. With `--format=json` it prints the list as JSON, which is
+useful in scripts. A backup is identified by its id, which has the form `YYYYMMDD-HHMMSS-` followed by eight
+hexadecimal characters; the time is UTC. A backup is a folder that contains:
+
+- `manifest.json`: the phpMyFAQ version, the schema version, the database type, the table prefix, the list of tables,
+  and the size and SHA-256 checksum of every part, signed with the signing key
+- `database.sql.gz`: the compressed SQL dump of the tables
+- `files.zip`: attachments and uploaded images, only with `--with-files`
+
+The manifest is written last. A backup folder without a manifest is incomplete: it is neither listed nor restored.
+
+**What is backed up.** Only the tables of this installation, which means the tables with the configured table prefix
+that phpMyFAQ knows about. Tables created by plugins or by hand are not part of the backup. Transient tables are left
+out as well: the job queue (`faqjobs`), the scheduled tasks (`faqscheduler_tasks`), and the OAuth access tokens,
+authorization codes and refresh tokens. phpMyFAQ supports MySQL, MariaDB, PostgreSQL, SQLite 3 and Microsoft SQL
+Server for backups. The automated tests of the backup run against SQLite only.
+
+**What the files archive contains.** With `--with-files`, the archive holds the attachments, the uploaded images and,
+if you configured a separate filesystem root or an S3 storage for attachments, the files stored there. Some files are
+never part of the archive. They are skipped silently when a backup is created, and a restore refuses an archive that
+contains them:
+
+- the backup storage itself, so that backups do not contain backups,
+- files and folders whose name starts with a dot,
+- names that end with a dot or a space, or that contain a colon or a control character,
+- files that a web server may run or read as configuration. These are the files with one of the suffixes `php`,
+  `php3`, `php4`, `php5`, `php7`, `php8`, `phtml`, `pht`, `phps`, `phar`, `shtml`, `cgi`, `pl`, `py`, `asp`, `aspx`,
+  `ashx`, `asmx`, `jsp`, `htaccess`, `ini` and `config`. The check looks at every part of the name after a dot, so
+  `shell.php.txt` is skipped as well.
+
+**Where backups are stored.** Backups are written to the storage backend that phpMyFAQ uses for attachments, into the
+folder `0/backups`. With the default filesystem storage this is `content/user/attachments/0/backups`. You can keep
+backups somewhere else, for example in a separate S3 bucket, see the
+[backup location](configuration.md#backup-location) in the configuration reference. On the local filesystem, choose a
+location outside the web root.
+
+**Consistency.** The backup reads the tables one after the other while the FAQ stays online. If you need a backup
+that is consistent to the second, enable the maintenance mode first.
+
+**The signing key.** The first backup creates the file `content/core/config/backup.key` in the configuration
+directory. It holds a random key of 64 hexadecimal characters and is readable by its owner only (mode `0600`). Every
+manifest is signed with this key, and a restore refuses a backup whose signature does not match: this is what detects
+a backup that somebody replaced. Backing up the key is your job. Keep a copy of the key file in a safe place, apart
+from the backups. Without the key, the signatures of older backups cannot be verified. On a server that has no key
+file, for example a new server, you can restore with `--skip-signature`; phpMyFAQ then only verifies the checksums,
+which detects a damaged backup but not a forged one, and the command prints a warning. The option has no effect on a
+server that has a key: a signature that does not match is never ignored.
+
+**Restore.** `phpmyfaq:backup:restore` asks for a confirmation before it replaces any data. With
+`--no-interaction`, for example in a script, it restores without asking. The command checks the backup in this order
+and stops at the first problem, before anything is changed:
+
+1. The manifest must be readable and belong to the given id.
+2. The signature must match, unless `--skip-signature` applies as described above.
+3. The backup must come from the same database type. A backup of MySQL cannot be restored into PostgreSQL.
+4. The backup must have the same schema version as the installation. Restore into the matching phpMyFAQ version and
+   update afterwards, or pass `--force-version` if you know that the schemas are compatible.
+5. The parts are copied from the storage, and the size and SHA-256 checksum of each part must match the manifest.
+
+Then the restore replaces the content of the backed-up tables inside one database transaction; if a statement fails,
+the tables keep their previous content. Afterwards, with `--skip-files` left out and a `files.zip` in the backup, the
+files are written back. Every entry of the archive is checked before the first file is written. Restored files
+overwrite existing files with the same name, files that are not in the backup stay in place. A restore with
+`--skip-files` restores the database only. The files are written after the database transaction, so a failure while
+writing files leaves the restored database in place.
+
+**Pruning.** `phpmyfaq:backup:prune` deletes the backups that neither `--keep-last` nor `--keep-days` keeps, and
+incomplete backups older than 24 hours. `--keep-last=N` keeps the newest N backups, `--keep-days=N` keeps the backups
+of the last N days; give at least one of them, each as a whole number of 1 or more. A backup is kept when either
+option keeps it. Use `--dry-run` to see what would be deleted.
+
+**Not part of this release.** phpMyFAQ does not encrypt the backups, does not create them on a schedule, and does not
+offer retention settings in the administration. Use the encryption of your storage, for example S3 server-side
+encryption or an encrypted volume, and run the commands from cron or another scheduler of your system.
+
 ## 7.6 Configuration
 
 ### 7.6.1 Main configuration

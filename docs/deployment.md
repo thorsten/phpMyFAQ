@@ -46,7 +46,7 @@ The application writes only below `content/`. These directories are volumes in t
 
 `content/core/exports` (generated exports, sent by e-mail), `content/core/locks` (lock and throttle files of the
 background job runners), and `content/core/upgrades` (the updater's working directory) are also writable but
-transient, so they are not volumes. Backups are stored in `content/core/data/backups`, inside the data volume. The FrankenPHP image
+transient, so they are not volumes. Backups are stored in `content/core/data/backups`, inside the data volume. Backups created on the command line are stored in the attachments volume under `0/backups` unless a separate backup location is configured; the signing key `backup.key` is stored in the config volume. The FrankenPHP image
 runs the server as `www-data`; the entrypoint starts as root only to prepare the volumes and then drops
 privileges. The Apache image keeps Apache's usual root master process with `www-data` workers.
 
