@@ -19,6 +19,11 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Storage;
 
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+
 final readonly class FilesystemStorage implements StorageInterface
 {
     private string $rootPath;
@@ -161,5 +166,43 @@ final readonly class FilesystemStorage implements StorageInterface
     private function normalizePath(string $path): string
     {
         return str_replace('/', DIRECTORY_SEPARATOR, $this->normalizePathForUrl($path));
+    }
+
+    public function readStream(string $path): mixed
+    {
+        $fullPath = $this->buildFullPath($path);
+        $stream = is_file($fullPath) ? fopen($fullPath, mode: 'rb') : false;
+        if ($stream === false) {
+            throw new StorageException('Unable to open file from storage path: ' . $path);
+        }
+
+        return $stream;
+    }
+
+    public function list(string $prefix = ''): array
+    {
+        $directory = $prefix === '' ? $this->rootPath : $this->buildFullPath($prefix);
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        $paths = [];
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
+            $directory,
+            FilesystemIterator::SKIP_DOTS,
+        ));
+        /** @var SplFileInfo $file */
+        foreach ($files as $file) {
+            if (!$file->isFile() || $file->isLink()) {
+                continue;
+            }
+
+            $relativePath = substr($file->getPathname(), strlen($this->rootPath) + 1);
+            $paths[] = str_replace(search: '\\', replace: '/', subject: $relativePath);
+        }
+
+        sort($paths);
+
+        return $paths;
     }
 }

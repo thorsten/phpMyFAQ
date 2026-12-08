@@ -426,4 +426,25 @@ class InMemoryStorage implements StorageInterface
     {
         return strlen($this->get($path));
     }
+
+    public function readStream(string $path): mixed
+    {
+        $stream = fopen('php://temp', 'rb+');
+        fwrite($stream, $this->get($path));
+        rewind($stream);
+
+        return $stream;
+    }
+
+    public function list(string $prefix = ''): array
+    {
+        $paths = array_keys($this->files);
+        $paths = array_filter(
+            $paths,
+            static fn(string $path): bool => $prefix === '' || str_starts_with($path, $prefix . '/'),
+        );
+        sort($paths);
+
+        return array_values($paths);
+    }
 }

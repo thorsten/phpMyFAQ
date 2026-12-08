@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Storage;
 
 use ArrayAccess;
+use Psr\Http\Message\StreamInterface;
 use Throwable;
 
 final readonly class S3Storage implements StorageInterface
@@ -51,11 +52,7 @@ final readonly class S3Storage implements StorageInterface
         }
 
         $key = $this->buildKey($path);
-        $this->run(fn(): mixed => $this->client->putObject([
-            'Bucket' => $this->bucket,
-            'Key' => $key,
-            'Body' => $stream,
-        ]));
+        $this->run(fn(): mixed => $this->client->upload($this->bucket, $key, $stream));
 
         return true;
     }
@@ -118,6 +115,69 @@ final readonly class S3Storage implements StorageInterface
         }
 
         return (int) $this->getResultField($result, 'ContentLength');
+    }
+
+    public function readStream(string $path): mixed
+    {
+        $key = $this->buildKey($path);
+        /* @mago-expect analysis:ambiguous-object-method-access,mixed-assignment - the SDK client is duck-typed, see get() */
+        $result = $this->run(fn(): mixed => $this->client->getObject([
+            'Bucket' => $this->bucket,
+            'Key' => $key,
+        ]));
+
+        if (!$this->hasResultField($result, 'Body')) {
+            throw new StorageException('Invalid S3 response while reading object: ' . $key);
+        }
+
+        /** @var StreamInterface|string $body */
+        $body = $this->getResultField($result, 'Body');
+        $stream = $body instanceof StreamInterface ? $body->detach() : null;
+        if (!is_resource($stream)) {
+            $stream = fopen('php://temp', mode: 'rb+');
+            if ($stream === false) {
+                throw new StorageException('Unable to buffer S3 object: ' . $key);
+            }
+
+            fwrite($stream, (string) $body);
+        }
+
+        if (stream_get_meta_data($stream)['seekable']) {
+            rewind($stream);
+        }
+
+        return $stream;
+    }
+
+    public function list(string $prefix = ''): array
+    {
+        $base = $this->prefix === '' ? '' : trim(string: $this->prefix, characters: '/') . '/';
+        $keyPrefix = $prefix === '' ? $base : $this->buildKey($prefix) . '/';
+
+        $paths = [];
+        $token = null;
+        do {
+            $arguments = ['Bucket' => $this->bucket, 'Prefix' => $keyPrefix];
+            if ($token !== null) {
+                $arguments['ContinuationToken'] = $token;
+            }
+
+            /* @mago-expect analysis:ambiguous-object-method-access,mixed-assignment - the SDK client is duck-typed, see get() */
+            $result = $this->run(fn(): mixed => $this->client->listObjectsV2($arguments));
+            /** @var iterable<array{Key: string}> $objects */
+            $objects = $this->getResultField($result, 'Contents') ?? [];
+            foreach ($objects as $object) {
+                $paths[] = substr($object['Key'], strlen($base));
+            }
+
+            $token = $this->getResultField($result, 'IsTruncated') === true
+                ? (string) $this->getResultField($result, 'NextContinuationToken')
+                : null;
+        } while ($token !== null && $token !== '');
+
+        sort($paths);
+
+        return $paths;
     }
 
     /**

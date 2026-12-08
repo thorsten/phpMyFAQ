@@ -62,6 +62,21 @@ final readonly class TenantScopedStorage implements StorageInterface
         return $this->storage->size($this->prefixPath($path));
     }
 
+    public function readStream(string $path): mixed
+    {
+        return $this->storage->readStream($this->prefixPath($path));
+    }
+
+    public function list(string $prefix = ''): array
+    {
+        $tenantPrefix = trim(string: $this->tenantPrefix, characters: '/') . '/';
+
+        return array_map(static fn(string $path): string => substr(
+            $path,
+            strlen($tenantPrefix),
+        ), $this->storage->list($this->prefixPath($prefix)));
+    }
+
     private function prefixPath(string $path): string
     {
         $normalizedPath = ltrim(
