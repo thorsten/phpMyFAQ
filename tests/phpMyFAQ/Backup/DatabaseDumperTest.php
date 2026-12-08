@@ -75,6 +75,7 @@ final class DatabaseDumperTest extends TestCase
             'CREATE TABLE dumptest (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, body TEXT NULL, PRIMARY KEY (id, lang))',
         );
         $db->query('CREATE TABLE dumpnokey (name VARCHAR(20) NULL)');
+        $db->query('CREATE TABLE dumpsingle (code VARCHAR(10) NOT NULL, PRIMARY KEY (code))');
     }
 
     protected function tearDown(): void
@@ -87,7 +88,7 @@ final class DatabaseDumperTest extends TestCase
         return new DatabaseDumper(
             $this->configuration,
             new DatabaseHelper($this->configuration),
-            new TableKeys(['dumptest' => ['id', 'lang']], []),
+            new TableKeys(['dumptest' => ['id', 'lang'], 'dumpsingle' => ['code']], []),
             DatabaseFamily::Sqlite,
             $pageSize,
         );
@@ -130,6 +131,109 @@ final class DatabaseDumperTest extends TestCase
                 "INSERT INTO dumptest (id,lang,body) VALUES (5,'en','row 5');",
             ],
             $this->lines(),
+        );
+    }
+
+    public function testATableWithASingleKeyIsPagedWithoutGapsOrDuplicates(): void
+    {
+        // Digits in a text key: compared as text, '10' sorts before '9'.
+        $codes = ['9', '10', "o'brien", 'a', 'b', 'c', '00123'];
+        $db = $this->configuration->getDb();
+        foreach ($codes as $code) {
+            $db->query(sprintf("INSERT INTO dumpsingle (code) VALUES ('%s')", $db->escape($code)));
+        }
+
+        $this->dumper(pageSize: 2)->dump(['dumpsingle'], $this->file);
+
+        $sorted = $codes;
+        sort($sorted, SORT_STRING);
+        $helper = new DatabaseHelper($this->configuration);
+        $expected = array_map(
+            static fn(string $code): string => $helper->buildInsertQuery(['code' => $code], 'dumpsingle'),
+            $sorted,
+        );
+        $this->assertSame(['-- Table: dumpsingle', ...$expected], $this->lines());
+    }
+
+    public function testATableWithACompositeKeyIsPagedWithoutGapsOrDuplicates(): void
+    {
+        foreach ([[2, 'en'], [1, 'en'], [1, 'de'], [2, 'de'], [3, 'fr'], [1, 'fr'], [2, 'zh']] as [$id, $lang]) {
+            $this->insert($id, $lang, null);
+        }
+
+        $this->dumper(pageSize: 2)->dump(['dumptest'], $this->file);
+
+        $this->assertSame(
+            [
+                '-- Table: dumptest',
+                "INSERT INTO dumptest (id,lang,body) VALUES (1,'de',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (1,'en',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (1,'fr',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (2,'de',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (2,'en',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (2,'zh',NULL);",
+                "INSERT INTO dumptest (id,lang,body) VALUES (3,'fr',NULL);",
+            ],
+            $this->lines(),
+        );
+    }
+
+    public function testARowInsertedBetweenTwoPagesDoesNotDuplicateARow(): void
+    {
+        $driver = new class extends Sqlite3 {
+            private int $pages = 0;
+
+            public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
+            {
+                if (str_starts_with($query, 'SELECT * FROM dumptest') && ++$this->pages === 2) {
+                    // Another request adds a row in front of the page that was just read.
+                    parent::query("INSERT INTO dumptest (id, lang, body) VALUES (1, 'en', 'late')");
+                }
+
+                return parent::query($query, $offset, $rowcount);
+            }
+        };
+        $this->configuration->setDatabase($this->connectToTestDatabaseCopy($driver));
+        $driver->query(
+            'CREATE TABLE dumptest (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, body TEXT NULL, PRIMARY KEY (id, lang))',
+        );
+        foreach ([2, 3, 4, 5] as $id) {
+            $this->insert($id, 'en', null);
+        }
+
+        $this->dumper(pageSize: 2)->dump(['dumptest'], $this->file);
+
+        $lines = $this->lines();
+        $this->assertSame(array_unique($lines), $lines);
+        foreach ([2, 3, 4, 5] as $id) {
+            $this->assertContains(sprintf("INSERT INTO dumptest (id,lang,body) VALUES (%d,'en',NULL);", $id), $lines);
+        }
+    }
+
+    public function testTheNextPageStartsAfterTheKeyOfTheLastRowWithoutARowValueComparison(): void
+    {
+        $driver = new RecordingDriver([
+            'SELECT * FROM dumptest ORDER BY' => [
+                ['id' => 1, 'lang' => 'de', 'body' => null],
+                ['id' => 2, 'lang' => "e'n", 'body' => null],
+            ],
+        ]);
+        $this->configuration->setDatabase($driver);
+        $dumper = new DatabaseDumper(
+            $this->configuration,
+            new DatabaseHelper($this->configuration),
+            new TableKeys(['dumptest' => ['id', 'lang']], []),
+            DatabaseFamily::Sqlsrv,
+            pageSize: 2,
+        );
+
+        $this->assertSame(2, $dumper->dump(['dumptest'], $this->file)->statements);
+        $this->assertSame(
+            [
+                'SELECT * FROM dumptest ORDER BY id, lang',
+                "SELECT * FROM dumptest WHERE ((id > '2') OR (id = '2' AND lang > 'e''n')) ORDER BY id, lang",
+            ],
+            $driver->queries,
         );
     }
 
