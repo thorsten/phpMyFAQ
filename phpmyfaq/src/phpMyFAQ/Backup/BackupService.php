@@ -125,6 +125,7 @@ final readonly class BackupService
         $manifest = $this->readManifest($id);
         $signatureVerified = $this->verifySignature($manifest, $options);
         $this->assertCompatible($manifest, $options);
+        $this->assertOwnTables($manifest);
 
         $dumpPart = $manifest->part(DatabaseDumper::PART_NAME) ?? throw BackupException::partMissing(
             $id->value,
@@ -213,6 +214,18 @@ final readonly class BackupService
         }
     }
 
+    /**
+     * Without a verified signature the manifest is untrusted input: it must not name a table
+     * this installation does not back up, such as a table of another application.
+     */
+    private function assertOwnTables(BackupManifest $manifest): void
+    {
+        $foreign = array_diff($this->restorer->targets($manifest), $this->dumper->tables());
+        if ($foreign !== []) {
+            throw BackupException::foreignTables(array_values($foreign));
+        }
+    }
+
     private function restoreDatabase(BackupManifest $manifest, string $dumpFile): int
     {
         $dump = fopen('compress.zlib://' . $dumpFile, mode: 'rb');
@@ -253,7 +266,9 @@ final readonly class BackupService
         $target = fopen($file, mode: 'wb');
 
         try {
-            if ($target === false || stream_copy_to_stream($source, $target) === false) {
+            // One byte more than the manifest says is enough to see that the part is too long.
+            $length = min($part->size, PHP_INT_MAX - 1) + 1;
+            if ($target === false || stream_copy_to_stream($source, $target, $length) === false) {
                 throw BackupException::temporaryFileFailed($file . ' cannot be written.');
             }
         } finally {

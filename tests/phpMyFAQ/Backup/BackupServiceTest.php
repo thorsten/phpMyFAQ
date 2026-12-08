@@ -141,7 +141,12 @@ final class BackupServiceTest extends TestCase
         return new BackupService(
             $storage ?? new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
             new ManifestSigner(new SigningKey($this->root . '/' . $keyFile)),
-            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Sqlite),
+            new DatabaseDumper(
+                $this->configuration,
+                new DatabaseHelper($this->configuration),
+                $keys,
+                DatabaseFamily::Sqlite,
+            ),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
             new FilesArchiver(['images' => $this->root . '/images']),
             $this->configuration,
@@ -259,8 +264,11 @@ final class BackupServiceTest extends TestCase
     /**
      * @param callable(BackupManifest): void $tamper
      */
-    private function assertRestoreRefused(callable $tamper, string $expectedMessage): void
-    {
+    private function assertRestoreRefused(
+        callable $tamper,
+        string $expectedMessage,
+        RestoreOptions $options = new RestoreOptions(forceVersion: true),
+    ): void {
         $manifest = $this->service()->create(withFiles: false);
         $this->configuration
             ->getDb()
@@ -270,7 +278,7 @@ final class BackupServiceTest extends TestCase
         $tamper($manifest);
 
         try {
-            $this->service()->restore($manifest->id, new RestoreOptions(forceVersion: true));
+            $this->service()->restore($manifest->id, $options);
             $this->fail('Expected a BackupException.');
         } catch (BackupException $exception) {
             $this->assertStringContainsString($expectedMessage, $exception->getMessage());
@@ -347,6 +355,87 @@ final class BackupServiceTest extends TestCase
             },
             'statements',
         );
+    }
+
+    public function testAnUnverifiedManifestCannotChooseATableOutsideTheInstallation(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE otherapp_users (id INTEGER NOT NULL, PRIMARY KEY (id))');
+        $db->query('INSERT INTO otherapp_users (id) VALUES (1)');
+
+        $this->assertRestoreRefused(
+            function (BackupManifest $manifest): void {
+                $file = $this->setFile($manifest, 'manifest.json');
+                /** @var array{tables: list<string>} $data */
+                $data = json_decode((string) file_get_contents($file), associative: true, flags: JSON_THROW_ON_ERROR);
+                $data['tables'][] = 'otherapp_users';
+                file_put_contents($file, json_encode($data, JSON_THROW_ON_ERROR));
+                unlink($this->root . '/backup.key');
+            },
+            'otherapp_users',
+            new RestoreOptions(forceVersion: true, skipSignature: true),
+        );
+
+        $this->assertSame([1], array_column((array) $db->fetchAll($db->query('SELECT id FROM otherapp_users')), 'id'));
+    }
+
+    public function testAPartLongerThanTheManifestSaysIsNotDownloadedInFull(): void
+    {
+        $manifest = $this->service()->create(withFiles: false);
+        $size = $manifest->part('database.sql.gz')?->size ?? 0;
+        $inner = new StorageBackupStorage(new FilesystemStorage($this->root . '/sets'));
+        $endless = new class($inner) implements BackupStorage {
+            public function __construct(
+                private BackupStorage $inner,
+            ) {
+            }
+
+            public function writePart(BackupId $id, string $name, string $localFile): void
+            {
+                $this->inner->writePart($id, $name, $localFile);
+            }
+
+            public function readPart(BackupId $id, string $name): mixed
+            {
+                return fopen(CountingStream::PROTOCOL . '://part', 'rb');
+            }
+
+            public function writeManifest(BackupId $id, string $json): void
+            {
+                $this->inner->writeManifest($id, $json);
+            }
+
+            public function readManifest(BackupId $id): string
+            {
+                return $this->inner->readManifest($id);
+            }
+
+            public function completeIds(): array
+            {
+                return $this->inner->completeIds();
+            }
+
+            public function incompleteIds(): array
+            {
+                return $this->inner->incompleteIds();
+            }
+
+            public function delete(BackupId $id): void
+            {
+                $this->inner->delete($id);
+            }
+        };
+
+        CountingStream::register(size: $size + 10_000_000);
+        try {
+            $this->service($endless)->restore($manifest->id, new RestoreOptions(forceVersion: true));
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('corrupted', $exception->getMessage());
+            $this->assertLessThanOrEqual($size + 1 + 8192, CountingStream::$read);
+        } finally {
+            CountingStream::unregister();
+        }
     }
 
     public function testAMissingPartIsRefused(): void
@@ -441,7 +530,12 @@ final class BackupServiceTest extends TestCase
         $onMysql = new BackupService(
             new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
             new ManifestSigner(new SigningKey($this->root . '/backup.key')),
-            new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Mysql),
+            new DatabaseDumper(
+                $this->configuration,
+                new DatabaseHelper($this->configuration),
+                $keys,
+                DatabaseFamily::Mysql,
+            ),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Mysql, $keys),
             new FilesArchiver([]),
             $this->configuration,

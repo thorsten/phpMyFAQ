@@ -42,11 +42,7 @@ final readonly class DatabaseRestorer
      */
     public function restore(mixed $dump, BackupManifest $manifest): int
     {
-        // Source table name => table name in this installation
-        $targets = [];
-        foreach ($manifest->tables as $table) {
-            $targets[$table] = $this->targetTable($table, $manifest->tablePrefix);
-        }
+        $targets = $this->targets($manifest);
 
         $reader = new SqlStatementReader($manifest->backslashEscapes);
         $this->execute($this->family->beginTransaction());
@@ -86,6 +82,19 @@ final readonly class DatabaseRestorer
         }
 
         return $inserted;
+    }
+
+    /**
+     * @return array<string, string> table name in the backup => table name in this installation
+     */
+    public function targets(BackupManifest $manifest): array
+    {
+        $targets = [];
+        foreach ($manifest->tables as $table) {
+            $targets[$table] = $this->targetTable($table, $manifest->tablePrefix);
+        }
+
+        return $targets;
     }
 
     private function targetTable(string $table, string $sourcePrefix): string
