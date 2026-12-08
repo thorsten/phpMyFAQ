@@ -33,6 +33,8 @@ use SensitiveParameter;
  */
 class PdoMysql implements DatabaseDriver
 {
+    use QueryLogTrait;
+
     /**
      * @var string[] Tables.
      */
@@ -53,11 +55,6 @@ class PdoMysql implements DatabaseDriver
     {
         return $this->pdo ?? throw new Exception(message: 'There is no open database connection.');
     }
-
-    /**
-     * The query log string.
-     */
-    private string $sqlLog = '';
 
     /**
      * The last query result for tracking affected rows.
@@ -359,7 +356,7 @@ class PdoMysql implements DatabaseDriver
      */
     public function query(string $query, int $offset = 0, int $rowcount = 0): mixed
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (0 < $rowcount) {
             $query .= sprintf(' LIMIT %d,%d', $offset, $rowcount);
@@ -372,7 +369,7 @@ class PdoMysql implements DatabaseDriver
         }
 
         if (false === $result) {
-            $this->sqlLog .= (string) $this->pdo()->errorCode() . ': ' . $this->error() . ' in query: ' . $query;
+            $this->appendToLog((string) $this->pdo()->errorCode() . ': ' . $this->error() . ' in query: ' . $query);
         }
 
         $this->lastStatement = $result instanceof PDOStatement ? $result : null;
@@ -388,7 +385,7 @@ class PdoMysql implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): PDOStatement
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!$this->pdo instanceof PDO) {
             throw new Exception('No database connection available for query: ' . $query);

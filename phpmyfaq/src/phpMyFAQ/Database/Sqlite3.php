@@ -30,6 +30,8 @@ use SensitiveParameter;
  */
 class Sqlite3 implements DatabaseDriver
 {
+    use QueryLogTrait;
+
     /**
      * @var string[] Tables.
      */
@@ -48,12 +50,6 @@ class Sqlite3 implements DatabaseDriver
     {
         return $this->conn ?? throw new \RuntimeException('There is no open database connection.');
     }
-
-    /**
-     * The query log string.
-     * @see query()
-     */
-    private string $sqlLog = '';
 
     private const string ERROR_MESSAGE =
         "Do not call numRows() after you've fetched one or more result records, because " . (
@@ -203,7 +199,7 @@ class Sqlite3 implements DatabaseDriver
      */
     public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (0 < $rowcount) {
             $query .= sprintf(' LIMIT %d,%d', $offset, $rowcount);
@@ -216,7 +212,7 @@ class Sqlite3 implements DatabaseDriver
         }
 
         if (!$result) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
         }
 
         return $result;
@@ -229,7 +225,7 @@ class Sqlite3 implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): \SQLite3Result|bool
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!$this->conn instanceof \SQLite3) {
             return false;
@@ -242,7 +238,7 @@ class Sqlite3 implements DatabaseDriver
         }
 
         if (!$statement instanceof \SQLite3Stmt) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
 
             return false;
         }
@@ -260,7 +256,7 @@ class Sqlite3 implements DatabaseDriver
         }
 
         if ($result === false) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
         }
 
         return $result;

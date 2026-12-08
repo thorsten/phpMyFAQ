@@ -35,10 +35,7 @@ use SensitiveParameter;
  */
 class Pgsql implements DatabaseDriver
 {
-    /**
-     * The query log string.
-     */
-    private string $sqlLog = '';
+    use QueryLogTrait;
 
     /**
      * Tables.
@@ -109,7 +106,7 @@ class Pgsql implements DatabaseDriver
      */
     public function query(string $query, int $offset = 0, int $rowcount = 0): bool|Result
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (0 < $rowcount) {
             $query .= sprintf(' LIMIT %d OFFSET %d', $rowcount, $offset);
@@ -119,7 +116,7 @@ class Pgsql implements DatabaseDriver
         $result = pg_query($this->conn, $query);
 
         if (!$result) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
             return false;
         }
 
@@ -140,7 +137,7 @@ class Pgsql implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): bool|Result
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!$this->conn instanceof Connection) {
             return false;
@@ -149,7 +146,7 @@ class Pgsql implements DatabaseDriver
         $result = pg_query_params($this->conn, self::numberPlaceholders($query), $params);
 
         if (!$result) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
             return false;
         }
 

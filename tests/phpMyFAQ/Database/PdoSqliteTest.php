@@ -542,4 +542,16 @@ class PdoSqliteTest extends TestCase
 
         $this->assertSame(['faqdata' => '2', 'faquser' => '0'], $status);
     }
+
+    public function testTheQueryLogStopsGrowingAtItsLimit(): void
+    {
+        $this->pdoSqlite->connect(':memory:', '', '');
+        $comment = str_repeat('x', 100_000);
+        for ($i = 0; $i < 30; ++$i) {
+            $this->pdoSqlite->query('SELECT 1 -- ' . $comment);
+        }
+
+        $this->assertStringStartsWith('SELECT 1 -- x', $this->pdoSqlite->log());
+        $this->assertLessThanOrEqual(1_048_576 + 100_011, strlen($this->pdoSqlite->log()));
+    }
 }

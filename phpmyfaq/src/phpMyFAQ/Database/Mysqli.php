@@ -35,6 +35,8 @@ use SensitiveParameter;
  */
 class Mysqli implements DatabaseDriver
 {
+    use QueryLogTrait;
+
     /**
      * @var string[] Tables.
      */
@@ -55,11 +57,6 @@ class Mysqli implements DatabaseDriver
     {
         return $this->conn ?? throw new Exception(message: 'There is no open database connection.');
     }
-
-    /**
-     * The query log string.
-     */
-    private string $sqlLog = '';
 
     /**
      * Connects to the database.
@@ -344,7 +341,7 @@ class Mysqli implements DatabaseDriver
      */
     public function query(string $query, int $offset = 0, int $rowcount = 0): mixed
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (0 < $rowcount) {
             $query .= sprintf(' LIMIT %d,%d', $offset, $rowcount);
@@ -357,7 +354,7 @@ class Mysqli implements DatabaseDriver
         }
 
         if (false === $result) {
-            $this->sqlLog .= $this->connection()->errno . ': ' . $this->error();
+            $this->appendToLog($this->connection()->errno . ': ' . $this->error());
         }
 
         return $result;
@@ -371,7 +368,7 @@ class Mysqli implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): mixed
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!$this->conn instanceof \mysqli) {
             throw new Exception('No database connection available for query: ' . $query);
