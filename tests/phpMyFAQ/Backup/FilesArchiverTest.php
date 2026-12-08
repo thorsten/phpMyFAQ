@@ -148,8 +148,84 @@ final class FilesArchiverTest extends TestCase
             $this->fail('Expected a BackupException.');
         } catch (BackupException) {
             $this->assertFileDoesNotExist($this->root . '/images/fine.png');
+            $this->assertFileDoesNotExist(dirname($this->root) . '/escaped.txt');
             $this->assertFileDoesNotExist($this->root . '/escaped.txt');
+            $this->assertFileDoesNotExist($this->root . '/' . $entry);
         }
+    }
+
+    public function testBackupSetsAndExecutableFilesAreLeftOutOfTheArchive(): void
+    {
+        $set = $this->root . '/attachments/0/backups/20261208-133005-0a1b2c3d';
+        mkdir($set, recursive: true);
+        file_put_contents($set . '/files.zip', 'old backup');
+        file_put_contents($this->root . '/attachments/.htaccess', 'Require all denied');
+        file_put_contents($this->root . '/attachments/evil.php', '<?php');
+        $archive = $this->root . '/files.zip';
+
+        $this->archiver()->create($archive);
+
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $this->assertNotFalse($zip->locateName('attachments/ab/cd/file.bin'));
+        $this->assertFalse($zip->locateName('attachments/0/backups/20261208-133005-0a1b2c3d/files.zip'));
+        $this->assertFalse($zip->locateName('attachments/.htaccess'));
+        $this->assertFalse($zip->locateName('attachments/evil.php'));
+        $zip->close();
+    }
+
+    public function testFilesWithControlCharactersInTheNameAreLeftOutOfTheArchive(): void
+    {
+        file_put_contents($this->root . "/images/a\x01b.png", 'x');
+        $archive = $this->root . '/files.zip';
+
+        $this->archiver()->create($archive);
+
+        // ZipArchive itself rewrites control characters, so count the entries instead of looking one up.
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $images = array_filter(
+            array_map(fn(int $index): string => (string) $zip->getNameIndex($index), range(0, $zip->count() - 1)),
+            static fn(string $name): bool => str_starts_with($name, 'images/') && $name !== 'images/',
+        );
+        $zip->close();
+        $this->assertSame(['images/logo.png'], array_values($images));
+    }
+
+    #[DataProvider('acceptedEntries')]
+    public function testRegularEntriesAreAccepted(string $entry): void
+    {
+        $archive = $this->root . '/fine.zip';
+        $zip = new ZipArchive();
+        $zip->open($archive, ZipArchive::CREATE);
+        $zip->addFromString($entry, 'fine');
+        $zip->close();
+
+        $this->assertSame(1, $this->archiver()->extract($archive));
+        $this->assertFileExists($this->root . '/' . $entry);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function acceptedEntries(): iterable
+    {
+        yield 'image' => ['images/photo.jpg'];
+        yield 'dots in name' => ['images/a.b.png'];
+        yield 'encrypted attachment layout' => ['attachments/b5ddd/7e3a6/2047c/b670b35188426e280'];
+        yield 'tenant attachments' => ['attachments/0/attachments/file.pdf'];
+        yield 'backups deeper down' => ['attachments/10/other/backups/file.pdf'];
+    }
+
+    public function testObjectEntriesAreRefusedWithoutObjectStorage(): void
+    {
+        $archive = $this->root . '/objects.zip';
+        $zip = new ZipArchive();
+        $zip->open($archive, ZipArchive::CREATE);
+        $zip->addFromString('storage/file.txt', 'x');
+        $zip->close();
+
+        $this->expectException(BackupException::class);
+
+        new FilesArchiver(['images' => $this->root . '/images'])->extract($archive);
     }
 
     /** @return iterable<string, array{string}> */
@@ -161,5 +237,19 @@ final class FilesArchiverTest extends TestCase
         yield 'backslash' => ['images\\..\\escaped.txt'];
         yield 'top-level file' => ['escaped.txt'];
         yield 'empty segment' => ['images//escaped.txt'];
+        yield 'backup set' => ['attachments/0/backups/20261208-133005-0a1b2c3d/manifest.json'];
+        yield 'backup folder of another tenant' => ['attachments/7/backups/x'];
+        yield 'attachments htaccess' => ['attachments/.htaccess'];
+        yield 'user ini' => ['images/.user.ini'];
+        yield 'hidden file in folder' => ['images/sub/.hidden'];
+        yield 'php' => ['images/x.php'];
+        yield 'upper case php' => ['images/x.PHP'];
+        yield 'double suffix' => ['images/x.php.jpg'];
+        yield 'phtml' => ['images/x.phtml'];
+        yield 'web config' => ['images/web.config'];
+        yield 'trailing dot' => ['images/trailingdot.'];
+        yield 'trailing space' => ['images/trailingspace '];
+        yield 'colon' => ['images/a:b'];
+        yield 'executable object' => ['storage/x.php'];
     }
 }
