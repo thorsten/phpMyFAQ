@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
+use Closure;
 use phpMyFAQ\Backup\BackupId;
 use phpMyFAQ\Backup\BackupService;
 use phpMyFAQ\Backup\RestoreOptions;
@@ -37,8 +38,12 @@ use Throwable;
 )]
 final class BackupRestoreCommand extends Command
 {
+    /**
+     * @param Closure(): BackupService $backupService resolved when the command runs, so that a backup
+     *                                               storage that cannot be built only fails this command
+     */
     public function __construct(
-        private readonly BackupService $backupService,
+        private readonly Closure $backupService,
     ) {
         parent::__construct();
     }
@@ -68,6 +73,7 @@ final class BackupRestoreCommand extends Command
         $errorStyle = $symfonyStyle->getErrorStyle();
 
         try {
+            $backupService = ($this->backupService)();
             $id = BackupId::fromString((string) $input->getArgument('id'));
 
             // Without a terminal there is nobody to ask; --no-interaction is the confirmation.
@@ -77,7 +83,7 @@ final class BackupRestoreCommand extends Command
                 return Command::FAILURE;
             }
 
-            $result = $this->backupService->restore(
+            $result = $backupService->restore(
                 $id,
                 new RestoreOptions(
                     skipFiles: $input->getOption('skip-files') === true,
