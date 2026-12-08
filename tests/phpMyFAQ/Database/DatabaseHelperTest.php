@@ -168,4 +168,15 @@ class DatabaseHelperTest extends TestCase
             $query,
         );
     }
+
+    public function testDateTimeValuesOfTheSqlsrvDriverAreWrittenAsDateLiterals(): void
+    {
+        // sqlsrv_fetch_array() returns DATETIME columns as DateTime objects.
+        $query = $this->databaseHelper->buildInsertQuery(
+            ['id' => 1, 'created' => new \DateTime('2026-12-08 13:30:05.123456', new \DateTimeZone('UTC'))],
+            'faqdata',
+        );
+
+        $this->assertSame("INSERT INTO faqdata (id,created) VALUES (1,'2026-12-08 13:30:05.123');", $query);
+    }
 }

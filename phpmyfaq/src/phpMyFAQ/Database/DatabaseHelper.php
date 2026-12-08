@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Database;
 
+use DateTimeInterface;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Strings;
 
@@ -138,6 +139,11 @@ readonly class DatabaseHelper
 
         if (is_null($value)) {
             return 'NULL';
+        }
+
+        // The sqlsrv driver returns DATETIME columns as DateTime objects.
+        if ($value instanceof DateTimeInterface) {
+            $value = $value->format('Y-m-d H:i:s.v');
         }
 
         return sprintf("'%s'", $this->configuration->getDb()->escape((string) $value));
