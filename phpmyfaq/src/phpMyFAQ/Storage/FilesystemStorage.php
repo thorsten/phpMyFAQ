@@ -31,6 +31,7 @@ final readonly class FilesystemStorage implements StorageInterface
     public function __construct(
         string $rootPath,
         private ?string $publicBaseUrl = null,
+        private bool $private = false,
     ) {
         $this->rootPath = rtrim(string: $rootPath, characters: '/\\');
     }
@@ -41,7 +42,7 @@ final readonly class FilesystemStorage implements StorageInterface
         $directory = dirname($fullPath);
         if (
             !is_dir($directory)
-            && !mkdir(directory: $directory, permissions: 0o775, recursive: true)
+            && !mkdir(directory: $directory, permissions: $this->private ? 0o700 : 0o775, recursive: true)
             && !is_dir($directory)
         ) {
             throw new StorageException('Unable to create directory for storage path: ' . $directory);
@@ -50,6 +51,10 @@ final readonly class FilesystemStorage implements StorageInterface
         $result = file_put_contents(filename: $fullPath, data: $contents, flags: LOCK_EX);
         if ($result === false) {
             throw new StorageException('Unable to write file to storage path: ' . $path);
+        }
+
+        if ($this->private) {
+            chmod($fullPath, permissions: 0o600);
         }
 
         return true;
@@ -65,7 +70,7 @@ final readonly class FilesystemStorage implements StorageInterface
         $directory = dirname($fullPath);
         if (
             !is_dir($directory)
-            && !mkdir(directory: $directory, permissions: 0o775, recursive: true)
+            && !mkdir(directory: $directory, permissions: $this->private ? 0o700 : 0o775, recursive: true)
             && !is_dir($directory)
         ) {
             throw new StorageException('Unable to create directory for storage path: ' . $directory);
@@ -82,6 +87,10 @@ final readonly class FilesystemStorage implements StorageInterface
             }
         } finally {
             fclose($target);
+        }
+
+        if ($this->private) {
+            chmod($fullPath, permissions: 0o600);
         }
 
         return true;

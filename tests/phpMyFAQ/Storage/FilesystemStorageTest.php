@@ -36,6 +36,21 @@ class FilesystemStorageTest extends TestCase
         $this->assertFalse($storage->exists('foo/bar.txt'));
     }
 
+    public function testPrivateStorageRestrictsFilesAndFoldersToTheOwner(): void
+    {
+        $storage = new FilesystemStorage($this->tmpDir, private: true);
+        $storage->put('set/manifest.json', '{}');
+        $stream = fopen('php://memory', 'rb+');
+        fwrite($stream, 'data');
+        rewind($stream);
+        $storage->putStream('set/database.sql.gz', $stream);
+        fclose($stream);
+
+        $this->assertSame(0o700, fileperms($this->tmpDir . '/set') & 0o777);
+        $this->assertSame(0o600, fileperms($this->tmpDir . '/set/manifest.json') & 0o777);
+        $this->assertSame(0o600, fileperms($this->tmpDir . '/set/database.sql.gz') & 0o777);
+    }
+
     public function testReadStreamReturnsTheFileContents(): void
     {
         $storage = new FilesystemStorage($this->tmpDir);

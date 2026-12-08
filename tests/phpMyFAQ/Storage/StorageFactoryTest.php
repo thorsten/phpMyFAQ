@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(StorageFactory::class)]
 #[UsesClass(FilesystemStorage::class)]
@@ -26,6 +27,16 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(PdoSqlite::class)]
 class StorageFactoryTest extends TestCase
 {
+    /** @var list<string> */
+    private array $tempDirectories = [];
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->tempDirectories);
+        $this->tempDirectories = [];
+        parent::tearDown();
+    }
+
     public function testCreateReturnsFilesystemStorageByDefault(): void
     {
         $configuration = $this->createStub(Configuration::class);
@@ -353,6 +364,74 @@ class StorageFactoryTest extends TestCase
         } finally {
             $this->removeDirectory(PMF_ATTACHMENTS_DIR);
         }
+    }
+
+    public function testBackupsUseTheAttachmentBackendWithTheirOwnFolderByDefault(): void
+    {
+        $root = $this->temporaryDirectory();
+        $factory = new StorageFactory($this->configurationWith([
+            'storage.type' => 'filesystem',
+            'storage.filesystem.root' => $root,
+        ]));
+
+        $factory->createForBackups()->put('set/manifest.json', '{}');
+
+        $this->assertFileExists($root . '/0/backups/set/manifest.json');
+        $this->assertSame(0o600, fileperms($root . '/0/backups/set/manifest.json') & 0o777);
+    }
+
+    public function testBackupsCanUseASeparateFilesystemRoot(): void
+    {
+        $attachments = $this->temporaryDirectory();
+        $backups = $this->temporaryDirectory();
+        $factory = new StorageFactory($this->configurationWith([
+            'storage.type' => 'filesystem',
+            'storage.filesystem.root' => $attachments,
+            'storage.backup.type' => 'filesystem',
+            'storage.backup.filesystem.root' => $backups,
+        ]));
+
+        $factory->createForBackups()->put('set/manifest.json', '{}');
+
+        $this->assertFileExists($backups . '/0/backups/set/manifest.json');
+        $this->assertDirectoryDoesNotExist($attachments . '/0/backups');
+    }
+
+    public function testASeparateFilesystemBackupLocationNeedsARoot(): void
+    {
+        $factory = new StorageFactory($this->configurationWith(['storage.backup.type' => 'filesystem']));
+
+        $this->expectException(StorageException::class);
+        $this->expectExceptionMessage('storage.backup.filesystem.root');
+        $factory->createForBackups();
+    }
+
+    public function testAnUnknownBackupStorageTypeIsRejected(): void
+    {
+        $factory = new StorageFactory($this->configurationWith(['storage.backup.type' => 'ftp']));
+
+        $this->expectException(StorageException::class);
+        $this->expectExceptionMessage('Unsupported backup storage type: ftp');
+        $factory->createForBackups();
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    private function configurationWith(array $values): Configuration
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willReturnCallback(static fn(string $key): ?string => $values[$key] ?? null);
+
+        return $configuration;
+    }
+
+    private function temporaryDirectory(): string
+    {
+        $directory = sys_get_temp_dir() . '/pmf-factory-' . bin2hex(random_bytes(4));
+        $this->tempDirectories[] = $directory;
+
+        return $directory;
     }
 
     private function createTenantContext(int $tenantId): TenantContext
