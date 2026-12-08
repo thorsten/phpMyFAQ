@@ -34,6 +34,8 @@ use Throwable;
 #[AsCommand(name: 'phpmyfaq:backup:list', description: 'List the available backups, newest first')]
 final class BackupListCommand extends Command
 {
+    private const array FORMATS = ['table', 'json'];
+
     /**
      * @param Closure(): BackupService $backupService resolved when the command runs, so that a backup
      *                                               storage that cannot be built only fails this command
@@ -58,6 +60,18 @@ final class BackupListCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $symfonyStyle = new SymfonyStyle($input, $output);
+        /** @var mixed $format */
+        $format = $input->getOption('format');
+        if (!in_array($format, self::FORMATS, strict: true)) {
+            $symfonyStyle
+                ->getErrorStyle()
+                ->error(sprintf(
+                    'Unknown format "%s". Use one of: %s.',
+                    is_string($format) ? $format : '',
+                    implode(', ', self::FORMATS),
+                ));
+            return Command::FAILURE;
+        }
 
         try {
             $rows = array_map(fn(BackupManifest $manifest): array => [
@@ -72,7 +86,7 @@ final class BackupListCommand extends Command
             return Command::FAILURE;
         }
 
-        if ($input->getOption('format') === 'json') {
+        if ($format === 'json') {
             $output->writeln(json_encode($rows, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
             return Command::SUCCESS;
         }

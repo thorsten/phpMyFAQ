@@ -230,6 +230,16 @@ final class BackupCommandsTest extends TestCase
         $this->assertSame(['database.sql.gz'], $decoded[0]['parts']);
     }
 
+    public function testListRefusesAnUnknownFormat(): void
+    {
+        $tester = $this->run_(new BackupListCommand($this->lazyService()), ['--format' => 'xml']);
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('xml', $tester->getErrorOutput());
+        $this->assertStringContainsString('table', $tester->getErrorOutput());
+        $this->assertStringContainsString('json', $tester->getErrorOutput());
+    }
+
     public function testListSurvivesASetWithHostilePartSizes(): void
     {
         $good = $this->service->create(withFiles: false)->manifest;
@@ -314,6 +324,22 @@ final class BackupCommandsTest extends TestCase
 
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
         $this->assertStringContainsString('signature was not verified', $tester->getDisplay() . $tester->getErrorOutput());
+    }
+
+    public function testRestoreSaysBeforeTheQuestionThatTheSignatureWillNotBeVerified(): void
+    {
+        $manifest = $this->service->create(withFiles: false)->manifest;
+        unlink($this->root . '/backup.key');
+
+        $tester = $this->run_(
+            new BackupRestoreCommand($this->lazyService()),
+            ['id' => $manifest->id->value, '--force-version' => true, '--skip-signature' => true],
+            ['no'],
+        );
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('signature will not be verified', $tester->getErrorOutput());
+        $this->assertStringContainsString('Nothing was restored', $tester->getErrorOutput());
     }
 
     public function testPruneNeedsALimitAndHonoursDryRun(): void

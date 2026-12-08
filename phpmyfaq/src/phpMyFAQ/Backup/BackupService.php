@@ -157,6 +157,14 @@ final readonly class BackupService
     }
 
     /**
+     * Skipping only covers a server without the key; a key that says "no" is never overridden.
+     */
+    public function willVerifySignature(RestoreOptions $options): bool
+    {
+        return $this->signer->hasKey() || !$options->skipSignature;
+    }
+
+    /**
      * @return list<BackupId> the deleted sets; with $dryRun the sets that would be deleted
      */
     public function prune(RetentionPolicy $policy, bool $dryRun): array
@@ -207,8 +215,7 @@ final readonly class BackupService
      */
     private function verifySignature(BackupManifest $manifest, RestoreOptions $options): bool
     {
-        // Skipping only covers a server without the key; a key that says "no" is never overridden.
-        if (!$this->signer->hasKey() && $options->skipSignature) {
+        if (!$this->willVerifySignature($options)) {
             return false;
         }
 
