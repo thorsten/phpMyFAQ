@@ -33,6 +33,8 @@ use SensitiveParameter;
  */
 class PdoSqlsrv implements DatabaseDriver
 {
+    use QueryLogTrait;
+
     /**
      * @var string[] Tables.
      */
@@ -53,11 +55,6 @@ class PdoSqlsrv implements DatabaseDriver
     {
         return $this->pdo ?? throw new Exception(message: 'There is no open database connection.');
     }
-
-    /**
-     * The query log string.
-     */
-    private string $sqlLog = '';
 
     /**
      * The last query result for tracking affected rows.
@@ -349,7 +346,7 @@ class PdoSqlsrv implements DatabaseDriver
     public function query(string $query, int $offset = 0, int $rowcount = 0): mixed
     {
         $query = SqlServerUnicodeLiterals::apply($query);
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (0 < $rowcount) {
             $query .= sprintf(' OFFSET %d ROWS FETCH NEXT %d ROWS ONLY', $offset, $rowcount);
@@ -369,7 +366,7 @@ class PdoSqlsrv implements DatabaseDriver
         }
 
         if (false === $result) {
-            $this->sqlLog .= (string) $this->pdo()->errorCode() . ': ' . $this->error();
+            $this->appendToLog((string) $this->pdo()->errorCode() . ': ' . $this->error());
         }
 
         $this->lastStatement = $result instanceof PDOStatement ? $result : null;
@@ -385,7 +382,7 @@ class PdoSqlsrv implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): PDOStatement
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!$this->pdo instanceof PDO) {
             throw new Exception('No database connection available for query: ' . $query);

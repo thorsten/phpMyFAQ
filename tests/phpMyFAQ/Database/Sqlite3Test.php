@@ -544,4 +544,16 @@ class Sqlite3Test extends TestCase
         $this->assertFalse($this->sqlite3->queryPrepared('INSERT INTO items (id) VALUES (?)', [1]));
         $this->assertStringContainsString('UNIQUE constraint failed', $this->sqlite3->log());
     }
+
+    public function testTheQueryLogStopsGrowingAtItsLimit(): void
+    {
+        $this->sqlite3->connect(':memory:', '', '');
+        $comment = str_repeat('x', 100_000);
+        for ($i = 0; $i < 30; ++$i) {
+            $this->sqlite3->query('SELECT 1 -- ' . $comment);
+        }
+
+        $this->assertStringStartsWith('SELECT 1 -- x', $this->sqlite3->log());
+        $this->assertLessThanOrEqual(1_048_576 + 100_011, strlen($this->sqlite3->log()));
+    }
 }

@@ -32,14 +32,13 @@ use SensitiveParameter;
  */
 class Sqlsrv implements DatabaseDriver
 {
+    use QueryLogTrait;
+
     /** @var string[] Tables */
     public array $tableNames = [];
 
     /** @var resource|bool */
     private $conn = false;
-
-    /** The query log string. */
-    private string $sqlLog = '';
 
     /** @var resource|false|null The last query result for tracking affected rows. */
     private mixed $lastResult = null;
@@ -254,7 +253,7 @@ class Sqlsrv implements DatabaseDriver
     public function query(string $query, int $offset = 0, int $rowcount = 0): mixed
     {
         $query = SqlServerUnicodeLiterals::apply($query);
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!is_resource($this->conn)) {
             return false;
@@ -267,7 +266,7 @@ class Sqlsrv implements DatabaseDriver
         $result = sqlsrv_query($this->conn, $query, [], $this->cursorOptions($query));
 
         if (!$result) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
         }
 
         $this->lastResult = $result;
@@ -282,7 +281,7 @@ class Sqlsrv implements DatabaseDriver
      */
     public function queryPrepared(string $query, array $params): mixed
     {
-        $this->sqlLog .= $query;
+        $this->appendToLog($query);
 
         if (!is_resource($this->conn)) {
             return false;
@@ -291,7 +290,7 @@ class Sqlsrv implements DatabaseDriver
         $result = sqlsrv_query($this->conn, $query, $params, $this->cursorOptions($query));
 
         if (!$result) {
-            $this->sqlLog .= $this->error();
+            $this->appendToLog($this->error());
         }
 
         $this->lastResult = $result;
