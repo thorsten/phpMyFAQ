@@ -33,6 +33,7 @@ use phpMyFAQ\Link;
 use phpMyFAQ\Utils;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\UrlAttributeSanitizer;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -163,8 +164,21 @@ class FaqHelper extends AbstractHelper
             $this->configuration->getAllowedMediaHosts(),
         );
         $allowedHosts[] = Request::createFromGlobals()->getHost();
+        // The default URL sanitizer is replaced by one that additionally keeps
+        // Base64-encoded raster images on <img> elements; "data" stays out of the
+        // allowed schemes, so it remains blocked for iframes, links and other media.
+        $sanitizerConfig = new HtmlSanitizerConfig();
+        foreach ($sanitizerConfig->getAttributeSanitizers() as $attributeSanitizer) {
+            if (!$attributeSanitizer instanceof UrlAttributeSanitizer) {
+                continue;
+            }
+
+            $sanitizerConfig = $sanitizerConfig->withoutAttributeSanitizer($attributeSanitizer);
+        }
+
         $htmlSanitizer = new HtmlSanitizer(
-            (new HtmlSanitizerConfig())
+            $sanitizerConfig
+                ->withAttributeSanitizer(new MediaUrlAttributeSanitizer())
                 ->withMaxInputLength($contentLength + 1)
                 ->allowSafeElements()
                 ->allowRelativeLinks()

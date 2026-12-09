@@ -11,6 +11,7 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 
@@ -171,16 +172,92 @@ class FaqHelperTest extends TestCase
         $this->assertSame('<p>Before</p><p>After</p>', $actualOutput);
     }
 
-    public function testCleanUpContentDropsDataLinksAndDataImages(): void
+    public function testCleanUpContentDropsDataLinks(): void
     {
         $content =
             '<p><a href="data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==">x</a>'
-            . '<img src="data:image/png;base64,iVBORw0KGgo="></p>';
+            . '<a href="data:image/png;base64,iVBORw0KGgo=">y</a></p>';
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
         $this->assertStringNotContainsString('data:', $actualOutput);
         $this->assertStringContainsString('<a>x</a>', $actualOutput);
+        $this->assertStringContainsString('<a>y</a>', $actualOutput);
+    }
+
+    #[DataProvider('allowedDataImageProvider')]
+    public function testCleanUpContentKeepsBase64RasterImages(string $source): void
+    {
+        $content = '<p><img src="' . $source . '" alt="Pasted"></p>';
+
+        $actualOutput = $this->faqHelper->cleanUpContent($content);
+
+        // The sanitizer writes "=" and "+" as character references, which browsers decode again
+        $this->assertSame('<p><img src="' . $source . '" alt="Pasted" /></p>', html_entity_decode($actualOutput));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function allowedDataImageProvider(): array
+    {
+        return [
+            'png' => ['data:image/png;base64,iVBORw0KGgo='],
+            'jpeg' => ['data:image/jpeg;base64,/9j/4AAQSkZJRg=='],
+            'gif' => ['data:image/gif;base64,R0lGODlhAQABAAAAACw='],
+            'webp' => ['data:image/webp;base64,UklGRhIAAABXRUJQ+/8='],
+        ];
+    }
+
+    #[DataProvider('forbiddenDataImageProvider')]
+    public function testCleanUpContentDropsOtherDataUrlsOnImages(string $source): void
+    {
+        $content = '<p><img src="' . $source . '" alt="Pasted"></p>';
+
+        $actualOutput = $this->faqHelper->cleanUpContent($content);
+
+        $this->assertStringNotContainsString('data:', strtolower($actualOutput));
+        $this->assertStringNotContainsString('src=', $actualOutput);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function forbiddenDataImageProvider(): array
+    {
+        return [
+            'svg' => ['data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+'],
+            'html' => ['data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=='],
+            'not base64 encoded' => ['data:image/png,iVBORw0KGgo='],
+            'extra parameter' => ['data:image/png;charset=utf-8;base64,iVBORw0KGgo='],
+            'invalid payload characters' => ['data:image/png;base64,iVBOR&quot;w0KGgo='],
+            'whitespace in payload' => ['data:image/png;base64,iVBOR w0KGgo='],
+            'empty payload' => ['data:image/png;base64,'],
+            'padding only' => ['data:image/png;base64,=='],
+            'uppercase scheme' => ['DATA:image/png;base64,iVBORw0KGgo='],
+            'leading whitespace' => [' data:image/png;base64,iVBORw0KGgo='],
+        ];
+    }
+
+    public function testCleanUpContentDropsBase64ImagesOutsideImageSource(): void
+    {
+        $dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+        $content =
+            '<p>Before</p>'
+            . '<iframe src="'
+            . $dataUrl
+            . '"></iframe>'
+            . '<img srcset="'
+            . $dataUrl
+            . ' 1x" alt="a">'
+            . '<video poster="'
+            . $dataUrl
+            . '"></video>'
+            . '<p>After</p>';
+
+        $actualOutput = $this->faqHelper->cleanUpContent($content);
+
+        $this->assertStringNotContainsString('data:', $actualOutput);
     }
 
     public function testCleanUpEmptyIframes(): void
