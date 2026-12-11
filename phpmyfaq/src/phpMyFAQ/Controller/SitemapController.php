@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller;
 
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Seo\SitemapXmlService;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,6 +40,7 @@ final class SitemapController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: '/sitemap.gz', name: 'public.sitemap.gz')]
+    #[PublicAccess]
     public function sitemapGz(): Response
     {
         return $this->generateGzippedSitemap();
@@ -50,6 +52,7 @@ final class SitemapController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: '/sitemap.xml.gz', name: 'public.sitemap.xml.gz')]
+    #[PublicAccess]
     public function sitemapXmlGz(): Response
     {
         return $this->generateGzippedSitemap();
@@ -59,6 +62,7 @@ final class SitemapController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: '/sitemap.xml', name: 'public.sitemap.xml')]
+    #[PublicAccess]
     public function index(): Response
     {
         $xml = $this->sitemapXmlService->generateXml();

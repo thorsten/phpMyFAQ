@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend;
 
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -30,6 +31,7 @@ final class PrivacyController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/privacy.html', name: 'public.privacy', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         return $this->handleStaticPageRedirect('main.privacyURL', $request);

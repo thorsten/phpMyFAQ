@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Frontend;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Sitemap;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -45,6 +46,7 @@ final class SitemapController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/sitemap/{letter}/{language}.html', name: 'public.sitemap', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $letter = Filter::filterVar($request->attributes->get('letter'), FILTER_SANITIZE_SPECIAL_CHARS);

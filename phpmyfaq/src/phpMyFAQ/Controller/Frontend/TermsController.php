@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend;
 
 use Exception;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,6 +32,7 @@ final class TermsController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/terms.html', name: 'public.terms', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         return $this->handleStaticPageRedirect('main.termsURL', $request);

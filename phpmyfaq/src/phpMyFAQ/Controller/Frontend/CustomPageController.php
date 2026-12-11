@@ -24,6 +24,7 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\Entity\SeoEntity;
 use phpMyFAQ\Enums\SeoType;
 use phpMyFAQ\Helper\FaqHelper;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Strings;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,6 +47,7 @@ final class CustomPageController extends AbstractFrontController
      * @throws Exception|LoaderError|\Exception
      */
     #[Route(path: '/page/{slug}.html', name: 'public.page', requirements: ['slug' => '[a-z0-9\-_]+'], methods: ['GET'])]
+    #[PublicAccess]
     public function show(Request $request): Response
     {
         $slug = (string) $request->attributes->get('slug', '');

@@ -28,6 +28,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Date;
 use phpMyFAQ\Enums\AuthenticationSourceType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
@@ -57,6 +58,7 @@ final class UserController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/request-removal', name: 'public.user.request-removal', methods: ['GET'])]
+    #[PublicAccess]
     public function requestRemoval(Request $request): Response
     {
         if (!$this->currentUser->isLoggedIn()) {
@@ -84,6 +86,7 @@ final class UserController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/bookmarks', name: 'public.user.bookmarks', methods: ['GET'])]
+    #[PublicAccess]
     public function bookmarks(Request $request): Response
     {
         if (!$this->currentUser->isLoggedIn()) {
@@ -112,6 +115,7 @@ final class UserController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/register', name: 'public.user.register', methods: ['GET'])]
+    #[PublicAccess]
     public function register(Request $request): Response
     {
         if (!$this->configuration->get('security.enableRegistration')) {
@@ -146,6 +150,7 @@ final class UserController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/reset-password', name: 'public.user.reset-password', methods: ['GET'])]
+    #[PublicAccess]
     public function resetPassword(Request $request): Response
     {
         $userId = (int) Filter::filterVar($request->query->get('u'), FILTER_VALIDATE_INT);
@@ -214,6 +219,7 @@ final class UserController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/ucp', name: 'public.user.ucp', methods: ['GET'])]
+    #[PublicAccess]
     public function ucp(Request $request): Response
     {
         if (!$this->currentUser->isLoggedIn()) {

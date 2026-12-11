@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Frontend;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Api\OAuthDiscoveryService;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -64,6 +65,7 @@ final class OAuthDiscoveryController extends AbstractController
         ]),
     )]
     #[Route(path: '/.well-known/oauth-authorization-server', name: 'public.oauth.discovery', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): JsonResponse
     {
         if (!$this->oAuthDiscoveryService->isEnabled()) {

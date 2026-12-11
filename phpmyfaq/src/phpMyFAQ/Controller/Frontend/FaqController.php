@@ -39,6 +39,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Services;
@@ -78,6 +79,7 @@ final class FaqController extends AbstractFrontController
      * @throws Exception|LoaderError|\Exception
      */
     #[Route(path: '/add-faq.html', name: 'public.faq.add', methods: ['GET'])]
+    #[PublicAccess]
     public function add(Request $request): Response
     {
         // Get current groups
@@ -174,6 +176,7 @@ final class FaqController extends AbstractFrontController
      * @throws Exception|\Exception
      */
     #[Route(path: '/solution_id_{solutionId}.html', name: 'public.faq.solution', methods: ['GET'])]
+    #[PublicAccess]
     public function solution(Request $request): Response
     {
         $solutionId = Filter::filterVar($request->attributes->get('solutionId'), FILTER_VALIDATE_INT, 0);
@@ -217,6 +220,7 @@ final class FaqController extends AbstractFrontController
      * @throws Exception|\Exception
      */
     #[Route(path: '/content/{faqId}/{faqLang}', name: 'public.faq.redirect', methods: ['GET'])]
+    #[PublicAccess]
     public function contentRedirect(Request $request): Response
     {
         $faqId = Filter::filterVar($request->attributes->get('faqId'), FILTER_VALIDATE_INT, 0);
@@ -297,6 +301,7 @@ final class FaqController extends AbstractFrontController
         requirements: ['faqLang' => '[a-z]{2}(?:[_-][a-zA-Z]{2})?'],
         methods: ['GET'],
     )]
+    #[PublicAccess]
     public function show(Request $request): Response
     {
         // Get parameters

@@ -23,6 +23,7 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Helper\FaqHelper;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\CategoryNameTwigExtension;
 use phpMyFAQ\Twig\Extensions\CreateLinkTwigExtension;
@@ -49,6 +50,7 @@ final class OverviewController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/overview.html', name: 'public.overview', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);

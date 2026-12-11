@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Frontend;
 use Exception;
 use phpMyFAQ\Captcha\CaptchaInterface;
 use phpMyFAQ\Captcha\Helper\CaptchaHelperInterface;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,6 +42,7 @@ final class ContactController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/contact.html', name: 'public.contact', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $contactText = nl2br((string) $this->configuration->get('main.contactInformation'));
