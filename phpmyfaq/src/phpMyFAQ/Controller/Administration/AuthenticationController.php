@@ -22,6 +22,8 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -43,6 +45,7 @@ final class AuthenticationController extends AbstractAdministrationController im
     }
 
     #[Route(path: '/authenticate', name: 'admin.auth.authenticate', methods: ['POST'])]
+    #[PublicAccess]
     public function authenticate(Request $request): RedirectResponse
     {
         if ($this->currentUser->isLoggedIn()) {
@@ -121,6 +124,7 @@ final class AuthenticationController extends AbstractAdministrationController im
      * @throws \Exception
      */
     #[Route(path: '/login', name: 'admin.auth.login', methods: ['GET'])]
+    #[PublicAccess]
     public function login(Request $request): Response
     {
         // Redirect to authenticate if SSO is enabled and the user is already authenticated
@@ -166,10 +170,9 @@ final class AuthenticationController extends AbstractAdministrationController im
      * @throws \Exception
      */
     #[Route(path: '/logout', name: 'admin.auth.logout', methods: ['GET'])]
+    #[Authenticated]
     public function logout(Request $request): RedirectResponse
     {
-        $this->userIsAuthenticated();
-
         $redirectResponse = new RedirectResponse(url: $this->configuration->getDefaultUrl() . 'admin/login');
 
         $csrfToken = Filter::filterVar($request->query->get(key: 'csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -209,6 +212,7 @@ final class AuthenticationController extends AbstractAdministrationController im
      * @throws \Exception
      */
     #[Route(path: '/token', name: 'admin.auth.token', methods: ['GET'])]
+    #[PublicAccess]
     public function token(Request $request): Response
     {
         if ($this->currentUser->isLoggedIn()) {
@@ -240,6 +244,7 @@ final class AuthenticationController extends AbstractAdministrationController im
      * @throws \Exception
      */
     #[Route(path: '/check', name: 'admin.auth.check', methods: ['POST'])]
+    #[PublicAccess]
     public function check(Request $request): RedirectResponse
     {
         if ($this->currentUser->isLoggedIn()) {

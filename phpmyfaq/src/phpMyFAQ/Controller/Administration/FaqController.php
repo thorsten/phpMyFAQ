@@ -49,6 +49,7 @@ use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Question;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
@@ -88,12 +89,11 @@ final class FaqController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/faqs', name: 'admin.faqs', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
         // The overview only lists FAQs; its data endpoint (admin.api.faqs) and the menu entry are gated on
         // FAQ_EDIT, and every row action enforces its own right (approve, delete, ...) in the API.
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);
@@ -122,10 +122,9 @@ final class FaqController extends AbstractAdministrationController
      * @todo refactor Twig template variables
      */
     #[Route(path: '/faq/add', name: 'admin.faq.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);
@@ -208,10 +207,9 @@ final class FaqController extends AbstractAdministrationController
     }
 
     #[Route(path: '/faq/add/{categoryId}/{categoryLanguage}', name: 'admin.faq.add.category', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function addInCategory(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);
@@ -285,10 +283,9 @@ final class FaqController extends AbstractAdministrationController
      * @todo refactor Twig template variables
      */
     #[Route(path: '/faq/edit/{faqId}/{faqLanguage}', name: 'admin.faq.edit', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $faqId = (int) Filter::filterVar($request->attributes->get('faqId'), FILTER_VALIDATE_INT);
@@ -435,10 +432,9 @@ final class FaqController extends AbstractAdministrationController
      * @todo refactor Twig template variables
      */
     #[Route(path: '/faq/copy/{faqId}/{faqLanguage}', name: 'admin.faq.copy', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function copy(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);
@@ -511,10 +507,9 @@ final class FaqController extends AbstractAdministrationController
      * @todo refactor Twig template variables
      */
     #[Route(path: '/faq/translate/{faqId}/{faqLanguage}', name: 'admin.faq.translate', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_TRANSLATE)]
     public function translate(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_TRANSLATE);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);
@@ -586,10 +581,9 @@ final class FaqController extends AbstractAdministrationController
      * @todo refactor Twig template variables
      */
     #[Route(path: '/faq/answer/{questionId}/{faqLanguage}', name: 'admin.faq.answer', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function answer(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);

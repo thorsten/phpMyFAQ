@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Glossary;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,12 +44,9 @@ final class GlossaryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/glossary', name: 'admin.glossary', methods: ['GET'])]
+    #[IsGranted(PermissionType::GLOSSARY_ADD, PermissionType::GLOSSARY_EDIT, PermissionType::GLOSSARY_DELETE)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::GLOSSARY_ADD);
-        $this->userHasPermission(PermissionType::GLOSSARY_EDIT);
-        $this->userHasPermission(PermissionType::GLOSSARY_DELETE);
-
         $this->glossary->setLanguage($this->configuration->getLanguage()->getLanguage());
 
         return $this->render('@admin/content/glossary.twig', [

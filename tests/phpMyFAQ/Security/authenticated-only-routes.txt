@@ -4,3 +4,6 @@ phpMyFAQ\Controller\Administration\Api\DashboardController::resetLayout
 phpMyFAQ\Controller\Administration\Api\DashboardController::saveLayout
 phpMyFAQ\Controller\Administration\Api\JobsController::advance
 phpMyFAQ\Controller\Administration\Api\JobsController::show
+phpMyFAQ\Controller\Administration\AuthenticationController::logout
+phpMyFAQ\Controller\Administration\DashboardController::index
+phpMyFAQ\Controller\Administration\FaqTemplateController::index

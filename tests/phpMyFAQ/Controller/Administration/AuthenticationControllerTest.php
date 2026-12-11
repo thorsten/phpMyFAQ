@@ -12,6 +12,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -34,6 +35,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class AuthenticationControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -213,7 +216,7 @@ final class AuthenticationControllerTest extends TestCase
         $controller = $this->createController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->logout($request);
+        $this->callWithAccessControl($controller, 'logout', $this->createGuestContainer(), $request);
     }
 
     /**

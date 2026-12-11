@@ -24,6 +24,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Helper\CategoryHelper;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -47,10 +48,9 @@ final class ExportController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/export', name: 'admin.export', methods: ['GET'])]
+    #[IsGranted(PermissionType::EXPORT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::EXPORT);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, [], false);

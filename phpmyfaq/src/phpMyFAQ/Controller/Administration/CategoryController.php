@@ -37,6 +37,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\UserHelper;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
@@ -67,10 +68,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category', name: 'admin.category', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         $currentUserId = $this->currentUser->getUserId();
 
         $category = new Category($this->configuration, [], withPermission: false);
@@ -138,10 +138,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/add', name: 'admin.category.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $this->adminCategory->setUser($currentAdminUser);
@@ -165,10 +164,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/add/{parentId}/{language}', name: 'admin.category.add.child', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_ADD)]
     public function addChild(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_ADD);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $this->adminCategory->setUser($currentAdminUser);
@@ -210,10 +208,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/create', name: 'admin.category.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::CATEGORY_ADD)]
     public function create(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_ADD);
-
         $csrfToken = Filter::filterVar($request->request->get(key: 'pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken(page: 'save-category', requestToken: $csrfToken)) {
             throw new Exception('Invalid CSRF token');
@@ -385,10 +382,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/edit/{categoryId}', name: 'admin.category.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $categoryId = (int) Filter::filterVar(
@@ -475,10 +471,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/hierarchy', name: 'admin.category.hierarchy', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function hierarchy(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, [], withPermission: false);
@@ -548,10 +543,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/translate/{categoryId}', name: 'admin.category.translate', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function translate(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $categoryPermission = new CategoryPermission($this->configuration);
@@ -607,10 +601,9 @@ final class CategoryController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/category/update', name: 'admin.category.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function update(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         $csrfToken = Filter::filterVar($request->request->get(key: 'pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken(page: 'update-category', requestToken: $csrfToken)) {
             throw new Exception(message: 'Invalid CSRF token');

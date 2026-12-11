@@ -24,6 +24,7 @@ use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\PermissionTranslationTwigExtension;
@@ -49,12 +50,9 @@ final class GroupController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/group', name: 'admin.group', methods: ['GET'])]
+    #[IsGranted(PermissionType::GROUP_ADD, PermissionType::GROUP_EDIT, PermissionType::GROUP_DELETE)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::GROUP_ADD);
-        $this->userHasPermission(PermissionType::GROUP_EDIT);
-        $this->userHasPermission(PermissionType::GROUP_DELETE);
-
         $this->addExtension(new AttributeExtension(PermissionTranslationTwigExtension::class));
         return $this->render('@admin/user/group.twig', [
             ...$this->getHeader($request),
@@ -69,10 +67,9 @@ final class GroupController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/group/add', name: 'admin.group.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::GROUP_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::GROUP_ADD);
-
         $this->addExtension(new AttributeExtension(PermissionTranslationTwigExtension::class));
         return $this->render('@admin/user/group.add.twig', [
             ...$this->getHeader($request),
@@ -88,10 +85,9 @@ final class GroupController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/group/create', name: 'admin.group.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::GROUP_ADD)]
     public function create(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::GROUP_ADD);
-
         $csrfToken = $request->request->get('pmf-csrf-token');
         if (!Token::getInstance($this->session)->verifyToken('add-group', is_string($csrfToken) ? $csrfToken : '')) {
             throw new UnauthorizedHttpException('Invalid CSRF token');

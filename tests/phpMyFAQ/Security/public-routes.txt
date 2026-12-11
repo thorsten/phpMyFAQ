@@ -1,0 +1,4 @@
+phpMyFAQ\Controller\Administration\AuthenticationController::authenticate
+phpMyFAQ\Controller\Administration\AuthenticationController::check
+phpMyFAQ\Controller\Administration\AuthenticationController::login
+phpMyFAQ\Controller\Administration\AuthenticationController::token

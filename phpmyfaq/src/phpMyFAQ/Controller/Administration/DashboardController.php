@@ -30,6 +30,7 @@ use phpMyFAQ\Environment;
 use phpMyFAQ\Faq\EditScope;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
@@ -58,10 +59,9 @@ final class DashboardController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/', name: 'admin.dashboard', methods: ['GET', 'POST'])]
+    #[Authenticated]
     public function index(Request $request): Response
     {
-        $this->userIsAuthenticated();
-
         // Every widget is gated on the permission its data requires on the sibling admin routes,
         // so a logged-in user without admin rights gets an empty dashboard instead of the data.
         $canViewStatistics = $this->userMay(PermissionType::STATISTICS_VIEWLOGS);

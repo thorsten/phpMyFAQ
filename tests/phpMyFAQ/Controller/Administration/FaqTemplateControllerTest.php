@@ -13,6 +13,7 @@ use phpMyFAQ\FaqTemplate\FaqTemplate;
 use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -33,6 +34,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class FaqTemplateControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private const array ALL_RIGHTS = [
@@ -72,6 +74,8 @@ final class FaqTemplateControllerTest extends TestCase
 
         parent::tearDown();
     }
+
+    private ContainerInterface $container;
 
     /**
      * @param list<PermissionType> $rights the rights of the user
@@ -118,6 +122,7 @@ final class FaqTemplateControllerTest extends TestCase
                 default => null,
             });
 
+        $this->container = $container;
         $controller = new FaqTemplateController($this->repository);
         $controller->setContainer($container);
 
@@ -202,10 +207,15 @@ final class FaqTemplateControllerTest extends TestCase
      */
     public function testTheAddFormNeedsTheRightToAdd(): void
     {
+        $controller = $this->controller([PermissionType::FAQ_TEMPLATE_EDIT, PermissionType::FAQ_TEMPLATE_DELETE]);
+
         $this->expectException(ForbiddenException::class);
-        $this
-            ->controller([PermissionType::FAQ_TEMPLATE_EDIT, PermissionType::FAQ_TEMPLATE_DELETE])
-            ->add(Request::create('https://localhost/admin/faq-template/add'));
+        $this->callWithAccessControl(
+            $controller,
+            'add',
+            $this->container,
+            Request::create('https://localhost/admin/faq-template/add'),
+        );
     }
 
     private function editRequest(int $templateId): Request
@@ -250,8 +260,10 @@ final class FaqTemplateControllerTest extends TestCase
     {
         $this->repository->add(FaqTemplate::unsaved('Recipe', '<h2>Ingredients</h2>'));
 
+        $controller = $this->controller([PermissionType::FAQ_TEMPLATE_ADD]);
+
         $this->expectException(ForbiddenException::class);
-        $this->controller([PermissionType::FAQ_TEMPLATE_ADD])->edit($this->editRequest(1));
+        $this->callWithAccessControl($controller, 'edit', $this->container, $this->editRequest(1));
     }
 
     /**

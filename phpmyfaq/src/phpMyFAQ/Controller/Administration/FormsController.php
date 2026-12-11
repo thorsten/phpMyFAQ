@@ -25,6 +25,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Forms;
 use phpMyFAQ\Language\LanguageCodes;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -47,10 +48,9 @@ final class FormsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/forms', name: 'admin.forms', methods: ['GET'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
-
         return $this->render('@admin/configuration/forms.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),
@@ -71,10 +71,9 @@ final class FormsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/forms/translate/{formId}/{inputId}', name: 'admin.forms.translate', methods: ['GET'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function translate(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
-
         $formId = (int) Filter::filterVar($request->attributes->get('formId'), FILTER_VALIDATE_INT);
         $inputId = (int) Filter::filterVar($request->attributes->get('inputId'), FILTER_VALIDATE_INT);
 

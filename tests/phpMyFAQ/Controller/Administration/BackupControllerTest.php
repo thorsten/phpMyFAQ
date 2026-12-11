@@ -18,6 +18,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -41,6 +42,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class BackupControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -144,7 +147,7 @@ final class BackupControllerTest extends TestCase
         $controller = $this->createController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->index($request);
+        $this->callWithAccessControl($controller, 'index', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -496,11 +499,12 @@ final class BackupControllerTest extends TestCase
         file_put_contents($this->backupDirectory . '/a.sql', '-- backup');
         file_put_contents($this->backupDirectory . '/' . $token . '.name', 'a.sql');
         $controller = new BackupController($this->createStub(Backup::class), $this->backupDirectory);
-        $controller->setContainer($this->createControllerContainer(userId: 7));
+        $container = $this->createControllerContainer(userId: 7);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         try {
-            $controller->download(Request::create('/'), $token);
+            $this->callWithAccessControl($controller, 'download', $container, Request::create('/'), $token);
         } finally {
             self::assertFileExists($this->backupDirectory . '/a.sql');
         }
@@ -510,7 +514,13 @@ final class BackupControllerTest extends TestCase
     {
         $this->expectException(UnauthorizedHttpException::class);
 
-        $this->createController()->download(Request::create('/'), str_repeat('ab', 16));
+        $this->callWithAccessControl(
+            $this->createController(),
+            'download',
+            $this->createGuestContainer(),
+            Request::create('/'),
+            str_repeat('ab', 16),
+        );
     }
 
     private function createAuthenticatedController(?Backup $backup = null): BackupController
