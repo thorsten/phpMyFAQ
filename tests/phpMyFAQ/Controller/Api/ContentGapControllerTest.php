@@ -200,12 +200,47 @@ final class ContentGapControllerTest extends TestCase
         );
     }
 
+    public function testABearerKeyWithTheStatisticsReadScopeIsAcceptedForRatings(): void
+    {
+        $apiKey = 'pmf_0123456789abcdef0123456789abcdef01234567';
+        $this->storeApiKey($apiKey, 'statistics.read');
+
+        $response = $this->callWithAccessControl(
+            $this->controller(),
+            'ratings',
+            $this->createGuestContainer(),
+            $this->bearerRequest($apiKey),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+    }
+
+    public function testABearerKeyWithoutTheStatisticsReadScopeIsRejectedForRatings(): void
+    {
+        $apiKey = 'pmf_0123456789abcdef0123456789abcdef01234567';
+        $this->storeApiKey($apiKey, 'faq.read');
+
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionMessage('lacks the "statistics.read" scope');
+        $this->callWithAccessControl(
+            $this->controller(),
+            'ratings',
+            $this->createGuestContainer(),
+            $this->bearerRequest($apiKey),
+        );
+    }
+
     public function testABearerKeyWithTheStatisticsReadScopeIsAccepted(): void
     {
         $apiKey = 'pmf_0123456789abcdef0123456789abcdef01234567';
         $this->storeApiKey($apiKey, 'statistics.read');
 
-        $response = $this->controller()->searches($this->bearerRequest($apiKey));
+        $response = $this->callWithAccessControl(
+            $this->controller(),
+            'searches',
+            $this->createGuestContainer(),
+            $this->bearerRequest($apiKey),
+        );
 
         self::assertSame(200, $response->getStatusCode());
     }

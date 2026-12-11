@@ -138,7 +138,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateRequiresAllRequiredFieldsStillRequiresTheApiClientToken(): void
+    public function testCreateWithOnlyAUsernameIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -194,7 +194,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithMissingUsernameStillRequiresTheApiClientToken(): void
+    public function testCreateWithMissingUsernameIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'fullname' => 'Test User',
@@ -215,7 +215,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateWithMissingFullnameStillRequiresTheApiClientToken(): void
+    public function testCreateWithMissingFullnameIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -236,7 +236,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithMissingEmailStillRequiresTheApiClientToken(): void
+    public function testCreateWithMissingEmailIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -272,7 +272,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithEmptyUsernameStillRequiresTheApiClientToken(): void
+    public function testCreateWithEmptyUsernameIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => '',
@@ -294,7 +294,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithEmptyFullnameStillRequiresTheApiClientToken(): void
+    public function testCreateWithEmptyFullnameIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -316,7 +316,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateWithEmptyEmailStillRequiresTheApiClientToken(): void
+    public function testCreateWithEmptyEmailIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',

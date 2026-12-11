@@ -85,7 +85,7 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
@@ -119,7 +119,7 @@ class QuestionControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithMissingCategoryIdStillRequiresTheApiClientToken(): void
+    public function testCreateWithMissingCategoryIdIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'question' => 'Is this a test question?',
@@ -133,7 +133,7 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
@@ -191,7 +191,7 @@ class QuestionControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithInvalidCategoryIdStillRequiresTheApiClientToken(): void
+    public function testCreateWithInvalidCategoryIdIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'category-id' => 'invalid',
@@ -206,7 +206,7 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 }
