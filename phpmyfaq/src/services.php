@@ -81,6 +81,7 @@ use phpMyFAQ\Controller\Administration\Api\DashboardController as AdminApiDashbo
 use phpMyFAQ\Controller\Administration\Api\ElasticsearchController as AdminApiElasticsearchController;
 use phpMyFAQ\Controller\Administration\Api\ExportController as AdminApiExportController;
 use phpMyFAQ\Controller\Administration\Api\FaqController as AdminApiFaqController;
+use phpMyFAQ\Controller\Administration\Api\FaqTemplateController as AdminApiFaqTemplateController;
 use phpMyFAQ\Controller\Administration\Api\GlossaryController as AdminApiGlossaryController;
 use phpMyFAQ\Controller\Administration\Api\InstanceController as AdminApiInstanceController;
 use phpMyFAQ\Controller\Administration\Api\JobsController as AdminApiJobsController;
@@ -103,6 +104,7 @@ use phpMyFAQ\Controller\Administration\CommentsController as AdminCommentsContro
 use phpMyFAQ\Controller\Administration\DashboardController as AdminDashboardController;
 use phpMyFAQ\Controller\Administration\ExportController as AdminExportController;
 use phpMyFAQ\Controller\Administration\FaqController as AdminFaqController;
+use phpMyFAQ\Controller\Administration\FaqTemplateController as AdminFaqTemplateController;
 use phpMyFAQ\Controller\Administration\FormsController as AdminFormsController;
 use phpMyFAQ\Controller\Administration\GlossaryController as AdminGlossaryController;
 use phpMyFAQ\Controller\Administration\GroupController as AdminGroupController;
@@ -174,6 +176,7 @@ use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\MetaData;
 use phpMyFAQ\Faq\Statistics;
+use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Forms;
 use phpMyFAQ\Glossary;
 use phpMyFAQ\Helper\CategoryHelper;
@@ -566,6 +569,10 @@ return static function (ContainerConfigurator $container): void {
     ]);
 
     $services->set('phpmyfaq.glossary', Glossary::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
+    $services->set('phpmyfaq.faq-template.repository', FaqTemplateRepository::class)->args([
         service('phpmyfaq.configuration'),
     ]);
 
@@ -1159,6 +1166,9 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.push.web-push-service'),
         service('phpmyfaq.question.history'),
     ]);
+    $services->set(AdminApiFaqTemplateController::class, AdminApiFaqTemplateController::class)->args([
+        service('phpmyfaq.faq-template.repository'),
+    ]);
     $services->set(AdminApiGlossaryController::class, AdminApiGlossaryController::class)->args([
         service('phpmyfaq.glossary'),
     ]);
@@ -1360,6 +1370,10 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.faq.permission'),
         service('phpmyfaq.admin.changelog'),
         service('phpmyfaq.question'),
+        service('phpmyfaq.faq-template.repository'),
+    ]);
+    $services->set(AdminFaqTemplateController::class, AdminFaqTemplateController::class)->args([
+        service('phpmyfaq.faq-template.repository'),
     ]);
     $services->set(AdminFormsController::class, AdminFormsController::class)->args([
         service('phpmyfaq.forms'),

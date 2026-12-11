@@ -6,6 +6,7 @@ export * from './elasticsearch';
 export * from './export';
 export * from './faqs';
 export * from './forms';
+export * from './faq-template';
 export * from './glossary';
 export * from './group';
 export * from './instance';

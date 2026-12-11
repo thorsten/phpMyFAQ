@@ -8,6 +8,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 
 ### phpMyFAQ v4.3.0-dev - unreleased
 
+- added FAQ templates to give FAQs of the same kind a consistent layout (Thorsten)
 - added backup and restore on the command line with streamed dumps, signed manifests and storage on the filesystem or S3 (Thorsten)
 - changed PHP requirement to PHP 8.5 or later (Thorsten)
 - changed the minimum version for updates to phpMyFAQ 3.2.0 (Thorsten)

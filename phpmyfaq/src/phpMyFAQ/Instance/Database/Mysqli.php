@@ -332,6 +332,11 @@ class Mysqli extends Database implements DriverInterface
             tagging_name VARCHAR(255) NOT NULL ,
             PRIMARY KEY (tagging_id, tagging_name))
             DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
+        'faqtemplates' => 'CREATE TABLE %sfaqtemplates (
+            id INT(11) NOT NULL,
+            name VARCHAR(255) NOT NULL,
+            content TEXT NOT NULL,
+            PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faquser' => 'CREATE TABLE %sfaquser (
             user_id INT(11) NOT NULL,
             login VARCHAR(128) NOT NULL,

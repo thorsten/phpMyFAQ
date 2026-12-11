@@ -52,7 +52,7 @@ class SchemaInstallerTest extends TestCase
                 $createTableCount++;
             }
         }
-        $this->assertEquals(58, $createTableCount, 'Should generate CREATE TABLE for all 58 tables');
+        $this->assertEquals(59, $createTableCount, 'Should generate CREATE TABLE for all 59 tables');
     }
 
     #[DataProvider('dialectProvider')]

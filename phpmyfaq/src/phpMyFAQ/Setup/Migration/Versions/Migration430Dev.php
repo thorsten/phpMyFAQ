@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Setup\Migration\Versions;
 
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Setup\Migration\AbstractMigration;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
@@ -37,7 +38,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking; FAQ templates';
     }
 
     /**
@@ -70,6 +71,30 @@ readonly class Migration430Dev extends AbstractMigration
         $this->addRunnerConfiguration($recorder);
         $this->upgradeContentGaps($recorder);
         $this->replaceSessionTracking($recorder);
+        $this->addFaqTemplates($recorder);
+    }
+
+    /**
+     * FAQ templates: the table and the rights to manage them. Granting a right that exists is a no-op.
+     */
+    private function addFaqTemplates(OperationRecorder $recorder): void
+    {
+        if (!$this->tableExists('faqtemplates', 'id')) {
+            $recorder->addSql(
+                sprintf(
+                    'CREATE TABLE %s (id %s NOT NULL, name %s NOT NULL, content %s NOT NULL, PRIMARY KEY (id))',
+                    $this->table('faqtemplates'),
+                    $this->integerType(),
+                    $this->varcharType(255),
+                    $this->textType(),
+                ),
+                'Create faqtemplates',
+            );
+        }
+
+        $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_ADD->value, 'Right to add FAQ templates');
+        $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_EDIT->value, 'Right to edit FAQ templates');
+        $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_DELETE->value, 'Right to delete FAQ templates');
     }
 
     /**

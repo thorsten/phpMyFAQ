@@ -72,6 +72,9 @@ vi.mock('./content', () => ({
   handleAddGlossary: vi.fn(() => trackCall('handleAddGlossary')),
   onOpenUpdateGlossaryModal: vi.fn(() => trackCall('onOpenUpdateGlossaryModal')),
   handleUpdateGlossary: vi.fn(() => trackCall('handleUpdateGlossary')),
+  handleFaqTemplates: vi.fn(() => trackCall('handleFaqTemplates')),
+  handleFaqTemplateForm: vi.fn(() => trackCall('handleFaqTemplateForm')),
+  handleFaqTemplatePicker: vi.fn(() => trackCall('handleFaqTemplatePicker')),
   handleAddNews: vi.fn(() => trackCall('handleAddNews')),
   handleNews: vi.fn(() => trackCall('handleNews')),
   handleEditNews: vi.fn(() => trackCall('handleEditNews')),
@@ -205,6 +208,11 @@ describe('admin index.ts', () => {
     // Attachments
     expect(calls).toContain('handleDeleteAttachments');
     expect(calls).toContain('handleRefreshAttachments');
+
+    // FAQ templates
+    expect(calls).toContain('handleFaqTemplates');
+    expect(calls).toContain('handleFaqTemplateForm');
+    expect(calls).toContain('handleFaqTemplatePicker');
 
     // Glossary
     expect(calls).toContain('handleDeleteGlossary');

@@ -39,6 +39,7 @@ use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Faq\Permission as FaqPermission;
 use phpMyFAQ\Faq\PublicationWindow;
+use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Helper\LanguageHelper;
@@ -76,6 +77,7 @@ final class FaqController extends AbstractAdministrationController
         private readonly FaqPermission $faqPermission,
         private readonly Changelog $changelog,
         private readonly Question $question,
+        private readonly FaqTemplateRepository $faqTemplateRepository,
     ) {
         parent::__construct();
     }
@@ -689,6 +691,7 @@ final class FaqController extends AbstractAdministrationController
             'csrfTokenUploadAttachment' => $token->getTokenString('upload-attachment'),
             'isEditorEnabled' => $this->configuration->get(item: 'main.enableWysiwygEditor'),
             'isMarkdownEditorEnabled' => $this->configuration->get(item: 'main.enableMarkdownEditor'),
+            'faqTemplates' => $this->faqTemplateRepository->fetchAll(),
             'isBasicPermission' => $this->configuration->get(item: 'security.permLevel') === 'basic',
             'defaultUrl' => $this->configuration->getDefaultUrl(),
             'canBeNewRevision' => (bool) $this->configuration->get(item: 'records.enableAutoRevisions'),

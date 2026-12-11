@@ -78,6 +78,9 @@ import {
   handleEditPage,
   handleTranslatePage,
   handleSaveFaqData,
+  handleFaqTemplates,
+  handleFaqTemplateForm,
+  handleFaqTemplatePicker,
   handleSaveShortcut,
   handleDirtyState,
   handleCharacterCounters,
@@ -173,6 +176,11 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
   handleFaqCategoryTree();
   handleFaqTranslate();
   handleMarkdownForm();
+  handleFaqTemplatePicker();
+
+  // Content → FAQ templates
+  handleFaqTemplates();
+  handleFaqTemplateForm();
   handleAttachmentUploads();
   handleAttachmentDragAndDrop();
   handleFileFilter();

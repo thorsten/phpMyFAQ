@@ -216,6 +216,11 @@ abstract class AbstractAdministrationController extends AbstractController
         );
         $secLevelEntries['content'] .= $adminHelper->addMenuEntry(PermissionType::FAQ_EDIT->value, 'msgTags', 'tags');
         $secLevelEntries['content'] .= $adminHelper->addMenuEntry(
+            'add_faq_template+edit_faq_template+delete_faq_template',
+            'msgFaqTemplates',
+            'faq-templates',
+        );
+        $secLevelEntries['content'] .= $adminHelper->addMenuEntry(
             'addglossary+editglossary+delglossary',
             'ad_menu_glossary',
             'glossary',
@@ -383,6 +388,9 @@ abstract class AbstractAdministrationController extends AbstractController
             case 'admin.faq.edit':
             case 'admin.faq.translate':
             case 'admin.faqs':
+            case 'admin.faq-templates':
+            case 'admin.faq-template.add':
+            case 'admin.faq-template.edit':
             case 'admin.glossary':
             case 'admin.news':
             case 'admin.news.add':
