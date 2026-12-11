@@ -80,21 +80,28 @@ readonly class Migration430Dev extends AbstractMigration
     private function addFaqTemplates(OperationRecorder $recorder): void
     {
         if (!$this->tableExists('faqtemplates', 'id')) {
-            $recorder->addSql(
-                sprintf(
-                    'CREATE TABLE %s (id %s NOT NULL, name %s NOT NULL, content %s NOT NULL, PRIMARY KEY (id))',
-                    $this->table('faqtemplates'),
-                    $this->integerType(),
-                    $this->varcharType(255),
-                    $this->textType(),
-                ),
-                'Create faqtemplates',
-            );
+            $recorder->addSql($this->createFaqTemplatesTable(), 'Create faqtemplates');
         }
 
         $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_ADD->value, 'Right to add FAQ templates');
         $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_EDIT->value, 'Right to edit FAQ templates');
         $recorder->grantPermission(PermissionType::FAQ_TEMPLATE_DELETE->value, 'Right to delete FAQ templates');
+    }
+
+    /**
+     * On MySQL and MariaDB the table is created like the installer creates it: a TEXT column would cut a
+     * template at 64 KB, and the default character set of an old database may not store every character.
+     */
+    private function createFaqTemplatesTable(): string
+    {
+        return sprintf(
+            'CREATE TABLE %s (id %s NOT NULL, name %s NOT NULL, content %s NOT NULL, PRIMARY KEY (id))%s',
+            $this->table('faqtemplates'),
+            $this->integerType(),
+            $this->varcharType(255),
+            $this->isMySql() ? 'LONGTEXT' : $this->textType(),
+            $this->isMySql() ? ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB' : '',
+        );
     }
 
     /**

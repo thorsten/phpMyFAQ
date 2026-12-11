@@ -100,6 +100,11 @@ final class FaqTemplateController extends AbstractController
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
+        // Deleted by someone else since it was looked up: the update changed nothing.
+        if ($this->faqTemplateRepository->fetch($templateId) === null) {
+            return $this->json(['error' => Translation::get(key: 'msgFaqTemplateNotFound')], Response::HTTP_NOT_FOUND);
+        }
+
         return $this->json(['success' => Translation::get(key: 'msgFaqTemplateSaved')], Response::HTTP_OK);
     }
 

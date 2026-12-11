@@ -346,6 +346,30 @@ final class FaqTemplateControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testUpdateDoesNotReportATemplateAsSavedThatWasDeletedMeanwhile(): void
+    {
+        $this->repository->add(FaqTemplate::unsaved('Recipe', '<p>r</p>'));
+        // Stands in for another administrator who deletes the template between the lookup and the update.
+        $this->configuration
+            ->getDb()
+            ->query(
+                'CREATE TRIGGER deleted_meanwhile AFTER UPDATE ON faqtemplates '
+                . 'BEGIN DELETE FROM faqtemplates WHERE id = OLD.id; END',
+            );
+
+        $response = $this->controller([PermissionType::FAQ_TEMPLATE_EDIT])->update($this->request(
+            'PUT',
+            ['id' => 1, 'name' => 'How-to', 'content' => '<p>h</p>'],
+            'save-faq-template',
+        ));
+
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        $this->assertArrayNotHasKey('success', $this->decode($response));
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testDeleteReportsATemplateThatCouldNotBeDeleted(): void
     {
         $this->repository->add(FaqTemplate::unsaved('Recipe', '<p>r</p>'));
