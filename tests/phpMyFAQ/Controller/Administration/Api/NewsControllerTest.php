@@ -13,6 +13,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -25,12 +26,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(NewsController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class NewsControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -102,8 +106,8 @@ final class NewsControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = new NewsController();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -114,8 +118,8 @@ final class NewsControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = new NewsController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -126,8 +130,8 @@ final class NewsControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = new NewsController();
 
-        $this->expectException(\Exception::class);
-        $controller->update($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -138,8 +142,8 @@ final class NewsControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = new NewsController();
 
-        $this->expectException(\Exception::class);
-        $controller->activate($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activate', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -217,6 +221,21 @@ final class NewsControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
+    }
+
     private function createValidCsrfToken(Session $session, string $page): string
     {
         $token = \phpMyFAQ\Session\Token::getInstance($session)->getTokenString($page);
@@ -610,15 +629,16 @@ final class NewsControllerTest extends TestCase
     public function testUpdateRequiresNewsEditEvenWhenUserHoldsAddAndDelete(): void
     {
         $controller = new NewsController();
-        $controller->setContainer($this->createAuthenticatedContainer([
+        $container = $this->createAuthenticatedContainer([
             PermissionType::NEWS_ADD,
             PermissionType::NEWS_DELETE,
-        ]));
+        ]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "NEWS_EDIT" permission.');
 
-        $controller->update($this->updateRequest('irrelevant'));
+        $this->callWithAccessControl($controller, 'update', $container, $this->updateRequest('irrelevant'));
     }
 
     /**
@@ -627,12 +647,13 @@ final class NewsControllerTest extends TestCase
     public function testUpdateRequiresNewsEditWhenUserHoldsOnlyDelete(): void
     {
         $controller = new NewsController();
-        $controller->setContainer($this->createAuthenticatedContainer([PermissionType::NEWS_DELETE]));
+        $container = $this->createAuthenticatedContainer([PermissionType::NEWS_DELETE]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "NEWS_EDIT" permission.');
 
-        $controller->update($this->updateRequest('irrelevant'));
+        $this->callWithAccessControl($controller, 'update', $container, $this->updateRequest('irrelevant'));
     }
 
     /**
@@ -658,15 +679,16 @@ final class NewsControllerTest extends TestCase
     public function testDeleteStillRequiresNewsDelete(): void
     {
         $controller = new NewsController();
-        $controller->setContainer($this->createAuthenticatedContainer([
+        $container = $this->createAuthenticatedContainer([
             PermissionType::NEWS_ADD,
             PermissionType::NEWS_EDIT,
-        ]));
+        ]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "NEWS_DELETE" permission.');
 
-        $controller->delete(new Request([], [], [], [], [], [], json_encode([
+        $this->callWithAccessControl($controller, 'delete', $container, new Request([], [], [], [], [], [], json_encode([
             'csrfToken' => 'irrelevant',
             'id' => 1,
         ], JSON_THROW_ON_ERROR)));
@@ -678,15 +700,16 @@ final class NewsControllerTest extends TestCase
     public function testActivateStillRequiresNewsEdit(): void
     {
         $controller = new NewsController();
-        $controller->setContainer($this->createAuthenticatedContainer([
+        $container = $this->createAuthenticatedContainer([
             PermissionType::NEWS_ADD,
             PermissionType::NEWS_DELETE,
-        ]));
+        ]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "NEWS_EDIT" permission.');
 
-        $controller->activate(new Request([], [], [], [], [], [], json_encode([
+        $this->callWithAccessControl($controller, 'activate', $container, new Request([], [], [], [], [], [], json_encode([
             'csrfToken' => 'irrelevant',
             'id' => 1,
             'status' => 'y',

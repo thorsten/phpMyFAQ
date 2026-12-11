@@ -25,6 +25,7 @@ use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\News;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,10 +39,9 @@ final class NewsController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'news/create', name: 'admin.api.news.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::NEWS_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::NEWS_ADD);
-
         $data = $this->getJsonObject($request);
 
         $news = new News($this->configuration);
@@ -68,10 +68,9 @@ final class NewsController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'news/delete', name: 'admin.api.news.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::NEWS_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::NEWS_DELETE);
-
         $data = $this->getJsonObject($request);
 
         $news = new News($this->configuration);
@@ -98,10 +97,9 @@ final class NewsController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'news/update', name: 'admin.api.news.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::NEWS_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::NEWS_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $news = new News($this->configuration);
@@ -134,9 +132,9 @@ final class NewsController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'news/activate', name: 'admin.api.news.activate', methods: ['PUT'])]
+    #[IsGranted(PermissionType::NEWS_EDIT)]
     public function activate(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::NEWS_EDIT);
         $data = $this->getJsonObject($request);
 
         $news = new News($this->configuration);

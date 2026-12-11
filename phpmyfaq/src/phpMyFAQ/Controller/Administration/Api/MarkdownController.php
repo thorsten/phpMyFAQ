@@ -27,6 +27,7 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,10 +40,9 @@ final class MarkdownController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'content/markdown', name: 'admin.api.content.markdown', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function renderMarkdown(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null || !property_exists($data, 'text')) {

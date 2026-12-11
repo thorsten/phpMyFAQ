@@ -12,6 +12,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Strings;
@@ -25,11 +26,14 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[CoversClass(StopWordController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class StopWordControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -96,6 +100,21 @@ final class StopWordControllerTest extends TestCase
         @unlink($this->databasePath);
 
         parent::tearDown();
+    }
+
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
     }
 
     private function createAuthenticatedContainer(): ContainerInterface
@@ -165,10 +184,11 @@ final class StopWordControllerTest extends TestCase
     public function testListRequiresConfigurationEditPermission(): void
     {
         $controller = new StopWordController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->list(new Request(['language' => 'en']));
+        $this->callWithAccessControl($controller, 'list', $container, new Request(['language' => 'en']));
     }
 
     /**
@@ -191,8 +211,8 @@ final class StopWordControllerTest extends TestCase
         $request = new Request(['language' => 'en']);
         $controller = new StopWordController();
 
-        $this->expectException(\Exception::class);
-        $controller->list($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'list', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -207,8 +227,8 @@ final class StopWordControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = new StopWordController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -224,8 +244,8 @@ final class StopWordControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = new StopWordController();
 
-        $this->expectException(\Exception::class);
-        $controller->save($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'save', $this->createGuestContainer(), $request);
     }
 
     /**

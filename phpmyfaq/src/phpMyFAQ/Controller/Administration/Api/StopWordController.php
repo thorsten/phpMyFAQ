@@ -24,6 +24,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
@@ -35,10 +36,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class StopWordController extends AbstractController
 {
     #[Route(path: 'stopwords', name: 'admin.api.stopwords', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function list(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $language = Filter::filterVar($request->query->get('language'), FILTER_SANITIZE_SPECIAL_CHARS);
 
         $stopWords = new StopWords($this->configuration);
@@ -51,10 +51,9 @@ final class StopWordController extends AbstractController
     }
 
     #[Route(path: 'stopword/delete', name: 'admin.api.stopword.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $stopWordId = Filter::filterVar($data->stopWordId ?? null, FILTER_VALIDATE_INT);
@@ -77,10 +76,9 @@ final class StopWordController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'stopword/save', name: 'admin.api.stopword.save', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function save(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $stopWordId = Filter::filterVar($data->stopWordId ?? null, FILTER_VALIDATE_INT);

@@ -28,6 +28,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Instance\Search\Elasticsearch;
 use phpMyFAQ\Instance\Search\OpenSearch;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -144,10 +145,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/create', name: 'admin.api.page.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::PAGE_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_ADD);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -271,10 +271,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/delete', name: 'admin.api.page.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::PAGE_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_DELETE);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -314,10 +313,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/update', name: 'admin.api.page.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::PAGE_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_EDIT);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -412,9 +410,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/activate', name: 'admin.api.page.activate', methods: ['PUT'])]
+    #[IsGranted(PermissionType::PAGE_EDIT)]
     public function activate(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_EDIT);
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -471,10 +469,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/check-slug', name: 'admin.api.page.check-slug', methods: ['POST'])]
+    #[IsGranted(PermissionType::PAGE_ADD)]
     public function checkSlug(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_ADD);
-
         $data = $this->decodeJsonObject($request);
 
         if ($data === null) {
@@ -515,10 +512,9 @@ final class PageController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'page/list', name: 'admin.api.page.list', methods: ['GET'])]
+    #[IsGranted(PermissionType::PAGE_EDIT)]
     public function list(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::PAGE_EDIT);
-
         $customPage = new CustomPage($this->configuration);
 
         $limit = Filter::filterVar($request->query->get('limit'), FILTER_VALIDATE_INT, 25);

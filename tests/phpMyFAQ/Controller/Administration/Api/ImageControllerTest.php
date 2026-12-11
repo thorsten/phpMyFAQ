@@ -11,6 +11,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -25,12 +26,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ImageController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ImageControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -106,8 +110,8 @@ final class ImageControllerTest extends TestCase
         $request = new Request();
         $controller = new ImageController();
 
-        $this->expectException(\Exception::class);
-        $controller->upload($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'upload', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -127,6 +131,21 @@ final class ImageControllerTest extends TestCase
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
         self::assertFalse($payload['success']);
         self::assertSame(Response::HTTP_UNAUTHORIZED, $payload['data']['code']);
+    }
+
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
     }
 
     private function createAuthenticatedContainer(): ContainerInterface

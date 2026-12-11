@@ -12,6 +12,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
@@ -26,12 +27,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(TagController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class TagControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -98,6 +102,21 @@ final class TagControllerTest extends TestCase
         @unlink($this->databasePath);
 
         parent::tearDown();
+    }
+
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
     }
 
     private function createController(?Tags $tags = null): TagController
@@ -198,8 +217,8 @@ final class TagControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->update($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -210,8 +229,8 @@ final class TagControllerTest extends TestCase
         $request = new Request(['search' => 'foo']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->search($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'search', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -222,8 +241,8 @@ final class TagControllerTest extends TestCase
         $request = new Request([], [], ['tagId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -252,10 +271,11 @@ final class TagControllerTest extends TestCase
     public function testSearchIsForbiddenWhenAuthenticatedUserCanNeitherAddNorEditFaqs(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createContainerForPermissions());
+        $container = $this->createContainerForPermissions();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->search(new Request(['search' => 'foo']));
+        $this->callWithAccessControl($controller, 'search', $container, new Request(['search' => 'foo']));
     }
 
     /**

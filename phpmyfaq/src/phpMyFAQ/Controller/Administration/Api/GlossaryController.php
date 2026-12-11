@@ -24,6 +24,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Glossary;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -43,10 +44,9 @@ final class GlossaryController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'glossary/{glossaryId}/{glossaryLanguage}', name: 'admin.api.glossary', methods: ['GET'])]
+    #[IsGranted(PermissionType::GLOSSARY_EDIT)]
     public function fetch(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GLOSSARY_EDIT);
-
         $glossaryId = (int) Filter::filterVar($request->attributes->get('glossaryId'), FILTER_VALIDATE_INT);
         $glossaryLanguage = Filter::filterVar(
             $request->attributes->get('glossaryLanguage'),
@@ -63,10 +63,9 @@ final class GlossaryController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'glossary/delete', name: 'admin.api.glossary.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::GLOSSARY_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GLOSSARY_DELETE);
-
         $data = $this->getJsonObject($request);
 
         $glossaryId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT);
@@ -96,10 +95,9 @@ final class GlossaryController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'glossary/create', name: 'admin.api.glossary.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::GLOSSARY_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GLOSSARY_ADD);
-
         $data = $this->getJsonObject($request);
 
         $glossaryLanguage = Filter::filterVar($data->language ?? null, FILTER_SANITIZE_SPECIAL_CHARS, '');
@@ -124,10 +122,9 @@ final class GlossaryController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'glossary/update', name: 'admin.api.glossary.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::GLOSSARY_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GLOSSARY_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $glossaryId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT);
