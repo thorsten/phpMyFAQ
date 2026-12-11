@@ -12,6 +12,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Mail;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\RedisSessionHandler;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -26,12 +27,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ConfigurationController::class)]
 #[UsesNamespace('phpMyFAQ')]
 class ConfigurationControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -160,8 +164,8 @@ class ConfigurationControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->sendTestMail($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'sendTestMail', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -173,58 +177,58 @@ class ConfigurationControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->activateMaintenanceMode($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activateMaintenanceMode', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws Exception
      */
-    public function testSendTestMailWithInvalidJsonThrowsException(): void
+    public function testSendTestMailWithInvalidJsonStillRequiresAuthenticationFirst(): void
     {
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->sendTestMail($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'sendTestMail', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws \Exception
      */
-    public function testActivateMaintenanceModeWithInvalidJsonThrowsException(): void
+    public function testActivateMaintenanceModeWithInvalidJsonStillRequiresAuthenticationFirst(): void
     {
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->activateMaintenanceMode($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activateMaintenanceMode', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws Exception
      */
-    public function testSendTestMailWithMissingCsrfTokenThrowsException(): void
+    public function testSendTestMailWithMissingCsrfTokenStillRequiresAuthenticationFirst(): void
     {
         $requestData = json_encode([]);
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->sendTestMail($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'sendTestMail', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws \Exception
      */
-    public function testActivateMaintenanceModeWithMissingCsrfTokenThrowsException(): void
+    public function testActivateMaintenanceModeWithMissingCsrfTokenStillRequiresAuthenticationFirst(): void
     {
         $requestData = json_encode([]);
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->activateMaintenanceMode($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activateMaintenanceMode', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -240,33 +244,33 @@ class ConfigurationControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->testRedisConnection($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'testRedisConnection', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws Exception
      */
-    public function testTestRedisConnectionWithInvalidJsonThrowsException(): void
+    public function testTestRedisConnectionWithInvalidJsonStillRequiresAuthenticationFirst(): void
     {
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->testRedisConnection($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'testRedisConnection', $this->createGuestContainer(), $request);
     }
 
     /**
      * @throws Exception
      */
-    public function testTestRedisConnectionWithMissingCsrfTokenThrowsException(): void
+    public function testTestRedisConnectionWithMissingCsrfTokenStillRequiresAuthenticationFirst(): void
     {
         $requestData = json_encode([]);
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new ConfigurationController($this->mail);
 
-        $this->expectException(\Exception::class);
-        $controller->testRedisConnection($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'testRedisConnection', $this->createGuestContainer(), $request);
     }
 
     /**

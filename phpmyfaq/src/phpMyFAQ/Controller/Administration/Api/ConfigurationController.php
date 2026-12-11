@@ -23,6 +23,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\RedisSessionHandler;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
@@ -43,10 +44,9 @@ final class ConfigurationController extends AbstractAdministrationApiController
      * @throws \Throwable
      */
     #[Route(path: 'configuration/send-test-mail', name: 'admin.api.configuration.send-test-mail', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function sendTestMail(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('configuration', (string) ($data->csrf ?? ''))) {
@@ -74,10 +74,9 @@ final class ConfigurationController extends AbstractAdministrationApiController
         name: 'admin.api.configuration.activate-maintenance-mode',
         methods: ['POST'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function activateMaintenanceMode(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -102,10 +101,9 @@ final class ConfigurationController extends AbstractAdministrationApiController
         name: 'admin.api.configuration.test-redis-connection',
         methods: ['POST'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function testRedisConnection(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('configuration', (string) ($data->csrf ?? ''))) {

@@ -13,6 +13,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -26,12 +27,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ApiKeyController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ApiKeyControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -113,7 +117,8 @@ final class ApiKeyControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'list', $this->createGuestContainer(), new Request());
         $controller->list();
     }
 
@@ -125,8 +130,8 @@ final class ApiKeyControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrf' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -139,8 +144,8 @@ final class ApiKeyControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->update($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -151,8 +156,8 @@ final class ApiKeyControllerTest extends TestCase
         $request = new Request([], ['csrf' => 'test-token'], ['id' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -163,8 +168,8 @@ final class ApiKeyControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**

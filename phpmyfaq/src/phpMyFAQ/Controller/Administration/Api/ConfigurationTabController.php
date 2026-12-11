@@ -33,6 +33,7 @@ use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
 use phpMyFAQ\Queue\QueueSettings;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -96,10 +97,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
      * @throws \Exception
      */
     #[Route(path: 'configuration/list/{mode}', name: 'admin.api.configuration.list', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function list(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $currentLanguage = $this->language->setLanguageByAcceptLanguage();
 
         try {
@@ -134,10 +134,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
      * @throws \Exception
      */
     #[Route(path: 'configuration/themes/upload', name: 'admin.api.configuration.themes.upload', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function uploadTheme(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->hasValidThemeCsrfToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -167,10 +166,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
      * @throws \Exception
      */
     #[Route(path: 'configuration', name: 'admin.api.configuration.save', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function save(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $csrfToken = (string) $request->request->get(key: 'pmf-csrf-token');
         $configurationData = $request->getPayload()->all(key: 'edit');
         $availableFieldsJson = (string) $request->request->get(key: 'availableFields');
@@ -535,10 +533,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
      * @throws \Exception
      */
     #[Route(path: 'configuration/translations', name: 'admin.api.configuration.translations', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function translations(): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $response = new Response();
 
         $languages = LanguageHelper::getAvailableLanguages();
@@ -561,10 +558,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
      * @throws \Exception
      */
     #[Route(path: 'configuration/templates', name: 'admin.api.configuration.templates', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function templates(): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $response = new Response();
         $templates = $this->faqSystem->getAvailableTemplates();
         $htmlString = '';
@@ -582,10 +578,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.faqs-sorting-key',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function faqsSortingKey(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::sortingKeyOptions((string) $request->attributes->get(key: 'current')));
     }
 
@@ -594,10 +589,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.faqs-sorting-order',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function faqsSortingOrder(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::sortingOrderOptions((string) $request->attributes->get(key: 'current')));
     }
 
@@ -606,20 +600,18 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.faqs-sorting-popular',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function faqsSortingPopular(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::sortingPopularFaqsOptions((string) $request->attributes->get(
             key: 'current',
         )));
     }
 
     #[Route(path: 'configuration/perm-level/{current}', name: 'admin.api.configuration.permLevel', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function permLevel(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(PermissionHelper::permOptions((string) $request->attributes->get(key: 'current')));
     }
 
@@ -628,10 +620,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.release-environment',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function releaseEnvironment(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderReleaseTypeOptions((string) $request->attributes->get(
             key: 'current',
         )));
@@ -642,10 +633,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.search-relevance',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function searchRelevance(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::searchRelevanceOptions((string) $request->attributes->get(
             key: 'current',
         )));
@@ -656,10 +646,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.seo-metatags',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function seoMetaTags(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderMetaRobotsDropdown((string) $request->attributes->get(
             key: 'current',
         )));
@@ -670,10 +659,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.translation-provider',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function translationProvider(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderTranslationProviderOptions((string) $request->attributes->get(
             key: 'current',
         )));
@@ -684,10 +672,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.mail-provider',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function mailProvider(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderMailProviderOptions((string) $request->attributes->get(
             key: 'current',
         )));
@@ -698,20 +685,18 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.cache-adapter',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function cacheAdapter(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderCacheAdapterOptions((string) $request->attributes->get(
             key: 'current',
         )));
     }
 
     #[Route(path: 'configuration/layout-mode/{current}', name: 'admin.api.configuration.layout-mode', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function layoutMode(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderLayoutModeOptions((string) $request->attributes->get(
             key: 'current',
         )));
@@ -722,10 +707,9 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         name: 'admin.api.configuration.force-layout-mode',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function forceLayoutMode(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         return new Response(AdminMenuBuilder::renderForceLayoutModeOptions((string) $request->attributes->get(
             key: 'current',
         )));

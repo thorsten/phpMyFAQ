@@ -10,6 +10,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -32,6 +33,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class OAuth2ScopeControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -73,9 +76,12 @@ final class OAuth2ScopeControllerTest extends TestCase
      */
     public function testSaveRequiresTheConfigurationPermission(): void
     {
-        $this->expectException(ForbiddenException::class);
+        $controller = $this->controller(mayEditConfiguration: false);
+        $container = $this->container(false);
+        $controller->setContainer($container);
 
-        $this->controller(mayEditConfiguration: false)->save($this->jsonRequest([]));
+        $this->expectException(ForbiddenException::class);
+        $this->callWithAccessControl($controller, 'save', $container, $this->jsonRequest([]));
     }
 
     /**

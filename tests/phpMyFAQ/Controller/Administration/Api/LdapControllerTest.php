@@ -27,6 +27,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Ldap;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -34,14 +35,18 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[CoversClass(LdapController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class LdapControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -179,18 +184,22 @@ final class LdapControllerTest extends TestCase
     public function testConfigurationRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'configuration', $container, new Request());
         $controller->configuration();
     }
 
     public function testHealthcheckRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'healthcheck', $container, new Request());
         $controller->healthcheck();
     }
 
@@ -198,7 +207,8 @@ final class LdapControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'configuration', $this->createGuestContainer(), new Request());
         $controller->configuration();
     }
 
@@ -206,7 +216,8 @@ final class LdapControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'healthcheck', $this->createGuestContainer(), new Request());
         $controller->healthcheck();
     }
 

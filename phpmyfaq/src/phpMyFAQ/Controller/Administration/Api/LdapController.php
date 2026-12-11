@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Ldap;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -29,10 +30,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class LdapController extends AbstractController
 {
     #[Route(path: 'ldap/configuration', name: 'admin.api.ldap.configuration', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function configuration(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $servers = $this->configuration->getLdapServer();
         $strippedServers = array_map(
             static function (array $server): array {
@@ -60,10 +60,9 @@ final class LdapController extends AbstractController
     }
 
     #[Route(path: 'ldap/healthcheck', name: 'admin.api.ldap.healthcheck', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function healthcheck(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!extension_loaded('ldap')) {
             return $this->json([
                 'available' => false,

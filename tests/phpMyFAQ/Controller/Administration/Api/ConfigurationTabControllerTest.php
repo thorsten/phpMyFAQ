@@ -14,6 +14,7 @@ use phpMyFAQ\Http\UrlSafetyValidator;
 use phpMyFAQ\Language;
 use phpMyFAQ\Queue\QueueStatus;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
@@ -31,12 +32,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ConfigurationTabController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ConfigurationTabControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -174,8 +178,8 @@ final class ConfigurationTabControllerTest extends TestCase
         $request = new Request([], [], ['mode' => 'security']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->list($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'list', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -186,8 +190,8 @@ final class ConfigurationTabControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->uploadTheme($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'uploadTheme', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -198,8 +202,8 @@ final class ConfigurationTabControllerTest extends TestCase
         $request = new Request([], ['pmf-csrf-token' => 'test-token']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->save($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'save', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -209,7 +213,8 @@ final class ConfigurationTabControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'translations', $this->createGuestContainer(), new Request());
         $controller->translations();
     }
 
@@ -220,7 +225,8 @@ final class ConfigurationTabControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'templates', $this->createGuestContainer(), new Request());
         $controller->templates();
     }
 

@@ -15,6 +15,7 @@ use phpMyFAQ\Faq;
 use phpMyFAQ\Instance\Search\Elasticsearch;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -29,12 +30,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ElasticsearchController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ElasticsearchControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -244,9 +248,11 @@ final class ElasticsearchControllerTest extends TestCase
     public function testStatisticsRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'statistics', $container, new Request());
         $controller->statistics();
     }
 
@@ -256,9 +262,11 @@ final class ElasticsearchControllerTest extends TestCase
     public function testHealthcheckRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'healthcheck', $container, new Request());
         $controller->healthcheck();
     }
 
@@ -269,8 +277,8 @@ final class ElasticsearchControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->create(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -280,8 +288,8 @@ final class ElasticsearchControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->drop(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'drop', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -291,8 +299,8 @@ final class ElasticsearchControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->import(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'import', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -302,7 +310,8 @@ final class ElasticsearchControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'statistics', $this->createGuestContainer(), new Request());
         $controller->statistics();
     }
 
@@ -313,7 +322,8 @@ final class ElasticsearchControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'healthcheck', $this->createGuestContainer(), new Request());
         $controller->healthcheck();
     }
 
@@ -555,10 +565,11 @@ final class ElasticsearchControllerTest extends TestCase
         $searchInstance->expects($this->never())->method($serviceMethod);
 
         $controller = $this->createControllerWithElasticsearch($searchInstance);
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->{$action}($this->jsonRequest([]));
+        $this->callWithAccessControl($controller, $action, $container, $this->jsonRequest([]));
     }
 
     /**

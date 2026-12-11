@@ -27,6 +27,7 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Instance\Search\OpenSearch;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -49,10 +50,9 @@ final class OpenSearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'opensearch/create', name: 'admin.api.opensearch.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidCsrfToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -71,10 +71,9 @@ final class OpenSearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'opensearch/drop', name: 'admin.api.opensearch.drop', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function drop(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidCsrfToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -93,10 +92,9 @@ final class OpenSearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'opensearch/import', name: 'admin.api.opensearch.import', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function import(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidCsrfToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -129,10 +127,9 @@ final class OpenSearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'opensearch/statistics', name: 'admin.api.opensearch.statistics', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function statistics(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $openSearchConfiguration = $this->configuration->getOpenSearchConfig();
 
         $indexName = $openSearchConfiguration->getIndex();
@@ -151,10 +148,9 @@ final class OpenSearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'opensearch/healthcheck', name: 'admin.api.opensearch.healthcheck', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function healthcheck(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $isAvailable = $this->openSearch->isAvailable();
 
         return $this->json(
