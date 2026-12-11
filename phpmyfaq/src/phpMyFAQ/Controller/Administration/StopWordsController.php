@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language\LanguageCodes;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,10 +38,9 @@ final class StopWordsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/stopwords', name: 'admin.stopwords', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $hasPermission = $this->currentUser->perm->hasPermission(
             $this->currentUser->getUserId(),
             PermissionType::CONFIGURATION_EDIT,

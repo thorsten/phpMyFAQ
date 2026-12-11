@@ -26,6 +26,7 @@ use phpMyFAQ\Filesystem\Filesystem;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Instance;
 use phpMyFAQ\Instance\Client;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,10 +50,9 @@ final class InstanceController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/instances', name: 'admin.instances', methods: ['GET'])]
+    #[IsGranted(PermissionType::INSTANCE_ADD)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::INSTANCE_ADD);
-
         return $this->render('@admin/configuration/instances.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),
@@ -66,10 +66,9 @@ final class InstanceController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/instance/edit/{id}', name: 'admin.instance.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::INSTANCE_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::INSTANCE_EDIT);
-
         $instanceId = (int) Filter::filterVar($request->attributes->get('id'), FILTER_VALIDATE_INT);
 
         $instanceData = $this->instance->getById($instanceId);
@@ -96,10 +95,9 @@ final class InstanceController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/instance/update', name: 'admin.instance.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::INSTANCE_EDIT)]
     public function update(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::INSTANCE_EDIT);
-
         $csrfToken = Filter::filterVar($request->request->get('pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken('update-instance', $csrfToken)) {
             throw new UnauthorizedHttpException('Invalid CSRF token');

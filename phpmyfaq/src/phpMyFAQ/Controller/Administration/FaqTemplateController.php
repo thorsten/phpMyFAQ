@@ -24,8 +24,8 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\FaqTemplate\FaqTemplate;
 use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Filter;
-use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,16 +46,16 @@ final class FaqTemplateController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/faq-templates', name: 'admin.faq-templates', methods: ['GET'])]
-    #[Authenticated]
+    #[IsGrantedAny(
+        PermissionType::FAQ_TEMPLATE_ADD,
+        PermissionType::FAQ_TEMPLATE_EDIT,
+        PermissionType::FAQ_TEMPLATE_DELETE,
+    )]
     public function index(Request $request): Response
     {
         $mayAdd = $this->holds(PermissionType::FAQ_TEMPLATE_ADD);
         $mayEdit = $this->holds(PermissionType::FAQ_TEMPLATE_EDIT);
         $mayDelete = $this->holds(PermissionType::FAQ_TEMPLATE_DELETE);
-        if (!$mayAdd && !$mayEdit && !$mayDelete) {
-            // Reports the missing right the way every other page does.
-            $this->userHasPermission(PermissionType::FAQ_TEMPLATE_ADD);
-        }
 
         return $this->render('@admin/content/faq-templates.twig', [
             ...$this->getHeader($request),

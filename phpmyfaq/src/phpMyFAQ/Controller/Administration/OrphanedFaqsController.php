@@ -23,6 +23,7 @@ use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq\EditScope;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,10 +45,9 @@ final class OrphanedFaqsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/orphaned-faqs', name: 'admin.content.orphaned-faqs', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $faq = $this->adminFaq;
 
         $this->addExtension(new AttributeExtension(LanguageCodeTwigExtension::class));

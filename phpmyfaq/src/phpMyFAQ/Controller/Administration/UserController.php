@@ -24,6 +24,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Twig\Extensions\PermissionTranslationTwigExtension;
 use phpMyFAQ\User;
@@ -47,12 +48,9 @@ final class UserController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/user', name: 'admin.user', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_DELETE, PermissionType::USER_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::USER_ADD);
-        $this->userHasPermission(PermissionType::USER_DELETE);
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $this->addExtension(new AttributeExtension(PermissionTranslationTwigExtension::class));
         return $this->render('@admin/user/user.twig', [
             ...$this->getHeader($request),
@@ -67,12 +65,9 @@ final class UserController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/user/edit/{userId}', name: 'admin.user.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_DELETE, PermissionType::USER_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::USER_ADD);
-        $this->userHasPermission(PermissionType::USER_DELETE);
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $userId = (int) Filter::filterVar($request->attributes->get('userId'), FILTER_VALIDATE_INT);
 
         $this->addExtension(new AttributeExtension(PermissionTranslationTwigExtension::class));
@@ -90,12 +85,9 @@ final class UserController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/user/list', name: 'admin.user.list', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_DELETE, PermissionType::USER_EDIT)]
     public function list(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::USER_ADD);
-        $this->userHasPermission(PermissionType::USER_DELETE);
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         // A non-SuperAdmin must not see SuperAdmin or protected accounts in the list:
         // their edit links would only lead to a 403 from the user data API (see #4782).
         // Filtering before pagination keeps the user count and page math accurate.

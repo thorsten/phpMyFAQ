@@ -25,6 +25,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\News;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\FormatDateTwigExtension;
@@ -49,12 +50,9 @@ final class NewsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/news', name: 'admin.news', methods: ['GET'])]
+    #[IsGranted(PermissionType::NEWS_ADD, PermissionType::NEWS_DELETE, PermissionType::NEWS_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::NEWS_ADD);
-        $this->userHasPermission(PermissionType::NEWS_DELETE);
-        $this->userHasPermission(PermissionType::NEWS_EDIT);
-
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         return $this->render('@admin/content/news.twig', [
@@ -71,10 +69,9 @@ final class NewsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/news/add', name: 'admin.news.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::NEWS_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::NEWS_ADD);
-
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         return $this->render('@admin/content/news.add.twig', [
@@ -93,10 +90,9 @@ final class NewsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/news/edit/{newsId}', name: 'admin.news.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::NEWS_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::NEWS_EDIT);
-
         $newsId = (int) Filter::filterVar($request->attributes->get('newsId'), FILTER_VALIDATE_INT);
 
         $newsData = $this->news->get($newsId, true);

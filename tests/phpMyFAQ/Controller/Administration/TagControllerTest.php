@@ -12,6 +12,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
 use phpMyFAQ\Translation;
@@ -32,6 +33,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class TagControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -109,7 +112,7 @@ final class TagControllerTest extends TestCase
         $controller = $this->createController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->index($request);
+        $this->callWithAccessControl($controller, 'index', $this->createGuestContainer(), $request);
     }
 
     /**

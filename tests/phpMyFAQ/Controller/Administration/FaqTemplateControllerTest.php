@@ -183,8 +183,10 @@ final class FaqTemplateControllerTest extends TestCase
      */
     public function testTheListNeedsOneOfTheRights(): void
     {
+        $controller = $this->controller([PermissionType::FAQ_ADD]);
+
         $this->expectException(ForbiddenException::class);
-        $this->controller([PermissionType::FAQ_ADD])->index($this->listRequest());
+        $this->callWithAccessControl($controller, 'index', $this->container, $this->listRequest());
     }
 
     /**
