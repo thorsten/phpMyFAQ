@@ -23,6 +23,7 @@ use Exception;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -42,10 +43,9 @@ final class CommentController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'content/comments', name: 'admin.api.content.comments', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::COMMENT_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::COMMENT_DELETE);
-
         $data = $this->getJsonObject($request);
         $payload = $data->data instanceof \stdClass ? $data->data : null;
 

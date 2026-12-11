@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Push\WebPushService;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -34,10 +35,9 @@ final class PushController extends AbstractAdministrationApiController
      * Generates a new VAPID key pair and saves it to configuration.
      */
     #[Route(path: 'push/generate-vapid-keys', name: 'admin.api.push.generate-vapid-keys', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function generateVapidKeys(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->decodeJsonObject($request) ?? new \stdClass();
 
         if (!Token::getInstance($this->session)->verifyToken('pmf-csrf-token', (string) ($data->csrf ?? ''))) {

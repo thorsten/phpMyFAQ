@@ -218,24 +218,6 @@ final class NewsControllerTest extends TestCase
         self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
     }
 
-    /**
-     * @throws \Exception
-     */
-    private function createGuestContainer(): ContainerInterface
-    {
-        $currentUser = $this->createStub(CurrentUser::class);
-        $currentUser->method('isLoggedIn')->willReturn(false);
-
-        $container = $this->createStub(ContainerInterface::class);
-        $container
-            ->method('get')
-            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
-                ? $currentUser
-                : null);
-
-        return $container;
-    }
-
     private function createValidCsrfToken(Session $session, string $page): string
     {
         $token = \phpMyFAQ\Session\Token::getInstance($session)->getTokenString($page);

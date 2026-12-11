@@ -28,6 +28,7 @@ use phpMyFAQ\Enums\QuestionHistoryEventType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -48,10 +49,9 @@ final class QuestionController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'question/delete', name: 'admin.api.question.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::QUESTION_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::QUESTION_DELETE);
-
         $data = $this->getJsonObject($request);
         $payload = $data->data ?? null;
         if (!$payload instanceof \stdClass) {
@@ -89,10 +89,9 @@ final class QuestionController extends AbstractController
     }
 
     #[Route(path: 'question/visibility/toggle', name: 'admin.api.question.toggle', methods: ['PUT'])]
+    #[IsGranted(PermissionType::QUESTION_ADD)]
     public function toggle(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::QUESTION_ADD);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -117,10 +116,9 @@ final class QuestionController extends AbstractController
     }
 
     #[Route(path: 'question/reopen', name: 'admin.api.question.reopen', methods: ['PUT'])]
+    #[IsGranted(PermissionType::QUESTION_ADD)]
     public function reopen(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::QUESTION_ADD);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('reopen-question', (string) ($data->csrfToken ?? ''))) {

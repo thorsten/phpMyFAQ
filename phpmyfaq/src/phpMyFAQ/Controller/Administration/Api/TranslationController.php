@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Translation\ContentTranslationService;
@@ -45,10 +46,9 @@ final class TranslationController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'translation/translate', name: 'admin.api.translation.translate', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_TRANSLATE)]
     public function translate(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_TRANSLATE);
-
         $data = $this->decodeJsonArray($request);
         if ($data === null) {
             return $this->json([

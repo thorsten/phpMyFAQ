@@ -27,6 +27,7 @@ use phpMyFAQ\ContentGap\LowRatedFaq;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -47,10 +48,9 @@ final class ContentGapController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content-gaps/searches', name: 'admin.api.content-gaps.searches', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function searches(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         return $this->listFor($request, $this->contentGapService->getZeroResultSearches(...));
     }
 
@@ -58,10 +58,9 @@ final class ContentGapController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content-gaps/ratings', name: 'admin.api.content-gaps.ratings', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function ratings(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         return $this->listFor($request, $this->lowestRatedFaqs(...));
     }
 
@@ -69,10 +68,9 @@ final class ContentGapController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content-gaps/questions', name: 'admin.api.content-gaps.questions', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function questions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         return $this->listFor($request, $this->contentGapService->getUnansweredQuestions(...));
     }
 
@@ -80,10 +78,9 @@ final class ContentGapController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content-gaps/export', name: 'admin.api.content-gaps.export', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function export(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         try {
             $filter = ContentGapFilter::fromQuery($request->query->all());
         } catch (InvalidArgumentException $exception) {
@@ -108,10 +105,9 @@ final class ContentGapController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content-gaps', name: 'admin.api.content-gaps.clear', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function clear(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('clear-content-gaps', (string) ($data->csrfToken ?? ''))) {

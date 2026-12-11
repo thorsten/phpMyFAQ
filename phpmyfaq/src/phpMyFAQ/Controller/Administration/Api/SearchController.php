@@ -23,6 +23,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,10 +37,9 @@ final class SearchController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'search/term', name: 'admin.api.search.term', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function deleteTerm(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $deleteData = $this->getJsonObject($request);
 
         $search = new Search($this->configuration);

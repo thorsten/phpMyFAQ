@@ -24,6 +24,8 @@ use phpMyFAQ\Visits\DailyVisitsRepositoryInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use phpMyFAQ\Security\AccessControlTestTrait;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -42,6 +44,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 #[UsesNamespace('phpMyFAQ')]
 final class DashboardControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -245,8 +249,8 @@ final class DashboardControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], '{}');
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->verify($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'verify', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -256,7 +260,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'versions', $this->createGuestContainer(), new Request());
         $controller->versions();
     }
 
@@ -268,8 +273,8 @@ final class DashboardControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->visits($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'visits', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -279,7 +284,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'topTen', $this->createGuestContainer(), new Request());
         $controller->topTen();
     }
 
@@ -327,10 +333,11 @@ final class DashboardControllerTest extends TestCase
     public function testVerifyRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::CONFIGURATION_EDIT));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::CONFIGURATION_EDIT);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->verify(new Request([], [], [], [], [], [], '{}'));
+        $this->callWithAccessControl($controller, 'verify', $container, new Request([], [], [], [], [], [], '{}'));
     }
 
     /**
@@ -339,9 +346,11 @@ final class DashboardControllerTest extends TestCase
     public function testVersionsRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::CONFIGURATION_EDIT));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::CONFIGURATION_EDIT);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'versions', $container, new Request());
         $controller->versions();
     }
 
@@ -351,10 +360,11 @@ final class DashboardControllerTest extends TestCase
     public function testVisitsRequiresStatisticsViewLogsPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->visits(new Request(server: ['REQUEST_TIME' => 1234567890]));
+        $this->callWithAccessControl($controller, 'visits', $container, new Request(server: ['REQUEST_TIME' => 1234567890]));
     }
 
     /**
@@ -363,9 +373,11 @@ final class DashboardControllerTest extends TestCase
     public function testTopTenRequiresStatisticsViewLogsPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'topTen', $container, new Request());
         $controller->topTen();
     }
 
@@ -428,7 +440,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'searches', $this->createGuestContainer(), new Request());
         $controller->searches();
     }
 
@@ -438,9 +451,11 @@ final class DashboardControllerTest extends TestCase
     public function testSearchesRequiresStatisticsViewLogsPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'searches', $container, new Request());
         $controller->searches();
     }
 
@@ -466,7 +481,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'contentHealth', $this->createGuestContainer(), new Request());
         $controller->contentHealth();
     }
 
@@ -476,9 +492,11 @@ final class DashboardControllerTest extends TestCase
     public function testContentHealthRequiresStatisticsViewLogsPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS));
+        $container = $this->createAuthenticatedContainerMissing(PermissionType::STATISTICS_VIEWLOGS);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'contentHealth', $container, new Request());
         $controller->contentHealth();
     }
 
@@ -664,7 +682,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'getLayout', $this->createGuestContainer(), new Request());
         $controller->getLayout();
     }
 
@@ -731,7 +750,8 @@ final class DashboardControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'news', $this->createGuestContainer(), new Request());
         $controller->news();
     }
 

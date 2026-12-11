@@ -28,6 +28,8 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Visits\DailyVisits;
@@ -147,10 +149,9 @@ final class DashboardController extends AbstractController
      * @throws JsonException
      */
     #[Route(path: 'dashboard/verify', name: 'admin.api.dashboard.verify', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function verify(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $request->getContent();
 
         return $this->json($this->remoteApiClient->setRemoteHashes($data)->getVerificationIssues());
@@ -160,10 +161,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/versions', name: 'admin.api.dashboard.versions', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function versions(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $releaseEnvironment = (string) $this->configuration->get(item: 'upgrade.releaseEnvironment');
         $cacheKey = 'dashboard.versions.' . $releaseEnvironment;
 
@@ -207,10 +207,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/visits', name: 'admin.api.dashboard.visits', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function visits(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $requestTime = (int) $request->server->get('REQUEST_TIME');
         $endDate = $requestTime !== 0 ? $requestTime : time();
         $days = (int) $request->query->get('days', 30);
@@ -223,10 +222,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/topten', name: 'admin.api.dashboard.topten', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function topTen(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $faqStatistics = new Faq\Statistics($this->configuration);
 
         return $this->json($faqStatistics->getTopTenData());
@@ -236,10 +234,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/news', name: 'admin.api.dashboard.news', methods: ['GET'])]
+    #[Authenticated]
     public function news(): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         if (!$this->configuration->get(item: 'main.enableRecentNews')) {
             return $this->json(['error' => 'Recent news is disabled.'], Response::HTTP_FORBIDDEN);
         }
@@ -293,10 +290,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/searches', name: 'admin.api.dashboard.searches', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function searches(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $search = new Search($this->configuration);
 
         return $this->json($search->getMostPopularSearches(numResults: 7, withLang: false, timeWindow: 30));
@@ -308,10 +304,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/content-health', name: 'admin.api.dashboard.content-health', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function contentHealth(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $faq = new AdminFaq($this->configuration);
 
         return $this->json($faq->getContentHealthStatistics());
@@ -323,10 +318,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/layout', name: 'admin.api.dashboard.layout.get', methods: ['GET'])]
+    #[Authenticated]
     public function getLayout(): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $dashboardLayout = new DashboardLayout($this->configuration);
 
         return $this->json(['config' => $dashboardLayout->get($this->currentUser->getUserId())]);
@@ -338,10 +332,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/layout', name: 'admin.api.dashboard.layout.save', methods: ['POST'])]
+    #[Authenticated]
     public function saveLayout(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request);
         if ($data === null) {
             return $this->json(['error' => 'Invalid request body.'], Response::HTTP_BAD_REQUEST);
@@ -369,10 +362,9 @@ final class DashboardController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'dashboard/layout/reset', name: 'admin.api.dashboard.layout.reset', methods: ['POST'])]
+    #[Authenticated]
     public function resetLayout(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request);
         if ($data === null) {
             return $this->json(['error' => 'Invalid request body.'], Response::HTTP_BAD_REQUEST);

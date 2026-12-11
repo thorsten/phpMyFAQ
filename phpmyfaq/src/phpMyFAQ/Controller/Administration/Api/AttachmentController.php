@@ -31,6 +31,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -46,10 +47,9 @@ final class AttachmentController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'content/attachments', name: 'admin.api.content.attachments', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::ATTACHMENT_DELETE);
-
         $deleteData = $this->getJsonObject($request);
         try {
             if (!$this->verifySessionCsrfToken('delete-attachment', (string) ($deleteData->csrf ?? ''))) {
@@ -86,10 +86,9 @@ final class AttachmentController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'content/attachments/refresh', name: 'admin.api.content.attachments.refresh', methods: ['POST'])]
+    #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
     public function refresh(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::ATTACHMENT_DELETE);
-
         $dataToCheck = $this->getJsonObject($request);
         try {
             if (!$this->verifySessionCsrfToken('refresh-attachment', (string) ($dataToCheck->csrf ?? ''))) {
@@ -132,10 +131,9 @@ final class AttachmentController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'content/attachments/upload', name: 'admin.api.content.attachments.upload', methods: ['POST'])]
+    #[IsGranted(PermissionType::ATTACHMENT_ADD)]
     public function upload(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::ATTACHMENT_ADD);
-
         $csrfToken = (string) Filter::filterVar(
             $request->request->get('pmf-csrf-token'),
             FILTER_SANITIZE_SPECIAL_CHARS,

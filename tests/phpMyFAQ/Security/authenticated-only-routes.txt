@@ -1,0 +1,4 @@
+phpMyFAQ\Controller\Administration\Api\DashboardController::getLayout
+phpMyFAQ\Controller\Administration\Api\DashboardController::news
+phpMyFAQ\Controller\Administration\Api\DashboardController::resetLayout
+phpMyFAQ\Controller\Administration\Api\DashboardController::saveLayout

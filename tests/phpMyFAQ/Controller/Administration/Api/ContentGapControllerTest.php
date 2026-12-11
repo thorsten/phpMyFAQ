@@ -20,6 +20,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +33,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class ContentGapControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -259,10 +262,16 @@ final class ContentGapControllerTest extends TestCase
     #[DataProvider('actions')]
     public function testEveryActionRequiresTheStatisticsPermission(string $action, string $method): void
     {
-        $this->expectException(ForbiddenException::class);
+        $container = $this->createForbiddenContainer();
+        $controller = $this->controller($container);
 
-        $this->controller($this->createForbiddenContainer())
-            ->{$action}(Request::create('/admin/api/content-gaps', $method, content: '{}'));
+        $this->expectException(ForbiddenException::class);
+        $this->callWithAccessControl(
+            $controller,
+            $action,
+            $container,
+            Request::create('/admin/api/content-gaps', $method, content: '{}'),
+        );
     }
 
     /**

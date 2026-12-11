@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Rating;
 use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -46,10 +47,9 @@ final class StatisticsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'statistics/search-terms', name: 'admin.api.statistics.search-terms.truncate', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function truncateSearchTerms(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -70,10 +70,9 @@ final class StatisticsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'statistics/ratings/clear', name: 'admin.api.statistics.ratings.clear', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function clearRatings(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('clear-statistics', (string) ($data->csrfToken ?? ''))) {
