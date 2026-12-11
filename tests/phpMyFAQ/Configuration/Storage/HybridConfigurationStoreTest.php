@@ -42,6 +42,7 @@ final class HybridConfigurationStoreTest extends TestCase
         RedisConfigurationStoreTestShim::$redisExtensionLoaded = null;
         if (class_exists(Redis::class) && property_exists(Redis::class, 'hGetAllResult')) {
             Redis::$hGetAllResult = [];
+            Redis::$execResult = [true, true];
         }
     }
 
@@ -307,5 +308,27 @@ final class HybridConfigurationStoreTest extends TestCase
         $this->createStore(redisEnabled: true, cache: $cache)->refreshCaches();
 
         $this->assertNull($cache->read());
+    }
+
+    public function testRefreshCachesLogsWhenRedisDoesNotReplaceTheHash(): void
+    {
+        $this->simulateFakeRedisExtension([]);
+        Redis::$execResult = [true, false];
+        $this->databaseStore->method('fetchAll')->willReturn([(object) ['config_name' => 'a', 'config_value' => '1']]);
+        $this->logger
+            ->expects($this->once())
+            ->method('warning')
+            ->with('Failed to refresh Redis configuration storage from database.');
+
+        $this->createStore(redisEnabled: true)->refreshCaches();
+    }
+
+    public function testRefreshCachesIsSilentWhenRedisReplacesTheHash(): void
+    {
+        $this->simulateFakeRedisExtension([]);
+        $this->databaseStore->method('fetchAll')->willReturn([(object) ['config_name' => 'a', 'config_value' => '1']]);
+        $this->logger->expects($this->never())->method('warning');
+
+        $this->createStore(redisEnabled: true)->refreshCaches();
     }
 }

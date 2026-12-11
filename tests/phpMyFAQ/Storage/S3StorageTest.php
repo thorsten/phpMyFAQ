@@ -2,6 +2,8 @@
 
 namespace phpMyFAQ\Storage;
 
+use Aws\Exception\MultipartUploadException;
+use Aws\Multipart\UploadState;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -81,6 +83,57 @@ class S3StorageTest extends TestCase
         // Without an ACL, like put(): a bucket with ACLs disabled may refuse the SDK default "private".
         $this->assertSame([null], $client->uploadedAcls);
         fclose($stream);
+    }
+
+    public function testPutStreamAbortsAFailedMultipartUpload(): void
+    {
+        $client = new FailingMultipartS3Client();
+        $storage = new S3Storage($client, 'pmf-bucket');
+        $stream = fopen('php://memory', 'rb+');
+
+        try {
+            $storage->putStream('big.bin', $stream);
+            $this->fail('The failed upload must be reported.');
+        } catch (StorageException $exception) {
+            $this->assertInstanceOf(MultipartUploadException::class, $exception->getPrevious());
+        } finally {
+            fclose($stream);
+        }
+
+        $this->assertSame([['Bucket' => 'pmf-bucket', 'Key' => 'big.bin', 'UploadId' => 'upload-1']], $client->aborted);
+    }
+
+    public function testPutStreamReportsTheFailedUploadWhenTheAbortFailsToo(): void
+    {
+        $client = new FailingMultipartS3Client(abortFails: true);
+        $storage = new S3Storage($client, 'pmf-bucket');
+        $stream = fopen('php://memory', 'rb+');
+
+        try {
+            $storage->putStream('big.bin', $stream);
+            $this->fail('The failed upload must be reported.');
+        } catch (StorageException $exception) {
+            $this->assertInstanceOf(MultipartUploadException::class, $exception->getPrevious());
+            $this->assertStringNotContainsString('abort failed', $exception->getMessage());
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    public function testPutStreamDoesNotAbortAnUploadThatWasNeverStarted(): void
+    {
+        $client = new FailingMultipartS3Client(uploadId: null);
+        $storage = new S3Storage($client, 'pmf-bucket');
+        $stream = fopen('php://memory', 'rb+');
+
+        try {
+            $storage->putStream('big.bin', $stream);
+            $this->fail('The failed upload must be reported.');
+        } catch (StorageException) {
+            $this->assertSame([], $client->aborted);
+        } finally {
+            fclose($stream);
+        }
     }
 
     public function testReadStreamDetachesAStreamBodyAndRewindsIt(): void
@@ -395,6 +448,40 @@ final class MissingContentLengthS3Client
     public function headObject(array $args): array
     {
         return [];
+    }
+}
+
+/**
+ * S3 client whose multipart upload fails the way the SDK reports it.
+ */
+final class FailingMultipartS3Client
+{
+    /** @var list<array<string, string>> */
+    public array $aborted = [];
+
+    public function __construct(
+        private readonly ?string $uploadId = 'upload-1',
+        private readonly bool $abortFails = false,
+    ) {
+    }
+
+    public function upload(string $bucket, string $key, mixed $body, ?string $acl = 'private'): never
+    {
+        $id = ['Bucket' => $bucket, 'Key' => $key];
+        if ($this->uploadId !== null) {
+            $id['UploadId'] = $this->uploadId;
+        }
+
+        throw new MultipartUploadException(new UploadState($id));
+    }
+
+    public function abortMultipartUpload(array $args): void
+    {
+        if ($this->abortFails) {
+            throw new \RuntimeException('abort failed');
+        }
+
+        $this->aborted[] = $args;
     }
 }
 

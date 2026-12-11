@@ -15,6 +15,13 @@ namespace {
              */
             public static array $hGetAllResult = [];
 
+            /**
+             * What exec() hands back; HybridConfigurationStoreTest changes it to simulate a failed transaction.
+             *
+             * @var array<int, mixed>|false
+             */
+            public static array|false $execResult = [true, true];
+
             public function hSet(string $key, string $field, string $value): int|false
             {
                 return 1;
@@ -62,7 +69,7 @@ namespace {
 
             public function exec(): array|false
             {
-                return [true, true];
+                return self::$execResult;
             }
 
             public function connect(string $host, int $port = 6379, float $timeout = 0.0): bool

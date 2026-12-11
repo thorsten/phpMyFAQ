@@ -327,6 +327,28 @@ final class FilesArchiverTest extends TestCase
         $zip->close();
     }
 
+    public function testABackupDirectoryThatIsADirectoryItselfLeavesOutOnlyTheBackupSets(): void
+    {
+        $set = $this->root . '/attachments/0/backups/20261208-133005-0a1b2c3d';
+        mkdir($set, recursive: true);
+        file_put_contents($set . '/database.sql.gz', 'old backup');
+        $archive = $this->root . '/files.zip';
+        $archiver = new FilesArchiver(
+            ['attachments' => $this->root . '/attachments', 'images' => $this->root . '/images'],
+            backupDirectory: $this->root . '/attachments',
+        );
+
+        $this->assertSame([], $archiver->create($archive)->skipped);
+
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $this->assertSame(
+            ['attachments/', 'attachments/ab/cd/file.bin', 'images/', 'images/logo.png'],
+            array_map($zip->getNameIndex(...), range(0, $zip->numFiles - 1)),
+        );
+        $zip->close();
+    }
+
     /** @return iterable<string, array{string, string}> link => entry */
     public static function symbolicLinksAtTheTarget(): iterable
     {
