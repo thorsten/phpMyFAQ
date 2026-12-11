@@ -7,6 +7,7 @@ namespace phpMyFAQ\Command;
 use Closure;
 use phpMyFAQ\Backup\BackupException;
 use phpMyFAQ\Backup\BackupId;
+use phpMyFAQ\Backup\BackupListing;
 use phpMyFAQ\Backup\BackupManifest;
 use phpMyFAQ\Backup\BackupPart;
 use phpMyFAQ\Backup\BackupService;
@@ -69,6 +70,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(BackupPruneCommand::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(BackupId::class)]
+#[UsesClass(BackupListing::class)]
 #[UsesClass(BackupManifest::class)]
 #[UsesClass(BackupPart::class)]
 #[UsesClass(DatabaseDump::class)]
@@ -193,7 +195,7 @@ final class BackupCommandsTest extends TestCase
         $tester = $this->run_(new BackupCreateCommand($this->lazyService()), ['--with-files' => true]);
 
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
-        $id = $this->service->list()[0]->id->value;
+        $id = $this->service->list()->manifests[0]->id->value;
         $this->assertStringContainsString($id, $tester->getDisplay());
         $this->assertStringContainsString('database.sql.gz', $tester->getDisplay());
         $this->assertStringContainsString('files.zip', $tester->getDisplay());
@@ -231,6 +233,20 @@ final class BackupCommandsTest extends TestCase
         $this->assertSame($manifest->id->value, $decoded[0]['id']);
         $this->assertSame($manifest->totalSize(), $decoded[0]['size']);
         $this->assertSame(['database.sql.gz'], $decoded[0]['parts']);
+    }
+
+    public function testListWarnsAboutASetItCannotRead(): void
+    {
+        $manifest = $this->service->create(withFiles: false)->manifest;
+        $set = glob($this->root . '/*/' . $manifest->id->value . '/manifest.json') ?: [];
+        $this->assertCount(1, $set);
+        file_put_contents($set[0], '{');
+
+        $json = $this->run_(new BackupListCommand($this->lazyService()), ['--format' => 'json']);
+
+        $this->assertSame(Command::SUCCESS, $json->getStatusCode());
+        $this->assertSame([], json_decode($json->getDisplay(), associative: true, flags: JSON_THROW_ON_ERROR));
+        $this->assertStringContainsString($manifest->id->value, $json->getErrorOutput());
     }
 
     public function testListRefusesAnUnknownFormat(): void
@@ -394,11 +410,11 @@ final class BackupCommandsTest extends TestCase
 
         $dryRun = $this->run_(new BackupPruneCommand($this->lazyService()), ['--keep-last' => '1', '--dry-run' => true]);
         $this->assertSame(Command::SUCCESS, $dryRun->getStatusCode());
-        $this->assertCount(2, $this->service->list());
+        $this->assertCount(2, $this->service->list()->manifests);
 
         $real = $this->run_(new BackupPruneCommand($this->lazyService()), ['--keep-last' => '1']);
         $this->assertSame(Command::SUCCESS, $real->getStatusCode());
-        $remaining = array_map(static fn(BackupManifest $manifest): string => $manifest->id->value, $this->service->list());
+        $remaining = array_map(static fn(BackupManifest $manifest): string => $manifest->id->value, $this->service->list()->manifests);
         $this->assertSame([$newest->id->value], $remaining);
     }
 

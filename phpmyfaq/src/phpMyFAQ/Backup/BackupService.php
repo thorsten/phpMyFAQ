@@ -23,6 +23,7 @@ use Closure;
 use DateTimeImmutable;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Storage\StorageException;
 use phpMyFAQ\System;
 use Throwable;
 
@@ -106,20 +107,22 @@ final readonly class BackupService
     }
 
     /**
-     * @return list<BackupManifest> newest first; sets with an unreadable manifest are left out
+     * A set whose manifest cannot be read, because it is damaged or because the storage fails, is
+     * reported as skipped and does not stop the listing. A storage that cannot list its sets does.
      */
-    public function list(): array
+    public function list(): BackupListing
     {
         $manifests = [];
+        $skipped = [];
         foreach ($this->storage->completeIds() as $id) {
             try {
                 $manifests[] = $this->readManifest($id);
-            } catch (BackupException) {
-                continue;
+            } catch (BackupException|StorageException $exception) {
+                $skipped[$id->value] = $exception->getMessage();
             }
         }
 
-        return $manifests;
+        return new BackupListing($manifests, $skipped);
     }
 
     /**
@@ -176,7 +179,8 @@ final readonly class BackupService
     {
         $now = ($this->now)();
         // Only sets that can be listed count towards the limits. A set whose manifest cannot be
-        // read is treated like one without a manifest: it may still be being written.
+        // read is treated like one without a manifest: it may still be being written. A storage
+        // that fails to read a manifest is not caught here: it says nothing about the set.
         $readable = [];
         $unreadable = [];
         foreach ($this->storage->completeIds() as $id) {

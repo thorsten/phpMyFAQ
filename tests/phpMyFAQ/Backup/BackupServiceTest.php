@@ -29,6 +29,7 @@ use phpMyFAQ\Setup\Installation\DatabaseSchema;
 use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\SqliteDialect;
 use phpMyFAQ\Setup\Migration\QueryBuilder\TableBuilder;
 use phpMyFAQ\Storage\FilesystemStorage;
+use phpMyFAQ\Storage\StorageException;
 use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
@@ -44,6 +45,7 @@ use ZipArchive;
 #[CoversClass(RestoreOptions::class)]
 #[CoversClass(RestoreResult::class)]
 #[CoversClass(CreatedBackup::class)]
+#[CoversClass(BackupListing::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(BackupId::class)]
 #[UsesClass(BackupManifest::class)]
@@ -258,7 +260,7 @@ final class BackupServiceTest extends TestCase
         $this->assertNotNull($manifest->part('database.sql.gz'));
         $this->assertNull($manifest->part('files.zip'));
         $this->assertNotSame('', $manifest->signature);
-        $this->assertEquals([$manifest], $this->service()->list());
+        $this->assertEquals([$manifest], $this->service()->list()->manifests);
     }
 
     public function testCreateReportsTheFilesItLeftOut(): void
@@ -694,7 +696,45 @@ final class BackupServiceTest extends TestCase
         $broken = $this->service()->create(withFiles: false)->manifest;
         file_put_contents($this->setFile($broken, 'manifest.json'), '{');
 
-        $this->assertEquals([$manifest], $this->service()->list());
+        $listing = $this->service()->list();
+
+        $this->assertEquals([$manifest], $listing->manifests);
+        $this->assertSame([$broken->id->value], array_keys($listing->skipped));
+    }
+
+    public function testListReportsASetWhoseManifestTheStorageFailsToRead(): void
+    {
+        $manifest = $this->service()->create(withFiles: false)->manifest;
+        $this->now = $this->now->modify('+1 hour');
+        $unreadable = $this->service()->create(withFiles: false)->manifest;
+        $storage = new UnreadableManifestStorage(
+            new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
+            $unreadable->id,
+        );
+
+        $listing = $this->service($storage)->list();
+
+        $this->assertEquals([$manifest], $listing->manifests);
+        $this->assertSame([$unreadable->id->value => 'connection timed out'], $listing->skipped);
+    }
+
+    public function testPruneDeletesNothingWhenTheStorageFailsToReadAManifest(): void
+    {
+        $this->now = new DateTimeImmutable('2026-11-01 12:00 UTC');
+        $unreadable = $this->service()->create(withFiles: false)->manifest;
+        $this->now = new DateTimeImmutable('2026-12-03 13:00 UTC');
+        $newer = $this->service()->create(withFiles: false)->manifest;
+        $storage = new UnreadableManifestStorage(
+            new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
+            $unreadable->id,
+        );
+
+        try {
+            $this->service($storage)->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false);
+            $this->fail('A storage that fails must stop the pruning.');
+        } catch (StorageException) {
+            $this->assertEquals([$newer, $unreadable], $this->service()->list()->manifests);
+        }
     }
 
     public function testListIsNewestFirst(): void
@@ -703,7 +743,7 @@ final class BackupServiceTest extends TestCase
         $this->now = $this->now->modify('+1 hour');
         $newer = $this->service()->create(withFiles: false)->manifest;
 
-        $this->assertEquals([$newer, $older], $this->service()->list());
+        $this->assertEquals([$newer, $older], $this->service()->list()->manifests);
     }
 
     public function testPruneDeletesExpiredSetsAndStaleIncompleteOnes(): void
@@ -721,7 +761,7 @@ final class BackupServiceTest extends TestCase
 
         $policy = new RetentionPolicy(keepLast: 2, keepDays: null);
         $wouldDelete = $this->service()->prune($policy, dryRun: true);
-        $this->assertCount(3, $this->service()->list());
+        $this->assertCount(3, $this->service()->list()->manifests);
         $this->assertDirectoryExists($this->root . '/sets/20261201-000000-0000dead');
 
         $deleted = $this->service()->prune($policy, dryRun: false);
@@ -731,7 +771,7 @@ final class BackupServiceTest extends TestCase
             [$oldest->id->value, '20261201-000000-0000dead'],
             array_map(strval(...), $deleted),
         );
-        $this->assertEquals([$newest, $middle], $this->service()->list());
+        $this->assertEquals([$newest, $middle], $this->service()->list()->manifests);
         $this->assertSame([], glob($this->root . '/sets/' . $oldest->id->value . '/*'));
         $this->assertSame([], glob($this->root . '/sets/20261201-000000-0000dead/*'));
         // An incomplete set younger than 24 hours may be a backup that is still running.
@@ -755,7 +795,7 @@ final class BackupServiceTest extends TestCase
         $deleted = $this->service()->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false);
 
         $this->assertEqualsCanonicalizing([$older->id->value, $oldBroken->id->value], array_map(strval(...), $deleted));
-        $this->assertEquals([$newer], $this->service()->list());
+        $this->assertEquals([$newer], $this->service()->list()->manifests);
         // A set whose manifest cannot be read gets the same 24 hours as a set without one.
         $this->assertFileExists($this->setFile($newBroken, 'manifest.json'));
     }
@@ -767,7 +807,7 @@ final class BackupServiceTest extends TestCase
         $other = $this->service()->create(withFiles: false)->manifest;
         copy($this->setFile($manifest, 'manifest.json'), $this->setFile($other, 'manifest.json'));
 
-        $this->assertEquals([$manifest], $this->service()->list());
+        $this->assertEquals([$manifest], $this->service()->list()->manifests);
     }
 
     public function testListSkipsASetWhoseManifestDateCannotBeParsed(): void
@@ -781,7 +821,7 @@ final class BackupServiceTest extends TestCase
             json_encode(['createdAt' => $fields['createdAt'] . "\0"] + $fields),
         );
 
-        $this->assertEquals([$manifest], $this->service()->list());
+        $this->assertEquals([$manifest], $this->service()->list()->manifests);
     }
 
     public function testTheFilesArchiverIsOnlyResolvedWhenFilesAreArchivedOrRestored(): void
@@ -791,7 +831,7 @@ final class BackupServiceTest extends TestCase
         ));
 
         $manifest = $service->create(withFiles: false)->manifest;
-        $this->assertEquals([$manifest], $service->list());
+        $this->assertEquals([$manifest], $service->list()->manifests);
         $this->assertSame([], $service->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false));
         $service->restore($manifest->id, new RestoreOptions(forceVersion: true));
 
