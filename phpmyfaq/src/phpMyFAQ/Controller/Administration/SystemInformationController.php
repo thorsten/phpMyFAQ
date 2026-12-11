@@ -29,6 +29,7 @@ use phpMyFAQ\Configuration\Storage\RedisConfigurationStore;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
@@ -50,10 +51,9 @@ final class SystemInformationController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/system', name: 'admin.system', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $faqSystem = $this->system;
 
         $esInformation = 'n/a';

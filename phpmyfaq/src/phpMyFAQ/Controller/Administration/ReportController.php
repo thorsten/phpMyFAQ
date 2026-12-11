@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,10 +36,9 @@ final class ReportController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/statistics/report', name: 'admin.statistics.report', methods: ['GET'])]
+    #[IsGranted(PermissionType::REPORTS)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::REPORTS);
-
         return $this->render('@admin/statistics/report.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),

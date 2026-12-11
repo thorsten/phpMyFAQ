@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
@@ -37,10 +38,9 @@ final class SessionKeepAliveController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/session-keep-alive', name: 'admin.session.keepalive', methods: ['GET'])]
+    #[Authenticated]
     public function index(Request $request): Response
     {
-        $this->userIsAuthenticated();
-
         $language = Filter::filterVar($request->query->get('lang', 'en'), FILTER_SANITIZE_SPECIAL_CHARS);
         $refreshTime = (PMF_AUTH_TIMEOUT - PMF_AUTH_TIMEOUT_WARNING) * 60;
 

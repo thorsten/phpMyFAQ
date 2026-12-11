@@ -24,6 +24,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
 use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
@@ -47,9 +48,9 @@ final class StatisticsSearchController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/statistics/search', name: 'admin.statistics.search', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
         $this->addExtension(new AttributeExtension(LanguageCodeTwigExtension::class));
 
         $perPage = 10;

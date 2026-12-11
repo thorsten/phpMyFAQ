@@ -88,12 +88,12 @@ final class FaqController extends AbstractAdministrationController
      * @throws LoaderError
      * @throws \Exception
      */
+    // The overview only lists FAQs; its data endpoint (admin.api.faqs) and the menu entry are gated on
+    // FAQ_EDIT, and every row action enforces its own right (approve, delete, ...) in the API.
     #[Route(path: '/faqs', name: 'admin.faqs', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
-        // The overview only lists FAQs; its data endpoint (admin.api.faqs) and the menu entry are gated on
-        // FAQ_EDIT, and every row action enforces its own right (approve, delete, ...) in the API.
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, $currentAdminGroups, true);

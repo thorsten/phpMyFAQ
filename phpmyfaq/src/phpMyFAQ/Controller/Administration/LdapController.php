@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,10 +36,9 @@ final class LdapController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/ldap', name: 'admin.ldap', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->configuration->isLdapActive()) {
             return $this->renderFeatureDisabled($request, Translation::getString(key: 'msgAdminHeaderLdap'));
         }

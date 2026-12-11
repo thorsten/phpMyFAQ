@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,10 +37,9 @@ final class ImportController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/import', name: 'admin.import', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         return $this->render('@admin/import-export/import.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),

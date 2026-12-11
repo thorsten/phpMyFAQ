@@ -30,6 +30,7 @@ use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Queue\Transport\FailedJob;
 use phpMyFAQ\Scheduler\TaskRegistry;
 use phpMyFAQ\Scheduler\TaskRunRepository;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -64,10 +65,9 @@ final class JobsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/jobs', name: 'admin.jobs', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $queues = [];
         $failedJobs = [];
         $queueAvailable = true;

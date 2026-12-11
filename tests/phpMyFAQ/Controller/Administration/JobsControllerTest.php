@@ -25,6 +25,7 @@ use phpMyFAQ\Scheduler\ScheduledTaskInterface;
 use phpMyFAQ\Scheduler\TaskRegistry;
 use phpMyFAQ\Scheduler\TaskResult;
 use phpMyFAQ\Scheduler\TaskRunRepository;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -46,6 +47,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class JobsControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -217,7 +219,12 @@ final class JobsControllerTest extends TestCase
 
         $this->expectException(ForbiddenException::class);
 
-        $this->controller()->index(Request::create('/admin/jobs'));
+        $this->callWithAccessControl(
+            $this->controller(),
+            'index',
+            $this->container(),
+            Request::create('/admin/jobs'),
+        );
     }
 
     private function content(JobsController $controller): string

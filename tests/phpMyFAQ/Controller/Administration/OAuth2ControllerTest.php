@@ -15,6 +15,7 @@ use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -35,6 +36,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class OAuth2ControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -166,12 +168,13 @@ final class OAuth2ControllerTest extends TestCase
     private function index(array $heldPermissions): Response
     {
         $controller = new OAuth2Controller();
-        $controller->setContainer($this->container($heldPermissions));
+        $container = $this->container($heldPermissions);
+        $controller->setContainer($container);
 
         $request = Request::create('https://localhost/admin/oauth2');
         $request->attributes->set('_route', 'admin.oauth2');
 
-        return $controller->index($request);
+        return $this->callWithAccessControl($controller, 'index', $container, $request);
     }
 
     /**

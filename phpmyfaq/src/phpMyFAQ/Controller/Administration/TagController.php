@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
 use phpMyFAQ\Translation;
@@ -43,10 +44,9 @@ final class TagController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/tags', name: 'admin.tags', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $this->tags->setBypassPermissionCheck();
         $tagData = $this->tags->getAllTags();
 

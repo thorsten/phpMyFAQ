@@ -24,6 +24,7 @@ use phpMyFAQ\Auth\AuthException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
@@ -46,10 +47,9 @@ final class PasswordChangeController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/password/change', name: 'admin.password.change', methods: ['GET'])]
+    #[IsGranted(PermissionType::PASSWORD_CHANGE)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PASSWORD_CHANGE);
-
         return $this->render('@admin/user/password.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),
@@ -63,10 +63,9 @@ final class PasswordChangeController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/password/update', name: 'admin.password.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::PASSWORD_CHANGE)]
     public function update(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PASSWORD_CHANGE);
-
         $csrfToken = Filter::filterVar($request->request->get('pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
 
         // The token is consumed on every attempt, successful or not, and every response

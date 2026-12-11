@@ -16,6 +16,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\News;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -34,6 +35,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class NewsControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -188,12 +191,13 @@ final class NewsControllerTest extends TestCase
     public function testEditRequiresEditNewsPermission(): void
     {
         $controller = new NewsController($this->createStub(News::class), $this->createStub(Comments::class));
-        $controller->setContainer($this->createControllerContainer([PermissionType::NEWS_ADD]));
+        $container = $this->createControllerContainer([PermissionType::NEWS_ADD]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "NEWS_EDIT" permission.');
 
-        $controller->edit(new Request([], [], ['newsId' => '7']));
+        $this->callWithAccessControl($controller, 'edit', $container, new Request([], [], ['newsId' => '7']));
     }
 
     /**

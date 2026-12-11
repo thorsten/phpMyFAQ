@@ -26,6 +26,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\FormatDateTwigExtension;
@@ -52,12 +53,9 @@ final class PageController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/pages', name: 'admin.pages', methods: ['GET'])]
+    #[IsGranted(PermissionType::PAGE_ADD, PermissionType::PAGE_DELETE, PermissionType::PAGE_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PAGE_ADD);
-        $this->userHasPermission(PermissionType::PAGE_DELETE);
-        $this->userHasPermission(PermissionType::PAGE_EDIT);
-
         $customPage = $this->customPage;
 
         $itemsPerPage = 25;
@@ -100,10 +98,9 @@ final class PageController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/page/add', name: 'admin.page.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::PAGE_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PAGE_ADD);
-
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         return $this->render('@admin/content/page.add.twig', [
@@ -122,10 +119,9 @@ final class PageController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/page/translate/{pageId}', name: 'admin.page.translate', methods: ['GET'])]
+    #[IsGranted(PermissionType::PAGE_ADD)]
     public function translate(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PAGE_ADD);
-
         $pageId = (int) Filter::filterVar($request->attributes->get('pageId'), FILTER_VALIDATE_INT);
 
         $customPage = $this->customPage;
@@ -173,10 +169,9 @@ final class PageController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/page/edit/{pageId}', name: 'admin.page.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::PAGE_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::PAGE_EDIT);
-
         $pageId = (int) Filter::filterVar($request->attributes->get('pageId'), FILTER_VALIDATE_INT);
 
         $customPage = $this->customPage;

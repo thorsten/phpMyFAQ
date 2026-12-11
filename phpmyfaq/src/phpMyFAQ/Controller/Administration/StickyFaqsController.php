@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,10 +44,9 @@ final class StickyFaqsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/sticky-faqs', name: 'admin.content.sticky-faqs', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $customOrdering = $this->configuration->get(item: 'records.orderStickyFaqsCustom');
 
         return $this->render('@admin/content/sticky-faqs.twig', [

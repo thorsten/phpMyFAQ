@@ -23,6 +23,7 @@ use phpMyFAQ\Administration\RatingStatistics;
 use phpMyFAQ\Category;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -45,10 +46,9 @@ final class RatingController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/statistics/ratings', name: 'admin.statistics.ratings', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $category = new Category($this->configuration, [], false);

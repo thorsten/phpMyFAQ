@@ -25,6 +25,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\QuestionHistoryEventType;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\CategoryNameTwigExtension;
@@ -49,10 +50,9 @@ final class OpenQuestionsController extends AbstractAdministrationController
      * @throws LoaderError
      */
     #[Route(path: '/questions', name: 'admin.questions', methods: ['GET'])]
+    #[IsGranted(PermissionType::QUESTION_DELETE)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::QUESTION_DELETE);
-
         $question = $this->question;
         $currentLang = $this->configuration->getLanguage()->getLanguage();
         $questions = $question->getAll();
@@ -119,10 +119,9 @@ final class OpenQuestionsController extends AbstractAdministrationController
      * @throws LoaderError
      */
     #[Route(path: '/questions/history/{questionId}', name: 'admin.questions.history', methods: ['GET'])]
+    #[IsGranted(PermissionType::QUESTION_DELETE)]
     public function history(Request $request, int $questionId): Response
     {
-        $this->userHasPermission(PermissionType::QUESTION_DELETE);
-
         $currentLang = $this->configuration->getLanguage()->getLanguage();
 
         $entries = [];

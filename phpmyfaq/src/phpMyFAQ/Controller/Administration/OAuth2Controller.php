@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\OAuth2GrantType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,10 +42,9 @@ final class OAuth2Controller extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/oauth2', name: 'admin.oauth2', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $token = Token::getInstance($this->session);
 
         return $this->render('@admin/configuration/oauth2.twig', [
