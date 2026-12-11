@@ -14,6 +14,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
@@ -25,6 +26,7 @@ use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Seo;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
@@ -34,6 +36,7 @@ use phpMyFAQ\Visits;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -42,12 +45,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(FaqController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class FaqControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private const string HTML_ANSWER = '<p>Logitech Harmony Fehlercode:</p><p><img src="https://localhost/content/user/images/1792833065_IMG_1350.png" width="300"></p><pre><code>&lt;?php echo 1; ?&gt;</code></pre><p><iframe width="400" height="345" src="https://www.youtube.com/embed/abc" frameborder="0" allowfullscreen></iframe></p><iframe src="https://evil.example.com/x"></iframe>';
 
     private const string HTML_ANSWER_SAVED = '<p>Logitech Harmony Fehlercode:</p><p><img src="https://localhost/content/user/images/1792833065_IMG_1350.png" width="300" /></p><pre><code>&lt;?php echo 1; ?&gt;</code></pre><p><iframe width="400" height="345" src="https://www.youtube.com/embed/abc" allowfullscreen></iframe></p><iframe></iframe>';
@@ -404,8 +411,8 @@ final class FaqControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -416,8 +423,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], ['faqId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->listPermissions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listPermissions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -428,8 +435,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], ['categoryId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->listByCategory($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listByCategory', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -440,8 +447,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->status($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'status', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -452,8 +459,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->sticky($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'sticky', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -464,8 +471,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrfToken' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -476,8 +483,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request(['search' => 'foo']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->search($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'search', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -488,8 +495,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['faqIds' => [1, 2]], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->saveOrderOfStickyFaqs($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'saveOrderOfStickyFaqs', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -500,8 +507,8 @@ final class FaqControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->import($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'import', $this->createGuestContainer(), $request);
     }
 
     /**

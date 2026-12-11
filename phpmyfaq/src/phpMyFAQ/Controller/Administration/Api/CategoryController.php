@@ -29,6 +29,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -52,10 +53,9 @@ final class CategoryController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'category/delete', name: 'admin.api.category.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::CATEGORY_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CATEGORY_DELETE);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('category', (string) ($data->csrfToken ?? ''))) {
@@ -110,10 +110,9 @@ final class CategoryController extends AbstractAdministrationApiController
         methods: ['GET'],
         defaults: ['categories' => null],
     )]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function permissions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         $categoryData = $request->attributes->get('categories');
 
         // Access for all users and groups unless specific categories are requested
@@ -135,10 +134,9 @@ final class CategoryController extends AbstractAdministrationApiController
     }
 
     #[Route(path: 'category/translations/{categoryId}', name: 'admin.api.category.translations', methods: ['GET'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function translations(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         $category = new Category($this->configuration, [], false);
 
         $categoryId = (int) Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);
@@ -152,10 +150,9 @@ final class CategoryController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'category/update-order', name: 'admin.api.category.update-order', methods: ['POST'])]
+    #[IsGranted(PermissionType::CATEGORY_EDIT)]
     public function updateOrder(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CATEGORY_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('category', (string) ($data->csrfToken ?? ''))) {
