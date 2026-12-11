@@ -6,6 +6,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Container\ContainerRegistry;
 use phpMyFAQ\Controller\ContainerControllerResolver;
 use phpMyFAQ\Database\PdoSqlite;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\EventListener\ApiExceptionListener;
 use phpMyFAQ\EventListener\ApiRateLimiterListener;
 use phpMyFAQ\EventListener\ControllerContainerListener;
@@ -37,6 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolver;
 use Symfony\Component\HttpKernel\HttpKernel;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Routing\RouteCollection;
 
@@ -71,6 +73,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesTrait(\phpMyFAQ\User\CurrentUserSessionLookupTrait::class)]
 #[UsesClass(Configuration::class)]
 #[UsesClass(ContainerControllerResolver::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesClass(ApiExceptionListener::class)]
 #[UsesClass(ApiRateLimiterListener::class)]
 #[UsesClass(ControllerContainerListener::class)]
@@ -190,6 +193,26 @@ class KernelTest extends TestCase
 
         $this->assertSame($container, $reflection->getProperty('container')->getValue($kernel));
         $this->assertSame($httpKernel, $reflection->getProperty('httpKernel')->getValue($kernel));
+    }
+
+    public function testAccessControlRunsAfterTheControllerReceivedItsContainer(): void
+    {
+        $kernel = new Kernel(routingContext: 'public', debug: true);
+        $kernel->boot();
+
+        $dispatcher = $kernel->getContainer()->get('phpmyfaq.event_dispatcher');
+        self::assertInstanceOf(EventDispatcher::class, $dispatcher);
+
+        $order = [];
+        foreach ($dispatcher->getListeners(KernelEvents::CONTROLLER) as $listener) {
+            if (is_array($listener) && is_object($listener[0])) {
+                $order[] = $listener[0]::class;
+            }
+        }
+
+        self::assertSame([ControllerContainerListener::class, AccessControlListener::class], array_values(
+            array_intersect($order, [ControllerContainerListener::class, AccessControlListener::class]),
+        ));
     }
 
     public function testBootBuildsNeitherTheQueueRunnerNorTheSchedulerForAPublicRequest(): void
@@ -563,8 +586,8 @@ class KernelTest extends TestCase
         $this->assertCount(2, $requestListeners);
         // ApiExceptionListener and WebExceptionListener
         $this->assertCount(2, $exceptionListeners);
-        // ControllerContainerListener
-        $this->assertCount(1, $controllerListeners);
+        // ControllerContainerListener and AccessControlListener
+        $this->assertCount(2, $controllerListeners);
         // SecurityHeadersListener
         $this->assertCount(1, $responseListeners);
         $this->assertInstanceOf(SecurityHeadersListener::class, $responseListeners[0][0]);
