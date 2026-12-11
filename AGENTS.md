@@ -243,11 +243,20 @@ To add a new route:
    - API routes: `phpmyfaq/src/phpMyFAQ/Controller/Api/`
    - Admin API routes: `phpmyfaq/src/phpMyFAQ/Controller/Administration/Api/`
 2. Add the #[Route] attribute to your controller method
-3. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
+3. Declare who may call it with exactly one attribute from `phpMyFAQ\Security\Attribute`:
+   `#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
+   `#[PublicAccess]`. A route without one is refused with 403 and fails
+   `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
+   `#[Authenticated]` route also has to be added to `public-routes.txt` /
+   `authenticated-only-routes.txt` next to that test. Do not check rights with a call in the
+   method body.
+4. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
 
 Example:
 
 ```php
+use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -255,6 +264,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class MyController extends AbstractController
 {
     #[Route(path: '/my-page.html', name: 'public.my-page', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): Response
     {
         return $this->render('template.twig', ['data' => 'value']);
@@ -275,6 +285,7 @@ Use curly braces `{param}` for route parameters:
 
 ```php
 #[Route(path: '/faq/{categoryId}/{faqId}', name: 'public.faq.show', methods: ['GET'])]
+#[PublicAccess]
 public function show(Request $request, int $categoryId, int $faqId): Response
 {
     // {categoryId} and {faqId} are injected as typed method arguments

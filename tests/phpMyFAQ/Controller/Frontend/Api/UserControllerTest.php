@@ -163,7 +163,7 @@ class UserControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testRemoveTwofactorConfigRequiresAuthentication(): void
+    public function testRemoveTwofactorConfigThrowsWithoutAContainer(): void
     {
         $requestData = json_encode([
             'csrfToken' => 'test-token',

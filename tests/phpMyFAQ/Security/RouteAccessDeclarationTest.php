@@ -23,7 +23,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 #[CoversClass(AccessRequirement::class)]
 #[UsesClass(InvalidAccessDeclaration::class)]
-#[UsesClass(UndeclaredRoutes::class)]
 #[UsesNamespace('phpMyFAQ\Security\Attribute')]
 final class RouteAccessDeclarationTest extends TestCase
 {
@@ -31,10 +30,7 @@ final class RouteAccessDeclarationTest extends TestCase
     {
         $undeclared = array_values(array_filter(
             self::routedControllerMethods(),
-            static fn(string $controllerMethod): bool => (
-                self::modeOf($controllerMethod) === null
-                && !UndeclaredRoutes::contains($controllerMethod)
-            ),
+            static fn(string $controllerMethod): bool => self::modeOf($controllerMethod) === null,
         ));
 
         self::assertSame(
@@ -44,37 +40,6 @@ final class RouteAccessDeclarationTest extends TestCase
                 'These routed controller methods declare no valid access requirement. Add #[IsGranted], '
                 . "#[IsGrantedAny], #[Authenticated] or #[PublicAccess] from phpMyFAQ\\Security\\Attribute:\n%s",
                 self::asPhpList($undeclared),
-            ),
-        );
-    }
-
-    public function testAllowlistedMethodsHaveNoDeclaration(): void
-    {
-        $declared = array_values(array_filter(UndeclaredRoutes::all(), static fn(
-            string $controllerMethod,
-        ): bool => self::isDeclared($controllerMethod)));
-
-        self::assertSame(
-            [],
-            $declared,
-            sprintf(
-                'These controller methods carry an access attribute and are still listed in '
-                . "phpmyfaq/src/phpMyFAQ/Security/UndeclaredRoutes.php. Remove them from the list:\n%s",
-                self::asPhpList($declared),
-            ),
-        );
-    }
-
-    public function testAllowlistNamesOnlyRoutedMethods(): void
-    {
-        $unknown = array_values(array_diff(UndeclaredRoutes::all(), self::routedControllerMethods()));
-
-        self::assertSame(
-            [],
-            $unknown,
-            sprintf(
-                "These entries of UndeclaredRoutes.php are not routed controller methods. Remove them:\n%s",
-                self::asPhpList($unknown),
             ),
         );
     }
@@ -152,28 +117,6 @@ final class RouteAccessDeclarationTest extends TestCase
         } catch (InvalidAccessDeclaration) {
             return null;
         }
-    }
-
-    /**
-     * Whether the method or its class carries any access or credential attribute, valid or not.
-     * An ambiguous declaration counts, so that it cannot hide behind the allowlist.
-     */
-    private static function isDeclared(string $controllerMethod): bool
-    {
-        [$class, $method] = explode('::', $controllerMethod);
-        if (!method_exists($class, $method)) {
-            return false;
-        }
-
-        foreach ([new ReflectionMethod($class, $method), new ReflectionClass($class)] as $level) {
-            foreach ($level->getAttributes() as $attribute) {
-                if (str_starts_with($attribute->getName(), 'phpMyFAQ\\Security\\Attribute\\')) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**

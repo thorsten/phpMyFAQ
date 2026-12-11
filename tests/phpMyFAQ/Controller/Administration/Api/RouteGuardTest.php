@@ -32,14 +32,10 @@ final class RouteGuardTest extends TestCase
      */
     private const array GUARD_METHODS = [
         'userIsAuthenticated',
-        'userIsSuperAdmin',
-        'userHasGroupPermission',
-        'userHasUserPermission',
         'userHasPermission',
         'userHasPermissionForCategories',
         'userHasPermissionForLanguage',
         'userMayPublish',
-        'userHasAnyPermission',
         'hasValidToken',
     ];
 
@@ -98,7 +94,7 @@ final class RouteGuardTest extends TestCase
             $unguarded,
             "The following Administration API endpoints enforce no permission check (CWE-862):\n  - " .
             implode("\n  - ", $unguarded) .
-            "\nDeclare #[IsGranted(PermissionType::...)] on the method (or call a guard such as \$this->userHasPermission() as the first statement).",
+            "\nDeclare #[IsGranted(PermissionType::...)] on the method.",
         );
     }
 

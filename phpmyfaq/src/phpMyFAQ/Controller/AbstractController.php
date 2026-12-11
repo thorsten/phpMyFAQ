@@ -399,55 +399,6 @@ abstract class AbstractController
     }
 
     /**
-     * @throws UnauthorizedHttpException
-     */
-    protected function userIsSuperAdmin(): void
-    {
-        if (!$this->currentUser->isSuperAdmin()) {
-            throw new UnauthorizedHttpException(challenge: 'User is not super admin.');
-        }
-    }
-
-    /**
-     * @throws UnauthorizedHttpException|ForbiddenException
-     */
-    protected function userHasGroupPermission(): void
-    {
-        if (!$this->currentUser->isLoggedIn()) {
-            throw new UnauthorizedHttpException(challenge: 'User is not authenticated.');
-        }
-
-        $currentUser = $this->currentUser;
-        if (
-            !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_ADD->value)
-            || !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_EDIT->value)
-            || !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_DELETE->value)
-            || !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::GROUP_EDIT->value)
-        ) {
-            throw new ForbiddenException(message: 'User has no group permission.');
-        }
-    }
-
-    /**
-     * @throws UnauthorizedHttpException|ForbiddenException
-     */
-    protected function userHasUserPermission(): void
-    {
-        if (!$this->currentUser->isLoggedIn()) {
-            throw new UnauthorizedHttpException(challenge: 'User is not authenticated.');
-        }
-
-        $currentUser = $this->currentUser;
-        if (
-            !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_ADD->value)
-            || !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_EDIT->value)
-            || !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::USER_DELETE->value)
-        ) {
-            throw new ForbiddenException(message: 'User has no user permission.');
-        }
-    }
-
-    /**
      * @throws UnauthorizedHttpException|ForbiddenException
      */
     protected function userHasPermission(PermissionType $permissionType): void
@@ -661,30 +612,6 @@ abstract class AbstractController
         }
 
         return $currentUser->perm->hasPermission($currentUser->getUserId(), $permissionType->value);
-    }
-
-    /**
-     * Grants access when the user owns at least one of the given permissions.
-     *
-     * @throws UnauthorizedHttpException|ForbiddenException
-     */
-    protected function userHasAnyPermission(PermissionType ...$permissionTypes): void
-    {
-        if (!$this->currentUser->isLoggedIn()) {
-            throw new UnauthorizedHttpException(challenge: 'User is not authenticated.');
-        }
-
-        $currentUser = $this->currentUser;
-        foreach ($permissionTypes as $permissionType) {
-            if ($currentUser->perm->hasPermission($currentUser->getUserId(), $permissionType->value)) {
-                return;
-            }
-        }
-
-        throw new ForbiddenException(message: sprintf('User has none of the required permissions: %s.', implode(', ', array_map(
-            static fn(PermissionType $type): string => $type->name,
-            $permissionTypes,
-        ))));
     }
 
     /**

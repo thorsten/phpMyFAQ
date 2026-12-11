@@ -75,21 +75,6 @@ class AbstractControllerTest extends TestCase
                 $this->userIsAuthenticated();
             }
 
-            public function userIsSuperAdminPublic(): void
-            {
-                $this->userIsSuperAdmin();
-            }
-
-            public function userHasGroupPermissionPublic(): void
-            {
-                $this->userHasGroupPermission();
-            }
-
-            public function userHasUserPermissionPublic(): void
-            {
-                $this->userHasUserPermission();
-            }
-
             public function userHasPermissionPublic(PermissionType $permissionType): void
             {
                 $this->userHasPermission($permissionType);
@@ -233,112 +218,6 @@ class AbstractControllerTest extends TestCase
         $this->currentUserMock->expects($this->once())->method('isLoggedIn')->willReturn(true);
 
         $this->abstractController->userIsAuthenticatedPublic();
-        $this->assertTrue(true);
-    }
-
-    public function testUserIsSuperAdminThrowsExceptionWhenNotSuperAdmin(): void
-    {
-        $this->currentUserMock->expects($this->once())->method('isSuperAdmin')->willReturn(false);
-
-        $this->expectException(UnauthorizedHttpException::class);
-
-        $this->abstractController->userIsSuperAdminPublic();
-    }
-
-    public function testUserIsSuperAdminSucceedsWhenSuperAdmin(): void
-    {
-        $this->currentUserMock->expects($this->once())->method('isSuperAdmin')->willReturn(true);
-
-        $this->abstractController->userIsSuperAdminPublic();
-        $this->assertTrue(true);
-    }
-
-    public function testUserHasGroupPermissionThrowsExceptionWhenMissingPermissions(): void
-    {
-        // Mock that user is logged in (so we get to the permission check)
-        $this->currentUserMock->expects($this->once())->method('isLoggedIn')->willReturn(true);
-
-        $this->currentUserMock->expects($this->once())->method('getUserId')->willReturn(1); // Only called once since the exception is thrown on the first check
-
-        // Mock that the user lacks the first required permission (USER_ADD)
-        $this->permissionMock
-            ->expects($this->once())
-            ->method('hasPermission')
-            ->with(1, PermissionType::USER_ADD->value)
-            ->willReturn(false);
-
-        $this->expectException(ForbiddenException::class);
-
-        $this->abstractController->userHasGroupPermissionPublic();
-    }
-
-    public function testUserHasGroupPermissionSucceedsWhenAllPermissionsPresent(): void
-    {
-        // Mock that user is logged in
-        $this->currentUserMock->expects($this->once())->method('isLoggedIn')->willReturn(true);
-
-        $this->currentUserMock->expects($this->exactly(4))->method('getUserId')->willReturn(1);
-
-        // Mock that user has all required permissions
-        $this->permissionMock
-            ->expects($this->exactly(4))
-            ->method('hasPermission')
-            ->willReturnCallback(function ($userId, $permission) {
-                $this->assertEquals(1, $userId);
-                $this->assertContains($permission, [
-                    PermissionType::USER_ADD->value,
-                    PermissionType::USER_EDIT->value,
-                    PermissionType::USER_DELETE->value,
-                    PermissionType::GROUP_EDIT->value,
-                ]);
-                return true;
-            });
-
-        $this->abstractController->userHasGroupPermissionPublic();
-        $this->assertTrue(true);
-    }
-
-    public function testUserHasUserPermissionThrowsExceptionWhenMissingPermissions(): void
-    {
-        // Mock that user is logged in (so we get to the permission check)
-        $this->currentUserMock->expects($this->once())->method('isLoggedIn')->willReturn(true);
-
-        $this->currentUserMock->expects($this->once())->method('getUserId')->willReturn(1); // Only called once since exception is thrown on first check
-
-        // Mock that user lacks the first required permission (USER_ADD)
-        $this->permissionMock
-            ->expects($this->once())
-            ->method('hasPermission')
-            ->with(1, PermissionType::USER_ADD->value)
-            ->willReturn(false);
-
-        $this->expectException(ForbiddenException::class);
-
-        $this->abstractController->userHasUserPermissionPublic();
-    }
-
-    public function testUserHasUserPermissionSucceedsWhenAllPermissionsPresent(): void
-    {
-        // Mock that user is logged in
-        $this->currentUserMock->expects($this->once())->method('isLoggedIn')->willReturn(true);
-
-        $this->currentUserMock->expects($this->exactly(3))->method('getUserId')->willReturn(1);
-
-        // Mock that user has all required permissions
-        $this->permissionMock
-            ->expects($this->exactly(3))
-            ->method('hasPermission')
-            ->willReturnCallback(function ($userId, $permission) {
-                $this->assertEquals(1, $userId);
-                $this->assertContains($permission, [
-                    PermissionType::USER_ADD->value,
-                    PermissionType::USER_EDIT->value,
-                    PermissionType::USER_DELETE->value,
-                ]);
-                return true;
-            });
-
-        $this->abstractController->userHasUserPermissionPublic();
         $this->assertTrue(true);
     }
 

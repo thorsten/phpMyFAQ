@@ -34,15 +34,11 @@ final class RouteGuardTest extends TestCase
      * user, either throwing on failure or reporting the outcome as a boolean.
      */
     private const array PERMISSION_CHECK_METHODS = [
-        'userIsSuperAdmin',
-        'userHasGroupPermission',
-        'userHasUserPermission',
         'userHasPermission',
         'userHasPermissionForCategories',
         'userHasPermissionForLanguage',
         'userMayPublish',
         'userMayPublishIn',
-        'userHasAnyPermission',
         'userMay',
     ];
 
@@ -108,7 +104,7 @@ final class RouteGuardTest extends TestCase
             $unguarded,
             "The following Administration pages enforce no permission check (CWE-862):\n  - " .
             implode("\n  - ", $unguarded) .
-            "\nAdd a check such as \$this->userHasPermission(PermissionType::...) or gate every " .
+            "\nDeclare #[IsGranted(PermissionType::...)] on the method or gate every " .
             "data element individually with \$this->userMay(PermissionType::...).",
         );
     }
