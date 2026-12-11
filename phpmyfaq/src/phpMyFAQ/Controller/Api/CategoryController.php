@@ -299,7 +299,7 @@ final class CategoryController extends AbstractApiController
     #[Route(path: 'v4.0/category', name: 'api.category.create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::CATEGORY_WRITE);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::CATEGORY_WRITE);
         $this->userHasPermission(PermissionType::CATEGORY_ADD);
 
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);

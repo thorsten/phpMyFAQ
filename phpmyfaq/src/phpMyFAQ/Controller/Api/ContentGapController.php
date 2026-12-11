@@ -99,7 +99,7 @@ final class ContentGapController extends AbstractApiController
     #[Route(path: 'v4.0/content-gaps/searches', name: 'api.content-gaps.searches', methods: ['GET'])]
     public function searches(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::STATISTICS_READ);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::STATISTICS_READ);
 
         return $this->listFor($request, $this->contentGapService->getZeroResultSearches(...));
     }
@@ -167,7 +167,7 @@ final class ContentGapController extends AbstractApiController
     #[Route(path: 'v4.0/content-gaps/ratings', name: 'api.content-gaps.ratings', methods: ['GET'])]
     public function ratings(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::STATISTICS_READ);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::STATISTICS_READ);
 
         $requester = QueryHelper::forCurrentUser($this->currentUser);
 
