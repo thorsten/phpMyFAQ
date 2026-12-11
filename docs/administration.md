@@ -853,7 +853,8 @@ php bin/console phpmyfaq:backup:prune --keep-last=7 --keep-days=30
 ```
 
 `phpmyfaq:backup:list` shows the backups newest first. With `--format=json` it prints the list as JSON, which is
-useful in scripts. A backup is identified by its id, which has the form `YYYYMMDD-HHMMSS-` followed by eight
+useful in scripts. A backup whose manifest cannot be read is not listed; the command prints a warning with its id
+and the reason on the error output. A backup is identified by its id, which has the form `YYYYMMDD-HHMMSS-` followed by eight
 hexadecimal characters; the time is UTC. A backup is a folder that contains:
 
 - `manifest.json`: the phpMyFAQ version, the schema version, the database type, the table prefix, the list of tables,

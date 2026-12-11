@@ -74,16 +74,22 @@ final class BackupListCommand extends Command
         }
 
         try {
+            $listing = ($this->backupService)()->list();
             $rows = array_map(fn(BackupManifest $manifest): array => [
                 'id' => $manifest->id->value,
                 'created' => $manifest->createdAt->format(DATE_ATOM),
                 'size' => $this->sizeOf($manifest),
                 'version' => $manifest->phpMyFaqVersion,
                 'parts' => array_map(static fn(BackupPart $part): string => $part->name, $manifest->parts),
-            ], ($this->backupService)()->list());
+            ], $listing->manifests);
         } catch (Throwable $throwable) {
             $symfonyStyle->getErrorStyle()->error('The backups cannot be listed: ' . $throwable->getMessage());
             return Command::FAILURE;
+        }
+
+        // On the error output, so that the JSON on the standard output stays parseable.
+        foreach ($listing->skipped as $id => $reason) {
+            $symfonyStyle->getErrorStyle()->warning(sprintf('The backup %s is not listed: %s', $id, $reason));
         }
 
         if ($format === 'json') {
