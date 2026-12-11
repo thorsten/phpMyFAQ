@@ -43,10 +43,11 @@ final readonly class StorageFactory
     public function createForBackups(): StorageInterface
     {
         $type = strtolower($this->readStringConfig('storage.backup.type') ?? '');
-        if ($type === '' && $this->servesAttachmentBucketPublicly()) {
+        // phpMyFAQ cannot see a bucket policy, so a bucket for backups has to be named explicitly.
+        if ($type === '' && $this->storesAttachmentsInS3()) {
             throw new StorageException(
-                'Backups are not written to the attachment bucket, because storage.s3.publicBaseUrl serves it '
-                . 'publicly. Set storage.backup.type to "s3" and storage.backup.s3.bucket to a private bucket, '
+                'Backups are not written to the attachment bucket, because phpMyFAQ cannot tell whether it is '
+                . 'private. Set storage.backup.type to "s3" and storage.backup.s3.bucket to a private bucket, '
                 . 'or set storage.backup.type to "filesystem" and storage.backup.filesystem.root.',
             );
         }
@@ -58,7 +59,7 @@ final readonly class StorageFactory
                 private: true,
             ),
             's3' => $this->createS3Storage(
-                $this->readRequiredConfig('storage.backup.s3.bucket'),
+                $this->backupBucket(),
                 $this->readStringConfig('storage.backup.s3.prefix') ?? '',
             ),
             default => throw new StorageException('Unsupported backup storage type: ' . $type),
@@ -67,12 +68,31 @@ final readonly class StorageFactory
         return new TenantScopedStorage($storage, $this->tenantFolder('backups'));
     }
 
-    private function servesAttachmentBucketPublicly(): bool
+    private function storesAttachmentsInS3(): bool
     {
-        return (
-            strtolower((string) ($this->configuration->get('storage.type') ?? 'filesystem')) === 's3'
+        return strtolower((string) ($this->configuration->get('storage.type') ?? 'filesystem')) === 's3';
+    }
+
+    /**
+     * Naming the attachment bucket as the backup bucket does not make a publicly served bucket private.
+     */
+    private function backupBucket(): string
+    {
+        $bucket = $this->readRequiredConfig('storage.backup.s3.bucket');
+        $servedPublicly =
+            $this->storesAttachmentsInS3()
             && ($this->readStringConfig('storage.s3.publicBaseUrl') ?? '') !== ''
-        );
+            && $bucket === $this->readStringConfig('storage.s3.bucket');
+        if ($servedPublicly) {
+            throw new StorageException(
+                'Backups are not written to the bucket '
+                . $bucket
+                . ', because storage.s3.publicBaseUrl serves '
+                . 'it publicly. Set storage.backup.s3.bucket to a private bucket.',
+            );
+        }
+
+        return $bucket;
     }
 
     private function createBackend(bool $private): StorageInterface

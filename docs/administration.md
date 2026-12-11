@@ -891,12 +891,12 @@ with the backup location that is configured at that time.
 The backup storage and files whose name starts with a dot, such as `.htaccess` and `.gitkeep`, are left out without a
 warning, because every installation has them. Rename a file that you need in the backup.
 
-**Where backups are stored.** Backups are written to the storage backend that phpMyFAQ uses for attachments, into the
-folder `0/backups`. With the default filesystem storage this is `content/user/attachments/0/backups`. You can keep
-backups somewhere else, for example in a separate S3 bucket, see the
+**Where backups are stored.** With attachments on the local filesystem, backups are written to the attachment
+storage, into the folder `0/backups`. With the default settings this is `content/user/attachments/0/backups`. You can
+keep backups somewhere else, for example in a separate S3 bucket, see the
 [backup location](configuration.md#backup-location) in the configuration reference. On the local filesystem, choose a
-location outside the web root. If attachments are stored in an S3 bucket that `storage.s3.publicBaseUrl` serves
-publicly, the backup commands refuse to write there until you configure a separate backup location.
+location outside the web root. If attachments are stored in an S3 bucket, the backup commands refuse to run until you
+configure a backup location, because phpMyFAQ cannot tell whether the attachment bucket is private.
 
 **Consistency.** The backup reads the tables one after the other while the FAQ stays online. If you need a backup
 that is consistent to the second, enable the maintenance mode first.

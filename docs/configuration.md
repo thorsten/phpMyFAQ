@@ -326,9 +326,9 @@ The Keycloak integration is experimental.
 
 #### Backup location
 
-Backups created with `phpmyfaq:backup:create` use the same storage backend as attachments by default (the keys
-`storage.type` and `storage.filesystem.*` or `storage.s3.*`), in the folder `0/backups`. To keep them somewhere else,
-set the following keys. They are optional, are not created during installation, and are not shown in the admin panel:
+With attachments on the local filesystem, backups created with `phpmyfaq:backup:create` use the same storage backend
+by default (the keys `storage.type` and `storage.filesystem.*`), in the folder `0/backups`. With attachments in S3
+there is no default: you must set a backup location. To set one, use the following keys. They are optional, are not created during installation, and are not shown in the admin panel:
 add them as rows to the `faqconfig` database table, with the key in `config_name` and the value in `config_value`.
 
 phpMyFAQ caches the configuration, so it does not see rows that you add directly to the table. Before you run a backup
@@ -348,12 +348,12 @@ S3 bucket uses the region, endpoint and credentials of the `storage.s3.*` keys. 
 `storage.backup.type` makes the backup commands fail with an error. On the local filesystem, choose a location outside
 the web root.
 
-With S3 attachments and an empty `storage.backup.type`, the backups go into the attachment bucket. That bucket must
-not be readable by the public, because the dumps contain password hashes and only the eight random characters of the
-backup id would protect them. When `storage.s3.publicBaseUrl` is set, phpMyFAQ takes the attachment bucket to be
-public and the backup commands fail with an error: configure a private bucket for backups with `storage.backup.type`
-set to `s3` and `storage.backup.s3.bucket`, or a directory with `storage.backup.type` set to `filesystem`. phpMyFAQ
-cannot see a bucket policy, so without `storage.s3.publicBaseUrl` it is your job to keep the bucket private.
+With S3 attachments and an empty `storage.backup.type`, the backup commands fail with an error. The dumps contain
+password hashes, and phpMyFAQ cannot see a bucket policy, so it never chooses a bucket for backups on its own.
+Configure a private bucket with `storage.backup.type` set to `s3` and `storage.backup.s3.bucket`, or a directory with
+`storage.backup.type` set to `filesystem`. It is your job to keep the bucket that you name private. You may name the
+attachment bucket itself, unless `storage.s3.publicBaseUrl` is set: phpMyFAQ takes such a bucket to be public and the
+backup commands fail with an error.
 
 ### 8.5.7 Session settings (not yet available in the admin panel)
 

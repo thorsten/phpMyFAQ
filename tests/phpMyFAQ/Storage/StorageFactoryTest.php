@@ -10,6 +10,7 @@ use phpMyFAQ\Database\PdoSqlsrv;
 use phpMyFAQ\Tenant\TenantContext;
 use phpMyFAQ\Tenant\TenantQuotas;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -497,12 +498,22 @@ class StorageFactoryTest extends TestCase
         rmdir($directory);
     }
 
-    public function testBackupsAreNotWrittenToAnAttachmentBucketThatIsServedPublicly(): void
+    /** @return iterable<string, array{array<string, string>}> */
+    public static function attachmentBuckets(): iterable
     {
-        $s3 = [
+        yield 'served publicly' => [['storage.s3.publicBaseUrl' => 'https://cdn.example.com']];
+        yield 'without a public URL' => [[]];
+    }
+
+    /**
+     * @param array<string, string> $bucketSettings
+     */
+    #[DataProvider('attachmentBuckets')]
+    public function testBackupsAreNotWrittenToTheAttachmentBucketByDefault(array $bucketSettings): void
+    {
+        $s3 = $bucketSettings + [
             'storage.type' => 's3',
             'storage.s3.bucket' => 'pmf-attachments',
-            'storage.s3.publicBaseUrl' => 'https://cdn.example.com',
             'storage.s3.key' => 'AKIAIOSFODNN7EXAMPLE',
             'storage.s3.secret' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
         ];
@@ -517,5 +528,22 @@ class StorageFactoryTest extends TestCase
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('storage.backup.s3.bucket');
         new StorageFactory($this->configurationWith($s3))->createForBackups();
+    }
+
+    public function testAPubliclyServedAttachmentBucketCannotBeNamedAsTheBackupBucket(): void
+    {
+        $factory = new StorageFactory($this->configurationWith([
+            'storage.type' => 's3',
+            'storage.s3.bucket' => 'pmf-attachments',
+            'storage.s3.publicBaseUrl' => 'https://cdn.example.com',
+            'storage.s3.key' => 'AKIAIOSFODNN7EXAMPLE',
+            'storage.s3.secret' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+            'storage.backup.type' => 's3',
+            'storage.backup.s3.bucket' => 'pmf-attachments',
+        ]));
+
+        $this->expectException(StorageException::class);
+        $this->expectExceptionMessage('storage.s3.publicBaseUrl serves it publicly');
+        $factory->createForBackups();
     }
 }
