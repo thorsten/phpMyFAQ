@@ -730,7 +730,7 @@ final class FaqController extends AbstractApiController
     #[Route(path: 'v4.0/faq/create', name: 'api.faq.create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::FAQ_WRITE);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::FAQ_WRITE);
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -947,7 +947,7 @@ final class FaqController extends AbstractApiController
     #[Route(path: 'v4.0/faq/update', name: 'api.faq.update', methods: ['PUT'])]
     public function update(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::FAQ_WRITE);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::FAQ_WRITE);
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);

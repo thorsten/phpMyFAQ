@@ -30,6 +30,7 @@ use phpMyFAQ\Auth\ApiKeyAuthenticator;
 use phpMyFAQ\Auth\OAuth2\ResourceServer;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Enums\ApiKeyScope;
+use phpMyFAQ\Security\ActsForApiCredentialOwner;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +43,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
  * Base controller for all API endpoints providing standardized pagination,
  * sorting, filtering, and response formatting.
  */
-abstract class AbstractApiController extends AbstractController
+abstract class AbstractApiController extends AbstractController implements ActsForApiCredentialOwner
 {
     protected const int DEFAULT_PER_PAGE = 25;
     protected const int MAX_PER_PAGE = 100;
@@ -70,15 +71,17 @@ abstract class AbstractApiController extends AbstractController
      * that credential, so the permission checks that follow apply to the owner as they would in
      * a session. Nothing is written to the session.
      *
+     * @return CurrentUser the acting user
      * @throws UnauthorizedHttpException|Exception
      */
-    protected function hasValidTokenOrBearerCredential(Request $request, ApiKeyScope $scope): void
+    #[Override]
+    public function actAsApiCredentialOwner(Request $request, ApiKeyScope $scope): CurrentUser
     {
         $owner = $this->bearerCredentialOwner($request, $scope);
         if ($owner instanceof CurrentUser) {
             $this->currentUser = $owner;
 
-            return;
+            return $owner;
         }
 
         if ($this->sendsBearerCredential($request) && !$request->headers->has('x-pmf-token')) {
@@ -89,12 +92,14 @@ abstract class AbstractApiController extends AbstractController
         }
 
         $this->hasValidToken();
+
+        return $this->currentUser;
     }
 
     /**
      * Whether the request carries a credential the write endpoints accept: the installation-wide
      * "x-pmf-token" or a bearer credential with the scope. Read endpoints use it to decide how
-     * much a caller may see; unlike hasValidTokenOrBearerCredential() it rejects nobody and
+     * much a caller may see; unlike actAsApiCredentialOwner() it rejects nobody and
      * leaves the acting user untouched.
      *
      * @throws Exception

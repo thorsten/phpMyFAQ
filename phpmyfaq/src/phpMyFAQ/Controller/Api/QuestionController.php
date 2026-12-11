@@ -100,7 +100,7 @@ final class QuestionController extends AbstractApiController
     #[Route(path: 'v4.0/question', name: 'api.question.create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->hasValidTokenOrBearerCredential($request, ApiKeyScope::QUESTION_WRITE);
+        $this->actAsApiCredentialOwner($request, ApiKeyScope::QUESTION_WRITE);
         $this->userHasPermission(PermissionType::QUESTION_ADD);
 
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR);
