@@ -82,6 +82,10 @@ final class BookmarkControllerAuthenticatedTest extends ApiControllerTestCase
         $response = $controller->create(new Request([], [], [], [], [], [], '{"id":1}'));
 
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame(
+            ['error' => Translation::get(key: 'ad_msg_noauth')],
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
     }
 
     public function testDeleteReturnsUnauthorizedWhenTheCsrfTokenIsMissing(): void
@@ -92,6 +96,10 @@ final class BookmarkControllerAuthenticatedTest extends ApiControllerTestCase
         $response = $controller->delete(new Request([], [], [], [], [], [], '{"id":1}'));
 
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame(
+            ['error' => Translation::get(key: 'ad_msg_noauth')],
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
     }
 
     public function testCreateReturnsSuccessForValidBookmarkRequest(): void

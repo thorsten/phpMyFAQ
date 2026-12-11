@@ -29,7 +29,6 @@ use phpMyFAQ\Security\ActsForApiCredentialOwner;
 use phpMyFAQ\Security\Attribute\ApiCredential;
 use phpMyFAQ\Security\Attribute\ApiToken;
 use phpMyFAQ\Security\InvalidAccessDeclaration;
-use phpMyFAQ\Security\UndeclaredRoutes;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,10 +57,6 @@ final readonly class AccessControlListener
         try {
             $requirement = AccessRequirement::ofControllerMethod($controller::class, $method);
         } catch (InvalidAccessDeclaration $exception) {
-            if (UndeclaredRoutes::contains($controllerMethod)) {
-                return;
-            }
-
             $this
                 ->configuration()
                 ->getLogger()

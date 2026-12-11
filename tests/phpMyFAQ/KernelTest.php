@@ -204,11 +204,16 @@ class KernelTest extends TestCase
         self::assertInstanceOf(EventDispatcher::class, $dispatcher);
 
         $order = [];
+        $priorities = [];
         foreach ($dispatcher->getListeners(KernelEvents::CONTROLLER) as $listener) {
             if (is_array($listener) && is_object($listener[0])) {
                 $order[] = $listener[0]::class;
+                $priorities[$listener[0]::class] = $dispatcher->getListenerPriority(KernelEvents::CONTROLLER, $listener);
             }
         }
+
+        self::assertSame(-10, $priorities[AccessControlListener::class] ?? null);
+        self::assertGreaterThan($priorities[AccessControlListener::class], $priorities[ControllerContainerListener::class]);
 
         self::assertSame([ControllerContainerListener::class, AccessControlListener::class], array_values(
             array_intersect($order, [ControllerContainerListener::class, AccessControlListener::class]),

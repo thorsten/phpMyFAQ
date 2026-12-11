@@ -538,6 +538,16 @@ Before submitting your patch, please update your local branch:
 
 You can now make a pull request on the phpMyFAQ GitHub repository.
 
+### Route access declarations
+
+Declare who may call it with exactly one attribute from `phpMyFAQ\Security\Attribute`:
+`#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
+`#[PublicAccess]`. A route without one is refused with 403 and fails
+`tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
+`#[Authenticated]` route also has to be added to `public-routes.txt` /
+`authenticated-only-routes.txt` next to that test. Do not check rights with a call in the
+method body.
+
 ## 12.7 Builtin Twig Extensions
 
 phpMyFAQ v4 and later use the Twig template engine for the frontend and the backend.
