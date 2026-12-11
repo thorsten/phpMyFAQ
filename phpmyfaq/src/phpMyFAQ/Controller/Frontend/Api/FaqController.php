@@ -39,6 +39,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -68,6 +69,7 @@ final class FaqController extends AbstractController
      * @throws Exception|\JsonException|\Exception
      */
     #[Route(path: 'faq/create', name: 'api.private.faq.create', methods: ['POST'])]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
         $categoryPermission = new CategoryPermission($this->configuration);

@@ -27,6 +27,7 @@ use phpMyFAQ\Helper\SearchHelper;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Search;
 use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,6 +49,7 @@ final class AutoCompleteController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'autocomplete', name: 'api.private.autocomplete', methods: ['GET'])]
+    #[PublicAccess]
     public function search(Request $request): JsonResponse
     {
         $searchString = Filter::filterVar($request->query->get(key: 'search'), FILTER_SANITIZE_SPECIAL_CHARS);

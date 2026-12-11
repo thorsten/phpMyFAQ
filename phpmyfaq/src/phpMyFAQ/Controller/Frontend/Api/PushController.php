@@ -25,6 +25,8 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Push\PushEndpointValidator;
 use phpMyFAQ\Push\PushSubscriptionRepository;
 use phpMyFAQ\Push\WebPushService;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,6 +55,7 @@ final class PushController extends AbstractController
      * Returns the VAPID public key and whether push is enabled.
      */
     #[Route(path: 'push/vapid-public-key', name: 'api.private.push.vapid-public-key', methods: ['GET'])]
+    #[PublicAccess]
     public function getVapidPublicKey(): JsonResponse
     {
         return $this->json([
@@ -65,10 +68,9 @@ final class PushController extends AbstractController
      * Subscribes the current user to push notifications.
      */
     #[Route(path: 'push/subscribe', name: 'api.private.push.subscribe', methods: ['POST'])]
+    #[Authenticated]
     public function subscribe(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         try {
             $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         } catch (\JsonException) {
@@ -117,10 +119,9 @@ final class PushController extends AbstractController
      * Unsubscribes the current user from push notifications.
      */
     #[Route(path: 'push/unsubscribe', name: 'api.private.push.unsubscribe', methods: ['POST'])]
+    #[Authenticated]
     public function unsubscribe(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         try {
             $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         } catch (\JsonException) {
@@ -152,10 +153,9 @@ final class PushController extends AbstractController
      * Returns the subscription status for the current user.
      */
     #[Route(path: 'push/status', name: 'api.private.push.status', methods: ['GET'])]
+    #[Authenticated]
     public function status(): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         return $this->json([
             'subscribed' => $this->pushSubscriptionRepository->hasSubscription($this->currentUser->getUserId()),
         ], Response::HTTP_OK);

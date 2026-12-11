@@ -25,6 +25,7 @@ use phpMyFAQ\Bookmark;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -40,10 +41,9 @@ final class BookmarkController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'bookmark/create', name: 'api.private.bookmark.create', methods: ['POST'])]
+    #[Authenticated]
     public function create(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $bookmarkId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT);
         $csrfToken = Filter::filterVar($data->csrfToken ?? null, FILTER_SANITIZE_SPECIAL_CHARS);
@@ -79,10 +79,9 @@ final class BookmarkController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'bookmark/delete', name: 'api.private.bookmark.delete', methods: ['DELETE'])]
+    #[Authenticated]
     public function delete(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $bookmarkId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT);
         $csrfToken = Filter::filterVar($data->csrfToken ?? null, FILTER_SANITIZE_SPECIAL_CHARS);
@@ -113,10 +112,9 @@ final class BookmarkController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'bookmark/delete-all', name: 'api.private.bookmark.delete-all', methods: ['DELETE'])]
+    #[Authenticated]
     public function deleteAll(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $csrfToken = Filter::filterVar($data->csrfToken ?? null, FILTER_SANITIZE_SPECIAL_CHARS);
 

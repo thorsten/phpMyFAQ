@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\UpdateToken;
 use phpMyFAQ\System;
@@ -57,6 +58,7 @@ final class SetupController extends AbstractController
     }
 
     #[Route(path: 'setup/check', name: 'api.private.setup.check', methods: ['POST'])]
+    #[PublicAccess]
     public function check(Request $request): JsonResponse
     {
         $unauthorized = $this->denyUnauthorizedRequest($request);
@@ -99,6 +101,7 @@ final class SetupController extends AbstractController
     }
 
     #[Route(path: 'setup/backup', name: 'api.private.setup.backup', methods: ['POST'])]
+    #[PublicAccess]
     public function backup(Request $request): JsonResponse
     {
         $unauthorized = $this->denyUnauthorizedRequest($request);
@@ -140,6 +143,7 @@ final class SetupController extends AbstractController
     }
 
     #[Route(path: 'setup/update-database', name: 'api.private.setup.update-database', methods: ['POST'])]
+    #[PublicAccess]
     public function updateDatabase(Request $request): JsonResponse
     {
         $unauthorized = $this->denyUnauthorizedRequest($request);

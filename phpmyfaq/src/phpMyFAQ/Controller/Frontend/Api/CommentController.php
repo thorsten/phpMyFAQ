@@ -29,6 +29,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
 use phpMyFAQ\News;
 use phpMyFAQ\Notification;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
@@ -63,6 +64,7 @@ final class CommentController extends AbstractController
      * @throws \Exception|TransportExceptionInterface
      */
     #[Route(path: 'comment/create', name: 'api.private.comment', methods: ['POST'])]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
         $defaultLanguage = (string) $this->configuration->get(item: 'main.language');

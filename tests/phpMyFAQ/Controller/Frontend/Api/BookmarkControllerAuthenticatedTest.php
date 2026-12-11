@@ -48,6 +48,52 @@ final class BookmarkControllerAuthenticatedTest extends ApiControllerTestCase
         $controller->deleteAll(new Request([], [], [], [], [], [], ''));
     }
 
+    public function testCreateReturnsBadRequestWhenTheBookmarkIdIsMissing(): void
+    {
+        $controller = new BookmarkController();
+        $session = $this->createSession();
+        $csrfToken = Token::getInstance($session)->getTokenString('add-bookmark');
+        $_COOKIE[sprintf('%s-%s', Token::PMF_SESSION_NAME, substr(md5('add-bookmark'), 0, 10))] = $csrfToken;
+        $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $session);
+
+        $response = $controller->create(new Request([], [], [], [], [], [], '{"csrfToken":"' . $csrfToken . '"}'));
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+    }
+
+    public function testDeleteReturnsBadRequestWhenTheBookmarkIdIsMissing(): void
+    {
+        $controller = new BookmarkController();
+        $session = $this->createSession();
+        $csrfToken = Token::getInstance($session)->getTokenString('delete-bookmark');
+        $_COOKIE[sprintf('%s-%s', Token::PMF_SESSION_NAME, substr(md5('delete-bookmark'), 0, 10))] = $csrfToken;
+        $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $session);
+
+        $response = $controller->delete(new Request([], [], [], [], [], [], '{"csrfToken":"' . $csrfToken . '"}'));
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+    }
+
+    public function testCreateReturnsUnauthorizedWhenTheCsrfTokenIsMissing(): void
+    {
+        $controller = new BookmarkController();
+        $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $this->createSession());
+
+        $response = $controller->create(new Request([], [], [], [], [], [], '{"id":1}'));
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
+    public function testDeleteReturnsUnauthorizedWhenTheCsrfTokenIsMissing(): void
+    {
+        $controller = new BookmarkController();
+        $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $this->createSession());
+
+        $response = $controller->delete(new Request([], [], [], [], [], [], '{"id":1}'));
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
     public function testCreateReturnsSuccessForValidBookmarkRequest(): void
     {
         $this->seedPublishedFaq(1);

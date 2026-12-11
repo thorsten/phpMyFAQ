@@ -6,12 +6,15 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\EventListener\AccessControlListener;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Mail;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use RobThree\Auth\Algorithm;
 use RobThree\Auth\Providers\Qr\EndroidQrCodeProvider;
@@ -22,9 +25,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[CoversClass(UserController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class UserControllerValidationTest extends ApiControllerTestCase
 {
+    use AccessControlTestTrait;
+
     private function createController(): UserController
     {
         return new UserController($this->createStub(StopWords::class), $this->createStub(Mail::class));
@@ -1196,7 +1202,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
 
         $this->expectException(UnauthorizedHttpException::class);
 
-        $controller->requestUserRemoval(new Request([], [], [], [], [], [], json_encode([
+        $this->callWithAccessControl($controller, 'requestUserRemoval', $this->createGuestContainer(), new Request([], [], [], [], [], [], json_encode([
             'userId' => 1,
             'name' => 'Test User',
             'loginname' => 'testuser',

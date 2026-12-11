@@ -35,6 +35,7 @@ use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Search;
 use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
@@ -72,6 +73,7 @@ final class QuestionController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'question/create', name: 'api.private.question.create', methods: ['POST'])]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
         if (!$this->rateLimiter->check(

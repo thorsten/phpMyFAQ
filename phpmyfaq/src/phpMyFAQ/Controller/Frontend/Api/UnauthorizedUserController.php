@@ -37,6 +37,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Http\SecurityEventLogger;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\PasswordResetTokenService;
@@ -86,6 +87,7 @@ final readonly class UnauthorizedUserController
      * @throws Exception
      */
     #[Route(path: 'user/password/update', name: 'api.private.user.password', methods: ['PUT'])]
+    #[PublicAccess]
     public function requestReset(Request $request): JsonResponse
     {
         if (!$this->rateLimiter->check(
@@ -166,6 +168,7 @@ final readonly class UnauthorizedUserController
      * @throws Exception
      */
     #[Route(path: 'user/password/reset', name: 'api.private.user.password.reset', methods: ['POST'])]
+    #[PublicAccess]
     public function reset(Request $request): JsonResponse
     {
         if (!$this->rateLimiter->check(

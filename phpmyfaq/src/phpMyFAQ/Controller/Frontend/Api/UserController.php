@@ -23,6 +23,8 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
@@ -50,10 +52,9 @@ final class UserController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'user/data/update', name: 'api.private.user.update', methods: ['PUT'])]
+    #[Authenticated]
     public function updateData(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->getJsonObject($request);
 
         $csrfToken = Filter::filterVar($data->{'pmf-csrf-token'} ?? null, FILTER_SANITIZE_SPECIAL_CHARS);
@@ -198,10 +199,9 @@ final class UserController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'user/data/export', name: 'api.private.user.data.export', methods: ['POST'])]
+    #[Authenticated]
     public function exportUserData(Request $request): Response
     {
-        $this->userIsAuthenticated();
-
         $inputBag = $request->getPayload();
 
         $csrfToken = Filter::filterVar($inputBag->get('pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -261,10 +261,9 @@ final class UserController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'user/request-removal', name: 'api.private.user.request-removal', methods: ['POST'])]
+    #[Authenticated]
     public function requestUserRemoval(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->getJsonObject($request);
 
         if (($data->{'pmf-csrf-token'} ?? null) === null) {
@@ -337,6 +336,7 @@ final class UserController extends AbstractController
      * @throws \Exception|Exception|TwoFactorAuthException
      */
     #[Route(path: 'user/remove-twofactor', name: 'api.private.user.remove-twofactor', methods: ['POST'])]
+    #[PublicAccess]
     public function removeTwofactorConfig(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request);
