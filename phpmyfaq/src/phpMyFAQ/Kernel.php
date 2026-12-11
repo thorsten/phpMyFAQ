@@ -25,6 +25,7 @@ namespace phpMyFAQ;
 use phpMyFAQ\Container\ContainerCacheManager;
 use phpMyFAQ\Container\ContainerRegistry;
 use phpMyFAQ\Controller\ContainerControllerResolver;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\EventListener\ApiExceptionListener;
 use phpMyFAQ\EventListener\ApiRateLimiterListener;
 use phpMyFAQ\EventListener\ControllerContainerListener;
@@ -298,6 +299,11 @@ class Kernel implements HttpKernelInterface
         // Controller container listener — injects shared container into controllers
         $controllerContainerListener = new ControllerContainerListener($container);
         $dispatcher->addListener(KernelEvents::CONTROLLER, [$controllerContainerListener, 'onKernelController'], 0);
+
+        // Access control listener — enforces the access requirement each route declares
+        // (priority -10, after the controller received its container)
+        $accessControlListener = new AccessControlListener($container);
+        $dispatcher->addListener(KernelEvents::CONTROLLER, [$accessControlListener, 'onKernelController'], -10);
 
         // Security headers listener — CSP and hardening headers on HTML responses (priority -100, runs last
         // so headers set by controllers or other listeners win)
