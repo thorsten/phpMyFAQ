@@ -13,16 +13,19 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -30,12 +33,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(CategoryController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class CategoryControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -227,8 +234,8 @@ final class CategoryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -239,8 +246,8 @@ final class CategoryControllerTest extends TestCase
         $request = new Request([], [], ['categories' => '1,2']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->permissions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'permissions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -251,8 +258,8 @@ final class CategoryControllerTest extends TestCase
         $request = new Request([], [], ['categoryId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->translations($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'translations', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -267,8 +274,8 @@ final class CategoryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->updateOrder($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updateOrder', $this->createGuestContainer(), $request);
     }
 
     /**

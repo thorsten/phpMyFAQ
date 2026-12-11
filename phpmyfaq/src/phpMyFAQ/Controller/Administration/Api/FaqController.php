@@ -60,6 +60,7 @@ use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Search;
 use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
@@ -101,10 +102,9 @@ final class FaqController extends AbstractAdministrationApiController
      */
     /* @mago-expect lint:halstead - validates and persists the full FAQ payload in one endpoint */
     #[Route(path: 'faq/create', name: 'admin.api.faq.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $this->tags->setBypassPermissionCheck();
@@ -424,10 +424,9 @@ final class FaqController extends AbstractAdministrationApiController
      */
     /* @mago-expect lint:halstead - validates and persists the full FAQ payload in one endpoint */
     #[Route(path: 'faq/update', name: 'admin.api.faq.update', methods: ['POST', 'PUT'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $this->tags->setBypassPermissionCheck();
@@ -790,10 +789,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/permissions/{faqId}', name: 'admin.api.faq.permissions', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function listPermissions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $faqId = (int) Filter::filterVar($request->attributes->get(key: 'faqId'), FILTER_VALIDATE_INT);
 
         $faqPermission = new FaqPermission($this->configuration);
@@ -808,10 +806,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faqs/{categoryId}/{language}', name: 'admin.api.faqs', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function listByCategory(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $categoryId = (int) Filter::filterVar($request->attributes->get(key: 'categoryId'), FILTER_VALIDATE_INT);
         $language = Filter::filterVar($request->attributes->get(key: 'language'), FILTER_SANITIZE_SPECIAL_CHARS, '');
 
@@ -838,10 +835,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/status', name: 'admin.api.faq.status', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function status(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $rawFaqIds = $data->faqIds ?? null;
@@ -1006,10 +1002,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/sticky', name: 'admin.api.faq.sticky', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function sticky(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $rawFaqIds = $data->faqIds ?? null;
@@ -1062,10 +1057,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/delete', name: 'admin.api.faq.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::FAQ_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_DELETE);
-
         $faq = new Faq($this->configuration);
 
         $data = $this->getJsonObject($request);
@@ -1117,10 +1111,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/search', name: 'admin.api.faq.search', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function search(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -1160,10 +1153,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faqs/sticky/order', name: 'admin.api.faqs.sticky.order', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function saveOrderOfStickyFaqs(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $data = $this->getJsonObject($request);
@@ -1196,10 +1188,9 @@ final class FaqController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'faq/import', name: 'admin.api.faq.import', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function import(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         /** @var UploadedFile|null $file */
         $file = $request->files->get(key: 'file');
         if (!$file instanceof UploadedFile) {
