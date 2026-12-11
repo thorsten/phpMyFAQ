@@ -231,7 +231,8 @@ final readonly class DatabaseRestorer
 
     /**
      * PostgreSQL sequences do not follow explicitly inserted values; without this the next
-     * insert of the application would reuse an id.
+     * insert of the application would reuse an id. setval() is not undone by a rollback, so a
+     * sequence is only ever raised: after a failed restore it still covers the rows that stay.
      *
      * @param list<string> $tables
      */
@@ -247,12 +248,14 @@ final readonly class DatabaseRestorer
                 continue;
             }
 
+            $sequence = sprintf("pg_get_serial_sequence('%s', '%s')", $table, $column);
+            // GREATEST skips NULL, the last value of a sequence that was never used.
             $this->execute(sprintf(
-                "SELECT setval(pg_get_serial_sequence('%s', '%s'), COALESCE((SELECT MAX(%s) FROM %s), 1))",
-                $table,
+                'SELECT setval(%s, GREATEST(COALESCE((SELECT MAX(%s) FROM %s), 1), pg_sequence_last_value(%s::regclass)))',
+                $sequence,
                 $column,
-                $column,
                 $table,
+                $sequence,
             ));
         }
     }

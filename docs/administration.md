@@ -874,7 +874,8 @@ Server for backups. The automated tests of the backup run against SQLite only.
 if you configured a separate filesystem root or an S3 storage for attachments, the files stored there. Some files are
 never part of the archive, and a restore refuses an archive that contains them:
 
-- the backup storage itself, so that backups do not contain backups,
+- the backup storage itself, so that backups do not contain backups; this includes a directory set with
+  `storage.backup.filesystem.root` that lies inside one of the archived folders,
 - files and folders whose name starts with a dot,
 - names that end with a dot or a space, or that contain a colon, a backslash or a control character,
 - files that a web server may run or read as configuration. These are the files with one of the suffixes `php`,
@@ -890,7 +891,8 @@ warning, because every installation has them. Rename a file that you need in the
 folder `0/backups`. With the default filesystem storage this is `content/user/attachments/0/backups`. You can keep
 backups somewhere else, for example in a separate S3 bucket, see the
 [backup location](configuration.md#backup-location) in the configuration reference. On the local filesystem, choose a
-location outside the web root.
+location outside the web root. If attachments are stored in an S3 bucket that `storage.s3.publicBaseUrl` serves
+publicly, the backup commands refuse to write there until you configure a separate backup location.
 
 **Consistency.** The backup reads the tables one after the other while the FAQ stays online. If you need a backup
 that is consistent to the second, enable the maintenance mode first.
@@ -923,7 +925,8 @@ checks the backup in this order and stops at the first problem:
    update afterwards, or pass `--force-version` if you know that the schemas are compatible.
 5. Every table of the manifest must be a table that this installation backs up.
 6. The parts are copied from the storage, and the size and SHA-256 checksum of each part must match the manifest.
-7. Every entry of `files.zip` must be allowed, as described above. With `--skip-files` the archive is not checked.
+7. Every entry of `files.zip` must be allowed, as described above, and must not lead through a symbolic link that
+   exists at the place of the file or of one of its folders. With `--skip-files` the archive is not checked.
 8. On MySQL and MariaDB, every table must use the InnoDB engine; the error lists the `ALTER TABLE ... ENGINE=InnoDB`
    statements for the tables that do not.
 
@@ -937,7 +940,11 @@ The files are written after the database transaction. If writing them fails, for
 a folder is not writable, the database is already restored and the files are not; the error says so. Fix the cause
 and run the restore again.
 
-**After a restore.** Clear the application cache: delete the content of `content/core/cache`, or flush the Redis
+**After a restore.** As soon as the database is restored, phpMyFAQ clears its cache of the configuration and, if
+`storage.useRedisForConfiguration` is enabled, replaces the configuration stored in Redis with the restored one. If
+Redis cannot be reached at that moment, the restore still succeeds and a warning is written to the log; then delete
+the Redis keys that start with the value of `storage.redisPrefix`, whatever `storage.cacheAdapter` is set to.
+Clear the application cache yourself: delete the content of `content/core/cache`, or flush the Redis
 cache if `storage.cacheAdapter` is `redis`. If you use Elasticsearch or OpenSearch, rebuild the index in the
 administration (drop the index, create it, and import the data), because it still describes the content from before
 the restore.
@@ -945,8 +952,9 @@ the restore.
 **Pruning.** `phpmyfaq:backup:prune` deletes the backups that neither `--keep-last` nor `--keep-days` keeps, and
 incomplete backups older than 24 hours. `--keep-last=N` keeps the newest N backups, `--keep-days=N` keeps the backups
 of the last N days; give at least one of them, each as a whole number of 1 or more. A backup is kept when either
-option keeps it. A backup whose manifest cannot be read does not count towards `--keep-last`; it is treated like an
-incomplete backup and deleted once it is older than 24 hours. Use `--dry-run` to see what would be deleted.
+option keeps it. A number of days too large to compute a date from is refused. A backup whose manifest cannot be read
+does not count towards `--keep-last`; it is treated like an incomplete backup and deleted once it is older than 24
+hours. Use `--dry-run` to see what would be deleted.
 
 **Not part of this release.** phpMyFAQ does not encrypt the backups, does not create them on a schedule, and does not
 offer retention settings in the administration. Use the encryption of your storage, for example S3 server-side

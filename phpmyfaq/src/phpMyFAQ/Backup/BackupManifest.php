@@ -84,7 +84,9 @@ final readonly class BackupManifest
             throw BackupException::invalidManifest('unknown format version.');
         }
 
-        $createdAt = DateTimeImmutable::createFromFormat(DATE_ATOM, self::string($data, 'createdAt'));
+        $created = self::string($data, 'createdAt');
+        // A null byte in the text makes createFromFormat throw a ValueError instead of returning false.
+        $createdAt = str_contains($created, "\0") ? false : DateTimeImmutable::createFromFormat(DATE_ATOM, $created);
         if ($createdAt === false) {
             throw BackupException::invalidManifest('createdAt is not an ISO 8601 date.');
         }

@@ -304,4 +304,61 @@ final class FilesArchiverTest extends TestCase
         yield 'colon' => ['images/a:b'];
         yield 'executable object' => ['storage/x.php'];
     }
+
+    public function testASeparateBackupDirectoryBelowADirectoryIsLeftOutOfTheArchive(): void
+    {
+        $set = $this->root . '/attachments/my-backups/0/backups/20261208-133005-0a1b2c3d';
+        mkdir($set, recursive: true);
+        file_put_contents($set . '/database.sql.gz', 'old backup');
+        $archive = $this->root . '/files.zip';
+        $archiver = new FilesArchiver(
+            ['attachments' => $this->root . '/attachments', 'images' => $this->root . '/images'],
+            backupDirectory: $this->root . '/attachments/my-backups',
+        );
+
+        $this->assertSame([], $archiver->create($archive)->skipped);
+
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $this->assertSame(
+            ['attachments/', 'attachments/ab/cd/file.bin', 'images/', 'images/logo.png'],
+            array_map($zip->getNameIndex(...), range(0, $zip->numFiles - 1)),
+        );
+        $zip->close();
+    }
+
+    /** @return iterable<string, array{string, string}> link => entry */
+    public static function symbolicLinksAtTheTarget(): iterable
+    {
+        yield 'a folder of the target' => ['images/sub', 'images/sub/logo.png'];
+        yield 'the target itself' => ['images/logo.png', 'images/logo.png'];
+    }
+
+    #[DataProvider('symbolicLinksAtTheTarget')]
+    public function testAnEntryIsNotWrittenThroughASymbolicLink(string $link, string $entry): void
+    {
+        $archive = $this->root . '/files.zip';
+        $zip = new ZipArchive();
+        $zip->open($archive, ZipArchive::CREATE);
+        $zip->addFromString($entry, 'from the archive');
+        $zip->close();
+        mkdir($this->root . '/outside');
+        file_put_contents($this->root . '/outside/logo.png', 'outside');
+        new Filesystem()->remove($this->root . '/' . $link);
+        symlink(
+            $link === $entry ? $this->root . '/outside/logo.png' : $this->root . '/outside',
+            $this->root . '/' . $link,
+        );
+
+        foreach (['assertExtractable', 'extract'] as $method) {
+            try {
+                $this->archiver()->$method($archive);
+                $this->fail('Expected a BackupException.');
+            } catch (BackupException $exception) {
+                $this->assertStringContainsString($entry, $exception->getMessage());
+            }
+        }
+
+        $this->assertSame('outside', file_get_contents($this->root . '/outside/logo.png'));
+    }
 }
