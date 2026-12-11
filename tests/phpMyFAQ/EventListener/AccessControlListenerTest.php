@@ -92,6 +92,13 @@ final class AccessControlListenerTest extends TestCase
         $this->dispatch([new DeclaredFixtureController(), 'twoAccessAttributes'], $this->user(loggedIn: true));
     }
 
+    public function testInvalidAttributeArgumentsAreRefused(): void
+    {
+        $this->expectException(ForbiddenException::class);
+
+        $this->dispatch([new DeclaredFixtureController(), 'grantWithoutRight'], $this->user(loggedIn: true));
+    }
+
     public function testClosureControllerIsRefused(): void
     {
         $this->expectException(ForbiddenException::class);

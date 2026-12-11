@@ -538,9 +538,10 @@ Before submitting your patch, please update your local branch:
 
 You can now make a pull request on the phpMyFAQ GitHub repository.
 
-### Route access declarations
+### 12.6.12 Route access declarations
 
-Declare who may call it with exactly one attribute from `phpMyFAQ\Security\Attribute`:
+Every routed controller method declares who may call it with exactly one attribute from
+`phpMyFAQ\Security\Attribute`:
 `#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
 `#[PublicAccess]`. A route without one is refused with 403 and fails
 `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or

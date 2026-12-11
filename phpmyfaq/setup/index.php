@@ -105,6 +105,8 @@ $routes = new RouteCollection();
 
 // The #[Route] attributes of the controller are not evaluated here, so the HTTP methods have to be
 // restricted explicitly: the installation is a state-changing action and must not run on a GET.
+// Access attributes are not evaluated on this entry point either (no AccessControlListener); the setup
+// controllers guard themselves in the method body.
 $routeDefinitions = [
     'public.setup.index' => ['/', SetupController::class, 'index', ['GET']],
     'public.setup.install' => ['/install', SetupController::class, 'install', ['POST']],

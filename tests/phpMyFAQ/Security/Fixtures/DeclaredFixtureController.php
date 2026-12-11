@@ -81,4 +81,10 @@ final class DeclaredFixtureController
     {
         return 'credentialWithoutAccess';
     }
+
+    #[IsGranted]
+    public function grantWithoutRight(): string
+    {
+        return 'grantWithoutRight';
+    }
 }

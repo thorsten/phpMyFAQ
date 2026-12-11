@@ -26,6 +26,7 @@ use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
+use Throwable;
 
 /**
  * What a routed controller method demands from a request: optionally an API credential, and
@@ -48,7 +49,7 @@ final readonly class AccessRequirement
      * the same family on the class. Attributes of a parent class do not apply.
      *
      * @param class-string $controllerClass
-     * @throws InvalidAccessDeclaration if no access attribute is declared, or a family is declared twice
+     * @throws InvalidAccessDeclaration if no access attribute is declared, a family is declared twice, or an attribute has invalid arguments
      */
     public static function ofControllerMethod(string $controllerClass, string $method): self
     {
@@ -91,7 +92,11 @@ final readonly class AccessRequirement
             }
 
             if ($attributes !== []) {
-                return $attributes[0]->newInstance();
+                try {
+                    return $attributes[0]->newInstance();
+                } catch (Throwable $throwable) {
+                    throw InvalidAccessDeclaration::invalid($controllerMethod, $throwable);
+                }
             }
         }
 

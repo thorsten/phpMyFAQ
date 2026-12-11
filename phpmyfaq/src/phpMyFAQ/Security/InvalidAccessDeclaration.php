@@ -20,9 +20,10 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security;
 
 use LogicException;
+use Throwable;
 
 /**
- * A routed controller method does not say who may call it, or says it twice.
+ * A routed controller method does not say who may call it, says it twice, or declares it with invalid arguments.
  */
 final class InvalidAccessDeclaration extends LogicException
 {
@@ -45,5 +46,17 @@ final class InvalidAccessDeclaration extends LogicException
             $controllerMethod,
             implode(', ', $attributeNames),
         ));
+    }
+
+    public static function invalid(string $controllerMethod, Throwable $previous): self
+    {
+        return new self(
+            sprintf(
+                '%s declares an access attribute with invalid arguments: %s',
+                $controllerMethod,
+                $previous->getMessage(),
+            ),
+            previous: $previous,
+        );
     }
 }

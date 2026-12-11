@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Security;
 
+use InvalidArgumentException;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Security\Attribute\ApiCredential;
@@ -114,5 +115,17 @@ final class AccessRequirementTest extends TestCase
     {
         $this->expectException(InvalidAccessDeclaration::class);
         AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'doesNotExist');
+    }
+
+    public function testInvalidAttributeArgumentsAreAnInvalidDeclaration(): void
+    {
+        try {
+            AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'grantWithoutRight');
+            self::fail('An #[IsGranted] without a right must be an invalid declaration.');
+        } catch (InvalidAccessDeclaration $exception) {
+            self::assertStringContainsString(DeclaredFixtureController::class . '::grantWithoutRight', $exception->getMessage());
+            self::assertStringContainsString('needs at least one right', $exception->getMessage());
+            self::assertInstanceOf(InvalidArgumentException::class, $exception->getPrevious());
+        }
     }
 }
