@@ -384,7 +384,7 @@ class FaqControllerTest extends TestCase
             $this->configuration->getLanguage(),
         );
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
@@ -416,7 +416,7 @@ class FaqControllerTest extends TestCase
             $this->configuration->getLanguage(),
         );
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 

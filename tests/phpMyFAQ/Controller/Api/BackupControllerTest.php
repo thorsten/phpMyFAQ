@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use Exception;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\EventListener\AccessControlListener;
@@ -98,7 +99,11 @@ class BackupControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createAuthenticatedContainer(bool $withApiToken = true): ContainerInterface
+    private function createAuthenticatedContainer(
+        bool $withApiToken = true,
+        bool $loggedIn = true,
+        bool $mayBackup = true,
+    ): ContainerInterface
     {
         $this->configuration->getAll();
         $configProperty = new \ReflectionProperty(Configuration::class, 'config');
@@ -115,14 +120,15 @@ class BackupControllerTest extends TestCase
             ->method('hasPermission')
             ->willReturnCallback(
                 static fn(int $userId, mixed $right): bool => (
-                    $userId === 42
+                    $mayBackup
+                    && $userId === 42
                     && $right === PermissionType::BACKUP->value
                 ),
             );
 
         $currentUser = $this->createStub(CurrentUser::class);
         $currentUser->perm = $permission;
-        $currentUser->method('isLoggedIn')->willReturn(true);
+        $currentUser->method('isLoggedIn')->willReturn($loggedIn);
         $currentUser->method('getUserId')->willReturn(42);
 
         $session = new Session(new MockArraySessionStorage());
@@ -146,12 +152,28 @@ class BackupControllerTest extends TestCase
     {
         $request = new Request();
         $request->attributes->set('type', 'data');
+        $request->headers->set('x-pmf-token', 'test-token');
 
         $controller = new BackupController();
-        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $container = $this->createAuthenticatedContainer(loggedIn: false);
         $controller->setContainer($container);
 
         $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionMessage('User is not authenticated.');
+        $this->callWithAccessControl($controller, 'download', $container, $request);
+    }
+
+    public function testDownloadForbidsAUserWithoutTheBackupRight(): void
+    {
+        $request = new Request();
+        $request->attributes->set('type', 'data');
+        $request->headers->set('x-pmf-token', 'test-token');
+
+        $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(mayBackup: false);
+        $controller->setContainer($container);
+
+        $this->expectException(ForbiddenException::class);
         $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 

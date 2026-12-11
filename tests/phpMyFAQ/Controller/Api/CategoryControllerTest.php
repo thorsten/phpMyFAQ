@@ -183,7 +183,7 @@ class CategoryControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CategoryController($this->createStub(Language::class));
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
@@ -198,7 +198,7 @@ class CategoryControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithMissingRequiredFieldsStillRequiresTheApiClientToken(): void
+    public function testCreateWithMissingRequiredFieldsIsRejectedWithoutTheApiClientToken(): void
     {
         $requestData = json_encode([
             'language' => 'en',
@@ -207,7 +207,7 @@ class CategoryControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CategoryController($this->createStub(Language::class));
 
-        $this->expectException(UnauthorizedHttpException::class);
+        $this->expectExceptionObject(new UnauthorizedHttpException(challenge: '"x-pmf-token" is not valid.'));
         $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
