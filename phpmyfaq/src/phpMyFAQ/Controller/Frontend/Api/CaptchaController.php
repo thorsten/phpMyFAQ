@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 use phpMyFAQ\Captcha\BuiltinCaptcha;
 use phpMyFAQ\Captcha\CaptchaInterface;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -37,6 +38,7 @@ final class CaptchaController extends AbstractController
      * @throws \JsonException|\Exception
      */
     #[Route(path: 'captcha', name: 'api.private.captcha', methods: ['GET'])]
+    #[PublicAccess]
     public function renderImage(): Response
     {
         if (!$this->captcha instanceof BuiltinCaptcha) {

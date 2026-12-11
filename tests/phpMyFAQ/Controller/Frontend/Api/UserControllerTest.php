@@ -7,8 +7,10 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Mail;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Strings;
@@ -18,6 +20,7 @@ use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -25,12 +28,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(UserController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 class UserControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -89,8 +95,8 @@ class UserControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->updateData($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updateData', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -115,8 +121,8 @@ class UserControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->exportUserData($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'exportUserData', $this->createGuestContainer(), $request);
     }
 
     /**

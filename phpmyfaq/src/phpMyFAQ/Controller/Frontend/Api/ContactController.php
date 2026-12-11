@@ -23,6 +23,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\StopWords;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Utils;
@@ -48,6 +49,7 @@ final class ContactController extends AbstractController
      *
      */
     #[Route(path: 'contact', name: 'api.private.contact', methods: ['POST'])]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request);

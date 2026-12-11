@@ -24,6 +24,7 @@ use Exception;
 use phpMyFAQ\Chat;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -62,10 +63,9 @@ final class ChatSseController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/stream', name: 'api.private.chat.stream', methods: ['GET'])]
+    #[Authenticated]
     public function stream(Request $request): StreamedResponse
     {
-        $this->userIsAuthenticated();
-
         $userId = $this->currentUser->getUserId();
         $lastIdValue = Filter::filterVar($request->query->get('lastId', 0), FILTER_VALIDATE_INT);
         $lastId = $lastIdValue ?? 0;

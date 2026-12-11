@@ -24,6 +24,7 @@ use JsonException;
 use phpMyFAQ\Chat;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -39,10 +40,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/conversations', name: 'api.private.chat.conversations', methods: ['GET'])]
+    #[Authenticated]
     public function getConversations(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $chat = new Chat($this->configuration);
         $conversations = $chat->getConversationList($this->currentUser->getUserId());
 
@@ -58,10 +58,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/messages/{userId}', name: 'api.private.chat.messages', methods: ['GET'])]
+    #[Authenticated]
     public function getMessages(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $partnerId = Filter::filterVar($request->attributes->get('userId'), FILTER_VALIDATE_INT);
         $limit = Filter::filterVar($request->query->get('limit', 50), FILTER_VALIDATE_INT);
         if (!is_int($limit)) {
@@ -97,10 +96,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/send', name: 'api.private.chat.send', methods: ['POST'])]
+    #[Authenticated]
     public function send(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $recipientId = Filter::filterVar($data->recipientId ?? 0, FILTER_VALIDATE_INT);
         $message = trim((string) Filter::filterVar($data->message ?? '', FILTER_SANITIZE_SPECIAL_CHARS));
@@ -135,10 +133,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/read/{messageId}', name: 'api.private.chat.read', methods: ['POST'])]
+    #[Authenticated]
     public function markAsRead(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $messageId = Filter::filterVar($request->attributes->get('messageId'), FILTER_VALIDATE_INT);
 
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
@@ -168,10 +165,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/unread-count', name: 'api.private.chat.unread-count', methods: ['GET'])]
+    #[Authenticated]
     public function getUnreadCount(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $chat = new Chat($this->configuration);
         $count = $chat->getUnreadCount($this->currentUser->getUserId());
 
@@ -187,10 +183,9 @@ final class ChatController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'chat/users', name: 'api.private.chat.users', methods: ['GET'])]
+    #[Authenticated]
     public function searchUsers(Request $request): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         $query = trim($request->query->get('q', ''));
 
         if (mb_strlen($query) < 2) {

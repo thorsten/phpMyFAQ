@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -37,6 +38,7 @@ final class PopularSearchesController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'searches/popular', name: 'api.private.searches.popular', methods: ['GET'])]
+    #[PublicAccess]
     public function popular(): JsonResponse
     {
         $numberOfResults = (int) $this->configuration->get('search.numberSearchTerms');

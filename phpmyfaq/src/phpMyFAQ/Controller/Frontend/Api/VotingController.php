@@ -28,6 +28,7 @@ use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Rating;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -57,6 +58,7 @@ final class VotingController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'voting', name: 'api.public.voting.create', methods: ['POST'])]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request);
@@ -135,6 +137,7 @@ final class VotingController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'voting/feedback', name: 'api.public.voting.feedback', methods: ['POST'])]
+    #[PublicAccess]
     public function feedback(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request);

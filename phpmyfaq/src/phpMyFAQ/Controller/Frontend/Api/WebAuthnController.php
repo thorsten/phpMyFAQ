@@ -30,6 +30,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\RegistrationHelper;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
@@ -81,6 +82,7 @@ final class WebAuthnController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'webauthn/prepare', name: 'api.private.webauthn.prepare', methods: ['POST'])]
+    #[PublicAccess]
     public function prepare(Request $request): JsonResponse
     {
         if (!$this->configuration->get('security.enableWebAuthnSupport')) {
@@ -305,6 +307,7 @@ final class WebAuthnController extends AbstractController
      * @throws \JsonException
      */
     #[Route(path: 'webauthn/register', name: 'api.private.webauthn.register', methods: ['POST'])]
+    #[PublicAccess]
     public function register(Request $request): JsonResponse
     {
         if (!$this->configuration->get('security.enableWebAuthnSupport')) {
@@ -423,6 +426,7 @@ final class WebAuthnController extends AbstractController
      * @throws \JsonException
      */
     #[Route(path: 'webauthn/revoke', name: 'api.private.webauthn.revoke', methods: ['POST'])]
+    #[PublicAccess]
     public function revoke(Request $request): JsonResponse
     {
         if (!$this->configuration->get('security.enableWebAuthnSupport')) {
@@ -478,6 +482,7 @@ final class WebAuthnController extends AbstractController
      * @throws RandomException
      */
     #[Route(path: 'webauthn/prepare-login', name: 'api.private.webauthn.prepare-login', methods: ['POST'])]
+    #[PublicAccess]
     public function prepareLogin(Request $request): JsonResponse
     {
         if (!$this->configuration->get('security.enableWebAuthnSupport')) {
@@ -535,6 +540,7 @@ final class WebAuthnController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'webauthn/login', name: 'api.private.webauthn.login', methods: ['POST'])]
+    #[PublicAccess]
     public function login(Request $request): JsonResponse
     {
         if (!$this->configuration->get('security.enableWebAuthnSupport')) {
