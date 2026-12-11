@@ -34,4 +34,12 @@ final class GroupControllerWebTest extends ControllerWebTestCase
 
         self::assertNotSame(404, $response->getStatusCode());
     }
+
+    public function testGuestIsAnsweredWithProblemJsonByTheKernelForAProtectedRoute(): void
+    {
+        $response = $this->requestAdminApi('GET', '/group/groups', server: ['HTTP_ACCEPT' => 'application/json']);
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertStringContainsString('application/problem+json', (string) $response->headers->get('Content-Type'));
+    }
 }

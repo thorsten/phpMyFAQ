@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security;
 
 use FilesystemIterator;
+use phpMyFAQ\Security\Attribute\ApiCredential;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -60,6 +61,33 @@ final class RouteAccessDeclarationTest extends TestCase
             self::methodsWithMode(AccessMode::Authenticated),
             'A route needs a login but no right only when it is listed in '
             . 'tests/phpMyFAQ/Security/authenticated-only-routes.txt.',
+        );
+    }
+
+    public function testEveryApiCredentialIsDeclaredOnAControllerActingForTheCredentialOwner(): void
+    {
+        $offenders = array_values(array_filter(
+            self::routedControllerMethods(),
+            static function (string $controllerMethod): bool {
+                [$class, $method] = explode('::', $controllerMethod);
+
+                try {
+                    $credential = AccessRequirement::ofControllerMethod($class, $method)->credential;
+                } catch (InvalidAccessDeclaration) {
+                    return false;
+                }
+
+                return $credential instanceof ApiCredential && !is_a($class, ActsForApiCredentialOwner::class, true);
+            },
+        ));
+
+        self::assertSame(
+            [],
+            $offenders,
+            sprintf(
+                "These methods declare #[ApiCredential] but their class does not implement ActsForApiCredentialOwner:\n%s",
+                self::asPhpList($offenders),
+            ),
         );
     }
 
