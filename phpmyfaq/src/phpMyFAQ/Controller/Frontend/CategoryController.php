@@ -28,6 +28,7 @@ use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,6 +52,7 @@ class CategoryController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/category/{categoryId}/{slug}.html', name: 'public.category.show', methods: ['GET'])]
+    #[PublicAccess]
     public function show(Request $request): Response
     {
         $categoryId = Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT, 0);
@@ -103,6 +105,7 @@ class CategoryController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/show-categories.html', name: 'public.category.showAll', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $currentGroups = $this->currentUser->perm->getUserGroups($this->currentUser->getUserId());

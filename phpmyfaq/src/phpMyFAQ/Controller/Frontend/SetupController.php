@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language\LanguageCodes;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Setup\Installer;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\UpdateToken;
@@ -44,6 +45,7 @@ final class SetupController
      * @throws \Exception
      */
     #[Route(path: '/setup', name: 'public.setup.update', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $system = new System();
@@ -89,6 +91,7 @@ final class SetupController
      * @throws \Exception
      */
     #[Route(path: '/setup/install', name: 'public.setup.install', methods: ['POST'])]
+    #[PublicAccess]
     public function install(): Response
     {
         $system = new System();
@@ -123,6 +126,7 @@ final class SetupController
      */
     #[Route(path: '/update', name: 'public.update.index', methods: ['GET'])]
     #[Route(path: '/update/', name: 'public.update.index.slash', methods: ['GET'])]
+    #[PublicAccess]
     public function update(Request $request): Response
     {
         $currentStep = Filter::filterVar($request->query->get('step') ?? 1, FILTER_VALIDATE_INT);

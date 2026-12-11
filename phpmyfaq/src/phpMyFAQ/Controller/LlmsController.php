@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller;
 
 use Exception;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -29,6 +30,7 @@ final class LlmsController extends AbstractController
      * @throws Exception
      */
     #[Route(path: '/llms.txt', name: 'public.llms.txt', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): Response
     {
         $response = new Response();

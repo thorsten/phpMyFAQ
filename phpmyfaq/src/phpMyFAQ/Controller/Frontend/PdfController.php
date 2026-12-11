@@ -33,6 +33,7 @@ use phpMyFAQ\Export\Pdf;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\AttachmentHelper;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Tags;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -62,6 +63,7 @@ final class PdfController extends AbstractFrontController
         ],
         methods: ['GET'],
     )]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $categoryId = Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);

@@ -24,6 +24,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Glossary;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,6 +45,7 @@ final class GlossaryController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/glossary.html', name: 'public.glossary', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $page = Filter::filterVar($request->query->get('page'), FILTER_VALIDATE_INT, 1);

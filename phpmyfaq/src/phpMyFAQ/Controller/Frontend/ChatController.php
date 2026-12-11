@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Frontend;
 
 use phpMyFAQ\Chat;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -37,6 +38,7 @@ final class ChatController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/user/chat', name: 'public.user.chat', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         if (!$this->currentUser->isLoggedIn()) {

@@ -27,6 +27,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq\QuestionService;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\QuestionHelper;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -51,6 +52,7 @@ final class QuestionsController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/open-questions.html', name: 'public.open-questions', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $category = new Category($this->configuration);
@@ -91,6 +93,7 @@ final class QuestionsController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/add-question.html', name: 'public.question.ask', methods: ['GET'])]
+    #[PublicAccess]
     public function ask(Request $request): Response
     {
         // Get current groups

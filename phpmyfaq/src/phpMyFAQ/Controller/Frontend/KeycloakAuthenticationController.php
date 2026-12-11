@@ -32,6 +32,7 @@ use phpMyFAQ\Auth\Oidc\OidcSession;
 use phpMyFAQ\Core\Json;
 use phpMyFAQ\Enums\AuthenticationSourceType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -77,6 +78,7 @@ final class KeycloakAuthenticationController extends AbstractFrontController
     }
 
     #[Route(path: '/auth/keycloak/authorize', name: 'public.keycloak.authorize', methods: ['GET'])]
+    #[PublicAccess]
     public function authorize(): RedirectResponse
     {
         try {
@@ -125,6 +127,7 @@ final class KeycloakAuthenticationController extends AbstractFrontController
     }
 
     #[Route(path: '/auth/keycloak/logout', name: 'public.keycloak.logout', methods: ['GET'])]
+    #[PublicAccess]
     public function logout(): RedirectResponse
     {
         $user = $this->getCurrentUserService();
@@ -155,6 +158,7 @@ final class KeycloakAuthenticationController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/auth/keycloak/callback', name: 'public.keycloak.callback', methods: ['GET'])]
+    #[PublicAccess]
     public function callback(Request $request): Response
     {
         $response = $this->completeLogin($request);

@@ -24,6 +24,7 @@ use League\CommonMark\Exception\CommonMarkException;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Search\SearchService;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\TagNameTwigExtension;
@@ -48,6 +49,7 @@ final class SearchController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/tags/{tagId}/{page}/{slug}.html', name: 'public.tags.paginated', methods: ['GET'])]
+    #[PublicAccess]
     public function tagsPaginated(Request $request): RedirectResponse
     {
         $tagId = Filter::filterVar($request->attributes->get('tagId'), FILTER_VALIDATE_INT, 0);
@@ -67,6 +69,7 @@ final class SearchController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/tags/{tagId}/{slug}.html', name: 'public.tags', methods: ['GET'])]
+    #[PublicAccess]
     public function tags(Request $request): RedirectResponse
     {
         $tagId = Filter::filterVar($request->attributes->get('tagId'), FILTER_VALIDATE_INT, 0);
@@ -84,6 +87,7 @@ final class SearchController extends AbstractFrontController
      * @throws Exception|CommonMarkException
      */
     #[Route(path: '/search.html', name: 'public.search', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         // Get user input

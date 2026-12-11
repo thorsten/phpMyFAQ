@@ -28,6 +28,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\News;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Tags;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\TagNameTwigExtension;
@@ -54,6 +55,7 @@ final class StartpageController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/', name: 'public.index', methods: ['GET', 'POST'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $news = new News($this->configuration);

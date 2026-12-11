@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Frontend;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -49,6 +50,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/login', name: 'public.auth.login', methods: ['GET'])]
+    #[PublicAccess]
     public function login(Request $request): Response
     {
         // Redirect to authenticate if SSO is enabled and the user is already authenticated
@@ -97,6 +99,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/forgot-password', name: 'public.forgot-password', methods: ['GET', 'POST'])]
+    #[PublicAccess]
     public function forgotPassword(Request $request): Response
     {
         return $this->render('password.twig', [
@@ -116,6 +119,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/logout', name: 'public.auth.logout', methods: ['GET'])]
+    #[PublicAccess]
     public function logout(Request $request): RedirectResponse
     {
         $csrfToken = Filter::filterVar($request->query->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS, '');
@@ -171,6 +175,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/authenticate', name: 'public.auth.authenticate', methods: ['POST'])]
+    #[PublicAccess]
     public function authenticate(Request $request): RedirectResponse
     {
         if ($this->currentUser->isLoggedIn()) {
@@ -250,6 +255,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/token', name: 'public.auth.token', methods: ['GET'])]
+    #[PublicAccess]
     public function token(Request $request): Response
     {
         if ($this->currentUser->isLoggedIn()) {
@@ -278,6 +284,7 @@ final class AuthenticationController extends AbstractFrontController
      * @throws \Exception
      */
     #[Route(path: '/check', name: 'public.auth.check', methods: ['POST'])]
+    #[PublicAccess]
     public function check(Request $request): RedirectResponse
     {
         if ($this->currentUser->isLoggedIn()) {

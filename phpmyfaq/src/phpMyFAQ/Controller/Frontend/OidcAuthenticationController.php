@@ -33,6 +33,7 @@ use phpMyFAQ\Auth\Oidc\OidcSession;
 use phpMyFAQ\Core\Json;
 use phpMyFAQ\Enums\AuthenticationSourceType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -78,6 +79,7 @@ final class OidcAuthenticationController extends AbstractFrontController
     }
 
     #[Route(path: '/auth/oidc/authorize', name: 'public.oidc.authorize', methods: ['GET'])]
+    #[PublicAccess]
     public function authorize(): RedirectResponse
     {
         try {
@@ -126,6 +128,7 @@ final class OidcAuthenticationController extends AbstractFrontController
     }
 
     #[Route(path: '/auth/oidc/logout', name: 'public.oidc.logout', methods: ['GET'])]
+    #[PublicAccess]
     public function logout(): RedirectResponse
     {
         $user = $this->getCurrentUserService();
@@ -156,6 +159,7 @@ final class OidcAuthenticationController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/auth/oidc/callback', name: 'public.oidc.callback', methods: ['GET'])]
+    #[PublicAccess]
     public function callback(Request $request): Response
     {
         $response = $this->completeLogin($request);

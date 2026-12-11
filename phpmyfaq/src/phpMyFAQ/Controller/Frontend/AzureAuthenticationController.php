@@ -26,6 +26,7 @@ use phpMyFAQ\Auth\EntraId\JwksProvider;
 use phpMyFAQ\Auth\EntraId\OAuth;
 use phpMyFAQ\Enums\AuthenticationSourceType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -52,6 +53,7 @@ final class AzureAuthenticationController extends AbstractFrontController
 
     #[Route(path: '/auth/azure/authorize', name: 'public.azure.authorize', methods: ['GET'])]
     #[Route(path: '/services/azure/authorize', name: 'public.azure.authorize_legacy_services', methods: ['GET'])]
+    #[PublicAccess]
     public function authorize(): RedirectResponse
     {
         $this->loadAzureConfiguration();
@@ -75,6 +77,7 @@ final class AzureAuthenticationController extends AbstractFrontController
 
     #[Route(path: '/auth/azure/logout', name: 'public.azure.logout', methods: ['GET'])]
     #[Route(path: '/services/azure/logout', name: 'public.azure.logout_legacy_services', methods: ['GET'])]
+    #[PublicAccess]
     public function logout(): RedirectResponse
     {
         $this->loadAzureConfiguration();
@@ -89,6 +92,7 @@ final class AzureAuthenticationController extends AbstractFrontController
     #[Route(path: '/auth/azure/callback', name: 'public.azure.callback', methods: ['GET'])]
     #[Route(path: '/services/azure/callback', name: 'public.azure.callback_legacy_services', methods: ['GET'])]
     #[Route(path: '/services/azure/callback.php', name: 'public.azure.callback_legacy_php', methods: ['GET'])]
+    #[PublicAccess]
     public function callback(Request $request): Response
     {
         $this->loadAzureConfiguration();

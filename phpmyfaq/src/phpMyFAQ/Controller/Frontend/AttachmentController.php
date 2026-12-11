@@ -27,6 +27,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -51,6 +52,7 @@ final class AttachmentController extends AbstractFrontController
         requirements: ['attachmentId' => '\d+'],
         methods: ['GET'],
     )]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $id = Filter::filterVar($request->attributes->get('attachmentId'), FILTER_VALIDATE_INT);

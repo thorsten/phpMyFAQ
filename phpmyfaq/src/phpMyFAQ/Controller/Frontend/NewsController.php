@@ -30,6 +30,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Mail;
 use phpMyFAQ\News\NewsService;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -65,6 +66,7 @@ final class NewsController extends AbstractFrontController
         ],
         methods: ['GET'],
     )]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $newsId = Filter::filterVar($request->attributes->get('newsId'), FILTER_VALIDATE_INT);

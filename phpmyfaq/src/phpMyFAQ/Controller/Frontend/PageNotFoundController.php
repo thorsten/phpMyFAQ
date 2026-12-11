@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend;
 
 use Exception;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +33,7 @@ final class PageNotFoundController extends AbstractFrontController
      * @throws Exception
      */
     #[Route(path: '/404.html', name: 'public.404', methods: ['GET'])]
+    #[PublicAccess]
     public function index(Request $request): Response
     {
         $response = $this->render('404.twig', [
