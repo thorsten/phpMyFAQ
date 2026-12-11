@@ -2,6 +2,7 @@
 
 namespace phpMyFAQ\Storage;
 
+use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -77,6 +78,23 @@ class S3StorageTest extends TestCase
         $storage->putStream('stream.txt', $stream);
 
         $this->assertSame(['tenant/stream.txt'], $client->uploadedKeys);
+        // Without an ACL, like put(): a bucket with ACLs disabled may refuse the SDK default "private".
+        $this->assertSame([null], $client->uploadedAcls);
+        fclose($stream);
+    }
+
+    public function testReadStreamDetachesAStreamBodyAndRewindsIt(): void
+    {
+        $client = new FakeS3Client();
+        $storage = new S3Storage($client, 'pmf-bucket', 'tenant');
+        $body = Utils::streamFor('hello');
+        $body->read(1);
+        $client->objects['tenant/a.txt'] = $body;
+
+        $stream = $storage->readStream('a.txt');
+
+        $this->assertIsResource($stream);
+        $this->assertSame('hello', stream_get_contents($stream));
         fclose($stream);
     }
 
@@ -194,9 +212,13 @@ final class FakeS3Client
     /** @var list<string> */
     public array $uploadedKeys = [];
 
-    public function upload(string $bucket, string $key, mixed $body): array
+    /** @var list<string|null> */
+    public array $uploadedAcls = [];
+
+    public function upload(string $bucket, string $key, mixed $body, ?string $acl = 'private'): array
     {
         $this->uploadedKeys[] = $key;
+        $this->uploadedAcls[] = $acl;
 
         return $this->putObject(['Bucket' => $bucket, 'Key' => $key, 'Body' => $body]);
     }

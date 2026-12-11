@@ -57,22 +57,41 @@ final readonly class SigningKey
             throw BackupException::signingKeyUnusable($this->file);
         }
 
+        // The key is written to a file of its own and published under its name only when it is complete.
+        $temporaryFile = sprintf('%s.%s.tmp', $this->file, bin2hex(random_bytes(4)));
+        $key = bin2hex(random_bytes(32));
         // The umask makes the file owner-only from the moment it exists, so the key is never world-readable.
         $previousUmask = umask(0o077);
         try {
-            // "x" fails when another process created the key in the meantime; that key wins.
-            /* @mago-expect lint:no-error-control-operator - another process may create the key first; load() handles it */
-            $handle = @fopen($this->file, mode: 'xb');
-            if ($handle === false) {
-                return $this->load();
+            /* @mago-expect lint:no-error-control-operator - a directory that is not writable is reported below */
+            if (@file_put_contents($temporaryFile, $key) !== strlen($key)) {
+                throw BackupException::signingKeyUnusable($this->file);
             }
 
-            fwrite($handle, bin2hex(random_bytes(32)));
-            fclose($handle);
+            $this->publish($temporaryFile);
         } finally {
             umask($previousUmask);
+            if (is_file($temporaryFile)) {
+                unlink($temporaryFile);
+            }
         }
 
         return $this->load();
+    }
+
+    /**
+     * A hard link fails when another process published a key in the meantime; that key wins.
+     * Only a filesystem without hard links falls back to renaming the file.
+     */
+    private function publish(string $temporaryFile): void
+    {
+        /* @mago-expect lint:no-error-control-operator - link() fails when the key exists or links are unsupported */
+        if (@link($temporaryFile, $this->file) || $this->exists()) {
+            return;
+        }
+
+        if (!rename($temporaryFile, $this->file)) {
+            throw BackupException::signingKeyUnusable($this->file);
+        }
     }
 }

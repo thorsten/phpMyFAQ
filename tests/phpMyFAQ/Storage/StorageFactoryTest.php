@@ -496,4 +496,26 @@ class StorageFactoryTest extends TestCase
 
         rmdir($directory);
     }
+
+    public function testBackupsAreNotWrittenToAnAttachmentBucketThatIsServedPublicly(): void
+    {
+        $s3 = [
+            'storage.type' => 's3',
+            'storage.s3.bucket' => 'pmf-attachments',
+            'storage.s3.publicBaseUrl' => 'https://cdn.example.com',
+            'storage.s3.key' => 'AKIAIOSFODNN7EXAMPLE',
+            'storage.s3.secret' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+        ];
+
+        // A backup bucket of its own is the way out.
+        $separate = new StorageFactory($this->configurationWith($s3 + [
+            'storage.backup.type' => 's3',
+            'storage.backup.s3.bucket' => 'pmf-backups',
+        ]));
+        $this->assertInstanceOf(TenantScopedStorage::class, $separate->createForBackups());
+
+        $this->expectException(StorageException::class);
+        $this->expectExceptionMessage('storage.backup.s3.bucket');
+        new StorageFactory($this->configurationWith($s3))->createForBackups();
+    }
 }

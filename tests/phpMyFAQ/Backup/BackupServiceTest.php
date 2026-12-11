@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Backup;
 
+use Closure;
 use DateTimeImmutable;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Configuration\ConfigurationRepository;
@@ -138,8 +139,14 @@ final class BackupServiceTest extends TestCase
         new Filesystem()->remove($this->root);
     }
 
-    private function service(?BackupStorage $storage = null, string $keyFile = 'backup.key'): BackupService
-    {
+    /**
+     * @param (Closure(): FilesArchiver)|null $archiver
+     */
+    private function service(
+        ?BackupStorage $storage = null,
+        string $keyFile = 'backup.key',
+        ?Closure $archiver = null,
+    ): BackupService {
         $keys = TableKeys::fromSchema(new DatabaseSchema(new SqliteDialect()));
 
         return new BackupService(
@@ -152,7 +159,7 @@ final class BackupServiceTest extends TestCase
                 DatabaseFamily::Sqlite,
             ),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
-            new FilesArchiver(['images' => $this->root . '/images']),
+            $archiver ?? fn(): FilesArchiver => new FilesArchiver(['images' => $this->root . '/images']),
             $this->configuration,
             DatabaseFamily::Sqlite,
             fn(): DateTimeImmutable => $this->now,
@@ -613,7 +620,7 @@ final class BackupServiceTest extends TestCase
                 DatabaseFamily::Mysql,
             ),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Mysql, $keys),
-            new FilesArchiver([]),
+            static fn(): FilesArchiver => new FilesArchiver([]),
             $this->configuration,
             DatabaseFamily::Mysql,
         );
@@ -751,5 +758,68 @@ final class BackupServiceTest extends TestCase
         $this->assertEquals([$newer], $this->service()->list());
         // A set whose manifest cannot be read gets the same 24 hours as a set without one.
         $this->assertFileExists($this->setFile($newBroken, 'manifest.json'));
+    }
+
+    public function testListSkipsASetWhoseManifestBelongsToAnotherSet(): void
+    {
+        $manifest = $this->service()->create(withFiles: false)->manifest;
+        $this->now = $this->now->modify('+1 hour');
+        $other = $this->service()->create(withFiles: false)->manifest;
+        copy($this->setFile($manifest, 'manifest.json'), $this->setFile($other, 'manifest.json'));
+
+        $this->assertEquals([$manifest], $this->service()->list());
+    }
+
+    public function testListSkipsASetWhoseManifestDateCannotBeParsed(): void
+    {
+        $manifest = $this->service()->create(withFiles: false)->manifest;
+        $this->now = $this->now->modify('+1 hour');
+        $broken = $this->service()->create(withFiles: false)->manifest;
+        $fields = json_decode((string) file_get_contents($this->setFile($broken, 'manifest.json')), associative: true);
+        file_put_contents(
+            $this->setFile($broken, 'manifest.json'),
+            json_encode(['createdAt' => $fields['createdAt'] . "\0"] + $fields),
+        );
+
+        $this->assertEquals([$manifest], $this->service()->list());
+    }
+
+    public function testTheFilesArchiverIsOnlyResolvedWhenFilesAreArchivedOrRestored(): void
+    {
+        $service = $this->service(archiver: static fn(): FilesArchiver => throw new RuntimeException(
+            'Unsupported storage type: ftp',
+        ));
+
+        $manifest = $service->create(withFiles: false)->manifest;
+        $this->assertEquals([$manifest], $service->list());
+        $this->assertSame([], $service->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false));
+        $service->restore($manifest->id, new RestoreOptions(forceVersion: true));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unsupported storage type: ftp');
+        $service->create(withFiles: true);
+    }
+
+    public function testARestoreRefreshesTheConfigurationCaches(): void
+    {
+        $manifest = $this->service()->create(withFiles: false)->manifest;
+        $configuration = $this->createMock(Configuration::class);
+        $configuration->expects($this->once())->method('refreshStorageCaches');
+        $keys = TableKeys::fromSchema(new DatabaseSchema(new SqliteDialect()));
+
+        new BackupService(
+            new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
+            new ManifestSigner(new SigningKey($this->root . '/backup.key')),
+            new DatabaseDumper(
+                $this->configuration,
+                new DatabaseHelper($this->configuration),
+                $keys,
+                DatabaseFamily::Sqlite,
+            ),
+            new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
+            static fn(): FilesArchiver => new FilesArchiver([]),
+            $configuration,
+            DatabaseFamily::Sqlite,
+        )->restore($manifest->id, new RestoreOptions(forceVersion: true));
     }
 }

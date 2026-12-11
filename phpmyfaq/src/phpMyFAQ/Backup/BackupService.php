@@ -35,6 +35,9 @@ final readonly class BackupService
     private Closure $now;
 
     /**
+     * @param Closure(): FilesArchiver $archiver resolved only when files are archived or restored, so that
+     *                                           an attachment storage that cannot be built does not stop
+     *                                           listing, pruning or a backup of the database alone
      * @param (Closure(): DateTimeImmutable)|null $now injected by tests
      */
     /* @mago-expect lint:excessive-parameter-list - the service dependencies are injected explicitly */
@@ -43,7 +46,7 @@ final readonly class BackupService
         private ManifestSigner $signer,
         private DatabaseDumper $dumper,
         private DatabaseRestorer $restorer,
-        private FilesArchiver $archiver,
+        private Closure $archiver,
         private Configuration $configuration,
         private DatabaseFamily $family,
         ?Closure $now = null,
@@ -69,7 +72,7 @@ final readonly class BackupService
             if ($withFiles) {
                 $archiveFile = $this->temporaryFile();
                 $temporaryFiles[] = $archiveFile;
-                $files = $this->archiver->create($archiveFile);
+                $files = ($this->archiver)()->create($archiveFile);
                 $parts[] = $files->part;
                 $skippedFiles = $files->skipped;
                 $this->storage->writePart($id, FilesArchiver::PART_NAME, $archiveFile);
@@ -110,7 +113,7 @@ final readonly class BackupService
         $manifests = [];
         foreach ($this->storage->completeIds() as $id) {
             try {
-                $manifests[] = BackupManifest::fromJson($this->storage->readManifest($id));
+                $manifests[] = $this->readManifest($id);
             } catch (BackupException) {
                 continue;
             }
@@ -144,10 +147,12 @@ final readonly class BackupService
             if ($filesPart !== null) {
                 $archiveFile = $this->download($id, $filesPart);
                 $temporaryFiles[] = $archiveFile;
-                $this->archiver->assertExtractable($archiveFile);
+                ($this->archiver)()->assertExtractable($archiveFile);
             }
 
             $rows = $this->restoreDatabase($manifest, $dumpFile);
+            // Before the files: the caches must not keep the old configuration when extracting fails.
+            $this->configuration->refreshStorageCaches();
             $files = $archiveFile === null ? 0 : $this->extractFiles($archiveFile);
 
             return new RestoreResult($rows, $files, $signatureVerified);
@@ -270,7 +275,7 @@ final readonly class BackupService
     private function extractFiles(string $archiveFile): int
     {
         try {
-            return $this->archiver->extract($archiveFile);
+            return ($this->archiver)()->extract($archiveFile);
         } catch (Throwable $throwable) {
             throw BackupException::filesNotRestored($throwable->getMessage());
         }

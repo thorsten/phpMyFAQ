@@ -77,6 +77,7 @@ final class BackupManifestTest extends TestCase
         yield 'part without checksum' => [json_encode(['parts' => [['name' => 'a', 'size' => 1]]] + $valid)];
         yield 'bad database type' => [json_encode(['databaseType' => 'oracle'] + $valid)];
         yield 'bad date' => [json_encode(['createdAt' => 'yesterday'] + $valid)];
+        yield 'date with a null byte' => [json_encode(['createdAt' => "2026-12-08T13:30:05+00:00\0"] + $valid)];
         yield 'missing statement count' => [json_encode(array_diff_key($valid, ['statements' => true]))];
         yield 'statement count is not a number' => [json_encode(['statements' => '42'] + $valid)];
         yield 'missing escape dialect' => [json_encode(array_diff_key($valid, ['backslashEscapes' => true]))];

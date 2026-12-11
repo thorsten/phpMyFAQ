@@ -358,4 +358,35 @@ final class DatabaseRestorerTest extends TestCase
         $this->expectException(BackupException::class);
         $this->restore('', ['resta'], 'old_');
     }
+
+    public function testAPostgresqlSequenceIsRaisedButNeverLowered(): void
+    {
+        $driver = new RecordingDriver();
+        $this->recordingDriver = $driver;
+        $this->configuration->setDatabase($driver);
+        $manifest = new BackupManifest(
+            BackupId::fromString('20261208-133005-0a1b2c3d'),
+            new DateTimeImmutable('2026-12-08T13:30:05+00:00'),
+            '4.3.0',
+            '4.3.0',
+            DatabaseFamily::Pgsql,
+            '',
+            ['resta'],
+            0,
+            false,
+            [],
+        );
+
+        new DatabaseRestorer($this->configuration, DatabaseFamily::Pgsql, new TableKeys([], ['resta' => 'id']))->restore(
+            $this->dump(''),
+            $manifest,
+        );
+
+        // setval() survives a rollback: with GREATEST the old rows that a failed restore leaves are still covered.
+        $this->assertContains(
+            "SELECT setval(pg_get_serial_sequence('resta', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM resta), 1), "
+            . "pg_sequence_last_value(pg_get_serial_sequence('resta', 'id')::regclass)))",
+            $driver->queries,
+        );
+    }
 }

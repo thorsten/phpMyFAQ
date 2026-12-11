@@ -88,6 +88,11 @@ class ConfigurationRepository
         return $this->hybridConfigurationStore->renameKey($currentKey, $newKey);
     }
 
+    public function refreshCaches(): void
+    {
+        $this->hybridConfigurationStore->refreshCaches();
+    }
+
     /**
      * @return array<int, \stdClass>
      */

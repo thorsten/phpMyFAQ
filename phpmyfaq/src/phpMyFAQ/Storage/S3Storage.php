@@ -52,7 +52,8 @@ final readonly class S3Storage implements StorageInterface
         }
 
         $key = $this->buildKey($path);
-        $this->run(fn(): mixed => $this->client->upload($this->bucket, $key, $stream));
+        // No ACL, like put(): a bucket with ACLs disabled may refuse the "private" the SDK sends by default.
+        $this->run(fn(): mixed => $this->client->upload($this->bucket, $key, $stream, null));
 
         return true;
     }

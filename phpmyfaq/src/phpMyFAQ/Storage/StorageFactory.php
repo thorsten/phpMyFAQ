@@ -43,6 +43,14 @@ final readonly class StorageFactory
     public function createForBackups(): StorageInterface
     {
         $type = strtolower($this->readStringConfig('storage.backup.type') ?? '');
+        if ($type === '' && $this->servesAttachmentBucketPublicly()) {
+            throw new StorageException(
+                'Backups are not written to the attachment bucket, because storage.s3.publicBaseUrl serves it '
+                . 'publicly. Set storage.backup.type to "s3" and storage.backup.s3.bucket to a private bucket, '
+                . 'or set storage.backup.type to "filesystem" and storage.backup.filesystem.root.',
+            );
+        }
+
         $storage = match ($type) {
             '' => $this->createBackend(private: true),
             'filesystem' => new FilesystemStorage(
@@ -57,6 +65,14 @@ final readonly class StorageFactory
         };
 
         return new TenantScopedStorage($storage, $this->tenantFolder('backups'));
+    }
+
+    private function servesAttachmentBucketPublicly(): bool
+    {
+        return (
+            strtolower((string) ($this->configuration->get('storage.type') ?? 'filesystem')) === 's3'
+            && ($this->readStringConfig('storage.s3.publicBaseUrl') ?? '') !== ''
+        );
     }
 
     private function createBackend(bool $private): StorageInterface

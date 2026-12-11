@@ -22,6 +22,7 @@ namespace phpMyFAQ\Backup;
 use FilesystemIterator;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Storage\StorageInterface;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -63,10 +64,12 @@ final readonly class FilesArchiver
     /**
      * @param array<string, string> $directories archive folder => local directory
      * @param StorageInterface|null $objectStorage attachment storage that is not one of the directories
+     * @param string|null $backupDirectory a backup storage on the local filesystem; never archived
      */
     public function __construct(
         private array $directories,
         private ?StorageInterface $objectStorage = null,
+        private ?string $backupDirectory = null,
     ) {
     }
 
@@ -84,8 +87,17 @@ final readonly class FilesArchiver
             'images' => PMF_CONTENT_DIR . '/user/images',
         ];
 
+        // A separate backup root may be anywhere, also below one of the directories.
+        $backupRoot = $configuration->get('storage.backup.filesystem.root');
+        $backupDirectory =
+            strtolower(trim((string) ($configuration->get('storage.backup.type') ?? ''))) === 'filesystem'
+            && is_string($backupRoot)
+            && trim($backupRoot) !== ''
+                ? trim($backupRoot)
+                : null;
+
         if (strtolower((string) ($configuration->get('storage.type') ?? 'filesystem')) !== 'filesystem') {
-            return new self($directories, $attachmentStorage);
+            return new self($directories, $attachmentStorage, $backupDirectory);
         }
 
         $root = $configuration->get('storage.filesystem.root');
@@ -93,7 +105,7 @@ final readonly class FilesArchiver
             $directories['storage-root'] = trim($root);
         }
 
-        return new self($directories);
+        return new self($directories, backupDirectory: $backupDirectory);
     }
 
     public function create(string $targetFile): FilesArchive
@@ -224,6 +236,7 @@ final readonly class FilesArchiver
             }
 
             $this->assertSafe($name);
+            $this->assertNoSymbolicLink($name);
             $entries[$index] = $name;
         }
 
@@ -239,10 +252,22 @@ final readonly class FilesArchiver
             return;
         }
 
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(
-            $directory,
-            FilesystemIterator::SKIP_DOTS,
-        ));
+        // The backup directory is left out before it is entered, wherever it lies below the directory.
+        $backupDirectory = $this->backupDirectory === null ? false : realpath($this->backupDirectory);
+        if ($backupDirectory !== false && realpath($directory) === $backupDirectory) {
+            return;
+        }
+
+        $files = new RecursiveIteratorIterator(
+            new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+                static fn(mixed $file): bool => (
+                    $backupDirectory === false
+                    || !$file instanceof SplFileInfo
+                    || $file->getRealPath() !== $backupDirectory
+                ),
+            ),
+        );
         /** @var SplFileInfo $file */
         foreach ($files as $file) {
             if (!$file->isFile() || $file->isLink()) {
@@ -281,6 +306,26 @@ final readonly class FilesArchiver
 
         if ($unsafe) {
             throw BackupException::unsafeArchiveEntry($entry);
+        }
+    }
+
+    /**
+     * A safe name is not enough: a symbolic link that already exists at the target, or at one of
+     * its folders, would lead the write out of the directory. The directory itself may be a link.
+     */
+    private function assertNoSymbolicLink(string $entry): void
+    {
+        [$folder, $relativePath] = explode('/', $entry, limit: 2);
+        if (!array_key_exists($folder, $this->directories)) {
+            return;
+        }
+
+        $path = $this->directories[$folder];
+        foreach (explode('/', $relativePath) as $segment) {
+            $path .= '/' . $segment;
+            if (is_link($path)) {
+                throw BackupException::unsafeArchiveEntry($entry);
+            }
         }
     }
 

@@ -171,6 +171,28 @@ readonly class HybridConfigurationStore implements ConfigurationStoreInterface
         return true;
     }
 
+    /**
+     * For rows that were changed behind the store, for example by a restored backup: clears the
+     * filesystem cache and replaces the Redis hash with the rows of the database.
+     */
+    public function refreshCaches(): void
+    {
+        $this->filesystemConfigurationCache?->clear();
+
+        $redisStore = $this->resolveRedisStore();
+        if ($redisStore === null) {
+            return;
+        }
+
+        try {
+            $redisStore->warmFromRows($this->databaseConfigurationStore->fetchAll());
+        } catch (RuntimeException $exception) {
+            $this->logger->warning('Failed to refresh Redis configuration storage from database.', [
+                'error' => $exception->getMessage(),
+            ]);
+        }
+    }
+
     private function resolveRedisStore(): ?RedisConfigurationStore
     {
         $settings = $this->settingsResolver->resolve();

@@ -518,7 +518,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.backup.signer'),
         service('phpmyfaq.backup.dumper'),
         service('phpmyfaq.backup.restorer'),
-        service('phpmyfaq.backup.files-archiver'),
+        service_closure('phpmyfaq.backup.files-archiver'),
         service('phpmyfaq.configuration'),
         service('phpmyfaq.backup.database-family'),
     ]);

@@ -552,6 +552,15 @@ trait ConfigurationMethodsTrait
     }
 
     /**
+     * Brings the configuration caches in line with the database after the configuration table
+     * was changed behind the store, for example by a restored backup.
+     */
+    public function refreshStorageCaches(): void
+    {
+        $this->configurationRepository->refreshCaches();
+    }
+
+    /**
      * Renames a configuration key for the database.
      */
     public function rename(string $currentKey, string $newKey): bool

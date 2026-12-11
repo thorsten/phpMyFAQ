@@ -47,6 +47,11 @@ final readonly class RetentionPolicy
         usort($ids, static fn(BackupId $left, BackupId $right): int => $right->value <=> $left->value);
 
         $limit = $this->keepDays === null ? null : $now->modify(sprintf('-%d days', $this->keepDays));
+        // A number of days beyond the range of a date wraps around into the future and would expire every set.
+        if ($limit !== null && $limit >= $now) {
+            throw new InvalidArgumentException('--keep-days is too large.');
+        }
+
         $expired = [];
         foreach ($ids as $position => $id) {
             $keptByCount = $this->keepLast !== null && $position < $this->keepLast;

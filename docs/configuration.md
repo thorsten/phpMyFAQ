@@ -331,6 +331,11 @@ Backups created with `phpmyfaq:backup:create` use the same storage backend as at
 set the following keys. They are optional, are not created during installation, and are not shown in the admin panel:
 add them as rows to the `faqconfig` database table, with the key in `config_name` and the value in `config_value`.
 
+phpMyFAQ caches the configuration, so it does not see rows that you add directly to the table. Before you run a backup
+command, delete the content of `content/core/cache`. If `storage.useRedisForConfiguration` is enabled, also delete the
+Redis keys of this installation that start with the value of `storage.redisPrefix` (default `pmf:config:`), for example
+with `redis-cli --scan --pattern 'pmf:config:*' | xargs redis-cli del`, in the database of `storage.redisDsn`.
+
 | Key                              | Value                                                                |
 |----------------------------------|----------------------------------------------------------------------|
 | `storage.backup.type`            | empty (default), `filesystem` or `s3`                                |
@@ -343,10 +348,12 @@ S3 bucket uses the region, endpoint and credentials of the `storage.s3.*` keys. 
 `storage.backup.type` makes the backup commands fail with an error. On the local filesystem, choose a location outside
 the web root.
 
-With S3 attachments and an empty `storage.backup.type`, the backups go into the attachment bucket. If that bucket is
-public, for example because `storage.s3.publicBaseUrl` serves attachments from it, only the eight random characters of
-the backup id protect the dumps. Configure a private bucket for backups with `storage.backup.type` set to `s3` and
-`storage.backup.s3.bucket`.
+With S3 attachments and an empty `storage.backup.type`, the backups go into the attachment bucket. That bucket must
+not be readable by the public, because the dumps contain password hashes and only the eight random characters of the
+backup id would protect them. When `storage.s3.publicBaseUrl` is set, phpMyFAQ takes the attachment bucket to be
+public and the backup commands fail with an error: configure a private bucket for backups with `storage.backup.type`
+set to `s3` and `storage.backup.s3.bucket`, or a directory with `storage.backup.type` set to `filesystem`. phpMyFAQ
+cannot see a bucket policy, so without `storage.s3.publicBaseUrl` it is your job to keep the bucket private.
 
 ### 8.5.7 Session settings (not yet available in the admin panel)
 

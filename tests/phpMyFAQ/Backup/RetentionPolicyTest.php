@@ -57,6 +57,21 @@ final class RetentionPolicyTest extends TestCase
         $expired = new RetentionPolicy(keepLast: 1, keepDays: 3)->expired($this->ids(), new DateTimeImmutable('2026-12-05 13:00 UTC'));
 
         $this->assertSame(['01', '02'], $this->days($expired));
+
+        // The count keeps 3 and 4 December, which are older than one day.
+        $expired = new RetentionPolicy(keepLast: 3, keepDays: 1)->expired($this->ids(), new DateTimeImmutable('2026-12-05 13:00 UTC'));
+
+        $this->assertSame(['01', '02'], $this->days($expired));
+    }
+
+    public function testANumberOfDaysBeyondTheRangeOfADateExpiresNothing(): void
+    {
+        // PHP wraps this cutoff around into the future, where no set would be young enough to keep.
+        $policy = new RetentionPolicy(keepLast: null, keepDays: PHP_INT_MAX);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('--keep-days is too large');
+        $policy->expired($this->ids(), new DateTimeImmutable('2026-12-05 13:00 UTC'));
     }
 
     public function testFewerSetsThanTheLimitExpireNothing(): void

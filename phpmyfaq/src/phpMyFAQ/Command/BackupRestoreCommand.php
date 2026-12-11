@@ -81,12 +81,21 @@ final class BackupRestoreCommand extends Command
                 skipSignature: $input->getOption('skip-signature') === true,
             );
 
-            if (!$backupService->willVerifySignature($options)) {
+            $verifiesSignature = $backupService->willVerifySignature($options);
+            if (!$verifiesSignature) {
                 $errorStyle->warning(
                     'The signature will not be verified: this server has no signing key and --skip-signature is '
                     . 'set. Only the checksums are checked.',
                 );
             }
+
+            // What was said before the question holds: a key that disappears while the question is open
+            // must fail the restore, not turn it into one that only checks the checksums.
+            $options = new RestoreOptions(
+                $options->skipFiles,
+                $options->forceVersion,
+                skipSignature: !$verifiesSignature,
+            );
 
             // --no-interaction is the confirmation; without an answer the default is not to restore.
             $question = sprintf('Replace all data of this installation with backup %s?', $id->value);

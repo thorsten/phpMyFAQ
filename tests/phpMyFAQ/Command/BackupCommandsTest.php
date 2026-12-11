@@ -54,6 +54,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -131,7 +133,7 @@ final class BackupCommandsTest extends TestCase
             new ManifestSigner(new SigningKey($this->root . '/backup.key')),
             new DatabaseDumper($this->configuration, new DatabaseHelper($this->configuration), $keys, DatabaseFamily::Sqlite),
             new DatabaseRestorer($this->configuration, DatabaseFamily::Sqlite, $keys),
-            new FilesArchiver(['images' => $this->root . '/images']),
+            fn(): FilesArchiver => new FilesArchiver(['images' => $this->root . '/images']),
             $this->configuration,
             DatabaseFamily::Sqlite,
         );
@@ -407,5 +409,43 @@ final class BackupCommandsTest extends TestCase
         $row = $db->fetchArray($result);
 
         return is_array($row) && $row !== [];
+    }
+
+    public function testAKeyThatDisappearsWhileTheQuestionIsOpenFailsTheRestore(): void
+    {
+        $manifest = $this->service->create(withFiles: false)->manifest;
+        $keyFile = $this->root . '/backup.key';
+        // The key is there when the command decides to verify, and gone when it restores.
+        $output = new class($keyFile) extends BufferedOutput {
+            public function __construct(
+                private readonly string $keyFile,
+            ) {
+                parent::__construct();
+            }
+
+            protected function doWrite(string $message, bool $newline): void
+            {
+                if (str_contains($message, 'Replace all data') && is_file($this->keyFile)) {
+                    unlink($this->keyFile);
+                }
+
+                parent::doWrite($message, $newline);
+            }
+        };
+        $answer = fopen('php://memory', 'rb+');
+        fwrite($answer, "yes\n");
+        rewind($answer);
+        $command = new BackupRestoreCommand($this->lazyService());
+        $input = new ArrayInput(
+            ['id' => $manifest->id->value, '--force-version' => true, '--skip-signature' => true],
+            $command->getDefinition(),
+        );
+        $input->setStream($answer);
+
+        $this->assertSame(Command::FAILURE, $command->run($input, $output));
+        $display = $output->fetch();
+        $this->assertStringNotContainsString('signature will not be verified', $display);
+        $this->assertStringContainsString('The restore failed', $display);
+        $this->assertStringContainsString('backup.key', $display);
     }
 }
