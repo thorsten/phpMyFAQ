@@ -7,12 +7,15 @@ namespace phpMyFAQ\Controller\Api;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,9 +25,11 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ContentGapController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ContentGapControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -92,13 +97,13 @@ final class ContentGapControllerTest extends TestCase
     public function testSearchesRequireACredential(): void
     {
         $this->expectException(UnauthorizedHttpException::class);
-        $this->controller()->searches(new Request());
+        $this->callWithAccessControl($this->controller(), 'searches', $this->createGuestContainer(), new Request());
     }
 
     public function testRatingsRequireACredential(): void
     {
         $this->expectException(UnauthorizedHttpException::class);
-        $this->controller()->ratings(new Request());
+        $this->callWithAccessControl($this->controller(), 'ratings', $this->createGuestContainer(), new Request());
     }
 
     public function testSearchesReturnZeroResultSearchesPerLanguage(): void
@@ -153,9 +158,11 @@ final class ContentGapControllerTest extends TestCase
     public function testAWrongClientTokenIsRejected(): void
     {
         $_SERVER['HTTP_X_PMF_TOKEN'] = 'wrong-token';
+        $request = new Request();
+        $request->headers->set('x-pmf-token', 'wrong-token');
 
         $this->expectException(UnauthorizedHttpException::class);
-        $this->controller()->searches(new Request());
+        $this->callWithAccessControl($this->controller(), 'searches', $this->createGuestContainer(), $request);
     }
 
     private function storeApiKey(string $apiKey, string $scope): void
@@ -185,7 +192,12 @@ final class ContentGapControllerTest extends TestCase
 
         $this->expectException(UnauthorizedHttpException::class);
         $this->expectExceptionMessage('lacks the "statistics.read" scope');
-        $this->controller()->searches($this->bearerRequest($apiKey));
+        $this->callWithAccessControl(
+            $this->controller(),
+            'searches',
+            $this->createGuestContainer(),
+            $this->bearerRequest($apiKey),
+        );
     }
 
     public function testABearerKeyWithTheStatisticsReadScopeIsAccepted(): void

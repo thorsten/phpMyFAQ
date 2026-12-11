@@ -23,6 +23,7 @@ use OpenApi\Spec as OA;
 use phpMyFAQ\Api\MetaService;
 use phpMyFAQ\Api\OAuthDiscoveryService;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -82,6 +83,7 @@ final class MetaController extends AbstractController
         ]),
     )]
     #[Route(path: 'v4.0/meta', name: 'api.meta', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): JsonResponse
     {
         return $this->json($this->metaService->getPublicMetadata());

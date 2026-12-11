@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Api;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Queue\QueueStatus;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -45,6 +46,7 @@ final class HealthController extends AbstractController
         ),
     )]
     #[Route(path: 'health', name: 'api.health', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): JsonResponse
     {
         $response = $this->json(['status' => 'ok', 'queue' => $this->queue()]);

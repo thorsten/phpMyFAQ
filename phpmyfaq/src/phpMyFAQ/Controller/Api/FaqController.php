@@ -33,6 +33,9 @@ use phpMyFAQ\Faq\MetaData as FaqMetaData;
 use phpMyFAQ\Faq\Statistics as FaqStatistics;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Tags;
 use phpMyFAQ\User\CurrentUser;
 use stdClass;
@@ -99,6 +102,7 @@ final class FaqController extends AbstractApiController
         requirements: ['categoryId' => '\d+'],
         methods: ['GET'],
     )]
+    #[PublicAccess]
     public function getByCategoryId(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function () use ($request): JsonResponse {
@@ -172,6 +176,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: new \stdClass()),
     )]
     #[Route(path: 'v4.0/faq/{categoryId}/{faqId}', name: 'api.faq.by-id', methods: ['GET'])]
+    #[PublicAccess]
     public function getById(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function () use ($request): JsonResponse {
@@ -243,6 +248,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: ['error' => 'Error message']),
     )]
     #[Route(path: 'v4.0/faqs/tags/{tagId}', name: 'api.faqs.by-tag-id', methods: ['GET'])]
+    #[PublicAccess]
     public function getByTagId(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function () use ($request): JsonResponse {
@@ -295,6 +301,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/faqs/popular', name: 'api.faqs.popular', methods: ['GET'])]
+    #[PublicAccess]
     public function getPopular(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function (): JsonResponse {
@@ -345,6 +352,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/faqs/latest', name: 'api.faqs.latest', methods: ['GET'])]
+    #[PublicAccess]
     public function getLatest(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function (): JsonResponse {
@@ -394,6 +402,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/faqs/trending', name: 'api.faqs.trending', methods: ['GET'])]
+    #[PublicAccess]
     public function getTrending(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function (): JsonResponse {
@@ -450,6 +459,7 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/faqs/sticky', name: 'api.faqs.sticky', methods: ['GET'])]
+    #[PublicAccess]
     public function getSticky(Request $request): JsonResponse
     {
         return $this->withRequestLanguage($request, function (): JsonResponse {
@@ -574,6 +584,7 @@ final class FaqController extends AbstractApiController
         ],
     ]))]
     #[Route(path: 'v4.0/faqs', name: 'api.faqs.list', methods: ['GET'])]
+    #[PublicAccess]
     public function list(?Request $request = null): JsonResponse
     {
         $request ??= Request::createFromGlobals();
@@ -728,11 +739,10 @@ final class FaqController extends AbstractApiController
     )]
     #[OA\Response(response: 401, description: 'If the user is not authenticated.')]
     #[Route(path: 'v4.0/faq/create', name: 'api.faq.create', methods: ['POST'])]
+    #[ApiCredential(ApiKeyScope::FAQ_WRITE)]
+    #[IsGranted(PermissionType::FAQ_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::FAQ_WRITE);
-        $this->userHasPermission(PermissionType::FAQ_ADD);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $data = $this->getJsonObject($request);
@@ -945,11 +955,10 @@ final class FaqController extends AbstractApiController
         content: new OA\MediaType\Json(example: '{ "stored": false, "error": "The given FAQ was not found." }'),
     )]
     #[Route(path: 'v4.0/faq/update', name: 'api.faq.update', methods: ['PUT'])]
+    #[ApiCredential(ApiKeyScope::FAQ_WRITE)]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::FAQ_WRITE);
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $data = $this->getJsonObject($request);

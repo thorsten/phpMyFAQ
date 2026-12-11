@@ -26,6 +26,8 @@ use phpMyFAQ\ContentGap\ContentGapFilter;
 use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -97,10 +99,10 @@ final class ContentGapController extends AbstractApiController
     #[OA\Response(response: 400, description: 'A filter parameter is invalid; "error" names it.')]
     #[OA\Response(response: 401, description: 'If the credential is missing or invalid.')]
     #[Route(path: 'v4.0/content-gaps/searches', name: 'api.content-gaps.searches', methods: ['GET'])]
+    #[ApiCredential(ApiKeyScope::STATISTICS_READ)]
+    #[PublicAccess]
     public function searches(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::STATISTICS_READ);
-
         return $this->listFor($request, $this->contentGapService->getZeroResultSearches(...));
     }
 
@@ -165,10 +167,10 @@ final class ContentGapController extends AbstractApiController
     #[OA\Response(response: 400, description: 'A filter parameter is invalid; "error" names it.')]
     #[OA\Response(response: 401, description: 'If the credential is missing or invalid.')]
     #[Route(path: 'v4.0/content-gaps/ratings', name: 'api.content-gaps.ratings', methods: ['GET'])]
+    #[ApiCredential(ApiKeyScope::STATISTICS_READ)]
+    #[PublicAccess]
     public function ratings(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::STATISTICS_READ);
-
         $requester = QueryHelper::forCurrentUser($this->currentUser);
 
         return $this->listFor($request, fn(

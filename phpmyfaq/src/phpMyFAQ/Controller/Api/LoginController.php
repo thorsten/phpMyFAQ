@@ -24,6 +24,7 @@ use OpenApi\Spec as OA;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use phpMyFAQ\User\UserAuthentication;
@@ -79,6 +80,7 @@ final class LoginController extends AbstractController
         content: new OA\MediaType\Json(example: ['loggedin' => false, 'error' => 'Wrong username or password.']),
     )]
     #[Route(path: 'v4.0/login', name: 'api.login', methods: ['POST'])]
+    #[PublicAccess]
     public function login(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR);

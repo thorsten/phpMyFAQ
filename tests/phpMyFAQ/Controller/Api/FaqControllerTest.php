@@ -12,6 +12,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Entity\FaqEntity;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\MetaData as FaqMetaData;
 use phpMyFAQ\Faq\Statistics as FaqStatistics;
@@ -19,6 +20,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
 use phpMyFAQ\TestDatabaseTrait;
@@ -27,17 +29,21 @@ use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(FaqController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 class FaqControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -378,8 +384,8 @@ class FaqControllerTest extends TestCase
             $this->configuration->getLanguage(),
         );
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -410,8 +416,8 @@ class FaqControllerTest extends TestCase
             $this->configuration->getLanguage(),
         );
 
-        $this->expectException(\Exception::class);
-        $controller->update($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 
     /**

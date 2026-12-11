@@ -32,6 +32,8 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -98,11 +100,10 @@ final class QuestionController extends AbstractApiController
     )]
     #[OA\Response(response: 401, description: 'If the user is not authenticated.')]
     #[Route(path: 'v4.0/question', name: 'api.question.create', methods: ['POST'])]
+    #[ApiCredential(ApiKeyScope::QUESTION_WRITE)]
+    #[IsGranted(PermissionType::QUESTION_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::QUESTION_WRITE);
-        $this->userHasPermission(PermissionType::QUESTION_ADD);
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR);
         if ($data === null) {
             return $this->json([

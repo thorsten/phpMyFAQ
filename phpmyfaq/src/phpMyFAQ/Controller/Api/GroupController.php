@@ -20,7 +20,9 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Spec as OA;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -116,10 +118,15 @@ final class GroupController extends AbstractApiController
         description: 'If the user does not hold the user and group administration permissions.',
     )]
     #[Route(path: 'v4.0/groups', name: 'api.groups.list', methods: ['GET'])]
+    // Group IDs are administrative data: only user/group administrators may enumerate them.
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function list(?Request $request = null): JsonResponse
     {
-        // Group IDs are administrative data: only user/group administrators may enumerate them.
-        $this->userHasGroupPermission();
         $request ??= Request::createFromGlobals();
 
         $mediumPermission = new MediumPermission($this->configuration);

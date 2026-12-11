@@ -24,6 +24,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Services;
 use phpMyFAQ\User\CurrentUser;
 use stdClass;
@@ -105,6 +106,7 @@ final class PdfController extends AbstractController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/pdf/{categoryId}/{faqId}', name: 'api.pdf.getById', methods: ['GET'])]
+    #[PublicAccess]
     public function getById(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);

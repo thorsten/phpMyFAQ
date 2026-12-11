@@ -9,15 +9,18 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\QuestionEntity;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -28,9 +31,12 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(QuestionController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class QuestionControllerFlowTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -269,15 +275,17 @@ final class QuestionControllerFlowTest extends TestCase
             'author' => 'Token Tester',
             'email' => 'token@example.com',
         ], JSON_THROW_ON_ERROR));
+        $request->headers->set('x-pmf-token', 'invalid-token');
 
         $controller = new QuestionController(
             $this->createStub(Notification::class),
             $this->createStub(QuestionHistoryRepository::class),
         );
-        $controller->setContainer($this->createContainer());
+        $container = $this->createContainer();
+        $controller->setContainer($container);
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->create($request);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     private function createContainer(): ContainerInterface

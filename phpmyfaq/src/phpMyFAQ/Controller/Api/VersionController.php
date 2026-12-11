@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Spec as OA;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -43,6 +44,7 @@ final class VersionController extends AbstractController
         content: new OA\MediaType\Json(example: '4.0.0'),
     )]
     #[Route(path: 'v4.0/version', name: 'api.version', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): JsonResponse
     {
         return $this->json($this->configuration->getVersion());

@@ -10,13 +10,16 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -28,9 +31,12 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(GroupController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class GroupControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -103,7 +109,7 @@ final class GroupControllerTest extends TestCase
         $controller = new GroupController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->list($request);
+        $this->callWithAccessControl($controller, 'list', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -154,10 +160,11 @@ final class GroupControllerTest extends TestCase
         $currentUser->method('isSuperAdmin')->willReturn(false);
 
         $controller = new GroupController();
-        $controller->setContainer($this->createControllerContainer($currentUser));
+        $container = $this->createControllerContainer($currentUser);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->list(new Request());
+        $this->callWithAccessControl($controller, 'list', $container, new Request());
     }
 
     /**

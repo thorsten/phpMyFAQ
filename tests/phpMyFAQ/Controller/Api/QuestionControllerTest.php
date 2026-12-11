@@ -6,23 +6,29 @@ namespace phpMyFAQ\Controller\Api;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(QuestionController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 class QuestionControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -79,8 +85,8 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     public function testCreateRequiresAllRequiredFields(): void
@@ -113,7 +119,7 @@ class QuestionControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithMissingCategoryId(): void
+    public function testCreateWithMissingCategoryIdStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'question' => 'Is this a test question?',
@@ -127,8 +133,8 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     public function testCreateWithMissingQuestion(): void
@@ -185,7 +191,7 @@ class QuestionControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithInvalidCategoryId(): void
+    public function testCreateWithInvalidCategoryIdStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'category-id' => 'invalid',
@@ -200,7 +206,7 @@ class QuestionControllerTest extends TestCase
             $this->createStub(QuestionHistoryRepository::class),
         );
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 }

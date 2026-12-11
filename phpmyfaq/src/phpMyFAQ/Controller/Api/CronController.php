@@ -26,6 +26,7 @@ use phpMyFAQ\Queue\RunBudget;
 use phpMyFAQ\Queue\Runner\QueueRunner;
 use phpMyFAQ\Queue\Runner\RunnerType;
 use phpMyFAQ\Queue\Runner\WebCronToken;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,6 +74,7 @@ final class CronController extends AbstractController
     )]
     #[OA\Response(response: 429, description: 'Too many requests from this address.')]
     #[Route(path: 'cron/run', name: 'api.cron.run', methods: ['GET'])]
+    #[PublicAccess]
     public function run(Request $request): JsonResponse
     {
         $client = $request->getClientIp() ?? 'anonymous';

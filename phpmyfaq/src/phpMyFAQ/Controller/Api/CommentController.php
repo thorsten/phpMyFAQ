@@ -26,6 +26,7 @@ use phpMyFAQ\Comments;
 use phpMyFAQ\Entity\CommentType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -138,6 +139,7 @@ final class CommentController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/comments/{recordId}', name: 'api.comments', methods: ['GET'])]
+    #[PublicAccess]
     public function list(Request $request): JsonResponse
     {
         $recordId = (int) Filter::filterVar($request->attributes->get(key: 'recordId'), FILTER_VALIDATE_INT);
