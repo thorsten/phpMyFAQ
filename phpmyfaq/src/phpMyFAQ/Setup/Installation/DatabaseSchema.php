@@ -88,6 +88,7 @@ class DatabaseSchema
             'faqseo' => $this->faqseo(),
             'faqstopwords' => $this->faqstopwords(),
             'faqtags' => $this->faqtags(),
+            'faqtemplates' => $this->faqtemplates(),
             'faquser' => $this->faquser(),
             'faquserdata' => $this->faquserdata(),
             'faquserlogin' => $this->faquserlogin(),
@@ -390,6 +391,16 @@ class DatabaseSchema
             ->varchar('item', 255, false)
             ->text('definition', false)
             ->primaryKey(['id', 'lang']);
+    }
+
+    public function faqtemplates(): TableBuilder
+    {
+        return new TableBuilder($this->dialect)
+            ->table('faqtemplates')
+            ->integer('id', false)
+            ->varchar('name', 255, false)
+            ->text('content', false)
+            ->primaryKey('id');
     }
 
     public function faqgroup(): TableBuilder

@@ -584,6 +584,23 @@ an item, the **"Translate with AI"** button fills in the target language fields 
 you review the result before saving. See the [AI-Assisted Translation guide](ai-translation.md) for the provider setup,
 the workflows, and troubleshooting.
 
+### 7.2.14 FAQ templates
+
+FAQ templates give FAQs of the same kind the same layout, for example recipes that always list the ingredients, the
+preparation and the cooking time. A template has a name and a content: the headings, tables, or placeholder texts an
+author fills in.
+
+Manage the templates under **Content → FAQ templates**. Adding, editing, and deleting a template require the rights
+`Add FAQ templates`, `Edit FAQ templates`, and `Delete FAQ templates`. An update to phpMyFAQ 4.3 grants the three
+rights to the main administrator; give them to other users or groups under **Users**.
+
+When at least one template exists, the FAQ editor shows the selection **Insert a template …** above the answer. Choosing a
+template inserts its content at the cursor position of the answer; the text that is already there is kept. The
+inserted content is a copy: editing or deleting the template later does not change the FAQs that were written with it.
+
+Templates are not bound to a language. Their content is filtered like the answer of an FAQ, so scripts and other
+unsafe markup are removed when a template is saved.
+
 ## 7.3 Statistics
 
 ### 7.3.1 Ratings

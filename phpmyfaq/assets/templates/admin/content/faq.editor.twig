@@ -128,6 +128,23 @@
                   </small>
                 </div>
 
+                <!-- FAQ template -->
+                {% if faqTemplates is not empty %}
+                  <div class="mb-2">
+                    <label class="visually-hidden" for="pmf-faq-template">
+                      {{ 'msgFaqTemplateInsert' | translate }}
+                    </label>
+                    <select class="form-select" id="pmf-faq-template">
+                      <option value="" selected>{{ 'msgFaqTemplateInsert' | translate }}</option>
+                      {% for faqTemplate in faqTemplates %}
+                        <option value="{{ faqTemplate.id }}" data-pmf-faq-template-content="{{ faqTemplate.content }}">
+                          {{- faqTemplate.name -}}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                {% endif %}
+
                 <!-- Answer -->
                 {% if isEditorEnabled %}
                   <div class="row">

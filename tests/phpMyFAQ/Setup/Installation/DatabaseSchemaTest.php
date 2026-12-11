@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 class DatabaseSchemaTest extends TestCase
 {
-    private const EXPECTED_TABLE_COUNT = 58;
+    private const EXPECTED_TABLE_COUNT = 59;
 
     /**
      * @return array<string, array{DialectInterface}>

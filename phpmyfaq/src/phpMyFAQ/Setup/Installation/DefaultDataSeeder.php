@@ -472,6 +472,9 @@ class DefaultDataSeeder
             ['name' => PermissionType::GROUPS_ADMINISTRATE->value, 'description' => 'Right to administrate groups'],
             ['name' => PermissionType::FORMS_EDIT->value, 'description' => 'Right to edit forms'],
             ['name' => PermissionType::FAQ_TRANSLATE->value, 'description' => 'Right to translate FAQs'],
+            ['name' => PermissionType::FAQ_TEMPLATE_ADD->value, 'description' => 'Right to add FAQ templates'],
+            ['name' => PermissionType::FAQ_TEMPLATE_EDIT->value, 'description' => 'Right to edit FAQ templates'],
+            ['name' => PermissionType::FAQ_TEMPLATE_DELETE->value, 'description' => 'Right to delete FAQ templates'],
         ];
     }
 

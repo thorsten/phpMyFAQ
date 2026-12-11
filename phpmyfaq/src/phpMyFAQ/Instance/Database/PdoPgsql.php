@@ -323,6 +323,11 @@ class PdoPgsql extends Database implements DriverInterface
             tagging_id SERIAL NOT NULL,
             tagging_name VARCHAR(255) NOT NULL ,
             PRIMARY KEY (tagging_id, tagging_name))',
+        'faqtemplates' => 'CREATE TABLE %sfaqtemplates (
+            id INTEGER NOT NULL,
+            name VARCHAR(255) NOT NULL,
+            content TEXT NOT NULL,
+            PRIMARY KEY (id))',
         'faquser' => 'CREATE TABLE %sfaquser (
             user_id SERIAL NOT NULL,
             login VARCHAR(128) NOT NULL,

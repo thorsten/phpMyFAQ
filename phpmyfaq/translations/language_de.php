@@ -2225,4 +2225,26 @@ $PMF_LANG['msgRatingFeedbackPrivacy'] = 'Bitte keine personenbezogenen Daten ein
 $PMF_LANG['msgRatingFeedbackSend'] = 'Feedback senden';
 $PMF_LANG['msgRatingFeedbackSkip'] = 'Überspringen';
 
+// added v4.3.0 - 2026-12-11 by Thorsten
+$PMF_LANG['msgFaqTemplates'] = 'FAQ-Vorlagen';
+$PMF_LANG['msgFaqTemplatesIntro'] = 'Eine Vorlage ist eine vorbereitete Struktur für eine Antwort. Autoren können sie in die Antwort einer FAQ einfügen und ausfüllen.';
+$PMF_LANG['msgFaqTemplateAdd'] = 'FAQ-Vorlage hinzufügen';
+$PMF_LANG['msgFaqTemplateEdit'] = 'FAQ-Vorlage bearbeiten';
+$PMF_LANG['msgFaqTemplateDelete'] = 'FAQ-Vorlage löschen';
+$PMF_LANG['msgFaqTemplateDeleteConfirm'] = 'Soll diese Vorlage wirklich gelöscht werden? FAQs, die mit ihr geschrieben wurden, bleiben unverändert.';
+$PMF_LANG['msgFaqTemplateName'] = 'Name';
+$PMF_LANG['msgFaqTemplateContent'] = 'Inhalt';
+$PMF_LANG['msgFaqTemplateContentHelp'] = 'Der Inhalt wird in die Antwort eingefügt, wenn ein Autor diese Vorlage auswählt.';
+$PMF_LANG['msgFaqTemplateNone'] = 'Es gibt noch keine FAQ-Vorlagen.';
+$PMF_LANG['msgFaqTemplateInsert'] = 'Vorlage einfügen …';
+$PMF_LANG['msgFaqTemplateSaved'] = 'Die FAQ-Vorlage wurde gespeichert.';
+$PMF_LANG['msgFaqTemplateDeleted'] = 'Die FAQ-Vorlage wurde gelöscht.';
+$PMF_LANG['msgFaqTemplateSaveError'] = 'Die FAQ-Vorlage konnte nicht gespeichert werden. Bitte erneut versuchen.';
+$PMF_LANG['msgFaqTemplateDeleteError'] = 'Die FAQ-Vorlage konnte nicht gelöscht werden. Bitte erneut versuchen.';
+$PMF_LANG['msgFaqTemplateNotFound'] = 'Diese FAQ-Vorlage gibt es nicht mehr. Bitte die Liste der Vorlagen neu laden.';
+$PMF_LANG['msgFaqTemplateInvalid'] = 'Eine FAQ-Vorlage braucht einen Namen mit höchstens 255 Zeichen und einen Inhalt.';
+$PMF_LANG['permission::add_faq_template'] = 'FAQ-Vorlagen hinzufügen';
+$PMF_LANG['permission::edit_faq_template'] = 'FAQ-Vorlagen bearbeiten';
+$PMF_LANG['permission::delete_faq_template'] = 'FAQ-Vorlagen löschen';
+
 return $PMF_LANG;

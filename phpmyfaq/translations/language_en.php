@@ -2212,4 +2212,26 @@ $PMF_LANG['msgRatingFeedbackPrivacy'] = 'Please do not enter personal data. Your
 $PMF_LANG['msgRatingFeedbackSend'] = 'Send feedback';
 $PMF_LANG['msgRatingFeedbackSkip'] = 'Skip';
 
+// added v4.3.0 - 2026-12-11 by Thorsten
+$PMF_LANG['msgFaqTemplates'] = 'FAQ templates';
+$PMF_LANG['msgFaqTemplatesIntro'] = 'A template is a prepared structure for an answer. Authors can insert it into the answer of a FAQ and fill it in.';
+$PMF_LANG['msgFaqTemplateAdd'] = 'Add FAQ template';
+$PMF_LANG['msgFaqTemplateEdit'] = 'Edit FAQ template';
+$PMF_LANG['msgFaqTemplateDelete'] = 'Delete FAQ template';
+$PMF_LANG['msgFaqTemplateDeleteConfirm'] = 'Do you really want to delete this template? FAQs that were written with it stay as they are.';
+$PMF_LANG['msgFaqTemplateName'] = 'Name';
+$PMF_LANG['msgFaqTemplateContent'] = 'Content';
+$PMF_LANG['msgFaqTemplateContentHelp'] = 'The content is inserted into the answer when an author chooses this template.';
+$PMF_LANG['msgFaqTemplateNone'] = 'There are no FAQ templates yet.';
+$PMF_LANG['msgFaqTemplateInsert'] = 'Insert a template …';
+$PMF_LANG['msgFaqTemplateSaved'] = 'The FAQ template was saved.';
+$PMF_LANG['msgFaqTemplateDeleted'] = 'The FAQ template was deleted.';
+$PMF_LANG['msgFaqTemplateSaveError'] = 'The FAQ template could not be saved. Please try again.';
+$PMF_LANG['msgFaqTemplateDeleteError'] = 'The FAQ template could not be deleted. Please try again.';
+$PMF_LANG['msgFaqTemplateNotFound'] = 'This FAQ template does not exist anymore. Reload the list of templates.';
+$PMF_LANG['msgFaqTemplateInvalid'] = 'A FAQ template needs a name of at most 255 characters and content.';
+$PMF_LANG['permission::add_faq_template'] = 'Add FAQ templates';
+$PMF_LANG['permission::edit_faq_template'] = 'Edit FAQ templates';
+$PMF_LANG['permission::delete_faq_template'] = 'Delete FAQ templates';
+
 return $PMF_LANG;

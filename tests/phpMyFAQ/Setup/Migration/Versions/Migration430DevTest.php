@@ -72,6 +72,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
         $this->configuration
             ->getDb()
             ->query('CREATE TABLE faquser (user_id INTEGER, remember_me VARCHAR(150), remember_me_expires INTEGER)');
@@ -94,6 +95,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
         $this->createCurrentFaqUserTable();
 
         $recorder = new OperationRecorder($this->configuration);
@@ -234,6 +236,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -316,6 +319,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -329,6 +333,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
         $this->configuration->getDb()->query('DROP INDEX idx_faqrating_feedback_faq');
 
         $recorder = new OperationRecorder($this->configuration);
@@ -365,6 +370,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentQueueTables();
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
+        $this->createRightTables();
         $this->createSessionTable([
             (int) mktime(hour: 12, minute: 0, second: 0, month: 3, day: 10, year: 2026),
             (int) mktime(hour: 13, minute: 30, second: 0, month: 3, day: 10, year: 2026),
@@ -396,12 +402,52 @@ class Migration430DevTest extends TestCase
         $this->assertSame([], $secondRun->getSqlQueries(), 'A second run finds nothing left to do');
     }
 
+    public function testUpAddsTheFaqTemplatesTableAndTheRightsToManageThem(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createRightTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame(
+            ['CREATE TABLE faqtemplates (id INTEGER NOT NULL, name VARCHAR(255) NOT NULL, content TEXT NOT NULL, PRIMARY KEY (id))'],
+            array_values($recorder->getSqlQueries()),
+        );
+        foreach ($recorder->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $db = $this->configuration->getDb();
+        $this->assertNotFalse($db->query("INSERT INTO faqtemplates (id, name, content) VALUES (1, 'Recipe', '<h2>Ingredients</h2>')"));
+        $granted = $db->fetchAll($db->query(
+            'SELECT r.name FROM faqright r JOIN faquser_right ur ON ur.right_id = r.right_id WHERE ur.user_id = 1 ORDER BY r.name',
+        ));
+        $this->assertSame(
+            ['add_faq_template', 'delete_faq_template', 'edit_faq_template'],
+            array_column($granted ?? [], 'name'),
+        );
+
+        // A second run creates nothing and leaves the rights as they are.
+        $secondRun = new OperationRecorder($this->configuration);
+        $this->migration->up($secondRun);
+        $this->assertSame([], $secondRun->getSqlQueries());
+        foreach ($secondRun->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+        $this->assertSame(3, $db->numRows($db->query('SELECT right_id FROM faqright')));
+    }
+
     public function testUpDoesNotCountADayTwiceWhenAnEarlierRunStoppedBeforeTheSessionTableWasDropped(): void
     {
         $this->createCurrentQueueTables();
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
         $this->createSessionTable([(int) mktime(hour: 12, minute: 0, second: 0, month: 3, day: 10, year: 2026)]);
         $this->configuration->getDb()->query("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2026-03-10', 1)");
 
@@ -417,6 +463,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -441,6 +488,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentFaqUserTable();
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
 
         $dataDirectory = PMF_CONTENT_DIR . '/core/data';
         if (!is_dir($dataDirectory)) {
@@ -481,6 +529,29 @@ class Migration430DevTest extends TestCase
         foreach ($sessionTimes as $sid => $time) {
             $db->query(sprintf("INSERT INTO faqsessions (sid, user_id, ip, time) VALUES (%d, 0, '192.168.0.0', %d)", $sid + 1, $time));
         }
+    }
+
+    private function createCurrentFaqTemplatesTable(): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query('CREATE TABLE faqtemplates (id INTEGER NOT NULL, name VARCHAR(255) NOT NULL, content TEXT NOT NULL, PRIMARY KEY (id))');
+    }
+
+    /**
+     * The tables a granted right is written to; the migration grants the rights for FAQ templates.
+     */
+    private function createRightTables(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE faqright (right_id INTEGER NOT NULL, name VARCHAR(50), description TEXT, '
+        . 'for_users INTEGER DEFAULT 1, for_groups INTEGER DEFAULT 1, for_sections INTEGER DEFAULT 1, '
+        . 'PRIMARY KEY (right_id))');
+        $db->query('CREATE TABLE faquser_right (user_id INTEGER NOT NULL, right_id INTEGER NOT NULL, '
+        . 'PRIMARY KEY (user_id, right_id))');
+        // A right is granted through the permission level of the installation.
+        $db->query("INSERT INTO faqconfig (config_name, config_value) VALUES ('security.permLevel', 'basic')");
+        $this->configuration->getAll();
     }
 
     private function createCurrentVisitsTable(): void

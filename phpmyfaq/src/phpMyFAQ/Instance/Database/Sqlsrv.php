@@ -322,6 +322,11 @@ class Sqlsrv extends Database implements DriverInterface
             tagging_id INTEGER NOT NULL,
             tagging_name NVARCHAR(255) NOT NULL ,
             PRIMARY KEY (tagging_id, tagging_name))',
+        'faqtemplates' => 'CREATE TABLE %sfaqtemplates (
+            id INTEGER NOT NULL,
+            name NVARCHAR(255) NOT NULL,
+            content NVARCHAR(MAX) NOT NULL,
+            PRIMARY KEY (id))',
         'faquser' => 'CREATE TABLE %sfaquser (
             user_id INTEGER NOT NULL,
             login NVARCHAR(128) NOT NULL,

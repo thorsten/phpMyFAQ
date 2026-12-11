@@ -292,6 +292,7 @@ class PdoMysql implements DatabaseDriver
             $prefix . 'faqseo',
             $prefix . 'faqstopwords',
             $prefix . 'faqtags',
+            $prefix . 'faqtemplates',
             $prefix . 'faquser',
             $prefix . 'faquserdata',
             $prefix . 'faquserlogin',

@@ -17,6 +17,7 @@ use phpMyFAQ\Entity\SeoEntity;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission as FaqPermission;
+use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Helper\UserHelper;
 use phpMyFAQ\Language;
@@ -120,6 +121,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
     }
 
@@ -147,6 +149,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
     }
 
@@ -199,6 +202,37 @@ final class FaqControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testTheEditorOffersTheFaqTemplates(): void
+    {
+        $this->dbHandle->query('DELETE FROM faqtemplates');
+        $this->dbHandle->query(
+            "INSERT INTO faqtemplates (id, name, content) VALUES (1, 'Recipe & more', '<h2 class=\"x\">Ingredients</h2>')",
+        );
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->add(new Request())->getContent();
+
+        self::assertStringContainsString('<select class="form-select" id="pmf-faq-template">', $content);
+        // The content travels in an attribute, so its markup must arrive escaped.
+        self::assertStringContainsString(
+            'data-pmf-faq-template-content="&lt;h2 class=&quot;x&quot;&gt;Ingredients&lt;/h2&gt;"',
+            $content,
+        );
+        self::assertStringContainsString('>Recipe &amp; more</option>', $content);
+    }
+
+    public function testTheEditorHidesThePickerWithoutFaqTemplates(): void
+    {
+        $this->dbHandle->query('DELETE FROM faqtemplates');
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->add(new Request())->getContent();
+
+        self::assertStringNotContainsString('pmf-faq-template', $content);
+    }
+
     public function testAddRendersInCurrentAnonymousAdminContext(): void
     {
         $request = new Request();
@@ -458,6 +492,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -508,6 +543,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -572,6 +608,7 @@ final class FaqControllerTest extends TestCase
             $faqPermission,
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
 
         $request = new Request([], [], ['faqId' => '1', 'faqLanguage' => 'en']);
@@ -630,6 +667,7 @@ final class FaqControllerTest extends TestCase
             $faqPermission,
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
 
         $request = new Request([], [], ['faqId' => '1', 'faqLanguage' => 'fr']);
@@ -688,6 +726,7 @@ final class FaqControllerTest extends TestCase
             $faqPermission,
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
 
         $request = new Request([], [], ['faqId' => '1', 'faqLanguage' => 'de']);
@@ -728,6 +767,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $question,
+            new FaqTemplateRepository($this->configuration),
         );
 
         $request = new Request([], [], ['questionId' => '7', 'faqLanguage' => 'en']);
@@ -992,6 +1032,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -1062,6 +1103,7 @@ final class FaqControllerTest extends TestCase
             new FaqPermission($this->configuration),
             $this->createStub(Changelog::class),
             $this->createStub(Question::class),
+            new FaqTemplateRepository($this->configuration),
         );
     }
 

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Enums;
 
+/* @mago-expect lint:too-many-enum-cases - one case per right of an installation; they belong in one place */
 enum PermissionType: string
 {
     case ATTACHMENT_ADD = 'addattachment';
@@ -53,6 +54,12 @@ enum PermissionType: string
     case FAQ_EDIT = 'edit_faq';
 
     case FAQ_PUBLISH = 'faq_publish';
+
+    case FAQ_TEMPLATE_ADD = 'add_faq_template';
+
+    case FAQ_TEMPLATE_DELETE = 'delete_faq_template';
+
+    case FAQ_TEMPLATE_EDIT = 'edit_faq_template';
 
     case FAQ_TRANSLATE = 'translate_faq';
 

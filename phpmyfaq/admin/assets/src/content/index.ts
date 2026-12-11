@@ -12,6 +12,7 @@ export * from './faqs.editor';
 export * from './faqs.editor.state';
 export * from './faqs.editor.validation';
 export * from './faqs.editor.counters';
+export * from './faq-templates';
 export * from './glossary';
 export * from './markdown';
 export * from './media.browser';
