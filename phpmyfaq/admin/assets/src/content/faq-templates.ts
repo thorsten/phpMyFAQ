@@ -24,6 +24,17 @@ const REDIRECT_DELAY = 1500;
 const fallbackError = 'The request failed. Please try again.';
 
 /**
+ * A request that was rejected has an unknown outcome on the server, so it is reported and never repeated.
+ */
+const attempt = async (request: () => Promise<ApiResponse>): Promise<ApiResponse> => {
+  try {
+    return await request();
+  } catch (error) {
+    return { error: error instanceof Error && error.message !== '' ? error.message : fallbackError };
+  }
+};
+
+/**
  * Deleting a template from the list, after a confirmation.
  */
 export const handleFaqTemplates = (): void => {
@@ -45,7 +56,9 @@ export const handleFaqTemplates = (): void => {
   });
 
   deleteAction.addEventListener('click', async (): Promise<void> => {
-    const response = await deleteFaqTemplate(Number(idInput.value), csrfInput.value);
+    // The id of the confirmed template: another row may be chosen before the answer arrives.
+    const templateId = idInput.value;
+    const response = await attempt(() => deleteFaqTemplate(Number(templateId), csrfInput.value));
     if (typeof response.success !== 'string') {
       pushErrorNotification(response.error || fallbackError);
       return;
@@ -53,7 +66,7 @@ export const handleFaqTemplates = (): void => {
 
     pushNotification(response.success);
     document
-      .querySelector(`.pmf-delete-faq-template[data-pmf-faq-template-id="${idInput.value}"]`)
+      .querySelector(`.pmf-delete-faq-template[data-pmf-faq-template-id="${templateId}"]`)
       ?.closest('tr')
       ?.remove();
   });
@@ -77,6 +90,9 @@ export const handleFaqTemplateForm = (): void => {
     renderPageEditor();
   }
 
+  // Stays set through the redirect, so a second click cannot store the template twice.
+  let submitting = false;
+
   form.addEventListener('submit', async (event: Event): Promise<void> => {
     event.preventDefault();
 
@@ -88,12 +104,19 @@ export const handleFaqTemplateForm = (): void => {
       return;
     }
 
-    const response: ApiResponse =
+    if (submitting) {
+      return;
+    }
+
+    submitting = true;
+    const response = await attempt(() =>
       idInput.value === ''
-        ? await createFaqTemplate(name, content, csrfInput.value)
-        : await updateFaqTemplate(Number(idInput.value), name, content, csrfInput.value);
+        ? createFaqTemplate(name, content, csrfInput.value)
+        : updateFaqTemplate(Number(idInput.value), name, content, csrfInput.value)
+    );
 
     if (typeof response.success !== 'string') {
+      submitting = false;
       pushErrorNotification(response.error || fallbackError);
       return;
     }

@@ -520,6 +520,42 @@ class Migration430DevTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function faqTemplateTables(): iterable
+    {
+        $columns = 'CREATE TABLE faqtemplates (id %s NOT NULL, name %s NOT NULL, content %s NOT NULL, PRIMARY KEY (id))';
+        $mysql =
+            sprintf($columns, 'INT', 'VARCHAR(255)', 'LONGTEXT')
+            . ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB';
+
+        yield 'MySQL' => ['mysqli', $mysql];
+        yield 'MySQL with PDO' => ['pdo_mysql', $mysql];
+        yield 'PostgreSQL' => ['pgsql', sprintf($columns, 'INTEGER', 'VARCHAR(255)', 'TEXT')];
+        yield 'SQLite' => ['sqlite3', sprintf($columns, 'INTEGER', 'VARCHAR(255)', 'TEXT')];
+        yield 'SQL Server' => ['sqlsrv', sprintf($columns, 'INTEGER', 'NVARCHAR(255)', 'NVARCHAR(MAX)')];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('faqTemplateTables')]
+    public function testTheFaqTemplatesTableIsCreatedLikeTheInstallerCreatesIt(
+        string $dbType,
+        string $expected,
+    ): void {
+        $databaseType = new \ReflectionProperty(Database::class, 'dbType');
+        $previous = $databaseType->getValue();
+        $databaseType->setValue(null, $dbType);
+
+        try {
+            $migration = new Migration430Dev($this->configuration);
+            $sql = new \ReflectionMethod($migration, 'createFaqTemplatesTable')->invoke($migration);
+        } finally {
+            $databaseType->setValue(null, $previous);
+        }
+
+        $this->assertSame($expected, $sql);
+    }
+
+    /**
      * @param list<int> $sessionTimes
      */
     private function createSessionTable(array $sessionTimes): void

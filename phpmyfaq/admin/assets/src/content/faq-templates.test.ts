@@ -132,6 +132,75 @@ describe('FAQ templates', () => {
     });
   });
 
+  describe('rejected and repeated requests', () => {
+    it('keeps the row and reports a delete request that was rejected', async () => {
+      (deleteFaqTemplate as Mock).mockRejectedValue(new Error('Session expired'));
+      document.body.innerHTML = listPage;
+      handleFaqTemplates();
+
+      (document.querySelector('#row-1 button') as HTMLButtonElement).click();
+      (document.getElementById('pmf-delete-faq-template-action') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect(deleteFaqTemplate).toHaveBeenCalledTimes(1);
+      expect(pushErrorNotification).toHaveBeenCalledWith('Session expired');
+      expect(document.getElementById('row-1')).not.toBeNull();
+    });
+
+    it('removes the row of the deleted template when another one is chosen meanwhile', async () => {
+      let answer: (response: { success: string }) => void = () => {};
+      (deleteFaqTemplate as Mock).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      document.body.innerHTML = listPage;
+      handleFaqTemplates();
+
+      (document.querySelector('#row-1 button') as HTMLButtonElement).click();
+      (document.getElementById('pmf-delete-faq-template-action') as HTMLButtonElement).click();
+      (document.querySelector('#row-2 button') as HTMLButtonElement).click();
+      answer({ success: 'deleted' });
+      await flushPromises();
+
+      expect(document.getElementById('row-1')).toBeNull();
+      expect(document.getElementById('row-2')).not.toBeNull();
+    });
+
+    it('sends a template once while it is being stored and after it was stored', async () => {
+      let answer: (response: { success: string }) => void = () => {};
+      (createFaqTemplate as Mock).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      document.body.innerHTML = formPage('', false);
+      handleFaqTemplateForm();
+      (document.getElementById('pmf-faq-template-name') as HTMLInputElement).value = 'Recipe';
+
+      await submit();
+      await submit();
+      answer({ success: 'saved' });
+      await flushPromises();
+      await submit();
+
+      expect(createFaqTemplate).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the form and allows another attempt when storing fails or is rejected', async () => {
+      (createFaqTemplate as Mock)
+        .mockRejectedValueOnce(new Error('Session expired'))
+        .mockResolvedValueOnce({ error: 'not saved' })
+        .mockResolvedValueOnce({ success: 'saved' });
+      document.body.innerHTML = formPage('', false);
+      handleFaqTemplateForm();
+      const nameInput = document.getElementById('pmf-faq-template-name') as HTMLInputElement;
+      nameInput.value = 'Recipe';
+
+      await submit();
+      expect(pushErrorNotification).toHaveBeenCalledWith('Session expired');
+      await submit();
+      expect(pushErrorNotification).toHaveBeenCalledWith('not saved');
+      await submit();
+
+      expect(createFaqTemplate).toHaveBeenCalledTimes(3);
+      expect(nameInput.value).toBe('Recipe');
+      expect(pushNotification).toHaveBeenCalledWith('saved');
+    });
+  });
+
   describe('handleFaqTemplateForm', () => {
     it('does nothing on a page without the form', () => {
       handleFaqTemplateForm();

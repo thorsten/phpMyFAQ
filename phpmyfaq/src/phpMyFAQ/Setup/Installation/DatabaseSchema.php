@@ -399,7 +399,7 @@ class DatabaseSchema
             ->table('faqtemplates')
             ->integer('id', false)
             ->varchar('name', 255, false)
-            ->text('content', false)
+            ->longText('content', false)
             ->primaryKey('id');
     }
 
