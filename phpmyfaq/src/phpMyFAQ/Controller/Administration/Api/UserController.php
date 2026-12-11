@@ -33,6 +33,7 @@ use phpMyFAQ\Permission;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -59,10 +60,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'user/users', name: 'admin.api.user.users', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function list(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         // Capture the acting user's privilege level before any user object is rebound
         // to a target below. A non-SuperAdmin must not enumerate SuperAdmin or protected
         // accounts, mirroring the 403 guard in userData() (see #4782).
@@ -108,10 +108,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'user/users.csv', name: 'admin.api.user.users.csv', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function csvExport(): Response
     {
-        $this->userHasUserPermission();
-
         // A non-SuperAdmin must not export SuperAdmin or protected accounts (see #4782).
         $actingIsSuperAdmin = $this->currentUser->isSuperAdmin();
 
@@ -168,10 +167,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws Exception|\Exception
      */
     #[Route(path: 'user/data/{userId}', name: 'admin.api.user.data', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function userData(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         // Capture the acting user's privilege level before the shared current-user
         // service is rebound to the requested target below. $this->currentUser and the
         // injected service are the same shared instance, so getUserById() below would
@@ -217,10 +215,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'user/permissions/{userId}', name: 'admin.api.user.permissions', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function userPermissions(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $userId = $request->attributes->get(key: 'userId');
@@ -242,10 +239,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/activate', name: 'admin.api.user.activate', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function activate(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $data = $this->getJsonObject($request);
@@ -287,10 +283,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/overwrite-password', name: 'admin.api.user.overwrite-password', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function overwritePassword(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         $data = $this->getJsonObject($request);
 
         $userId = (int) Filter::filterVar($data->userId ?? null, FILTER_VALIDATE_INT);
@@ -395,10 +390,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/delete', name: 'admin.api.user.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::USER_DELETE)]
     public function deleteUser(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_DELETE);
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $data = $this->getJsonObject($request);
@@ -458,10 +452,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/add', name: 'admin.api.user.add', methods: ['POST'])]
+    #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function addUser(Request $request): JsonResponse
     {
-        $this->userHasUserPermission();
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -547,10 +540,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws Exception|\Exception|TransportExceptionInterface
      */
     #[Route(path: 'user/edit', name: 'admin.api.user.edit', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function editUser(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -712,10 +704,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/update-rights', name: 'admin.api.user.update-rights', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function updateUserRights(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(
@@ -907,10 +898,9 @@ final class UserController extends AbstractAdministrationApiController
         name: 'admin.api.user.language-restrictions',
         methods: ['GET'],
     )]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function listUserLanguageRestrictions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $userId = (int) Filter::filterVar($request->attributes->get('userId'), FILTER_VALIDATE_INT);
 
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
@@ -930,10 +920,9 @@ final class UserController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/language-restrictions', name: 'admin.api.user.language-restrictions.save', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function saveUserLanguageRestrictions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken(

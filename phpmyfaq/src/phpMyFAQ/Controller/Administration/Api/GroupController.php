@@ -29,6 +29,7 @@ use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -45,10 +46,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/groups', name: 'admin.api.group.groups', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listGroups(): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groups = [];
@@ -70,10 +75,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/users', name: 'admin.api.group.users', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listUsers(): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $users = [];
@@ -92,10 +101,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/data/{groupId}', name: 'admin.api.group.data', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function groupData(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groupId = (int) $request->attributes->get('groupId');
@@ -111,10 +124,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/members/{groupId}', name: 'admin.api.group.members', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listMembers(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groupId = (int) $request->attributes->get('groupId');
@@ -139,10 +156,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/permissions/{groupId}', name: 'admin.api.group.permissions', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listPermissions(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groupId = (int) $request->attributes->get('groupId');
@@ -162,10 +183,14 @@ final class GroupController extends AbstractAdministrationApiController
         name: 'admin.api.group.category-restrictions',
         methods: ['GET'],
     )]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listCategoryRestrictions(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groupId = (int) $request->attributes->get('groupId');
@@ -183,10 +208,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/category-restrictions', name: 'admin.api.group.category-restrictions.save', methods: ['POST'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function saveCategoryRestrictions(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $permission = $currentUser->perm;
@@ -286,10 +315,14 @@ final class GroupController extends AbstractAdministrationApiController
         name: 'admin.api.group.language-restrictions',
         methods: ['GET'],
     )]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listLanguageRestrictions(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $groupId = (int) $request->attributes->get('groupId');
@@ -307,10 +340,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/language-restrictions', name: 'admin.api.group.language-restrictions.save', methods: ['POST'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function saveLanguageRestrictions(Request $request): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $permission = $currentUser->perm;
@@ -405,10 +442,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/languages', name: 'admin.api.group.languages', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listLanguages(): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $languages = [];
         foreach (LanguageHelper::getAvailableLanguages() as $code => $label) {
             $languages[] = ['code' => $code, 'label' => $label];
@@ -421,10 +462,9 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/update', name: 'admin.api.group.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::GROUP_EDIT)]
     public function updateGroup(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GROUP_EDIT);
-
         $data = $this->decodeJsonArray($request);
         if ($data === null) {
             return $this->json(['error' => 'Invalid JSON payload.'], Response::HTTP_BAD_REQUEST);
@@ -491,10 +531,9 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/members', name: 'admin.api.group.members.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::GROUP_EDIT)]
     public function updateMembers(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GROUP_EDIT);
-
         $data = $this->decodeJsonArray($request);
         if ($data === null) {
             return $this->json(['error' => 'Invalid JSON payload.'], Response::HTTP_BAD_REQUEST);
@@ -574,10 +613,9 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/permissions', name: 'admin.api.group.permissions.update', methods: ['POST'])]
+    #[IsGranted(PermissionType::GROUP_EDIT)]
     public function updatePermissions(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GROUP_EDIT);
-
         $data = $this->decodeJsonArray($request);
         if ($data === null) {
             return $this->json(['error' => 'Invalid JSON payload.'], Response::HTTP_BAD_REQUEST);
@@ -842,10 +880,9 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/delete', name: 'admin.api.group.delete', methods: ['POST'])]
+    #[IsGranted(PermissionType::GROUP_DELETE)]
     public function deleteGroup(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::GROUP_DELETE);
-
         /** @var mixed $data */
         $data = $this->decodeJsonArray($request);
         if ($data === null) {
@@ -895,10 +932,14 @@ final class GroupController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'group/categories', name: 'admin.api.group.categories', methods: ['GET'])]
+    #[IsGranted(
+        PermissionType::USER_ADD,
+        PermissionType::USER_EDIT,
+        PermissionType::USER_DELETE,
+        PermissionType::GROUP_EDIT,
+    )]
     public function listCategories(): JsonResponse
     {
-        $this->userHasGroupPermission();
-
         $category = new Category($this->configuration);
         // Restrict to the current UI language — loadCategories() would
         // otherwise return every translation of each category, with an

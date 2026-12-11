@@ -16,6 +16,7 @@ use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -36,6 +37,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class GroupControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private const int TEST_GROUP_ID = 4242;
 
     /**
@@ -301,7 +304,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'listGroups', $this->createGuestContainer(), new Request());
         $controller->listGroups();
     }
 
@@ -312,7 +316,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'listUsers', $this->createGuestContainer(), new Request());
         $controller->listUsers();
     }
 
@@ -324,8 +329,8 @@ final class GroupControllerTest extends TestCase
         $request = new Request([], [], ['groupId' => 1]);
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->groupData($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'groupData', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -336,8 +341,8 @@ final class GroupControllerTest extends TestCase
         $request = new Request([], [], ['groupId' => 1]);
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->listMembers($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listMembers', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -348,8 +353,8 @@ final class GroupControllerTest extends TestCase
         $request = new Request([], [], ['groupId' => 1]);
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->listPermissions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listPermissions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -453,8 +458,8 @@ final class GroupControllerTest extends TestCase
         $request = new Request([], [], ['groupId' => self::TEST_GROUP_ID]);
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->listLanguageRestrictions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listLanguageRestrictions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -482,8 +487,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->saveLanguageRestrictions(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'saveLanguageRestrictions', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -652,7 +657,7 @@ final class GroupControllerTest extends TestCase
         $controller = new GroupController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->saveCategoryRestrictions(new Request(content: '{}'));
+        $this->callWithAccessControl($controller, 'saveCategoryRestrictions', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -1447,7 +1452,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'listLanguages', $this->createGuestContainer(), new Request());
         $controller->listLanguages();
     }
 
@@ -1476,8 +1482,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->updateGroup(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updateGroup', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -1571,8 +1577,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->updateMembers(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updateMembers', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -1724,8 +1730,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->updatePermissions(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updatePermissions', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -2386,8 +2392,8 @@ final class GroupControllerTest extends TestCase
     {
         $controller = new GroupController();
 
-        $this->expectException(\Exception::class);
-        $controller->deleteGroup(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'deleteGroup', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -2416,10 +2422,14 @@ final class GroupControllerTest extends TestCase
     public function testDeleteGroupRejectsUserWithoutGroupDeletePermission(): void
     {
         $controller = new GroupController();
-        $controller->setContainer($this->createAuthenticatedContainer());
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->deleteGroup(
+        $this->callWithAccessControl(
+            $controller,
+            'deleteGroup',
+            $container,
             new Request(content: json_encode([
                 'groupId' => self::TEST_GROUP_ID,
                 'csrfToken' => 'irrelevant',
@@ -2688,9 +2698,11 @@ final class GroupControllerTest extends TestCase
         $currentUser->method('isLoggedIn')->willReturn(false);
 
         $controller = new GroupController();
-        $controller->setContainer($this->createContainerForUser($currentUser));
+        $container = $this->createContainerForUser($currentUser);
+        $controller->setContainer($container);
 
         $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'listGroups', $container, new Request());
         $controller->listGroups();
     }
 
@@ -2711,9 +2723,11 @@ final class GroupControllerTest extends TestCase
         $currentUser->method('getUserId')->willReturn(5);
 
         $controller = new GroupController();
-        $controller->setContainer($this->createContainerForUser($currentUser));
+        $container = $this->createContainerForUser($currentUser);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'listGroups', $container, new Request());
         $controller->listGroups();
     }
 

@@ -18,6 +18,7 @@ use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -42,6 +43,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class UserControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -355,8 +358,8 @@ final class UserControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->list($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'list', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -366,7 +369,8 @@ final class UserControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'csvExport', $this->createGuestContainer(), new Request());
         $controller->csvExport();
     }
 
@@ -378,8 +382,8 @@ final class UserControllerTest extends TestCase
         $request = new Request([], [], ['userId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->userData($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'userData', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -390,8 +394,8 @@ final class UserControllerTest extends TestCase
         $request = new Request([], [], ['userId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->userPermissions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'userPermissions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -405,8 +409,8 @@ final class UserControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->activate($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activate', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -422,8 +426,8 @@ final class UserControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->overwritePassword($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'overwritePassword', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -437,8 +441,8 @@ final class UserControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->deleteUser($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'deleteUser', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -458,8 +462,8 @@ final class UserControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->addUser($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'addUser', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -1405,8 +1409,8 @@ final class UserControllerTest extends TestCase
         $request = new Request([], [], ['userId' => 1]);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->listUserLanguageRestrictions($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'listUserLanguageRestrictions', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -1434,8 +1438,8 @@ final class UserControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->saveUserLanguageRestrictions(new Request(content: '{}'));
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'saveUserLanguageRestrictions', $this->createGuestContainer(), new Request(content: '{}'));
     }
 
     /**
@@ -3058,7 +3062,7 @@ final class UserControllerTest extends TestCase
         $controller = $this->buildController($session, $actingUser);
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->list(new Request());
+        $this->callWithAccessControl($controller, 'list', $this->createGuestContainer(), new Request());
     }
 
     /**
