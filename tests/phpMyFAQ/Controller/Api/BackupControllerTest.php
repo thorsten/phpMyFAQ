@@ -8,14 +8,17 @@ use Exception;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -24,12 +27,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(BackupController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 class BackupControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -141,53 +148,63 @@ class BackupControllerTest extends TestCase
         $request->attributes->set('type', 'data');
 
         $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(Exception::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
-    public function testDownloadWithInvalidBackupType(): void
+    public function testDownloadWithInvalidBackupTypeRequiresTheApiClientToken(): void
     {
         $request = new Request();
         $request->attributes->set('type', 'invalid');
 
         $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(Exception::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
-    public function testDownloadWithDataType(): void
+    public function testDownloadWithDataTypeRequiresTheApiClientToken(): void
     {
         $request = new Request();
         $request->attributes->set('type', 'data');
 
         $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(Exception::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
-    public function testDownloadWithLogsType(): void
+    public function testDownloadWithLogsTypeRequiresTheApiClientToken(): void
     {
         $request = new Request();
         $request->attributes->set('type', 'logs');
 
         $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(Exception::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
-    public function testDownloadWithContentType(): void
+    public function testDownloadWithContentTypeRequiresTheApiClientToken(): void
     {
         $request = new Request();
         $request->attributes->set('type', 'content');
 
         $controller = new BackupController();
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(Exception::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
     public function testDownloadReturnsBadRequestForInvalidBackupTypeWhenAuthenticated(): void
@@ -214,10 +231,11 @@ class BackupControllerTest extends TestCase
         $request->attributes->set('type', 'data');
 
         $controller = new BackupController();
-        $controller->setContainer($this->createAuthenticatedContainer(withApiToken: false));
+        $container = $this->createAuthenticatedContainer(withApiToken: false);
+        $controller->setContainer($container);
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException::class);
-        $controller->download($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'download', $container, $request);
     }
 
     public function testDownloadReturnsBackupDataWhenAuthenticated(): void

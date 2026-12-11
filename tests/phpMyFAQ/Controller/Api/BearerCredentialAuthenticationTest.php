@@ -12,10 +12,12 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Question\QuestionHistoryRepository;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
@@ -23,9 +25,11 @@ use phpMyFAQ\User;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -38,9 +42,11 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
  * the real league resource server.
  */
 #[CoversClass(AbstractApiController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class BearerCredentialAuthenticationTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private const int ADMIN_ID = 1;
@@ -96,7 +102,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->storeApiKey(self::ADMIN_ID, ['question.write']);
         $controller = $this->createController();
 
-        $response = $controller->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $response = $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
 
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
         self::assertSame(self::ADMIN_ID, $this->currentUserOf($controller)->getUserId());
@@ -108,7 +114,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->storeApiKey(self::ADMIN_ID, ['question.write']);
         $controller = $this->createController();
 
-        $controller->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
 
         $storedSessionId = $this->configuration
             ->getDb()
@@ -120,7 +126,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
     {
         $this->storeApiKey(self::ADMIN_ID, ['question.write']);
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
 
         $key = $this->configuration
             ->getDb()
@@ -134,14 +140,14 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     public function testAnApiKeyThatExpiresLaterIsAccepted(): void
     {
         $this->storeApiKey(self::ADMIN_ID, ['question.write'], expiresAt: date('Y-m-d H:i:s', time() + 3600));
 
-        $response = $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $response = $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
 
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
@@ -153,7 +159,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     public function testAnApiKeyWithoutTheScopeOfTheEndpointIsRejected(): void
@@ -162,7 +168,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     /**
@@ -187,7 +193,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest($header));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest($header));
     }
 
     /**
@@ -211,7 +217,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectClientTokenRejection();
 
-        $this->createController()->create($this->questionRequest($header));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest($header));
     }
 
     public function testAnApiKeyOfABlockedOwnerIsRejected(): void
@@ -224,7 +230,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     public function testAnApiKeyOfADeletedOwnerIsRejected(): void
@@ -233,7 +239,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     /**
@@ -246,7 +252,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectException(ForbiddenException::class);
 
-        $this->createController()->create($this->questionRequest('Bearer ' . self::API_KEY));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . self::API_KEY));
     }
 
     /**
@@ -258,7 +264,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->logInSessionUser($controller);
         $_SERVER['HTTP_X_PMF_TOKEN'] = 'installation-token';
 
-        $response = $controller->create($this->questionRequest(
+        $response = $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest(
             'Bearer pmf_ffffffffffffffffffffffffffffffffffffffff',
             clientToken: 'installation-token',
         ));
@@ -274,7 +280,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectClientTokenRejection();
 
-        $controller->create($this->questionRequest(
+        $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest(
             'Bearer pmf_ffffffffffffffffffffffffffffffffffffffff',
             clientToken: 'guessed-token',
         ));
@@ -286,7 +292,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->logInSessionUser($controller);
         $_SERVER['HTTP_X_PMF_TOKEN'] = 'installation-token';
 
-        $response = $controller->create($this->questionRequest(null, clientToken: 'installation-token'));
+        $response = $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest(null, clientToken: 'installation-token'));
 
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
@@ -295,7 +301,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
     {
         $this->expectClientTokenRejection();
 
-        $this->createController()->create($this->questionRequest(null));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest(null));
     }
 
     public function testAnOAuth2AccessTokenWithTheScopeActsAsItsUser(): void
@@ -304,7 +310,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $token = $this->issueAccessToken('token-1', (string) self::ADMIN_ID, ['question.write']);
         $controller = $this->createController();
 
-        $response = $controller->create($this->questionRequest('Bearer ' . $token));
+        $response = $this->callWithAccessControl($controller, 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
 
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
         self::assertSame(self::ADMIN_ID, $this->currentUserOf($controller)->getUserId());
@@ -317,7 +323,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     public function testARevokedOAuth2AccessTokenIsRejected(): void
@@ -330,7 +336,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     /**
@@ -343,7 +349,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     public function testAnOAuth2AccessTokenWithoutTheScopeOfTheEndpointIsRejected(): void
@@ -353,7 +359,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     public function testAnOAuth2AccessTokenWithATamperedScopeIsRejected(): void
@@ -367,7 +373,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest(
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest(
             'Bearer ' . $header . '.' . $forgedPayload . '.' . $signature,
         ));
     }
@@ -383,7 +389,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     public function testAnOAuth2AccessTokenIsRejectedWhileOAuth2IsDisabled(): void
@@ -394,7 +400,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectBearerRejection();
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     public function testAnOAuth2AccessTokenDoesNotGrantWhatItsUserMayNotDo(): void
@@ -404,7 +410,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
 
         $this->expectException(ForbiddenException::class);
 
-        $this->createController()->create($this->questionRequest('Bearer ' . $token));
+        $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
     }
 
     /**
@@ -421,6 +427,14 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->expectExceptionMessage(
             'The bearer credential is invalid, expired, revoked or lacks the "question.write" scope.',
         );
+    }
+
+    /**
+     * The credential routes never read the container: the controller names the acting user itself.
+     */
+    private function createListenerContainer(): ContainerInterface
+    {
+        return $this->createStub(ContainerInterface::class);
     }
 
     private function createController(): QuestionController

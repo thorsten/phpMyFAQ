@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Spec as OA;
 use phpMyFAQ\News;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -114,6 +115,7 @@ final class NewsController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/news', name: 'api.news.list', methods: ['GET'])]
+    #[PublicAccess]
     public function list(Request $request): JsonResponse
     {
         // Get pagination and sorting parameters

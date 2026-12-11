@@ -27,6 +27,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Search;
 use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Utils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -134,6 +135,7 @@ final class SearchController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/search', name: 'api.search', methods: ['GET'])]
+    #[PublicAccess]
     public function search(Request $request): JsonResponse
     {
         $this->search->setCategory(new Category($this->configuration));
@@ -228,6 +230,7 @@ final class SearchController extends AbstractApiController
         content: new OA\MediaType\Json(example: []),
     )]
     #[Route(path: 'v4.0/searches/popular', name: 'api.search.popular', methods: ['GET'])]
+    #[PublicAccess]
     public function popular(): JsonResponse
     {
         $result = $this->search->getMostPopularSearches(numResults: 7, withLang: true);

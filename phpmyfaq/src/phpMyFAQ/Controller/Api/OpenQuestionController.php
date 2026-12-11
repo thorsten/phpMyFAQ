@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Api;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Entity\QuestionEntity;
 use phpMyFAQ\Question;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -126,6 +127,7 @@ final class OpenQuestionController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/open-questions', name: 'api.open-questions.list', methods: ['GET'])]
+    #[PublicAccess]
     public function list(?Request $request = null): JsonResponse
     {
         $request ??= Request::createFromGlobals();

@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Spec as OA;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Tags;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -112,6 +113,7 @@ final class TagController extends AbstractApiController
         ],
     ]))]
     #[Route(path: 'v4.0/tags', name: 'api.tags.list', methods: ['GET'])]
+    #[PublicAccess]
     public function list(?Request $request = null): JsonResponse
     {
         $request ??= Request::createFromGlobals();

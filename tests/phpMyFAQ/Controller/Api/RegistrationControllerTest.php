@@ -6,24 +6,32 @@ namespace phpMyFAQ\Controller\Api;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Helper\RegistrationHelper;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(RegistrationController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 class RegistrationControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -58,6 +66,28 @@ class RegistrationControllerTest extends TestCase
     private function createConfiguration(): Configuration
     {
         return $this->createTestConfiguration();
+    }
+
+    /**
+     * A container whose installation has an API client token and whose current user is a guest.
+     */
+    private function createContainerWithApiClientToken(): ContainerInterface
+    {
+        $this->configuration->set('api.apiClientToken', bin2hex(random_bytes(16)));
+
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(fn(string $id): mixed => match ($id) {
+                'phpmyfaq.configuration' => $this->configuration,
+                'phpmyfaq.user.current_user' => $currentUser,
+                default => null,
+            });
+
+        return $container;
     }
 
     /**
@@ -97,9 +127,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -107,7 +138,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateRequiresAllRequiredFields(): void
+    public function testCreateRequiresAllRequiredFieldsStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -115,9 +146,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -162,7 +194,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithMissingUsername(): void
+    public function testCreateWithMissingUsernameStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'fullname' => 'Test User',
@@ -172,9 +204,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -182,7 +215,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateWithMissingFullname(): void
+    public function testCreateWithMissingFullnameStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -192,9 +225,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -202,7 +236,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithMissingEmail(): void
+    public function testCreateWithMissingEmailStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -212,9 +246,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     public function testCreateWithMissingIsVisible(): void
@@ -237,7 +272,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithEmptyUsername(): void
+    public function testCreateWithEmptyUsernameStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => '',
@@ -248,9 +283,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -258,7 +294,7 @@ class RegistrationControllerTest extends TestCase
      * @throws TransportExceptionInterface
      * @throws \JsonException
      */
-    public function testCreateWithEmptyFullname(): void
+    public function testCreateWithEmptyFullnameStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -269,9 +305,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**
@@ -279,7 +316,7 @@ class RegistrationControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateWithEmptyEmail(): void
+    public function testCreateWithEmptyEmailStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'username' => 'testuser',
@@ -290,9 +327,10 @@ class RegistrationControllerTest extends TestCase
 
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new RegistrationController();
+        $container = $this->createContainerWithApiClientToken();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $container, $request);
     }
 
     /**

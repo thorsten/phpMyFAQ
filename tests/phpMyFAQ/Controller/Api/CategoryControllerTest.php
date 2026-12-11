@@ -12,10 +12,12 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\CategoryEntity;
+use phpMyFAQ\EventListener\AccessControlListener;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
@@ -30,14 +32,17 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(CategoryController::class)]
+#[UsesClass(AccessControlListener::class)]
 #[UsesNamespace('phpMyFAQ')]
 #[UsesClass(AbstractApiController::class)]
 #[UsesClass(PaginatedResponseOptions::class)]
 class CategoryControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -178,8 +183,8 @@ class CategoryControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CategoryController($this->createStub(Language::class));
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     public function testCreateWithInvalidJsonThrowsException(): void
@@ -193,7 +198,7 @@ class CategoryControllerTest extends TestCase
         $controller->create($request);
     }
 
-    public function testCreateWithMissingRequiredFieldsThrowsException(): void
+    public function testCreateWithMissingRequiredFieldsStillRequiresTheApiClientToken(): void
     {
         $requestData = json_encode([
             'language' => 'en',
@@ -202,8 +207,8 @@ class CategoryControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CategoryController($this->createStub(Language::class));
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**

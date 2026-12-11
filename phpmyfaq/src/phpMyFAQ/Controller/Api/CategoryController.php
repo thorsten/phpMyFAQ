@@ -29,6 +29,9 @@ use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -165,6 +168,7 @@ final class CategoryController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/categories', name: 'api.categories.list', methods: ['GET'])]
+    #[PublicAccess]
     public function list(?Request $request = null): JsonResponse
     {
         $request ??= Request::createFromGlobals();
@@ -297,11 +301,10 @@ final class CategoryController extends AbstractApiController
     )]
     #[OA\Response(response: 401, description: 'If the user is not authenticated.')]
     #[Route(path: 'v4.0/category', name: 'api.category.create', methods: ['POST'])]
+    #[ApiCredential(ApiKeyScope::CATEGORY_WRITE)]
+    #[IsGranted(PermissionType::CATEGORY_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->actAsApiCredentialOwner($request, ApiKeyScope::CATEGORY_WRITE);
-        $this->userHasPermission(PermissionType::CATEGORY_ADD);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR);

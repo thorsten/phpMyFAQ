@@ -25,6 +25,7 @@ use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -144,6 +145,7 @@ final class AttachmentController extends AbstractApiController
         ]),
     )]
     #[Route(path: 'v4.0/attachments/{faqId}', name: 'api.attachments', methods: ['GET'])]
+    #[PublicAccess]
     public function list(Request $request): JsonResponse
     {
         $faqId = (int) Filter::filterVar($request->attributes->get(key: 'faqId'), FILTER_VALIDATE_INT);

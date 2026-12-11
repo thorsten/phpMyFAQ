@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Spec as OA;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -43,6 +44,7 @@ final class LanguageController extends AbstractController
         content: new OA\MediaType\Json(example: 'en'),
     )]
     #[Route(path: 'v4.0/language', name: 'api.language', methods: ['GET'])]
+    #[PublicAccess]
     public function index(): JsonResponse
     {
         return new JsonResponse($this->configuration->getLanguage()->getLanguage());

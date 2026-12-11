@@ -24,6 +24,8 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\RegistrationHelper;
+use phpMyFAQ\Security\Attribute\ApiToken;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -116,10 +118,10 @@ final class RegistrationController extends AbstractController
         content: new OA\MediaType\Json(example: ['registered' => false]),
     )]
     #[Route(path: 'v4.0/register', name: 'api.registration.create', methods: ['POST'])]
+    #[ApiToken]
+    #[PublicAccess]
     public function create(Request $request): JsonResponse
     {
-        $this->hasValidToken();
-
         if (!$this->configuration->get(item: 'security.enableRegistration')) {
             return $this->json([
                 'registered' => false,

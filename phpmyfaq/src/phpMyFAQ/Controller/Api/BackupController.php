@@ -27,6 +27,8 @@ use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\ApiToken;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use SodiumException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -91,11 +93,10 @@ final class BackupController extends AbstractController
         description: 'If the user is not authenticated and/or does not have sufficient permissions.',
     )]
     #[Route(path: 'v4.0/backup/{type}', name: 'api.backup', methods: ['GET'])]
+    #[ApiToken]
+    #[IsGranted(PermissionType::BACKUP)]
     public function download(Request $request): Response
     {
-        $this->hasValidToken();
-        $this->userHasPermission(PermissionType::BACKUP);
-
         $type = Filter::filterVar($request->attributes->get(key: 'type'), FILTER_SANITIZE_SPECIAL_CHARS);
 
         switch ($type) {

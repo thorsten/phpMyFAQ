@@ -14,6 +14,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use phpMyFAQ\Auth\OAuth2\AuthorizationServer as OAuth2AuthorizationServer;
 use phpMyFAQ\Core\Json;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,6 +40,7 @@ final class OAuth2Controller extends AbstractApiController
      * OAuth2 token endpoint.
      */
     #[Route(path: 'oauth/token', name: 'api.oauth2.token', methods: ['POST'])]
+    #[PublicAccess]
     public function token(Request $request): JsonResponse
     {
         $authorizationServer = $this->getAuthorizationServer();
@@ -74,6 +76,7 @@ final class OAuth2Controller extends AbstractApiController
      * @throws \Exception
      */
     #[Route(path: 'oauth/authorize', name: 'api.oauth2.authorize', methods: ['GET', 'POST'])]
+    #[PublicAccess]
     public function authorize(Request $request): Response
     {
         if (!$this->currentUser?->isLoggedIn()) {
