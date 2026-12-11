@@ -24,6 +24,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Utils;
@@ -42,10 +43,9 @@ final class MediaBrowserController extends AbstractController
      * @throws Exception
      */
     #[Route(path: 'media-browser', name: 'admin.api.media.browser', methods: ['GET', 'POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function index(Request $request): JsonResponse|Response
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $allowedExtensions = ['png', 'gif', 'jpg', 'jpeg', 'mov', 'mpg', 'mp4', 'ogg', 'wmv', 'avi', 'webm'];
 
         if (!is_dir(PMF_CONTENT_DIR . '/user/images')) {

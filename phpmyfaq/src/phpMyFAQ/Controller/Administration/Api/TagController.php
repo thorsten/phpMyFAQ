@@ -24,6 +24,8 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\Tag;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
 use phpMyFAQ\Translation;
@@ -46,10 +48,9 @@ final class TagController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content/tag', name: 'admin.api.content.tag', methods: ['PUT'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $postData = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('tags', (string) ($postData->csrf ?? ''))) {
@@ -79,10 +80,9 @@ final class TagController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'content/tags', name: 'admin.api.content.tags', methods: ['GET'])]
+    #[IsGrantedAny(PermissionType::FAQ_EDIT, PermissionType::FAQ_ADD)]
     public function search(Request $request): JsonResponse
     {
-        $this->userHasAnyPermission(PermissionType::FAQ_EDIT, PermissionType::FAQ_ADD);
-
         $this->tags->setBypassPermissionCheck();
 
         $autoCompleteValue = Filter::filterVar($request->query->get('search'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -123,10 +123,9 @@ final class TagController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'content/tags/{tagId}', name: 'admin.api.content.tags.id', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('tags', (string) ($data->csrfToken ?? ''))) {

@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Helper\SvgSanitizer as SvgSanitizer;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -51,10 +52,9 @@ final class ImageController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'content/images', name: 'admin.api.content.images', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_EDIT)]
     public function upload(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_EDIT);
-
         $uploadDir = PMF_CONTENT_DIR . '/user/images/';
         $validFileExtensions = array_keys(self::ALLOWED_MIME_TYPES);
         $timestamp = time();

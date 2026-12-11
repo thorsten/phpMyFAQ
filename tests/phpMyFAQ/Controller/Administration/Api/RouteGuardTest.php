@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -16,9 +19,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * The Administration namespace gate only requires a logged-in session, so the
  * per-endpoint guard calls inside each controller method are the only barrier
  * between a zero-rights account and admin data (CWE-862). This test asserts
- * that every routed method in the Administration\Api namespace invokes one of
- * the guards from AbstractController, so a newly added endpoint without a
- * guard fails CI instead of shipping.
+ * that every routed method in the Administration\Api namespace declares an
+ * access attribute or invokes one of the guards from AbstractController, so a
+ * newly added endpoint without a guard fails CI instead of shipping.
  */
 #[CoversNothing]
 final class RouteGuardTest extends TestCase
@@ -39,6 +42,11 @@ final class RouteGuardTest extends TestCase
         'userHasAnyPermission',
         'hasValidToken',
     ];
+
+    /**
+     * Access attributes that the AccessControlListener enforces before the method runs.
+     */
+    private const array GUARD_ATTRIBUTES = [IsGranted::class, IsGrantedAny::class, Authenticated::class];
 
     private const string CONTROLLER_DIR = PMF_SRC_DIR . '/phpMyFAQ/Controller/Administration/Api';
 
@@ -90,7 +98,7 @@ final class RouteGuardTest extends TestCase
             $unguarded,
             "The following Administration API endpoints enforce no permission check (CWE-862):\n  - " .
             implode("\n  - ", $unguarded) .
-            "\nAdd a guard call such as \$this->userHasPermission(PermissionType::...) as the first statement.",
+            "\nDeclare #[IsGranted(PermissionType::...)] on the method (or call a guard such as \$this->userHasPermission() as the first statement).",
         );
     }
 
@@ -124,6 +132,12 @@ final class RouteGuardTest extends TestCase
 
     private function methodInvokesAGuard(ReflectionMethod $method): bool
     {
+        foreach (self::GUARD_ATTRIBUTES as $attribute) {
+            if ($method->getAttributes($attribute) !== []) {
+                return true;
+            }
+        }
+
         $fileName = $method->getFileName();
         $startLine = $method->getStartLine();
         $endLine = $method->getEndLine();

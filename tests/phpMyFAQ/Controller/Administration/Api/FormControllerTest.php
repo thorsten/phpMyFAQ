@@ -12,6 +12,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -26,12 +27,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(FormController::class)]
 #[UsesNamespace('phpMyFAQ')]
 class FormControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -101,6 +105,21 @@ class FormControllerTest extends TestCase
         @unlink($this->databasePath);
 
         parent::tearDown();
+    }
+
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
     }
 
     private function createAuthenticatedContainer(?Configuration $configuration = null): ContainerInterface
@@ -236,8 +255,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->activateInput($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activateInput', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -249,8 +268,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->setInputAsRequired($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'setInputAsRequired', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -268,8 +287,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->editTranslation($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'editTranslation', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -281,8 +300,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->deleteTranslation($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'deleteTranslation', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -300,8 +319,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->addTranslation($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'addTranslation', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -325,8 +344,8 @@ class FormControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
 
-        $this->expectException(\Exception::class);
-        $controller->activateInput($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'activateInput', $this->createGuestContainer(), $request);
     }
 
     /**

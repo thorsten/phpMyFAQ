@@ -24,6 +24,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Forms;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -34,9 +35,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class FormController extends AbstractController
 {
     #[Route(path: 'forms/activate', name: 'admin.api.forms.activate', methods: ['PUT'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function activateInput(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
         $data = $this->getJsonObject($request);
         // The frontend sends "checked" as a JSON boolean. FILTER_VALIDATE_INT turns false
         // into null (validation failure), which breaks deactivating an input, so validate
@@ -59,9 +60,9 @@ final class FormController extends AbstractController
     }
 
     #[Route(path: 'forms/required', name: 'admin.api.forms.required', methods: ['PUT'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function setInputAsRequired(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
         $data = $this->getJsonObject($request);
         // The frontend sends "checked" as a JSON boolean. FILTER_VALIDATE_INT turns false
         // into null (validation failure), which breaks marking an input as not required, so
@@ -84,9 +85,9 @@ final class FormController extends AbstractController
     }
 
     #[Route(path: 'forms/translation-edit', name: 'admin.api.forms.translation-edit', methods: ['PUT'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function editTranslation(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
         $data = $this->getJsonObject($request);
         $label = Filter::filterVar($data->label ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
         $formId = (int) Filter::filterVar($data->formId ?? null, FILTER_VALIDATE_INT);
@@ -112,9 +113,9 @@ final class FormController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'forms/translation-delete', name: 'admin.api.forms.translation-delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function deleteTranslation(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
         $data = $this->getJsonObject($request);
         $formId = (int) Filter::filterVar($data->formId ?? null, FILTER_VALIDATE_INT);
         $inputId = (int) Filter::filterVar($data->inputId ?? null, FILTER_VALIDATE_INT);
@@ -136,10 +137,9 @@ final class FormController extends AbstractController
     }
 
     #[Route(path: 'forms/translation-add', name: 'admin.api.forms.translation-add', methods: ['POST'])]
+    #[IsGranted(PermissionType::FORMS_EDIT)]
     public function addTranslation(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FORMS_EDIT);
-
         $data = $this->getJsonObject($request);
 
         $formId = (int) Filter::filterVar($data->formId ?? null, FILTER_VALIDATE_INT);

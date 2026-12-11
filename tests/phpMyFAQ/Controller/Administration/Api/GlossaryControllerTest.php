@@ -12,6 +12,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Glossary;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -25,12 +26,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(GlossaryController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class GlossaryControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -100,6 +104,21 @@ final class GlossaryControllerTest extends TestCase
         parent::tearDown();
     }
 
+    private function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
+    }
+
     private function createController(?Glossary $glossary = null): GlossaryController
     {
         return new GlossaryController($glossary ?? $this->createStub(Glossary::class));
@@ -165,8 +184,8 @@ final class GlossaryControllerTest extends TestCase
         $request = new Request([], [], ['glossaryId' => 1, 'glossaryLanguage' => 'en']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->fetch($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'fetch', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -181,8 +200,8 @@ final class GlossaryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -198,8 +217,8 @@ final class GlossaryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->create($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'create', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -216,8 +235,8 @@ final class GlossaryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->update($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'update', $this->createGuestContainer(), $request);
     }
 
     /**
