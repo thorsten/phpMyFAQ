@@ -253,10 +253,8 @@ final readonly class FilesArchiver
         }
 
         // The backup directory is left out before it is entered, wherever it lies below the directory.
+        // When it is the directory itself, only the backup sets in it are left out, see leftOutByDesign().
         $backupDirectory = $this->backupDirectory === null ? false : realpath($this->backupDirectory);
-        if ($backupDirectory !== false && realpath($directory) === $backupDirectory) {
-            return;
-        }
 
         $files = new RecursiveIteratorIterator(
             new RecursiveCallbackFilterIterator(

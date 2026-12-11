@@ -874,14 +874,17 @@ Server for backups. The automated tests of the backup run against SQLite only.
 if you configured a separate filesystem root or an S3 storage for attachments, the files stored there. Some files are
 never part of the archive, and a restore refuses an archive that contains them:
 
-- the backup storage itself, so that backups do not contain backups; this includes a directory set with
-  `storage.backup.filesystem.root` that lies inside one of the archived folders,
+- the backup sets in a folder `<tenant>/backups`, such as `0/backups`, so that backups do not contain backups,
 - files and folders whose name starts with a dot,
 - names that end with a dot or a space, or that contain a colon, a backslash or a control character,
 - files that a web server may run or read as configuration. These are the files with one of the suffixes `php`,
   `php3`, `php4`, `php5`, `php7`, `php8`, `phtml`, `pht`, `phps`, `phar`, `shtml`, `cgi`, `pl`, `py`, `asp`, `aspx`,
   `ashx`, `asmx`, `jsp`, `htaccess`, `ini` and `config`. The check looks at every part of the name after a dot, so
   `shell.php.txt` and a screenshot named `index.php.png` are left out as well.
+
+When a backup is created, a directory set with `storage.backup.filesystem.root` that lies inside one of the archived
+folders is left out as well. This applies to the creation only: a restore does not compare the entries of an archive
+with the backup location that is configured at that time.
 
 `phpmyfaq:backup:create` prints a warning with the number of files it left out; run it with `-v` to see their names.
 The backup storage and files whose name starts with a dot, such as `.htaccess` and `.gitkeep`, are left out without a

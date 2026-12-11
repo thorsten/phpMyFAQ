@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Storage;
 
 use ArrayAccess;
+use Aws\Exception\MultipartUploadException;
 use Psr\Http\Message\StreamInterface;
 use Throwable;
 
@@ -53,9 +54,37 @@ final readonly class S3Storage implements StorageInterface
 
         $key = $this->buildKey($path);
         // No ACL, like put(): a bucket with ACLs disabled may refuse the "private" the SDK sends by default.
-        $this->run(fn(): mixed => $this->client->upload($this->bucket, $key, $stream, null));
+        $this->run(function () use ($key, $stream): mixed {
+            try {
+                return $this->client->upload($this->bucket, $key, $stream, null);
+            } catch (MultipartUploadException $exception) {
+                try {
+                    $this->abortMultipartUpload($exception);
+                } catch (Throwable) {
+                    // The failed upload is the error to report, not the abort that failed after it.
+                    throw $exception;
+                }
+
+                throw $exception;
+            }
+        });
 
         return true;
+    }
+
+    /**
+     * S3 keeps and bills the parts of a failed multipart upload until the upload is aborted.
+     */
+    private function abortMultipartUpload(MultipartUploadException $exception): void
+    {
+        /** @var array<string, string> $upload */
+        $upload = $exception->getState()->getId();
+        if (!array_key_exists('UploadId', $upload)) {
+            return;
+        }
+
+        /* @mago-expect analysis:ambiguous-object-method-access - the SDK client is duck-typed, see get() */
+        $this->client->abortMultipartUpload($upload);
     }
 
     public function get(string $path): string

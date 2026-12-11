@@ -185,7 +185,9 @@ readonly class HybridConfigurationStore implements ConfigurationStoreInterface
         }
 
         try {
-            $redisStore->warmFromRows($this->databaseConfigurationStore->fetchAll());
+            if (!$redisStore->warmFromRows($this->databaseConfigurationStore->fetchAll())) {
+                throw new RuntimeException('Redis did not replace the configuration hash.');
+            }
         } catch (RuntimeException $exception) {
             $this->logger->warning('Failed to refresh Redis configuration storage from database.', [
                 'error' => $exception->getMessage(),
