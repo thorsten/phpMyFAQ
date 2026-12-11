@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\FaqTemplate;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -89,6 +90,14 @@ final class FaqTemplateRepositoryTest extends TestCase
         $this->configuration->getDb()->query('DROP TABLE faqtemplates');
 
         $this->assertSame([], $this->repository->fetchAll());
-        $this->assertNull($this->repository->fetch(1));
+    }
+
+    public function testATemplateThatCannotBeLookedUpIsNotReportedAsMissing(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqtemplates');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('The FAQ template 1 could not be read');
+        $this->repository->fetch(1);
     }
 }

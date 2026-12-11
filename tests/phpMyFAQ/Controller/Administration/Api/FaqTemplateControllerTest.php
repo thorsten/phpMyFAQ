@@ -370,6 +370,21 @@ final class FaqTemplateControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testALookupThatFailsIsNotAnsweredAsATemplateThatDoesNotExist(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqtemplates');
+
+        $this->expectException(\phpMyFAQ\Core\Exception::class);
+        $this->controller([PermissionType::FAQ_TEMPLATE_EDIT])->update($this->request(
+            'PUT',
+            ['id' => 1, 'name' => 'How-to', 'content' => '<p>h</p>'],
+            'save-faq-template',
+        ));
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testDeleteReportsATemplateThatCouldNotBeDeleted(): void
     {
         $this->repository->add(FaqTemplate::unsaved('Recipe', '<p>r</p>'));

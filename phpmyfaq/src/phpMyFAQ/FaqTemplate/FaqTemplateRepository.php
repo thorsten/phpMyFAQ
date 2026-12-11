@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\FaqTemplate;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 
 final readonly class FaqTemplateRepository
@@ -48,12 +49,16 @@ final readonly class FaqTemplateRepository
         return $templates;
     }
 
+    /**
+     * @return FaqTemplate|null null only when no template has this id
+     * @throws Exception when the template cannot be looked up: that says nothing about whether it exists
+     */
     public function fetch(int $id): ?FaqTemplate
     {
         $db = $this->configuration->getDb();
         $result = $db->query(sprintf('SELECT id, name, content FROM %s WHERE id = %d', $this->table(), $id));
         if ($result === false) {
-            return null;
+            throw new Exception(sprintf('The FAQ template %d could not be read: %s', $id, $db->error()));
         }
 
         $row = $db->fetchObject($result);
