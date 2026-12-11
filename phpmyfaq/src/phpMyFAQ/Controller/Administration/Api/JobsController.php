@@ -27,6 +27,8 @@ use phpMyFAQ\Queue\JobDriver;
 use phpMyFAQ\Queue\Message\BackupMessage;
 use phpMyFAQ\Queue\Runner\WebCronToken;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use SensitiveParameter;
@@ -61,10 +63,9 @@ final class JobsController extends AbstractController
         requirements: ['id' => '\d+'],
         methods: ['POST'],
     )]
+    #[Authenticated]
     public function advance(Request $request, int $id): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         if (!$this->hasValidCsrf($request)) {
             return $this->noPermission();
         }
@@ -79,10 +80,9 @@ final class JobsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'jobs/{id}', name: 'admin.api.jobs.show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Authenticated]
     public function show(int $id): JsonResponse
     {
-        $this->userIsAuthenticated();
-
         return $this->json($this->jobDriver->progress($id), Response::HTTP_OK);
     }
 
@@ -90,10 +90,9 @@ final class JobsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'jobs/{id}/retry', name: 'admin.api.jobs.retry', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function retry(Request $request, int $id): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->hasValidCsrf($request)) {
             return $this->noPermission();
         }
@@ -105,10 +104,9 @@ final class JobsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'jobs/{id}', name: 'admin.api.jobs.discard', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function discard(Request $request, int $id): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->hasValidCsrf($request)) {
             return $this->noPermission();
         }
@@ -120,10 +118,9 @@ final class JobsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'jobs/web-cron-token', name: 'admin.api.jobs.rotate-token', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function rotateToken(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->hasValidCsrf($request)) {
             return $this->noPermission();
         }
@@ -135,10 +132,9 @@ final class JobsController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'backup/start', name: 'admin.api.backup.start', methods: ['POST'])]
+    #[IsGranted(PermissionType::BACKUP)]
     public function startBackup(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::BACKUP);
-
         if (!$this->hasValidCsrf($request)) {
             return $this->noPermission();
         }

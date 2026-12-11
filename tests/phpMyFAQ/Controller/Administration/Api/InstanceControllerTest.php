@@ -13,6 +13,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Instance;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -25,12 +26,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(InstanceController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class InstanceControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -107,8 +111,8 @@ final class InstanceControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrf' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->add($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'add', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -119,8 +123,8 @@ final class InstanceControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], json_encode(['csrf' => 'test-token'], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -131,8 +135,8 @@ final class InstanceControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->add($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'add', $this->createGuestContainer(), $request);
     }
 
     /**

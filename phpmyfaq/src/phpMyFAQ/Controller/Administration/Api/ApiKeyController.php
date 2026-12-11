@@ -25,6 +25,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,10 +38,9 @@ final class ApiKeyController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/api-keys', name: 'admin.api.user.api-keys.list', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function list(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $db = $this->configuration->getDb();
         $sql = sprintf('SELECT id, user_id, name, scopes, last_used_at, expires_at, created
              FROM %sfaqapi_keys
@@ -66,10 +66,9 @@ final class ApiKeyController extends AbstractAdministrationApiController
      * @throws JsonException
      */
     #[Route(path: 'user/api-keys', name: 'admin.api.user.api-keys.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $csrf = Filter::filterVar($data->csrf ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
         if (!$this->verifySessionCsrfToken('api-key-create', $csrf)) {
@@ -132,10 +131,9 @@ final class ApiKeyController extends AbstractAdministrationApiController
      * @throws JsonException
      */
     #[Route(path: 'user/api-keys/{id}', name: 'admin.api.user.api-keys.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR) ?? new \stdClass();
         $csrf = Filter::filterVar($data->csrf ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
         if (!$this->verifySessionCsrfToken('api-key-update', $csrf)) {
@@ -206,10 +204,9 @@ final class ApiKeyController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'user/api-keys/{id}', name: 'admin.api.user.api-keys.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $csrf = $request->headers->get('X-CSRF-Token') ?? $request->query->get('csrf');
 
         $csrf ??= $this->decodeJsonObject($request)->csrf ?? null;

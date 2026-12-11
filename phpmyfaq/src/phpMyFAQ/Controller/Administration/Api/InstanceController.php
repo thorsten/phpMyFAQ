@@ -30,6 +30,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Instance;
 use phpMyFAQ\Instance\Client;
 use phpMyFAQ\Instance\Setup;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
@@ -51,10 +52,9 @@ final class InstanceController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'instance/add', name: 'admin.api.instance.add', methods: ['POST'])]
+    #[IsGranted(PermissionType::INSTANCE_ADD)]
     public function add(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::INSTANCE_ADD);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('add-instance', (string) ($data->csrf ?? ''))) {
@@ -170,10 +170,9 @@ final class InstanceController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'instance/delete', name: 'admin.api.instance.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::INSTANCE_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::INSTANCE_DELETE);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('delete-instance', (string) ($data->csrf ?? ''))) {

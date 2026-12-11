@@ -26,6 +26,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
@@ -60,10 +61,9 @@ final class UpdateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'health-check', name: 'admin.api.health-check', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function healthCheck(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $dateTime = new DateTime();
         $dateLastChecked = $dateTime->format(DateTimeInterface::ATOM);
 
@@ -89,10 +89,9 @@ final class UpdateController extends AbstractController
     }
 
     #[Route(path: 'versions', name: 'admin.api.versions', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function versions(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         try {
             $versions = HttpClient::create(['timeout' => 30])->request('GET', 'https://api.phpmyfaq.de/versions');
             return $this->json($versions->getContent(), Response::HTTP_OK);
@@ -107,10 +106,9 @@ final class UpdateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'update-check', name: 'admin.api.update-check', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function updateCheck(): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $dateTime = new DateTime();
         $dateLastChecked = $dateTime->format(DateTimeInterface::ATOM);
         $branch = (string) $this->configuration->get(item: 'upgrade.releaseEnvironment');
@@ -157,10 +155,9 @@ final class UpdateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'download-package/{versionNumber}', name: 'admin.api.download-package', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function downloadPackage(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -200,10 +197,9 @@ final class UpdateController extends AbstractController
     }
 
     #[Route(path: 'extract-package', name: 'admin.api.extract-package', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function extractPackage(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -232,10 +228,9 @@ final class UpdateController extends AbstractController
     }
 
     #[Route(path: 'create-temporary-backup', name: 'admin.api.create-temporary-backup', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function createTemporaryBackup(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -262,10 +257,9 @@ final class UpdateController extends AbstractController
     }
 
     #[Route(path: 'install-package', name: 'admin.api.install-package', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function installPackage(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -293,10 +287,9 @@ final class UpdateController extends AbstractController
     }
 
     #[Route(path: 'update-database', name: 'admin.api.update-database', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function updateDatabase(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request) && !$this->isLegacyUpdateDatabaseRequest($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -323,10 +316,9 @@ final class UpdateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'cleanup', name: 'admin.api.cleanup', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function cleanUp(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }

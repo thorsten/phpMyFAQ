@@ -27,6 +27,7 @@ use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\OAuth2GrantType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,10 +43,9 @@ final class OAuth2ClientController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'oauth2/clients', name: 'admin.api.oauth2.clients.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->decodeJsonObject($request) ?? new \stdClass();
         if (!$this->verifySessionCsrfToken('oauth2-client-save', (string) ($data->csrf ?? ''))) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -83,10 +83,9 @@ final class OAuth2ClientController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'oauth2/clients/{clientId}', name: 'admin.api.oauth2.clients.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->decodeJsonObject($request) ?? new \stdClass();
         if (!$this->verifySessionCsrfToken('oauth2-client-save', (string) ($data->csrf ?? ''))) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -122,10 +121,9 @@ final class OAuth2ClientController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'oauth2/clients/{clientId}', name: 'admin.api.oauth2.clients.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->decodeJsonObject($request) ?? new \stdClass();
         if (!$this->verifySessionCsrfToken('oauth2-client-delete', (string) ($data->csrf ?? ''))) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);

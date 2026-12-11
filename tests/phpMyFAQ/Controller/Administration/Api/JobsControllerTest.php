@@ -12,6 +12,7 @@ use phpMyFAQ\Queue\DatabaseMessageBus;
 use phpMyFAQ\Queue\JobDriver;
 use phpMyFAQ\Queue\Runner\WebCronToken;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -33,6 +34,8 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 #[UsesNamespace('phpMyFAQ')]
 final class JobsControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Session $session;
 
     private bool $nativeSessionWasActive = false;
@@ -246,15 +249,21 @@ final class JobsControllerTest extends TestCase
         $driver->expects($this->never())->method('advance');
         $driver->expects($this->never())->method('progress');
         $controller = $this->controller(driver: $driver, loggedIn: false);
+        $container = $this->container(loggedIn: false);
+        $controller->setContainer($container);
         $request = $this->jsonRequest(['csrf' => $this->csrf(), 'type' => 'logs']);
 
         foreach ([
-            static fn() => $controller->advance($request, 12),
-            static fn() => $controller->show(12),
-            static fn() => $controller->retry($request, 12),
-            static fn() => $controller->discard($request, 12),
-            static fn() => $controller->rotateToken($request),
-            static fn() => $controller->startBackup($request),
+            fn() => $this->callWithAccessControl($controller, 'advance', $container, $request, 12),
+            function () use ($controller, $container, $request) {
+                $this->enforceAccessControl($controller, 'show', $container, $request);
+
+                return $controller->show(12);
+            },
+            fn() => $this->callWithAccessControl($controller, 'retry', $container, $request, 12),
+            fn() => $this->callWithAccessControl($controller, 'discard', $container, $request, 12),
+            fn() => $this->callWithAccessControl($controller, 'rotateToken', $container, $request),
+            fn() => $this->callWithAccessControl($controller, 'startBackup', $container, $request),
         ] as $call) {
             try {
                 $call();
@@ -355,12 +364,14 @@ final class JobsControllerTest extends TestCase
     public function testRetryDiscardAndRotateNeedTheConfigurationPermission(): void
     {
         $controller = $this->controller(granted: [PermissionType::BACKUP]);
+        $container = $this->container(granted: [PermissionType::BACKUP]);
+        $controller->setContainer($container);
         $request = $this->jsonRequest(['csrf' => $this->csrf()]);
 
         foreach ([
-            static fn() => $controller->retry($request, 12),
-            static fn() => $controller->discard($request, 12),
-            static fn() => $controller->rotateToken($request),
+            fn() => $this->callWithAccessControl($controller, 'retry', $container, $request, 12),
+            fn() => $this->callWithAccessControl($controller, 'discard', $container, $request, 12),
+            fn() => $this->callWithAccessControl($controller, 'rotateToken', $container, $request),
         ] as $call) {
             try {
                 $call();
@@ -379,9 +390,16 @@ final class JobsControllerTest extends TestCase
             messageBus: new DatabaseMessageBus($transport),
             granted: [PermissionType::CONFIGURATION_EDIT],
         );
+        $container = $this->container(granted: [PermissionType::CONFIGURATION_EDIT]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->startBackup($this->jsonRequest(['csrf' => $this->csrf(), 'type' => 'logs']));
+        $this->callWithAccessControl(
+            $controller,
+            'startBackup',
+            $container,
+            $this->jsonRequest(['csrf' => $this->csrf(), 'type' => 'logs']),
+        );
     }
 
     public function testRotateReturnsTheNewToken(): void

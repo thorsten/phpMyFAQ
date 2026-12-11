@@ -24,6 +24,7 @@ use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,10 +43,9 @@ final class OAuth2ScopeController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'oauth2/scopes', name: 'admin.api.oauth2.scopes.save', methods: ['PUT'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function save(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         $data = $this->decodeJsonObject($request) ?? new \stdClass();
         if (!$this->verifySessionCsrfToken('oauth2-scopes-save', (string) ($data->csrf ?? ''))) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);

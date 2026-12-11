@@ -13,6 +13,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
@@ -32,12 +33,15 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(UpdateController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class UpdateControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -190,9 +194,11 @@ final class UpdateControllerTest extends TestCase
     public function testHealthCheckRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'healthCheck', $container, new Request());
         $controller->healthCheck();
     }
 
@@ -202,9 +208,11 @@ final class UpdateControllerTest extends TestCase
     public function testVersionsRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'versions', $container, new Request());
         $controller->versions();
     }
 
@@ -214,9 +222,11 @@ final class UpdateControllerTest extends TestCase
     public function testUpdateCheckRequiresConfigurationEditPermission(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainerWithoutPermission());
+        $container = $this->createAuthenticatedContainerWithoutPermission();
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
+        $this->enforceAccessControl($controller, 'updateCheck', $container, new Request());
         $controller->updateCheck();
     }
 
@@ -242,7 +252,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'healthCheck', $this->createGuestContainer(), new Request());
         $controller->healthCheck();
     }
 
@@ -253,7 +264,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'versions', $this->createGuestContainer(), new Request());
         $controller->versions();
     }
 
@@ -264,7 +276,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->enforceAccessControl($controller, 'updateCheck', $this->createGuestContainer(), new Request());
         $controller->updateCheck();
     }
 
@@ -276,8 +289,8 @@ final class UpdateControllerTest extends TestCase
         $request = new Request([], [], ['versionNumber' => '4.0.0']);
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->downloadPackage($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'downloadPackage', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -287,8 +300,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->extractPackage(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'extractPackage', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -298,8 +311,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->createTemporaryBackup(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'createTemporaryBackup', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -309,8 +322,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->installPackage(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'installPackage', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -320,8 +333,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->updateDatabase(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'updateDatabase', $this->createGuestContainer(), new Request());
     }
 
     /**
@@ -331,8 +344,8 @@ final class UpdateControllerTest extends TestCase
     {
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->cleanUp(new Request());
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'cleanUp', $this->createGuestContainer(), new Request());
     }
 
     /**
