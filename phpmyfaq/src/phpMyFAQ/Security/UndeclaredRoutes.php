@@ -25,24 +25,20 @@ namespace phpMyFAQ\Security;
  */
 final class UndeclaredRoutes
 {
-    private const string FILE = __DIR__ . '/undeclared-routes.php';
-
-    /** @var list<string>|null */
-    private static ?array $controllerMethods = null;
+    /**
+     * Entries are only ever removed; a new route declares its access requirement with an
+     * attribute from phpMyFAQ\Security\Attribute.
+     *
+     * @var list<string>
+     */
+    private const array CONTROLLER_METHODS = [];
 
     /**
      * @return list<string>
      */
     public static function all(): array
     {
-        if (self::$controllerMethods !== null) {
-            return self::$controllerMethods;
-        }
-
-        /** @var list<string> $controllerMethods */
-        $controllerMethods = require self::FILE;
-
-        return self::$controllerMethods = array_values($controllerMethods);
+        return self::CONTROLLER_METHODS;
     }
 
     public static function contains(string $controllerMethod): bool
