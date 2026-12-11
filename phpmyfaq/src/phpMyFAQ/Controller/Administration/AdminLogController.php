@@ -24,6 +24,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\UserNameTwigExtension;
@@ -42,10 +43,9 @@ final class AdminLogController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/statistics/admin-log', name: 'admin.statistics.admin-log', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_ADMINLOG)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::STATISTICS_ADMINLOG);
-
         $itemsPerPage = 15;
         $page = Filter::filterVar($request->query->get('page'), FILTER_VALIDATE_INT, 1);
 

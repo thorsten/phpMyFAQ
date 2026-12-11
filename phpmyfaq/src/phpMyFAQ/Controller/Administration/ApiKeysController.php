@@ -22,6 +22,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,10 +39,9 @@ final class ApiKeysController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/user/api-keys', name: 'admin.user.api-keys', methods: ['GET'])]
+    #[IsGranted(PermissionType::USER_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::USER_EDIT);
-
         $token = Token::getInstance($this->session);
 
         return $this->render('@admin/user/api-keys.twig', [

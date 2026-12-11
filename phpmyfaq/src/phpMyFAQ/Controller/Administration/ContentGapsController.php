@@ -28,6 +28,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Helper\LanguageHelper;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Twig\Extensions\FormatDateTwigExtension;
 use phpMyFAQ\Twig\Extensions\LanguageCodeTwigExtension;
@@ -54,9 +55,9 @@ final class ContentGapsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/statistics/content-gaps', name: 'admin.statistics.content-gaps', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::STATISTICS_VIEWLOGS);
         $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(LanguageCodeTwigExtension::class));
 

@@ -25,6 +25,7 @@ use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Queue\Handler\BackupHandler;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -56,10 +57,9 @@ final class BackupController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/backup', name: 'admin.backup', methods: ['GET'])]
+    #[IsGranted(PermissionType::BACKUP)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::BACKUP);
-
         return $this->render(file: '@admin/backup/main.twig', context: [
             ...$this->getHeader($request),
             ...$this->getFooter(),
@@ -78,10 +78,9 @@ final class BackupController extends AbstractAdministrationController
     }
 
     #[Route(path: '/backup/export/{type}', name: 'admin.backup.export', methods: ['GET'])]
+    #[IsGranted(PermissionType::BACKUP)]
     public function export(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::BACKUP);
-
         $type = $request->attributes->get(key: 'type');
         if (!in_array($type, ['content', 'logs'], strict: true)) {
             return new Response(status: Response::HTTP_BAD_REQUEST);
@@ -110,10 +109,9 @@ final class BackupController extends AbstractAdministrationController
     }
 
     #[Route(path: '/backup/download/{token<[a-f0-9]{32}>}', name: 'admin.backup.download', methods: ['GET'])]
+    #[IsGranted(PermissionType::BACKUP)]
     public function download(Request $request, #[SensitiveParameter] string $token): Response
     {
-        $this->userHasPermission(PermissionType::BACKUP);
-
         if (preg_match('/^[a-f0-9]{32}$/', $token) !== 1) {
             return new Response(status: Response::HTTP_NOT_FOUND);
         }
@@ -155,10 +153,9 @@ final class BackupController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/backup/restore', name: 'admin.backup.restore', methods: ['POST'])]
+    #[IsGranted(PermissionType::RESTORE)]
     public function restore(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::RESTORE);
-
         $csrfToken = $request->query->get(key: 'csrf');
         if (!Token::getInstance($this->session)->verifyToken(page: 'restore', requestToken: $csrfToken)) {
             throw new UnauthorizedHttpException(challenge: 'Invalid CSRF token');

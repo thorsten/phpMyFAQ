@@ -24,6 +24,8 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\FaqTemplate\FaqTemplate;
 use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\Authenticated;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,6 +46,7 @@ final class FaqTemplateController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/faq-templates', name: 'admin.faq-templates', methods: ['GET'])]
+    #[Authenticated]
     public function index(Request $request): Response
     {
         $mayAdd = $this->holds(PermissionType::FAQ_TEMPLATE_ADD);
@@ -71,10 +74,9 @@ final class FaqTemplateController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/faq-template/add', name: 'admin.faq-template.add', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_TEMPLATE_ADD)]
     public function add(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_TEMPLATE_ADD);
-
         return $this->renderForm($request, faqTemplate: null);
     }
 
@@ -84,10 +86,9 @@ final class FaqTemplateController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/faq-template/edit/{templateId}', name: 'admin.faq-template.edit', methods: ['GET'])]
+    #[IsGranted(PermissionType::FAQ_TEMPLATE_EDIT)]
     public function edit(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::FAQ_TEMPLATE_EDIT);
-
         $templateId = (int) Filter::filterVar($request->attributes->get('templateId'), FILTER_VALIDATE_INT);
         $faqTemplate = $this->faqTemplateRepository->fetch($templateId);
         if ($faqTemplate === null) {

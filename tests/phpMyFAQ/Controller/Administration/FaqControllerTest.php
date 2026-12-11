@@ -25,6 +25,7 @@ use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Question;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
@@ -45,6 +46,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class FaqControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -189,14 +192,15 @@ final class FaqControllerTest extends TestCase
     public function testIndexRequiresFaqEditRight(): void
     {
         $controller = $this->createController();
-        $controller->setContainer($this->createAuthenticatedContainer(grantedRights: [
+        $container = $this->createAuthenticatedContainer(grantedRights: [
             PermissionType::FAQ_ADD,
             PermissionType::FAQ_PUBLISH,
             PermissionType::FAQ_DELETE,
-        ]));
+        ]);
+        $controller->setContainer($container);
 
         $this->expectException(ForbiddenException::class);
-        $controller->index(new Request());
+        $this->callWithAccessControl($controller, 'index', $container, new Request());
     }
 
     /**

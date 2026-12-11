@@ -11,6 +11,7 @@ use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -31,6 +32,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class ApiKeysControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -129,12 +131,13 @@ final class ApiKeysControllerTest extends TestCase
     private function index(array $heldPermissions, bool $isSuperAdmin = false): Response
     {
         $controller = new ApiKeysController();
-        $controller->setContainer($this->container($heldPermissions, $isSuperAdmin));
+        $container = $this->container($heldPermissions, $isSuperAdmin);
+        $controller->setContainer($container);
 
         $request = Request::create('https://localhost/admin/user/api-keys');
         $request->attributes->set('_route', 'admin.user.api-keys');
 
-        return $controller->index($request);
+        return $this->callWithAccessControl($controller, 'index', $container, $request);
     }
 
     /**

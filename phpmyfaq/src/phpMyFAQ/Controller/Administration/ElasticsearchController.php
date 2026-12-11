@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,10 +37,9 @@ final class ElasticsearchController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/elasticsearch', name: 'admin.elasticsearch', methods: ['GET'])]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
-
         if (!$this->configuration->get(item: 'search.enableElasticsearch')) {
             return $this->renderFeatureDisabled($request, Translation::getString(key: 'msgAdminHeaderElasticsearch'));
         }

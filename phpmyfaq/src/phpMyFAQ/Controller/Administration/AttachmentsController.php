@@ -27,6 +27,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\FormatBytesTwigExtension;
@@ -50,10 +51,9 @@ final class AttachmentsController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/attachments', name: 'admin.attachments', methods: ['GET'])]
+    #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
     public function index(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::ATTACHMENT_DELETE);
-
         $page = Filter::filterVar($request->query->get('page'), FILTER_VALIDATE_INT, 1);
         $page = max(1, $page);
 
