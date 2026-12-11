@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Backup;
 
 use phpMyFAQ\Storage\StorageException;
+use Throwable;
 
 /**
  * A backup storage that fails to read the manifest of one set, like a storage backend that is
@@ -15,6 +16,7 @@ final readonly class UnreadableManifestStorage implements BackupStorage
     public function __construct(
         private BackupStorage $inner,
         private BackupId $unreadable,
+        private Throwable $failure = new StorageException('connection timed out'),
     ) {
     }
 
@@ -36,7 +38,7 @@ final readonly class UnreadableManifestStorage implements BackupStorage
     public function readManifest(BackupId $id): string
     {
         if ($id->value === $this->unreadable->value) {
-            throw new StorageException('connection timed out');
+            throw $this->failure;
         }
 
         return $this->inner->readManifest($id);

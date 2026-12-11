@@ -6,6 +6,7 @@ namespace phpMyFAQ\Backup;
 
 use Closure;
 use DateTimeImmutable;
+use ErrorException;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Configuration\ConfigurationRepository;
 use phpMyFAQ\Configuration\LayoutSettings;
@@ -716,6 +717,28 @@ final class BackupServiceTest extends TestCase
 
         $this->assertEquals([$manifest], $listing->manifests);
         $this->assertSame([$unreadable->id->value => 'connection timed out'], $listing->skipped);
+    }
+
+    public function testListReportsASetWhoseManifestReadRaisesAWarning(): void
+    {
+        $manifest = $this->service()->create(withFiles: false)->manifest;
+        $this->now = $this->now->modify('+1 hour');
+        $unreadable = $this->service()->create(withFiles: false)->manifest;
+        // What the error handler of phpMyFAQ makes of a warning of file_get_contents().
+        $storage = new UnreadableManifestStorage(
+            new StorageBackupStorage(new FilesystemStorage($this->root . '/sets')),
+            $unreadable->id,
+            new ErrorException('file_get_contents(): Failed to open stream: Permission denied', 0, E_WARNING),
+        );
+
+        $listing = $this->service($storage)->list();
+
+        $this->assertEquals([$manifest], $listing->manifests);
+        $this->assertSame([$unreadable->id->value], array_keys($listing->skipped));
+
+        // Pruning still stops: the warning says nothing about the set.
+        $this->expectException(ErrorException::class);
+        $this->service($storage)->prune(new RetentionPolicy(keepLast: 1, keepDays: null), dryRun: false);
     }
 
     public function testPruneDeletesNothingWhenTheStorageFailsToReadAManifest(): void

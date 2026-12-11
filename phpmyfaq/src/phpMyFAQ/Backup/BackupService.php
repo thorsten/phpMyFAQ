@@ -21,6 +21,7 @@ namespace phpMyFAQ\Backup;
 
 use Closure;
 use DateTimeImmutable;
+use ErrorException;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Storage\StorageException;
@@ -117,7 +118,8 @@ final readonly class BackupService
         foreach ($this->storage->completeIds() as $id) {
             try {
                 $manifests[] = $this->readManifest($id);
-            } catch (BackupException|StorageException $exception) {
+            } catch (BackupException|StorageException|ErrorException $exception) {
+                // An ErrorException is a warning of a filesystem read, such as a manifest without read permission.
                 $skipped[$id->value] = $exception->getMessage();
             }
         }
