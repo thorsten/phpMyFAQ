@@ -25,6 +25,7 @@ use phpMyFAQ\Administration\Report;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
@@ -40,10 +41,9 @@ final class AdminLogController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'statistics/admin-log', name: 'admin.api.statistics.admin-log.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_ADMINLOG)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_ADMINLOG);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('delete-adminlog', (string) ($data->csrfToken ?? ''))) {
@@ -63,10 +63,9 @@ final class AdminLogController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'statistics/admin-log/export', name: 'admin.api.statistics.admin-log.export', methods: ['POST'])]
+    #[IsGranted(PermissionType::STATISTICS_ADMINLOG)]
     public function export(Request $request): Response|JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_ADMINLOG);
-
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('export-adminlog', (string) ($data->csrf ?? ''))) {
@@ -126,10 +125,9 @@ final class AdminLogController extends AbstractAdministrationApiController
      * @throws Exception
      */
     #[Route(path: 'statistics/admin-log/verify', name: 'admin.api.statistics.admin-log.verify', methods: ['GET'])]
+    #[IsGranted(PermissionType::STATISTICS_ADMINLOG)]
     public function verify(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::STATISTICS_ADMINLOG);
-
         $csrfToken = Filter::filterVar($request->query->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken('admin-log-verify', $csrfToken)) {
             return $this->json(['error' => 'Invalid CSRF token'], Response::HTTP_FORBIDDEN);

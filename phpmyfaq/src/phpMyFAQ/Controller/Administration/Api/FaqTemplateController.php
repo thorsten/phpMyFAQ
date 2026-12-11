@@ -26,6 +26,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\FaqTemplate\FaqTemplate;
 use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use stdClass;
@@ -46,10 +47,9 @@ final class FaqTemplateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'faq-template/create', name: 'admin.api.faq-template.create', methods: ['POST'])]
+    #[IsGranted(PermissionType::FAQ_TEMPLATE_ADD)]
     public function create(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_TEMPLATE_ADD);
-
         $data = $this->getJsonObject($request);
         if (!$this->hasCsrfToken($data, 'save-faq-template')) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -74,10 +74,9 @@ final class FaqTemplateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'faq-template/update', name: 'admin.api.faq-template.update', methods: ['PUT'])]
+    #[IsGranted(PermissionType::FAQ_TEMPLATE_EDIT)]
     public function update(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_TEMPLATE_EDIT);
-
         $data = $this->getJsonObject($request);
         if (!$this->hasCsrfToken($data, 'save-faq-template')) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -112,10 +111,9 @@ final class FaqTemplateController extends AbstractController
      * @throws Exception|\Exception
      */
     #[Route(path: 'faq-template/delete', name: 'admin.api.faq-template.delete', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::FAQ_TEMPLATE_DELETE)]
     public function delete(Request $request): JsonResponse
     {
-        $this->userHasPermission(PermissionType::FAQ_TEMPLATE_DELETE);
-
         $data = $this->getJsonObject($request);
         if (!$this->hasCsrfToken($data, 'delete-faq-template')) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);

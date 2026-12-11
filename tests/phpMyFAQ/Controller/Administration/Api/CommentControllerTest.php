@@ -19,6 +19,8 @@ use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use phpMyFAQ\Security\AccessControlTestTrait;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +33,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 class CommentControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -165,8 +169,8 @@ class CommentControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CommentController($this->comments);
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'delete', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -194,9 +198,13 @@ class CommentControllerTest extends TestCase
         ]);
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new CommentController($this->comments);
+        $controller->setContainer($this->createAuthenticatedContainer());
 
-        $this->expectException(\Exception::class);
-        $controller->delete($request);
+        $response = $controller->delete($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
     }
 
     /**

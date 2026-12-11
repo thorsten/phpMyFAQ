@@ -133,21 +133,6 @@ final class ImageControllerTest extends TestCase
         self::assertSame(Response::HTTP_UNAUTHORIZED, $payload['data']['code']);
     }
 
-    private function createGuestContainer(): ContainerInterface
-    {
-        $currentUser = $this->createStub(CurrentUser::class);
-        $currentUser->method('isLoggedIn')->willReturn(false);
-
-        $container = $this->createStub(ContainerInterface::class);
-        $container
-            ->method('get')
-            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
-                ? $currentUser
-                : null);
-
-        return $container;
-    }
-
     private function createAuthenticatedContainer(): ContainerInterface
     {
         $permission = $this->createMock(PermissionInterface::class);

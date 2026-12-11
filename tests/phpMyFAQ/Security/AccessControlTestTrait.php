@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security;
 
 use phpMyFAQ\EventListener\AccessControlListener;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
@@ -56,5 +57,23 @@ trait AccessControlTestTrait
         );
 
         new AccessControlListener($container)->onKernelController($event);
+    }
+
+    /**
+     * Creates a container whose current user is not logged in.
+     */
+    protected function createGuestContainer(): ContainerInterface
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
+                ? $currentUser
+                : null);
+
+        return $container;
     }
 }

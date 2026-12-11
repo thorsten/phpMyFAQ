@@ -11,6 +11,7 @@ use phpMyFAQ\FaqTemplate\FaqTemplate;
 use phpMyFAQ\FaqTemplate\FaqTemplateRepository;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\TestDatabaseTrait;
@@ -33,6 +34,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class FaqTemplateControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
     use TestDatabaseTrait;
 
     private const array TOKEN_PAGES = ['save-faq-template', 'delete-faq-template'];
@@ -85,6 +87,17 @@ final class FaqTemplateControllerTest extends TestCase
      */
     private function controller(array $rights): FaqTemplateController
     {
+        $controller = new FaqTemplateController($this->repository);
+        $controller->setContainer($this->containerFor($rights));
+
+        return $controller;
+    }
+
+    /**
+     * @param list<PermissionType> $rights
+     */
+    private function containerFor(array $rights): ContainerInterface
+    {
         $granted = array_map(static fn(PermissionType $right): string => $right->value, $rights);
         $permission = $this->createStub(PermissionInterface::class);
         $permission
@@ -110,10 +123,7 @@ final class FaqTemplateControllerTest extends TestCase
                 default => null,
             });
 
-        $controller = new FaqTemplateController($this->repository);
-        $controller->setContainer($container);
-
-        return $controller;
+        return $container;
     }
 
     /**
@@ -461,7 +471,10 @@ final class FaqTemplateControllerTest extends TestCase
         [$page] = self::tokenPages($action);
 
         try {
-            $this->controller($otherRights)->$action($this->request($method, $body, $page));
+            $container = $this->containerFor($otherRights);
+            $controller = new FaqTemplateController($this->repository);
+            $controller->setContainer($container);
+            $this->callWithAccessControl($controller, $action, $container, $this->request($method, $body, $page));
             $this->fail('The action must be refused.');
         } catch (ForbiddenException) {
             $this->assertEquals([new FaqTemplate(1, 'Recipe', '<p>old</p>')], $this->repository->fetchAll());

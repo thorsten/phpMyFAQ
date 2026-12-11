@@ -108,21 +108,6 @@ final class PageControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createGuestContainer(): ContainerInterface
-    {
-        $currentUser = $this->createStub(CurrentUser::class);
-        $currentUser->method('isLoggedIn')->willReturn(false);
-
-        $container = $this->createStub(ContainerInterface::class);
-        $container
-            ->method('get')
-            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
-                ? $currentUser
-                : null);
-
-        return $container;
-    }
-
     private function createController(): PageController
     {
         return new PageController($this->createStub(Elasticsearch::class), $this->createStub(OpenSearch::class));

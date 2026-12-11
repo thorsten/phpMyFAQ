@@ -32,6 +32,7 @@ use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Link\Util\TitleSlugifier;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -51,10 +52,9 @@ final class ExportController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'export/file', name: 'admin.api.export.file', methods: ['POST'])]
+    #[IsGranted(PermissionType::EXPORT)]
     public function exportFile(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::EXPORT);
-
         $csrfToken = Filter::filterVar($request->request->get('pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken('export', $csrfToken)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -88,10 +88,9 @@ final class ExportController extends AbstractController
      * @throws \Exception
      */
     #[Route(path: 'export/report', name: 'admin.api.export.report', methods: ['POST'])]
+    #[IsGranted(PermissionType::REPORTS)]
     public function exportReport(Request $request): Response
     {
-        $this->userHasPermission(PermissionType::REPORTS);
-
         $data = $this->getJsonObject($request)->data ?? null;
         if (!$data instanceof \stdClass) {
             return $this->json(['error' => 'The request body must contain a data object.'], Response::HTTP_BAD_REQUEST);

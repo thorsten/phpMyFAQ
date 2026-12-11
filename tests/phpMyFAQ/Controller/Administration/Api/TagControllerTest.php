@@ -104,21 +104,6 @@ final class TagControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createGuestContainer(): ContainerInterface
-    {
-        $currentUser = $this->createStub(CurrentUser::class);
-        $currentUser->method('isLoggedIn')->willReturn(false);
-
-        $container = $this->createStub(ContainerInterface::class);
-        $container
-            ->method('get')
-            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
-                ? $currentUser
-                : null);
-
-        return $container;
-    }
-
     private function createController(?Tags $tags = null): TagController
     {
         return new TagController($tags ?? $this->createStub(Tags::class));

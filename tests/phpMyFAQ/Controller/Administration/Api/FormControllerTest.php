@@ -107,21 +107,6 @@ class FormControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createGuestContainer(): ContainerInterface
-    {
-        $currentUser = $this->createStub(CurrentUser::class);
-        $currentUser->method('isLoggedIn')->willReturn(false);
-
-        $container = $this->createStub(ContainerInterface::class);
-        $container
-            ->method('get')
-            ->willReturnCallback(static fn(string $id): ?CurrentUser => $id === 'phpmyfaq.user.current_user'
-                ? $currentUser
-                : null);
-
-        return $container;
-    }
-
     private function createAuthenticatedContainer(?Configuration $configuration = null): ContainerInterface
     {
         $configuration ??= $this->configuration;
@@ -343,9 +328,13 @@ class FormControllerTest extends TestCase
         $requestData = json_encode(['formid' => 1, 'inputid' => 1, 'checked' => 1]);
         $request = new Request([], [], [], [], [], [], $requestData);
         $controller = new FormController();
+        $controller->setContainer($this->createAuthenticatedContainer());
 
-        $this->expectException(UnauthorizedHttpException::class);
-        $this->callWithAccessControl($controller, 'activateInput', $this->createGuestContainer(), $request);
+        $response = $controller->activateInput($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
     }
 
     /**

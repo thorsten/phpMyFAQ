@@ -23,6 +23,8 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
+use phpMyFAQ\Security\AccessControlTestTrait;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +40,8 @@ use Symfony\Component\Routing\Attribute\Route;
 #[UsesNamespace('phpMyFAQ')]
 final class ExportControllerTest extends TestCase
 {
+    use AccessControlTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -135,8 +139,8 @@ final class ExportControllerTest extends TestCase
         $request = new Request();
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->exportFile($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'exportFile', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -151,8 +155,8 @@ final class ExportControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR));
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->exportReport($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'exportReport', $this->createGuestContainer(), $request);
     }
 
     /**
@@ -163,8 +167,8 @@ final class ExportControllerTest extends TestCase
         $request = new Request([], [], [], [], [], [], 'invalid json');
         $controller = $this->createController();
 
-        $this->expectException(\Exception::class);
-        $controller->exportReport($request);
+        $this->expectException(UnauthorizedHttpException::class);
+        $this->callWithAccessControl($controller, 'exportReport', $this->createGuestContainer(), $request);
     }
 
     /**
