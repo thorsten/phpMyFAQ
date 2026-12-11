@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesFile;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(UndeclaredRoutes::class)]
-#[UsesFile(__DIR__ . '/../../../phpmyfaq/src/phpMyFAQ/Security/undeclared-routes.php')]
 final class UndeclaredRoutesTest extends TestCase
 {
     public function testEveryEntryIsAControllerMethod(): void
