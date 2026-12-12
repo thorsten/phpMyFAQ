@@ -620,7 +620,11 @@ controller.
 `ObjectCheckListener` is a net, not the protection. It runs after the controller: when it
 finds that a successful request did not ask for an action its route declares, the write has
 already happened. What protects the object is the call to `denyUnlessGranted()`. The listener
-turns a forgotten call into a failing web test and a logged HTTP 500 instead of a silent gap.
+turns a forgotten call into a failing web test and a logged error instead of a silent gap. With
+debug mode on (`DEBUG=true`, and in the test suite, whose kernel runs in debug mode) it logs the
+violation and throws, so the request fails with HTTP 500. In production it only logs the
+violation at error level and lets the response through, because the work is already done and a
+500 would only hide that from the user.
 
 The listener judges only successful responses (status 2xx or 3xx) that were not built from an
 exception. A request that was refused, or that failed before it knew its object, is never

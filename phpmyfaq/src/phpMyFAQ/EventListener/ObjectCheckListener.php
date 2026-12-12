@@ -37,7 +37,10 @@ use WeakMap;
  *
  * This is a net, not the protection: when it fires, the controller has already done its work.
  * The protection is the call to denyUnlessGranted(). The listener turns a forgotten call into a
- * failing web test and a logged 500 instead of a silent gap.
+ * failing web test and a logged error instead of a silent gap. It throws only when it is told to
+ * (the Kernel does so in debug mode, which the test suite runs in): in production the work is
+ * done and the user would only get a 500 for it, so there it logs the violation and lets the
+ * response through.
  *
  * Only the response of a request that ran through is judged: when an exception was thrown, the
  * response built from it (an error page or a redirect to the login) is never judged.
@@ -49,8 +52,13 @@ final readonly class ObjectCheckListener
     /** @var WeakMap<Request, array{ObjectAccessLog, ObjectCheckDeclaration}> requests still to be judged */
     private WeakMap $pending;
 
+    /**
+     * @param bool $throwOnViolation true: a violation fails the request (debug mode, tests);
+     *                               false: it is only logged (production)
+     */
     public function __construct(
         private ContainerInterface $container,
+        private bool $throwOnViolation = true,
     ) {
         $this->pending = new WeakMap();
     }
@@ -121,6 +129,10 @@ final readonly class ObjectCheckListener
         $configuration = $this->container->get('phpmyfaq.configuration');
         if ($configuration instanceof Configuration) {
             $configuration->getLogger()->error($violation, ['controller' => $declaration->controllerMethod]);
+        }
+
+        if (!$this->throwOnViolation) {
+            return;
         }
 
         throw new LogicException($violation);

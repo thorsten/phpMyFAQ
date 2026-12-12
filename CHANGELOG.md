@@ -20,6 +20,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - changed saving an FAQ id without any translation to answer with 403 when the edit right is restricted by category or language (Thorsten)
 - changed the edit link and the private notes on the FAQ page to follow the categories of the FAQ in its own language, not in the page language (Thorsten)
 - changed the attachments list in the administration to hide attachments with an unsupported language code from users who are not superadmins (Thorsten)
+- changed the check of declared object actions to only log a violation in production instead of answering with 500 after the work is done; debug mode still fails the request (Thorsten)
 - changed the 403 message of an FAQ status change that needs the publish right to name the missing publish right when the user does not hold it at all (Thorsten)
 - fixed the permissions of an FAQ being readable outside the category and language scope of the edit right (Thorsten)
 - fixed the order of sticky FAQs being changeable outside the category and language scope of the edit right; reordering is refused when one listed FAQ is outside the edit scope (Thorsten)

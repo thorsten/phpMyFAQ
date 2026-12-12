@@ -26,6 +26,7 @@ use phpMyFAQ\Tenant\TenantContext;
 use phpMyFAQ\Tenant\TenantQuotas;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
@@ -220,6 +221,33 @@ class KernelTest extends TestCase
         self::assertSame([ControllerContainerListener::class, AccessControlListener::class], array_values(
             array_intersect($order, [ControllerContainerListener::class, AccessControlListener::class]),
         ));
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testTheObjectCheckListenerThrowsOnAViolationOnlyInDebugMode(bool $debug): void
+    {
+        $_ENV['ROUTING_CACHE_ENABLED'] = 'false';
+
+        try {
+            $kernel = new Kernel(routingContext: 'admin-api', debug: $debug);
+            $kernel->boot();
+
+            $dispatcher = $kernel->getContainer()->get('phpmyfaq.event_dispatcher');
+            self::assertInstanceOf(EventDispatcher::class, $dispatcher);
+
+            $listener = array_find(
+                $dispatcher->getListeners(KernelEvents::RESPONSE),
+                static fn(mixed $listener): bool => is_array($listener) && $listener[0] instanceof ObjectCheckListener,
+            );
+            self::assertIsArray($listener);
+            self::assertSame(
+                $debug,
+                new ReflectionClass(ObjectCheckListener::class)->getProperty('throwOnViolation')->getValue($listener[0]),
+            );
+        } finally {
+            unset($_ENV['ROUTING_CACHE_ENABLED']);
+        }
     }
 
     public function testBootBuildsNeitherTheQueueRunnerNorTheSchedulerForAPublicRequest(): void

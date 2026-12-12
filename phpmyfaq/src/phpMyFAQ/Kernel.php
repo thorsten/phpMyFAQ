@@ -307,8 +307,9 @@ class Kernel implements HttpKernelInterface
         $dispatcher->addListener(KernelEvents::CONTROLLER, [$accessControlListener, 'onKernelController'], -10);
 
         // Object check listener — hands each controller the log of its request and, after a
-        // successful response, compares the object actions asked with the ones declared
-        $objectCheckListener = new ObjectCheckListener($container);
+        // successful response, compares the object actions asked with the ones declared; a
+        // violation fails the request in debug mode and is only logged in production
+        $objectCheckListener = new ObjectCheckListener($container, throwOnViolation: $this->debug);
         $dispatcher->addListener(KernelEvents::CONTROLLER, [$objectCheckListener, 'onKernelController'], -20);
         $dispatcher->addListener(KernelEvents::RESPONSE, [$objectCheckListener, 'onKernelResponse'], 0);
         // Runs before the exception listeners (API 0, web -10) build their response from the exception

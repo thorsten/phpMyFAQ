@@ -171,6 +171,82 @@ final class ObjectCheckListenerTest extends TestCase
         $listener->onKernelResponse($this->redirectEvent($request));
     }
 
+    public function testInProductionAViolationIsOnlyLogged(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $logger = $this->createMock(Logger::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                $this->stringContains('answered without asking for it'),
+                ['controller' => ObjectCheckFixtureController::class . '::update'],
+            );
+        $listener = $this->productionListener($logger);
+        $response = new Response('saved', 200);
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+        $event = new ResponseEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            $response,
+        );
+        $listener->onKernelResponse($event);
+
+        self::assertSame($response, $event->getResponse());
+        self::assertSame(200, $event->getResponse()->getStatusCode());
+        self::assertSame('saved', $event->getResponse()->getContent());
+    }
+
+    public function testInProductionAnUndeclaredQuestionIsOnlyLogged(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $logger = $this->createMock(Logger::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with($this->stringContains('asked for FaqAction::Delete without declaring it'));
+        $listener = $this->productionListener($logger);
+
+        $listener->onKernelController($this->controllerEvent($controller, 'undeclared', $request));
+        $controller->log?->record(FaqAction::Delete);
+        $listener->onKernelResponse($this->responseEvent($request, 200));
+    }
+
+    public function testInDebugModeAViolationIsLoggedAndThrown(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $logger = $this->createMock(Logger::class);
+        $logger->expects($this->once())->method('error');
+        $listener = new ObjectCheckListener($this->containerWith($logger), throwOnViolation: true);
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('answered without asking for it');
+        $listener->onKernelResponse($this->responseEvent($request, 200));
+    }
+
+    private function productionListener(Logger $logger): ObjectCheckListener
+    {
+        return new ObjectCheckListener($this->containerWith($logger), throwOnViolation: false);
+    }
+
+    private function containerWith(Logger $logger): ContainerInterface
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getLogger')->willReturn($logger);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container->method('get')->willReturn($configuration);
+
+        return $container;
+    }
+
     private function redirectEvent(Request $request): ResponseEvent
     {
         return new ResponseEvent(
