@@ -15,6 +15,7 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\EventListener\AccessControlListener;
+use phpMyFAQ\EventListener\ObjectCheckListener;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
@@ -25,8 +26,8 @@ use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
-use phpMyFAQ\Seo;
 use phpMyFAQ\Security\AccessControlTestTrait;
+use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
@@ -45,7 +46,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Event\ControllerEvent;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(FaqController::class)]
@@ -1382,6 +1386,8 @@ final class FaqControllerTest extends TestCase
      */
     public function testUpdateReturnsConflictWhenQuestionAndAnswerAreEmpty(): void
     {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1, language: 'en');
+
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
         $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
@@ -2498,6 +2504,8 @@ final class FaqControllerTest extends TestCase
      */
     public function testUpdateReturnsForbiddenWhenTargetCategoryIsRestricted(): void
     {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1, language: 'en');
+
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
         $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
@@ -2544,6 +2552,8 @@ final class FaqControllerTest extends TestCase
      */
     public function testUpdateReturnsForbiddenWhenTargetLanguageIsRestricted(): void
     {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1, language: 'en');
+
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
         $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
@@ -2660,6 +2670,57 @@ final class FaqControllerTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for uncategorized content in language "en".');
         $controller->update($request);
+    }
+
+    /**
+     * An FAQ id without any translation has no placement to verify. A user whose edit right is
+     * restricted must not learn from the answer whether the id exists.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateReturnsForbiddenForAnUnknownFaqIdWhenTheRightIsRestricted(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
+        $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'data' => $this->buildUpdatePayload($csrfToken, faqId: 999999, language: 'en', categories: [1]),
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for FAQ 999999.');
+        $controller->update($request);
+    }
+
+    /**
+     * A category without FAQs asks the publish question for no row; the route declares that
+     * question as optional, so the object check listener lets the empty list through.
+     *
+     * @throws \Exception
+     */
+    public function testListByCategoryReturnsAnEmptyListForACategoryWithoutFaqs(): void
+    {
+        $controller = $this->createController();
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
+
+        $request = new Request([], [], ['categoryId' => 1, 'language' => 'en']);
+        $kernel = $this->createStub(HttpKernelInterface::class);
+        $listener = new ObjectCheckListener($container);
+        $listener->onKernelController(
+            new ControllerEvent($kernel, [$controller, 'listByCategory'], $request, HttpKernelInterface::MAIN_REQUEST),
+        );
+
+        $response = $controller->listByCategory($request);
+        $listener->onKernelResponse(new ResponseEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $response));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([], $payload['faqs']);
     }
 
     /**
@@ -2820,7 +2881,7 @@ final class FaqControllerTest extends TestCase
         $controller->setContainer($this->createContainerWithoutPublishPermission($session));
 
         $this->expectException(ForbiddenException::class);
-        $this->expectExceptionMessage('User has no "FAQ_PUBLISH" permission for language "en".');
+        $this->expectExceptionMessage('User has no "FAQ_PUBLISH" permission.');
         $controller->status($request);
     }
 
@@ -2850,7 +2911,7 @@ final class FaqControllerTest extends TestCase
         $controller->setContainer($this->createContainerWithoutPublishPermission($session));
 
         $this->expectException(ForbiddenException::class);
-        $this->expectExceptionMessage('User has no "FAQ_PUBLISH" permission for language "en".');
+        $this->expectExceptionMessage('User has no "FAQ_PUBLISH" permission.');
         $controller->status($request);
     }
 
@@ -5069,11 +5130,9 @@ final class FaqControllerTest extends TestCase
         $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
 
         $faq = $this->createStub(Faq::class);
-        $faq
-            ->method('create')
-            ->willReturnCallback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $faqEntity): \phpMyFAQ\Entity\FaqEntity => $faqEntity->setId(321),
-            );
+        $faq->method('create')->willReturnCallback(
+            static fn(\phpMyFAQ\Entity\FaqEntity $faqEntity): \phpMyFAQ\Entity\FaqEntity => $faqEntity->setId(321),
+        );
 
         $question = $this->createMock(Question::class);
         $question->expects($this->once())->method('get')->with(55)->willReturn($this->openQuestionRow(55));
