@@ -23,8 +23,10 @@ use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\User;
 
+/* @mago-expect lint:kan-defect - one class owns every delegation operation so the rule is applied in one place; split by target kind when the user and group operations settle */
 /**
  * Hands out, takes away and changes rights, restrictions and memberships on behalf of an acting
  * user. Every operation asks the delegation rule first and writes only when it allows.
@@ -398,6 +400,103 @@ final class RightsDelegation
         return in_array($rightId, $store->getGroupRights($groupId), strict: true)
             ? $this->rule->mayChange($delegator, $rightId, $held, $submitted)
             : $this->rule->mayHandOut($delegator, $rightId, $submitted);
+    }
+
+    /**
+     * Replaces the members of a group. Group rights are inherited by every member, so the acting
+     * user must hold every right of the group in at least the scope the group holds it in.
+     *
+     * @param array<int> $memberIds
+     */
+    public function replaceGroupMembers(Delegator $delegator, int $groupId, array $memberIds): DelegationOutcome
+    {
+        $verdict = $this->coversGroup($delegator, $groupId);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        if (!$this->store->removeAllUsersFromGroup($groupId)) {
+            return DelegationOutcome::failed();
+        }
+
+        $failed = false;
+        foreach ($memberIds as $memberId) {
+            if ($this->store->addToGroup($memberId, $groupId)) {
+                continue;
+            }
+
+            $failed = true;
+        }
+
+        return $failed ? DelegationOutcome::failed() : DelegationOutcome::done();
+    }
+
+    /**
+     * Changes the name, description and auto-join flag of a group. Switching auto-join on makes
+     * every newly registered account inherit the group's rights.
+     *
+     * @param array{name: string, description: string, auto_join: bool} $groupData
+     */
+    public function changeGroup(Delegator $delegator, int $groupId, array $groupData): DelegationOutcome
+    {
+        if ($groupData['auto_join']) {
+            $verdict = $this->coversGroup($delegator, $groupId);
+            if (!$verdict->isAllowed()) {
+                return DelegationOutcome::refused($verdict);
+            }
+        }
+
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        return $this->store->changeGroup($groupId, $groupData)
+            ? DelegationOutcome::done()
+            : DelegationOutcome::failed();
+    }
+
+    /**
+     * Deletes a group together with the rights, memberships and restrictions it carries.
+     */
+    public function deleteGroup(Delegator $delegator, int $groupId): DelegationOutcome
+    {
+        $verdict = $this->coversGroup($delegator, $groupId);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        return $this->store->deleteGroup($groupId) ? DelegationOutcome::done() : DelegationOutcome::failed();
+    }
+
+    /**
+     * Whether the acting user holds every right of the group in at least the scope the group holds
+     * it in. Fails closed: a backend that cannot enumerate group rights cannot prove it.
+     */
+    private function coversGroup(Delegator $delegator, int $groupId): DelegationVerdict
+    {
+        if ($delegator->isSuperAdmin) {
+            return DelegationVerdict::allowed();
+        }
+
+        $acting = $delegator->permission();
+        if (!$acting instanceof MediumPermission) {
+            return DelegationVerdict::refused(Refusal::GroupSupportMissing);
+        }
+
+        $scopes = [];
+        foreach ($acting->getGroupRights($groupId) as $rightId) {
+            $scopes[(int) $rightId] = RightScope::ofGrants($this->grantOfGroup($acting, $groupId, (int) $rightId));
+        }
+
+        return $this->rule->coversAll($delegator, $scopes);
     }
 
     private function grantOfGroup(MediumPermission $permission, int $groupId, int $rightId): RightGrant

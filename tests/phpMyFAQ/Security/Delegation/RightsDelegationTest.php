@@ -440,10 +440,12 @@ final class RightsDelegationTest extends TestCase
         self::assertTrue(
             $this->delegation()->restrictGroupRightToLanguages($delegator, $groupId, $this->add, ['en', 'fr'])->isDone(),
         );
+        self::assertEqualsCanonicalizing(['en', 'fr'], $this->store->getLanguageRestrictions($groupId, $this->add));
         self::assertSame(
             Refusal::ChangeExceedsScope,
             $this->delegation()->restrictGroupRightToLanguages($delegator, $groupId, $this->add, [])->verdict()->refusal(),
         );
+        self::assertEqualsCanonicalizing(['en', 'fr'], $this->store->getLanguageRestrictions($groupId, $this->add));
     }
 
     public function testGroupOperationsAreRefusedWhenTheStoreHasNoGroups(): void
@@ -453,6 +455,119 @@ final class RightsDelegationTest extends TestCase
         self::assertSame(
             Refusal::GroupsDisabled,
             $delegation->replaceGroupRights($this->superAdmin(), 1, [])->verdict()->refusal(),
+        );
+    }
+
+    public function testAGroupRightTheSaveKeepsKeepsItsScopeForARestrictedDelegator(): void
+    {
+        $groupId = $this->group([$this->add => ['fr']]);
+        $delegator = $this->delegatorHolding(60, [$this->add => [], $this->edit => ['de']]);
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, [$this->add, $this->edit]);
+
+        self::assertTrue($outcome->isDone());
+        self::assertEqualsCanonicalizing([$this->add, $this->edit], $this->store->getGroupRights($groupId));
+        self::assertSame(['fr'], $this->store->getLanguageRestrictions($groupId, $this->add));
+        self::assertSame(['de'], $this->store->getLanguageRestrictions($groupId, $this->edit));
+    }
+
+    public function testGroupRightRestrictionsAreRefusedWhenTheStoreHasNoGroups(): void
+    {
+        $delegation = new RightsDelegation(new BasicPermission($this->configuration));
+
+        self::assertSame(
+            Refusal::GroupsDisabled,
+            $delegation->restrictGroupRightToCategories($this->superAdmin(), 1, $this->add, [1])->verdict()->refusal(),
+        );
+        self::assertSame(
+            Refusal::GroupsDisabled,
+            $delegation->restrictGroupRightToLanguages($this->superAdmin(), 1, $this->add, ['de'])->verdict()->refusal(),
+        );
+    }
+
+    public function testANewGroupRightKeepsTheCategoriesTheDelegatorHoldsItFor(): void
+    {
+        $this->account(60);
+        $holdingGroup = $this->store->addGroup(['name' => 'Editors', 'description' => '', 'auto_join' => 0]);
+        $this->store->grantGroupRight($holdingGroup, $this->add);
+        $this->store->setCategoryRestrictions($holdingGroup, $this->add, [1]);
+        $this->store->addToGroup(60, $holdingGroup);
+        $delegator = Delegator::acting(60, false, new MediumPermission($this->configuration));
+        $groupId = $this->group([]);
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, [$this->add]);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+        self::assertSame([1], $this->store->getCategoryRestrictions($groupId, $this->add));
+    }
+
+    /** Advisory 2026-07-13. */
+    public function testMembersOfAGroupWhoseRightsTheDelegatorLacksAreNotChanged(): void
+    {
+        $groupId = $this->group([$this->edit => []]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceGroupMembers($delegator, $groupId, []);
+
+        self::assertSame(Refusal::TargetRightsNotHeld, $outcome->verdict()->refusal());
+        self::assertSame([50], $this->store->getGroupMembers($groupId));
+    }
+
+    public function testMembersOfACoveredGroupAreReplaced(): void
+    {
+        $groupId = $this->group([$this->add => ['de']]);
+        $this->account(50);
+        $this->account(51);
+        $this->store->addToGroup(50, $groupId);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertTrue($this->delegation()->replaceGroupMembers($delegator, $groupId, [51])->isDone());
+        self::assertSame([51], $this->store->getGroupMembers($groupId));
+    }
+
+    /** Advisories 2026-10-03 and 2026-10-21. */
+    public function testAGroupWhoseRightsTheDelegatorLacksIsNotDeleted(): void
+    {
+        $groupId = $this->group([$this->edit => []]);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertSame(
+            Refusal::TargetRightsNotHeld,
+            $this->delegation()->deleteGroup($delegator, $groupId)->verdict()->refusal(),
+        );
+        self::assertSame([$this->edit], $this->store->getGroupRights($groupId));
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isDone());
+        self::assertSame([], $this->store->getGroupRights($groupId));
+    }
+
+    /** Advisory 2026-12-04. */
+    public function testAutoJoinIsNotSwitchedOnForAGroupWhoseRightsTheDelegatorLacks(): void
+    {
+        $groupId = $this->group([$this->edit => []]);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->changeGroup(
+            $delegator,
+            $groupId,
+            ['name' => 'Renamed', 'description' => '', 'auto_join' => true],
+        );
+
+        self::assertSame(Refusal::TargetRightsNotHeld, $outcome->verdict()->refusal());
+        self::assertSame(0, (int) $this->store->getGroupData($groupId)['auto_join']);
+    }
+
+    public function testAGroupOperationIsRefusedWhenTheActingBackendCannotListGroupRights(): void
+    {
+        $groupId = $this->group([]);
+        $this->account(60);
+        $delegator = Delegator::acting(60, false, new BasicPermission($this->configuration));
+
+        self::assertSame(
+            Refusal::GroupSupportMissing,
+            $this->delegation()->deleteGroup($delegator, $groupId)->verdict()->refusal(),
         );
     }
 }
