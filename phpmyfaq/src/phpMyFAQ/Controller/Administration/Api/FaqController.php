@@ -1149,6 +1149,7 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faqs/sticky/order', name: 'admin.api.faqs.sticky.order', methods: ['POST'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[MayCheckObject(FaqAction::Edit)]
     public function saveOrderOfStickyFaqs(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -1168,11 +1169,14 @@ final class FaqController extends AbstractAdministrationApiController
             return $this->json(['error' => 'No FAQ IDs provided.'], Response::HTTP_BAD_REQUEST);
         }
 
-        if (!$this->adminFaq->setStickyFaqOrder(
-            array_values(array_map(intval(...), $faqIds)),
-            $currentUser,
-            $currentGroups,
-        )) {
+        $stickyFaqIds = array_values(array_map(intval(...), $faqIds));
+
+        // The order is stored per record, for every translation of it.
+        foreach ($stickyFaqIds as $stickyFaqId) {
+            $this->denyUnlessGranted(FaqAction::Edit, new StoredFaq($stickyFaqId));
+        }
+
+        if (!$this->adminFaq->setStickyFaqOrder($stickyFaqIds, $currentUser, $currentGroups)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
 
