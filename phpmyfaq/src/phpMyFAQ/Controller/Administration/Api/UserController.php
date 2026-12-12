@@ -410,7 +410,11 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        $currentUser->getUserById($userId, allowBlockedUsers: true);
+        // An id that loads no account leaves the acting user's own account in $currentUser.
+        if (!$currentUser->getUserById($userId, allowBlockedUsers: true)) {
+            return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
+        }
+
         $superAdminIds = User::getSuperAdminIds($this->configuration);
         if ($currentUser->getStatus() === 'protected' || in_array($userId, $superAdminIds, strict: true)) {
             return $this->json([

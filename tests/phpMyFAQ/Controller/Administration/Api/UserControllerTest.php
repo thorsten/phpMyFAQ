@@ -3329,6 +3329,35 @@ final class UserControllerTest extends TestCase
     }
 
     /**
+     * An id that loads no account must not leave the acting user's own account as the target.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteUserRejectsAnUnknownUserAndKeepsTheActingAccount(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedScopedUserAdministrator([]);
+        $this->grantUserRight(1, $this->rightId(PermissionType::USER_DELETE));
+
+        $session = new Session(new MockArraySessionStorage());
+        $controller = $this->buildController(
+            $session,
+            $this->buildScopedActingUser(new BasicPermission($this->configuration)),
+        );
+
+        $response = $controller->deleteUser($this->jsonRequest([
+            'userId' => 987654,
+            'csrfToken' => $this->primeCsrf($session, 'delete-user'),
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_user_error_noId'), $payload['error']);
+        $row = $this->dbHandle->fetchObject($this->dbHandle->query('SELECT COUNT(*) AS count FROM faquser WHERE user_id = 1'));
+        self::assertSame(1, (int) $row->count);
+    }
+
+    /**
      * @throws \Exception
      */
     public function testActivateRejectsAnUnknownUser(): void
