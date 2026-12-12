@@ -265,7 +265,7 @@ final class GroupController extends AbstractAdministrationApiController
         // changes, a right it does not hold yet as a hand-out of the scope submitted.
         $storedCategoryIds = $permission->getCategoryRestrictions($groupId, $rightId);
 
-        $outcome = $this->rightsDelegation()->restrictGroupRightToCategories(
+        $outcome = $this->groupRights()->restrictGroupRightToCategories(
             $this->delegator(),
             $groupId,
             $rightId,
@@ -382,7 +382,7 @@ final class GroupController extends AbstractAdministrationApiController
         // changes, a right it does not hold yet as a hand-out of the scope submitted.
         $storedLanguages = $permission->getLanguageRestrictions($groupId, $rightId);
 
-        $outcome = $this->rightsDelegation()->restrictGroupRightToLanguages(
+        $outcome = $this->groupRights()->restrictGroupRightToLanguages(
             $this->delegator(),
             $groupId,
             $rightId,
@@ -464,7 +464,7 @@ final class GroupController extends AbstractAdministrationApiController
 
         // Enabling auto-join makes every newly registered user inherit this group's rights, so
         // the delegation service lets a non-SuperAdmin do it only for a group whose rights they hold.
-        $outcome = $this->rightsDelegation()->changeGroup($this->delegator(), $groupId, $groupData);
+        $outcome = $this->groupRights()->changeGroup($this->delegator(), $groupId, $groupData);
         if ($outcome->isRefused()) {
             return $this->refusalResponse(
                 $outcome->verdict(),
@@ -525,7 +525,7 @@ final class GroupController extends AbstractAdministrationApiController
             static fn(int $id): bool => $id > 0,
         ));
 
-        $outcome = $this->rightsDelegation()->replaceGroupMembers($this->delegator(), $groupId, $memberIds);
+        $outcome = $this->groupRights()->replaceGroupMembers($this->delegator(), $groupId, $memberIds);
         if ($outcome->isRefused()) {
             return $this->refusalResponse(
                 $outcome->verdict(),
@@ -587,7 +587,7 @@ final class GroupController extends AbstractAdministrationApiController
             static fn(int $id): bool => $id > 0,
         ));
 
-        $outcome = $this->rightsDelegation()->replaceGroupRights($this->delegator(), $groupId, $rightIds);
+        $outcome = $this->groupRights()->replaceGroupRights($this->delegator(), $groupId, $rightIds);
         if ($outcome->isRefused()) {
             return $this->refusalResponse(
                 $outcome->verdict(),
@@ -778,7 +778,7 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'Invalid group ID.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $outcome = $this->rightsDelegation()->deleteGroup($this->delegator(), $groupId);
+        $outcome = $this->groupRights()->deleteGroup($this->delegator(), $groupId);
         if ($outcome->isRefused()) {
             return $this->refusalResponse(
                 $outcome->verdict(),

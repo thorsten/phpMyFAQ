@@ -26,7 +26,8 @@ use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\Delegation\Delegator;
-use phpMyFAQ\Security\Delegation\RightsDelegation;
+use phpMyFAQ\Security\Delegation\GroupRightsDelegation;
+use phpMyFAQ\Security\Delegation\UserRightsDelegation;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -36,14 +37,17 @@ abstract class AbstractAdministrationApiController extends AbstractController
 {
     protected AdminLog $adminLog;
 
-    private ?RightsDelegation $rightsDelegation = null;
+    private ?UserRightsDelegation $userRights = null;
+
+    private ?GroupRightsDelegation $groupRights = null;
 
     #[Override]
     protected function initializeFromContainer(): void
     {
         parent::initializeFromContainer();
 
-        $this->rightsDelegation = null;
+        $this->userRights = null;
+        $this->groupRights = null;
 
         $adminLog = $this->container->get(id: 'phpmyfaq.admin.admin-log');
         if (!$adminLog instanceof AdminLog) {
@@ -58,10 +62,15 @@ abstract class AbstractAdministrationApiController extends AbstractController
         return Delegator::of($this->currentUser);
     }
 
-    protected function rightsDelegation(): RightsDelegation
+    protected function userRights(): UserRightsDelegation
     {
-        return $this->rightsDelegation ??=
-            new RightsDelegation(CurrentUser::getCurrentUser($this->configuration)->perm);
+        return $this->userRights ??= new UserRightsDelegation();
+    }
+
+    protected function groupRights(): GroupRightsDelegation
+    {
+        return $this->groupRights ??=
+            new GroupRightsDelegation(CurrentUser::getCurrentUser($this->configuration)->perm);
     }
 
     /**
