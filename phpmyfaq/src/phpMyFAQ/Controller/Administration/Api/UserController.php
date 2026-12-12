@@ -32,7 +32,6 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
-use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Delegation\DelegationVerdict;
 use phpMyFAQ\Security\Delegation\Refusal;
@@ -261,7 +260,8 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         // Activating an account sets a new password and mails it, which is a takeover of every right
-        // the account holds. A SuperAdmin or protected account is out of reach of a non-SuperAdmin.
+        // the account holds. A SuperAdmin or protected account is out of reach of a non-SuperAdmin, and
+        // the acting user has to hold every right of the account in its scope, as in editUser().
         if (!$this->userRights()->mayManageAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
@@ -671,47 +671,6 @@ final class UserController extends AbstractAdministrationApiController
     }
 
     /**
-     * Whether the acting user holds every right the target user holds, directly or via
-     * their groups. Mirrors the "only rights you hold" rule of updateUserRights().
-     *
-     * @throws Exception
-     */
-    private function actingUserHoldsAllRightsOf(User $user): bool
-    {
-        $actingUserId = $this->currentUser->getUserId();
-
-        return array_all(
-            $user->perm->getAllUserRights($user->getUserId()),
-            fn(mixed $rightId): bool => $this->currentUser->perm->hasPermission($actingUserId, (int) $rightId),
-        );
-    }
-
-    /**
-     * Whether the acting user holds every right the target user holds, in at least the language
-     * and category scope the target holds it in. Taking over or deleting an account acts on its
-     * rights in their full scope, so a right held only for some categories or languages does not
-     * cover a target holding it unrestricted, or in a category or language the acting user lacks.
-     *
-     * @throws Exception
-     */
-    private function actingUserHoldsAllRightsInScopeOf(User $user): bool
-    {
-        $actingUserId = $this->currentUser->getUserId();
-        $actingPermission = $this->currentUser->perm;
-        $userId = $user->getUserId();
-
-        return array_all(
-            $user->perm->getAllUserRights($userId),
-            static fn(mixed $rightId): bool => (
-                $actingPermission->hasPermission($actingUserId, (int) $rightId)
-                && $actingPermission
-                    ->getScopeForRight($actingUserId, (int) $rightId)
-                    ->coversScope($user->perm->getScopeForRight($userId, (int) $rightId))
-            ),
-        );
-    }
-
-    /**
      * @throws Exception
      * @throws \Exception
      */
@@ -792,29 +751,6 @@ final class UserController extends AbstractAdministrationApiController
             . Translation::getString(key: 'ad_msg_savedsuc_2');
 
         return $this->json(['success' => $success], Response::HTTP_OK);
-    }
-
-    /**
-     * Returns the languages a newly granted right must be restricted to, an empty array meaning
-     * unrestricted. Restriction rows stored ahead of the grant are kept. A non-SuperAdmin whose
-     * own grant is restricted (a non-null scope) can only hand the right out within that scope:
-     * the stored restriction is narrowed to the languages they hold, and an unrestricted or
-     * disjoint restriction becomes exactly their own scope, which they could assign explicitly
-     * anyway. A right the target already holds never passes through here.
-     *
-     * @param array<string> $existingLanguages
-     * @param array<string>|null $ownLanguages
-     * @return array<string>
-     */
-    private function languageScopeForRegrant(array $existingLanguages, ?array $ownLanguages): array
-    {
-        if ($ownLanguages === null) {
-            return $existingLanguages;
-        }
-
-        $languages = array_values(array_intersect($existingLanguages, $ownLanguages));
-
-        return $languages === [] ? $ownLanguages : $languages;
     }
 
     /**
@@ -938,29 +874,5 @@ final class UserController extends AbstractAdministrationApiController
         );
 
         return $this->json(['success' => true], Response::HTTP_OK);
-    }
-
-    /**
-     * Whether the acting user may change a direct user right's language restriction from one
-     * list to the other, an empty list meaning every language. A direct right is never
-     * category-restricted, so the languages added and removed must be held in every category.
-     *
-     * @param array<string> $heldLanguages
-     * @param array<string> $languages
-     * @throws Exception
-     */
-    private function mayChangeLanguageScope(int $rightId, array $heldLanguages, array $languages): bool
-    {
-        if ($this->currentUser->isSuperAdmin()) {
-            return true;
-        }
-
-        return $this->currentUser
-            ->perm
-            ->getScopeForRight($this->currentUser->getUserId(), $rightId)
-            ->coversChange(
-                RightGrant::fromRestrictions([], $heldLanguages),
-                RightGrant::fromRestrictions([], $languages),
-            );
     }
 }
