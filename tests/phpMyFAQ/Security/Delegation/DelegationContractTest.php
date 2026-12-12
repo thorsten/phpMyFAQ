@@ -14,6 +14,12 @@ use RecursiveIteratorIterator;
 #[CoversNothing]
 final class DelegationContractTest extends TestCase
 {
+    /**
+     * The write methods of the permission layer. User::setStatus() and User::setSuperAdmin() are not
+     * covered: UserController writes them after asking UserRightsDelegation::mayAssignStatus() and
+     * ::mayTouchAccount() (through ::mayManageAccount()), and sets the super-admin flag only when the
+     * acting user is a superadmin.
+     */
     private const array PERMISSION_WRITES = [
         'grantUserRight',
         'refuseAllUserRights',
