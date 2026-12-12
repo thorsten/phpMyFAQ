@@ -709,6 +709,9 @@ final class UserController extends AbstractAdministrationApiController
             }
         }
 
+        // A right listed twice would hit the primary key on its second grant and fail the save.
+        $userRights = array_values(array_unique($userRights));
+
         // A blocked account has to load as well: left unloaded, the delegation would judge an empty
         // user and pass, while the writes hit the real account.
         $user = new User($this->configuration);
