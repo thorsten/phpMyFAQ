@@ -1412,7 +1412,7 @@ final class GroupControllerTest extends TestCase
     private function seedScopedGroupAdministrator(): void
     {
         $this->seedCurrentUserSession();
-        $this->dbHandle->query('UPDATE faquser SET is_superadmin = 0 WHERE user_id = 1');
+        $this->dbHandle->query("UPDATE faquser SET is_superadmin = 0, account_status = 'active' WHERE user_id = 1");
         $this->dbHandle->query('DELETE FROM faquser_right WHERE user_id = 1');
         $this->dbHandle->query('DELETE FROM faquser_group WHERE user_id = 1');
         foreach ([
@@ -1431,6 +1431,112 @@ final class GroupControllerTest extends TestCase
             "INSERT INTO faqgroup (group_id, name, description, auto_join) VALUES (%d, 'Editors', '', 0)",
             self::TEST_GROUP_ID,
         ));
+    }
+
+    private function seedMemberOfTestGroup(int $userId, string $status, int $isSuperAdmin): void
+    {
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            "INSERT INTO faquser
+                (user_id, login, session_id, session_timestamp, ip, account_status, last_login, auth_source, member_since, remember_me, success, is_superadmin, login_attempts, refresh_token, access_token, code_verifier, jwt, webauthnkeys)
+             VALUES
+                (%d, 'member%d', NULL, NULL, NULL, '%s', NULL, 'local', NULL, NULL, 1, %d, 0, NULL, NULL, NULL, NULL, NULL)",
+            $userId,
+            $userId,
+            $status,
+            $isSuperAdmin,
+        )));
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            "INSERT INTO faquserdata (user_id, last_modified, display_name, email, is_visible, twofactor_enabled, secret)
+             VALUES (%d, '20260302120000', 'member%d', '', 1, 0, '')",
+            $userId,
+            $userId,
+        )));
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            'INSERT INTO faquser_group (user_id, group_id) VALUES (%d, %d)',
+            $userId,
+            self::TEST_GROUP_ID,
+        )));
+    }
+
+    /**
+     * @return array<int>
+     */
+    private function memberIdsOfTestGroup(): array
+    {
+        $memberIds = [];
+        $result = $this->dbHandle->query(sprintf(
+            'SELECT user_id FROM faquser_group WHERE group_id = %d ORDER BY user_id',
+            self::TEST_GROUP_ID,
+        ));
+        while ($row = $this->dbHandle->fetchArray($result)) {
+            $memberIds[] = (int) $row['user_id'];
+        }
+
+        return $memberIds;
+    }
+
+    /**
+     * @param array<int> $memberIds
+     *
+     * @throws \Exception
+     */
+    private function updateMembersAsScopedAdministrator(array $memberIds): Response
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $controller = new GroupController();
+        $controller->setContainer($this->createScopedContainer($session, new MediumPermission($this->configuration)));
+
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-members');
+        $this->setCsrfCookie('update-group-members', $csrfToken);
+        $response = $controller->updateMembers(
+            new Request(content: json_encode([
+                'groupId' => self::TEST_GROUP_ID,
+                'memberIds' => $memberIds,
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $this->removeCsrfCookie('update-group-members');
+
+        return $response;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateMembersCannotRemoveASuperAdminOrAddAProtectedAccount(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $this->seedMemberOfTestGroup(77, 'active', 1);
+        $this->dbHandle->query(
+            "INSERT INTO faquser
+                (user_id, login, session_id, session_timestamp, ip, account_status, last_login, auth_source, member_since, remember_me, success, is_superadmin, login_attempts, refresh_token, access_token, code_verifier, jwt, webauthnkeys)
+             VALUES
+                (78, 'protected78', NULL, NULL, NULL, 'protected', NULL, 'local', NULL, NULL, 1, 0, 0, NULL, NULL, NULL, NULL, NULL)",
+        );
+
+        $response = $this->updateMembersAsScopedAdministrator([]);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame([77], $this->memberIdsOfTestGroup());
+
+        $response = $this->updateMembersAsScopedAdministrator([77, 78]);
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame([77], $this->memberIdsOfTestGroup());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateMembersCanRemoveAnOrdinaryAccountAsANonSuperAdmin(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $this->seedMemberOfTestGroup(77, 'active', 0);
+
+        $response = $this->updateMembersAsScopedAdministrator([]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([], $this->memberIdsOfTestGroup());
     }
 
     private function rightId(PermissionType $permissionType): int

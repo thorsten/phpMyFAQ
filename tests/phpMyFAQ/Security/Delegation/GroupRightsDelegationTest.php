@@ -18,7 +18,7 @@ final class GroupRightsDelegationTest extends TestCase
 
     private function delegation(): GroupRightsDelegation
     {
-        return new GroupRightsDelegation($this->store);
+        return new GroupRightsDelegation($this->configuration, $this->store);
     }
 
     /** Advisory 2026-06-14. */
@@ -113,7 +113,7 @@ final class GroupRightsDelegationTest extends TestCase
 
     public function testGroupOperationsAreRefusedWhenTheStoreHasNoGroups(): void
     {
-        $delegation = new GroupRightsDelegation(new BasicPermission($this->configuration));
+        $delegation = new GroupRightsDelegation($this->configuration, new BasicPermission($this->configuration));
 
         self::assertSame(
             Refusal::GroupsDisabled,
@@ -136,7 +136,7 @@ final class GroupRightsDelegationTest extends TestCase
 
     public function testGroupRightRestrictionsAreRefusedWhenTheStoreHasNoGroups(): void
     {
-        $delegation = new GroupRightsDelegation(new BasicPermission($this->configuration));
+        $delegation = new GroupRightsDelegation($this->configuration, new BasicPermission($this->configuration));
 
         self::assertSame(
             Refusal::GroupsDisabled,
@@ -254,5 +254,33 @@ final class GroupRightsDelegationTest extends TestCase
             Refusal::GroupSupportMissing,
             $this->delegation()->deleteGroup($delegator, $groupId)->verdict()->refusal(),
         );
+    }
+
+    public function testAPrivilegedAccountIsNeitherAddedToNorRemovedFromAGroupByANonSuperAdmin(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50, 'active', true);
+        $this->account(51, 'protected');
+        $this->account(52);
+        $this->store->addToGroup(50, $groupId);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        // Removing the superadmin.
+        self::assertSame(
+            Refusal::TargetPrivileged,
+            $this->delegation()->replaceGroupMembers($delegator, $groupId, [52])->verdict()->refusal(),
+        );
+        // Adding the protected account.
+        self::assertSame(
+            Refusal::TargetPrivileged,
+            $this->delegation()->replaceGroupMembers($delegator, $groupId, [50, 51])->verdict()->refusal(),
+        );
+        self::assertSame([50], $this->store->getGroupMembers($groupId));
+
+        // Keeping the superadmin and changing others is fine.
+        self::assertTrue($this->delegation()->replaceGroupMembers($delegator, $groupId, [50, 52])->isDone());
+        self::assertEqualsCanonicalizing([50, 52], $this->store->getGroupMembers($groupId));
+
+        self::assertTrue($this->delegation()->replaceGroupMembers($this->superAdmin(), $groupId, [51])->isDone());
     }
 }

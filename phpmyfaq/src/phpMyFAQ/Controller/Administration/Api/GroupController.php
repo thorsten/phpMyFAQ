@@ -644,7 +644,7 @@ final class GroupController extends AbstractAdministrationApiController
             Refusal::ChangeExceedsScope => $this->json([
                 'error' => Translation::get(key: 'ad_permission_scope_exceeded'),
             ], Response::HTTP_FORBIDDEN),
-            Refusal::HandOutExceedsScope => $this->json([
+            Refusal::HandOutExceedsScope, Refusal::TargetPrivileged => $this->json([
                 'error' => Translation::get(key: 'msgNoPermission'),
             ], Response::HTTP_FORBIDDEN),
             default => $this->json(['error' => $forbiddenError], Response::HTTP_FORBIDDEN),
