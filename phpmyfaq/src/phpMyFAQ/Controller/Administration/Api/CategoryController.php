@@ -31,6 +31,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
 use phpMyFAQ\Security\ObjectAccess\CategoryAction;
 use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\Session\Token;
@@ -115,6 +116,7 @@ final class CategoryController extends AbstractAdministrationApiController
         defaults: ['categories' => null],
     )]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[MayCheckObject(CategoryAction::Edit)]
     public function permissions(Request $request): JsonResponse
     {
         $categoryData = $request->attributes->get('categories');
@@ -129,6 +131,10 @@ final class CategoryController extends AbstractAdministrationApiController
             }
 
             $categories = array_map(static fn(mixed $categoryId): int => (int) $categoryId, $validatedCategories);
+
+            // Ids <= 0 name no category: Placement drops them, which leaves a question about
+            // uncategorized content that only a holder without category restriction may ask.
+            $this->denyUnlessGranted(CategoryAction::Edit, Placement::inAnyLanguage($categories));
         }
 
         return $this->json([
