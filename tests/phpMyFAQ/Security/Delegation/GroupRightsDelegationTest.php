@@ -312,4 +312,40 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertSame([], $this->store->getCategoryRestrictions($unknownGroupId, $this->add));
         self::assertSame([], $this->store->getGroupMembers($unknownGroupId));
     }
+
+    /**
+     * Deleting a group takes every member out of it, so a non-superadmin does not delete a group
+     * with a superadmin or protected member, whoever covers its rights.
+     */
+    public function testANonSuperAdminDoesNotDeleteAGroupWithAPrivilegedMember(): void
+    {
+        $this->account(50, 'active', true);
+        $this->account(51, 'protected');
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        foreach ([50, 51] as $memberId) {
+            $groupId = $this->group([$this->add => []]);
+            $this->store->addToGroup($memberId, $groupId);
+
+            self::assertSame(
+                Refusal::TargetPrivileged,
+                $this->delegation()->deleteGroup($delegator, $groupId)->verdict()->refusal(),
+            );
+            self::assertSame([$memberId], $this->store->getGroupMembers($groupId));
+            self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+            self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isDone());
+        }
+    }
+
+    public function testANonSuperAdminDeletesACoveredGroupWithOrdinaryMembers(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertTrue($this->delegation()->deleteGroup($delegator, $groupId)->isDone());
+        self::assertSame([], $this->store->getGroupMembers($groupId));
+        self::assertSame([], $this->store->getGroupData($groupId));
+    }
 }

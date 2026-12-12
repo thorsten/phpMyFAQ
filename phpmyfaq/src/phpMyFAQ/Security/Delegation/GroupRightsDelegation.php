@@ -331,7 +331,8 @@ final class GroupRightsDelegation
     }
 
     /**
-     * Deletes a group together with the rights, memberships and restrictions it carries.
+     * Deletes a group together with the rights, memberships and restrictions it carries. Deleting
+     * it takes every member out of it, which is judged like removing them from the member list.
      */
     public function deleteGroup(Delegator $delegator, int $groupId): DelegationOutcome
     {
@@ -346,6 +347,11 @@ final class GroupRightsDelegation
 
         if (!$this->knowsGroup($this->store, $groupId)) {
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
+        }
+
+        $verdict = $this->mayChangeMembersOf($delegator, $groupId, []);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
         }
 
         return $this->store->deleteGroup($groupId) ? DelegationOutcome::done() : DelegationOutcome::failed();
