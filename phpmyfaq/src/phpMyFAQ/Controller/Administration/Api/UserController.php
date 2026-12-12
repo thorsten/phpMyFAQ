@@ -34,6 +34,8 @@ use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Delegation\DelegationVerdict;
+use phpMyFAQ\Security\Delegation\Refusal;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -659,6 +661,18 @@ final class UserController extends AbstractAdministrationApiController
     }
 
     /**
+     * The answer to a refused delegation.
+     */
+    private function refusalResponse(DelegationVerdict $verdict): JsonResponse
+    {
+        $messageKey = $verdict->refusal() === Refusal::ChangeExceedsScope
+            ? 'ad_permission_scope_exceeded'
+            : 'msgNoPermission';
+
+        return $this->json(['error' => Translation::get(key: $messageKey)], Response::HTTP_FORBIDDEN);
+    }
+
+    /**
      * Whether the acting user holds every right the target user holds, directly or via
      * their groups. Mirrors the "only rights you hold" rule of updateUserRights().
      *
@@ -730,115 +744,30 @@ final class UserController extends AbstractAdministrationApiController
         foreach ($submittedRights as $submittedRight) {
             $rightId = Filter::filterVar($submittedRight, FILTER_VALIDATE_INT, default: 0);
             if ($rightId > 0) {
-                $userRights[] = $rightId;
+                $userRights[] = (int) $rightId;
             }
         }
 
-        $actingIsSuperAdmin = $this->currentUser->isSuperAdmin();
-
-        // A non-SuperAdmin may only assign rights they hold themselves. This prevents an
-        // administrator with the delegable USER_EDIT right from granting privileges they do not
-        // possess (privilege escalation).
-        //
-        // Holding a right is not enough: a right held only for some languages must not be
-        // re-granted in a wider scope, or the acting user could widen their own scope by
-        // re-saving the rights they already hold. The acting user's scope per right is captured
-        // here, before any write, because it may itself derive from the user being edited.
-        $ownScopes = [];
-        if (!$actingIsSuperAdmin) {
-            $actingUserId = $this->currentUser->getUserId();
-            foreach ($userRights as $userRight) {
-                if (!$this->currentUser->perm->hasPermission($actingUserId, (int) $userRight)) {
-                    return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
-                }
-
-                // A direct user right is never category-restricted, so it may only be re-granted
-                // for the languages the acting user holds it in across every category. A right
-                // held only for some categories (through a category-restricted group) does not
-                // count, or it would become global. null means unrestricted; an empty list
-                // means the right is not held globally in any language and cannot be handed
-                // out, which is decided below, once the target's current rights are known.
-                $ownScopes[(int) $userRight] = $this->currentUser
-                    ->perm
-                    ->getScopeForRight($actingUserId, (int) $userRight)
-                    ->languagesInEveryCategory();
-            }
-        }
-
-        // A blocked account has to load as well: left unloaded, the guards below would judge
-        // an empty user and pass, while the writes further down hit the real account.
+        // A blocked account has to load as well: left unloaded, the delegation would judge an empty
+        // user and pass, while the writes hit the real account.
         $user = new User($this->configuration);
         if (!$user->getUserById($userId, allowBlockedUsers: true)) {
+            // Who may not hand the rights out is refused before learning whether the account exists.
+            $verdict = $this->rightsDelegation()->mayHandOutUserRights($this->delegator(), $userRights);
+            if (!$verdict->isAllowed()) {
+                return $this->refusalResponse($verdict);
+            }
+
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        // Defense in depth: a non-SuperAdmin must never be able to alter a SuperAdmin or
-        // protected account.
-        if (!$actingIsSuperAdmin && ($user->isSuperAdmin() || $user->getStatus() === 'protected')) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        $outcome = $this->rightsDelegation()->replaceUserRights($this->delegator(), $user, $userRights);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse($outcome->verdict());
         }
 
-        // The "only rights you hold" rule above covers the rights being granted. This endpoint also
-        // revokes every right the target currently holds, so it must apply in the removal direction
-        // too: otherwise a USER_EDIT holder could strip the rights of a more privileged
-        // administrator - with an empty list, the grant check never runs at all.
-        if (!$actingIsSuperAdmin && !$this->actingUserHoldsAllRightsOf($user)) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
-        }
-
-        // refuseAllUserRights() drops the per-right language restriction rows along with the
-        // rights, and a missing restriction row means "all languages". Capture the target's
-        // restrictions first so a right that survives the save keeps its scope.
-        $existingScopes = $user->perm instanceof BasicPermission
-            ? $user->perm->getAllUserLanguageRestrictions($userId)
-            : [];
-        $heldRights = $user->perm->getUserRights($userId);
-
-        // The acting user may only grant and revoke within their own scope. A right the target
-        // already holds is left exactly as it is, so only the rights this save adds or takes
-        // away are judged: a new right needs a scope it can be handed out in, and a right is
-        // only taken away from a target holding it in no wider scope than the acting user.
-        if (!$actingIsSuperAdmin) {
-            foreach (array_diff($userRights, $heldRights) as $grantedRight) {
-                if ($ownScopes[(int) $grantedRight] === []) {
-                    return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
-                }
-            }
-
-            foreach (array_diff($heldRights, $userRights) as $revokedRight) {
-                $heldLanguages = $existingScopes[(int) $revokedRight] ?? [];
-                if (!$this->mayAssignScope((int) $revokedRight, [], $heldLanguages)) {
-                    return $this->json([
-                        'error' => Translation::get(key: 'ad_permission_scope_exceeded'),
-                    ], Response::HTTP_FORBIDDEN);
-                }
-            }
-        }
-
-        if (!$user->perm->refuseAllUserRights($userId)) {
+        if ($outcome->isFailed()) {
             return $this->json(['error' => Translation::get(key: 'ad_msg_mysqlerr')], Response::HTTP_BAD_REQUEST);
-        }
-
-        foreach ($userRights as $userRight) {
-            // A right the target keeps stays in the scope it is held in, even where that
-            // exceeds the acting user's own scope: nothing about it was changed.
-            $languages = in_array((int) $userRight, $heldRights, strict: true)
-                ? $existingScopes[(int) $userRight] ?? []
-                : $this->languageScopeForRegrant(
-                    $existingScopes[(int) $userRight] ?? [],
-                    $ownScopes[(int) $userRight] ?? null,
-                );
-
-            // Restrict first, grant second: if restricting fails, the right stays ungranted (fail closed).
-            if (
-                $languages !== []
-                && $user->perm instanceof BasicPermission
-                && !$user->perm->setUserLanguageRestrictions($userId, (int) $userRight, $languages)
-            ) {
-                return $this->json(['error' => Translation::get(key: 'ad_msg_mysqlerr')], Response::HTTP_BAD_REQUEST);
-            }
-
-            $user->perm->grantUserRight($userId, (int) $userRight);
         }
 
         $this->adminLog->log($this->currentUser, AdminLogType::USER_CHANGE_PERMISSIONS->value . ':' . $userId);
@@ -962,57 +891,46 @@ final class UserController extends AbstractAdministrationApiController
         // languages added and removed must lie within the acting user's scope, and the rest of
         // the target's restriction, which may exceed that scope, is submitted back unchanged.
         $user = new User($this->configuration);
-        $targetExists = $user->getUserById($userId);
-        $targetHoldsRight = $targetExists && $user->perm->checkUserRight($userId, $rightId);
+        if (!$user->getUserById($userId)) {
+            // A missing account has no stored restrictions, so only the plain refusal applies.
+            $verdict = $this->rightsDelegation()->mayHandOutUserRight($this->delegator(), $rightId, $languages);
+            if (!$verdict->isAllowed()) {
+                return $this->refusalResponse($verdict);
+            }
 
-        $storedLanguages = $targetExists && $user->perm instanceof BasicPermission
-            ? $user->perm->getUserLanguageRestrictions($userId, $rightId)
-            : [];
-        $clearsStoredRestrictions = $languages === [] && $storedLanguages !== [];
-
-        if (!$targetHoldsRight && !$this->mayAssignScope($rightId, [], $languages)) {
-            return (
-                $clearsStoredRestrictions
-                    ? $this->storedRestrictionsStay(
-                        'ad_language_restrictions_kept',
-                        $user->perm,
-                        $rightId,
-                        $this->languageNames($storedLanguages),
-                    )
-                    : $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN)
-            );
-        }
-
-        if (!$targetExists) {
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        // Defense in depth: a non-SuperAdmin must never be able to alter a SuperAdmin or
-        // protected account.
-        if (!$this->currentUser->isSuperAdmin() && ($user->isSuperAdmin() || $user->getStatus() === 'protected')) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        $storedLanguages = $user->perm instanceof BasicPermission
+            ? $user->perm->getUserLanguageRestrictions($userId, $rightId)
+            : [];
+
+        $outcome = $this->rightsDelegation()->restrictUserRight($this->delegator(), $user, $rightId, $languages);
+        if ($outcome->isRefused()) {
+            $clearsStoredRestrictions = $languages === [] && $storedLanguages !== [];
+            $exceedsScope = in_array(
+                $outcome->verdict()->refusal(),
+                [Refusal::HandOutExceedsScope, Refusal::ChangeExceedsScope],
+                strict: true,
+            );
+
+            return $clearsStoredRestrictions && $exceedsScope
+                ? $this->storedRestrictionsStay(
+                    'ad_language_restrictions_kept',
+                    $user->perm,
+                    $rightId,
+                    $this->languageNames($storedLanguages),
+                )
+                : $this->refusalResponse($outcome->verdict());
         }
 
-        if (!$user->perm instanceof BasicPermission) {
+        // The delegation reports a permission backend without restrictions as a failure, after
+        // it has judged who may touch the account; only then is the reason worth naming.
+        if ($outcome->isFailed() && !$user->perm instanceof BasicPermission) {
             return $this->json(['error' => 'Language restrictions are not enabled.'], Response::HTTP_BAD_REQUEST);
         }
 
-        if ($targetHoldsRight && !$this->mayChangeLanguageScope($rightId, $storedLanguages, $languages)) {
-            return (
-                $clearsStoredRestrictions
-                    ? $this->storedRestrictionsStay(
-                        'ad_language_restrictions_kept',
-                        $user->perm,
-                        $rightId,
-                        $this->languageNames($storedLanguages),
-                    )
-                    : $this->json([
-                        'error' => Translation::get(key: 'ad_permission_scope_exceeded'),
-                    ], Response::HTTP_FORBIDDEN)
-            );
-        }
-
-        if (!$user->perm->setUserLanguageRestrictions($userId, $rightId, $languages)) {
+        if ($outcome->isFailed()) {
             return $this->json(['error' => Translation::get(key: 'ad_msg_mysqlerr')], Response::HTTP_BAD_REQUEST);
         }
 
