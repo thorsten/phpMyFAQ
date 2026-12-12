@@ -204,7 +204,11 @@ members). A controller validates the request, calls one operation with `$this->u
 `DelegationOutcome` to a response. The rule itself ("nobody grants, revokes or changes more than
 they hold themselves, and never outside their scope") lives in `DelegationRule`; do not read a
 right's scope or call a write method of the permission classes in a controller.
-`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does.
+`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller calls such
+a write method. It exempts `changeGroup()`/`deleteGroup()` on `$this->groupRights()` in the admin
+API `GroupController` and, in `NOT_DELEGATED`, `Administration/GroupController::addGroup` and
+`Api/UserController::removeFromAllGroups`. Its check against reading a right's scope covers the
+admin API `UserController` and `GroupController` only.
 
 ## Dependency Injection
 

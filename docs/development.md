@@ -682,9 +682,22 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
 
 Do not read a right's scope or call a write method of the permission classes (`grantUserRight()`,
 `setCategoryRestrictions()`, `addToGroup()`, `changeGroup()` and the like) in a controller.
-`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does; the
-only calls it accepts are `changeGroup()` and `deleteGroup()` on `$this->groupRights()` in
-`GroupController`.
+`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does. It
+scans every controller for the write methods of the permission layer and accepts three kinds of
+calls only:
+
+- `changeGroup()` and `deleteGroup()` on `$this->groupRights()` in the `GroupController` of the
+  admin API, the service's own operations of the same name;
+- `addGroup()` in `Administration/GroupController`: a new group holds no right and has no member,
+  so creating it hands out nothing;
+- `removeFromAllGroups()` in `Administration/Api/UserController`: it clears the memberships of an
+  account that `mayManageAccount()` allowed to delete.
+
+The check that no controller reads a right's scope itself (`getScopeForRight()`) covers the
+`UserController` and the `GroupController` of the admin API only. `User::setStatus()` and
+`User::setSuperAdmin()` are not checked: the `UserController` writes them after asking
+`mayAssignStatus()` and `mayTouchAccount()` (through `mayManageAccount()`), and sets the
+super-admin flag only when the acting user is a superadmin.
 
 ## 12.7 Builtin Twig Extensions
 
