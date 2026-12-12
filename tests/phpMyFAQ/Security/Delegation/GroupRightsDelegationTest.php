@@ -226,6 +226,24 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertSame($name, $this->store->getGroupName($groupId));
     }
 
+    /** The name matters: directory logins join their users to the group that carries the directory group's name. */
+    public function testAGroupWhoseRightsTheDelegatorLacksIsNotRenamed(): void
+    {
+        $groupId = $this->group([$this->edit => []]);
+        $name = $this->store->getGroupName($groupId);
+        $change = ['name' => 'Renamed', 'description' => '', 'auto_join' => false];
+
+        $outcome = $this->delegation()->changeGroup($this->delegatorHolding(60, [$this->add => []]), $groupId, $change);
+
+        self::assertSame(Refusal::TargetRightsNotHeld, $outcome->verdict()->refusal());
+        self::assertSame($name, $this->store->getGroupData($groupId)['name']);
+
+        $outcome = $this->delegation()->changeGroup($this->delegatorHolding(61, [$this->edit => []]), $groupId, $change);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame('Renamed', $this->store->getGroupData($groupId)['name']);
+    }
+
     public function testAGroupOperationIsRefusedWhenTheActingBackendCannotListGroupRights(): void
     {
         $groupId = $this->group([]);

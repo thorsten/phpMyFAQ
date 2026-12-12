@@ -243,17 +243,16 @@ final class GroupRightsDelegation
 
     /**
      * Changes the name, description and auto-join flag of a group. Switching auto-join on makes
-     * every newly registered account inherit the group's rights.
+     * every newly registered account inherit the group's rights. The name matters as well: the
+     * directory logins join their users to the group that carries the name of the directory group.
      *
      * @param array{name: string, description: string, auto_join: bool} $groupData
      */
     public function changeGroup(Delegator $delegator, int $groupId, array $groupData): DelegationOutcome
     {
-        if ($groupData['auto_join']) {
-            $verdict = $this->coversGroup($delegator, $groupId);
-            if (!$verdict->isAllowed()) {
-                return DelegationOutcome::refused($verdict);
-            }
+        $verdict = $this->coversGroup($delegator, $groupId);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
         }
 
         if (!$this->store instanceof MediumPermission) {
