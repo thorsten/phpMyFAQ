@@ -402,6 +402,116 @@ final class CategoryControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testAddChildReturnsForbiddenForAParentOutsideTheScope(): void
+    {
+        $controller = $this->createControllerRestrictedToCategoryOne();
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_ADD" permission for category 666.');
+
+        $controller->addChild(new Request([], [], ['parentId' => '666']));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTranslateReturnsForbiddenForACategoryOutsideTheScope(): void
+    {
+        $controller = $this->createControllerRestrictedToCategoryOne();
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666.');
+
+        $controller->translate(new Request(['translateTo' => 'de'], [], ['categoryId' => '666']));
+    }
+
+    /**
+     * The language is covered, the parent category is not.
+     *
+     * @throws \Exception
+     */
+    public function testCreateReturnsForbiddenForAParentOutsideTheScope(): void
+    {
+        $context = $this->createAuthenticatedContext(scope: RightScope::ofGrants(new RightGrant([1])));
+        $controller = $this->createControllerRestrictedToCategoryOne($context['container']);
+
+        $request = new Request([], [
+            'pmf-csrf-token' => $this->createCsrfToken($context['session'], 'save-category'),
+            'parent_id' => '666',
+            'lang' => 'en',
+            'name' => 'Unauthorized child category',
+            'description' => 'Description',
+            'user_id' => '42',
+            'group_id' => '-1',
+            'active' => '1',
+            'show_home' => '1',
+            'userpermission' => 'all',
+            'grouppermission' => 'all',
+        ]);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_ADD" permission for category 666 in language "en".');
+
+        $controller->create($request);
+    }
+
+    /**
+     * The language is covered, the category is not.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateReturnsForbiddenForACategoryOutsideTheScope(): void
+    {
+        $context = $this->createAuthenticatedContext(scope: RightScope::ofGrants(new RightGrant([1])));
+        $controller = $this->createControllerRestrictedToCategoryOne($context['container']);
+
+        $request = new Request([], [
+            'pmf-csrf-token' => $this->createCsrfToken($context['session'], 'update-category'),
+            'id' => '666',
+            'parent_id' => '0',
+            'catlang' => 'en',
+            'name' => 'Unauthorized category edit',
+            'description' => 'Updated description',
+            'user_id' => '42',
+            'group_id' => '-1',
+            'active' => '1',
+            'show_home' => '1',
+            'existing_image' => '',
+            'userpermission' => 'all',
+            'grouppermission' => 'all',
+            'serpTitle' => '',
+            'serpDescription' => '',
+        ]);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666 in language "en".');
+
+        $controller->update($request);
+    }
+
+    /**
+     * Every right of the user is limited to category 1, the requests target category 666.
+     */
+    private function createControllerRestrictedToCategoryOne(?ContainerInterface $container = null): CategoryController
+    {
+        $controller = new CategoryController(
+            new AdminCategory($this->configuration),
+            $this->createStub(Order::class),
+            $this->createStub(CategoryPermission::class),
+            $this->createStub(Image::class),
+            $this->createStub(Seo::class),
+            $this->createStub(UserHelper::class),
+        );
+        $controller->setContainer(
+            $container ?? $this->createAuthenticatedContext(scope: RightScope::ofGrants(new RightGrant([1])))['container'],
+        );
+
+        return $controller;
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testAddChildRendersParentCategoryDetailsInBasicMode(): void
     {
         $this->setConfigurationValues(['security.permLevel' => 'basic']);

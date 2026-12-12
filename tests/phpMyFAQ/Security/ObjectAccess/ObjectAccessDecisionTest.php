@@ -92,6 +92,69 @@ final class ObjectAccessDecisionTest extends TestCase
         $decision->decide($user, FaqAction::Publish, Placement::in([2], 'en'));
     }
 
+    /**
+     * The API swaps the current user for the credential owner within one request, so the
+     * remembered scope must belong to the user it was looked up for.
+     */
+    public function testOneDecisionAnswersTwoUsersEachFromTheirOwnScope(): void
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->method('getScopeForRight')
+            ->willReturnCallback(static fn(int $userId): RightScope => RightScope::ofGrants(new RightGrant([
+                $userId === 42 ? 1 : 2,
+            ])));
+
+        $decision = self::decision();
+        $first = $this->user($permission);
+        $second = $this->user($permission, userId: 7);
+
+        self::assertSame(AccessOutcome::Granted, $decision->decide(
+            $first,
+            FaqAction::Edit,
+            Placement::in([1], 'en'),
+        )->outcome);
+        self::assertSame(
+            'User has no "FAQ_EDIT" permission for category 1 in language "en".',
+            $decision->decide($second, FaqAction::Edit, Placement::in([1], 'en'))->reason,
+        );
+        self::assertSame(AccessOutcome::Granted, $decision->decide(
+            $second,
+            FaqAction::Edit,
+            Placement::in([2], 'en'),
+        )->outcome);
+    }
+
+    public function testOneDecisionAnswersTwoRightsEachFromTheirOwnScope(): void
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->method('getScopeForRight')
+            ->willReturnCallback(static fn(int $userId, mixed $right): RightScope => RightScope::ofGrants(new RightGrant([
+                $right === PermissionType::FAQ_EDIT->value ? 1 : 2,
+            ])));
+
+        $decision = self::decision();
+        $user = $this->user($permission);
+
+        self::assertSame(AccessOutcome::Granted, $decision->decide(
+            $user,
+            FaqAction::Edit,
+            Placement::in([1], 'en'),
+        )->outcome);
+        self::assertSame(
+            'User has no "FAQ_DELETE" permission for category 1 in language "en".',
+            $decision->decide($user, FaqAction::Delete, Placement::in([1], 'en'))->reason,
+        );
+        self::assertSame(AccessOutcome::Granted, $decision->decide(
+            $user,
+            FaqAction::Delete,
+            Placement::in([2], 'en'),
+        )->outcome);
+    }
+
     public function testAnUnsupportedLanguageIsGrantedToASuperAdminOnly(): void
     {
         $permission = $this->permissionWithScope(RightScope::unrestricted());
@@ -143,12 +206,16 @@ final class ObjectAccessDecisionTest extends TestCase
         return $permission;
     }
 
-    private function user(PermissionInterface $permission, bool $loggedIn = true, bool $superAdmin = false): CurrentUser
-    {
+    private function user(
+        PermissionInterface $permission,
+        bool $loggedIn = true,
+        bool $superAdmin = false,
+        int $userId = 42,
+    ): CurrentUser {
         $user = $this->createStub(CurrentUser::class);
         $user->perm = $permission;
         $user->method('isLoggedIn')->willReturn($loggedIn);
-        $user->method('getUserId')->willReturn(42);
+        $user->method('getUserId')->willReturn($userId);
         $user->method('isSuperAdmin')->willReturn($superAdmin);
 
         return $user;
