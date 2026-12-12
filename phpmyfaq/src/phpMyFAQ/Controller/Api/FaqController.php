@@ -23,7 +23,6 @@ use Exception;
 use League\CommonMark\Exception\CommonMarkException;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Category;
-use phpMyFAQ\Category\Relation as CategoryRelation;
 use phpMyFAQ\Entity\FaqEntity;
 use phpMyFAQ\Enums\ApiKeyScope;
 use phpMyFAQ\Enums\FaqStatus;
@@ -34,8 +33,13 @@ use phpMyFAQ\Faq\Statistics as FaqStatistics;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
 use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
+use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Tags;
 use phpMyFAQ\User\CurrentUser;
 use stdClass;
@@ -741,6 +745,8 @@ final class FaqController extends AbstractApiController
     #[Route(path: 'v4.0/faq/create', name: 'api.faq.create', methods: ['POST'])]
     #[ApiCredential(ApiKeyScope::FAQ_WRITE)]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[ChecksObject(FaqAction::Create)]
+    #[MayCheckObject(FaqAction::Publish)]
     public function create(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -809,7 +815,7 @@ final class FaqController extends AbstractApiController
 
         // The global right can be limited to categories and languages; the scope is part of
         // the right, so it has to hold for the category and language the FAQ is created in.
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::FAQ_ADD, [$categoryId], $languageCode);
+        $this->denyUnlessGranted(FaqAction::Create, Placement::in([$categoryId], $languageCode));
 
         // Checked after the scope, so a caller limited to some categories cannot probe which
         // other category ids exist. An FAQ in a category that does not exist would be stored
@@ -835,7 +841,7 @@ final class FaqController extends AbstractApiController
 
         // Creating an FAQ and making it public are separate rights.
         if ($isActive) {
-            $this->userMayPublish([(int) $categoryId], $languageCode);
+            $this->denyUnlessGranted(FaqAction::Publish, Placement::in([(int) $categoryId], $languageCode));
         }
 
         $faqData = new FaqEntity();
@@ -957,6 +963,8 @@ final class FaqController extends AbstractApiController
     #[Route(path: 'v4.0/faq/update', name: 'api.faq.update', methods: ['PUT'])]
     #[ApiCredential(ApiKeyScope::FAQ_WRITE)]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit)]
+    #[MayCheckObject(FaqAction::Publish)]
     public function update(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -1002,14 +1010,9 @@ final class FaqController extends AbstractApiController
         }
 
         // The "edit FAQ" right can be limited to categories and languages. The record ACL above
-        // only tells whether the requester may see the FAQ; the scope decides whether the right
+        // only tells whether the requester may see the FAQ; the FAQ voter decides whether the right
         // applies to the categories and language the FAQ lives in.
-        $faqCategories = new CategoryRelation($this->configuration, $category)->getCategories($faqId, $languageCode);
-        $this->userHasPermissionForCategoriesInLanguage(
-            PermissionType::FAQ_EDIT,
-            array_keys($faqCategories),
-            $languageCode,
-        );
+        $this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $languageCode));
 
         if ($this->faq->hasTitleAHash($question)) {
             $result = [
@@ -1034,7 +1037,7 @@ final class FaqController extends AbstractApiController
         // Editing an FAQ and deciding that it goes live are separate rights, so a change of
         // the publication state needs FAQ_PUBLISH on top of the FAQ_EDIT guard above.
         if ($isActive !== ($currentStatus === FaqStatus::Published)) {
-            $this->userMayPublish(array_keys($faqCategories), $languageCode);
+            $this->denyUnlessGranted(FaqAction::Publish, new StoredFaqInLanguage($faqId, $languageCode));
         }
 
         // The update writes the editorial columns of the record, so the ones this endpoint does

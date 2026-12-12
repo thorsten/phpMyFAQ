@@ -72,8 +72,6 @@ final class ObjectAccessDeclarationTest extends TestCase
         'phpMyFAQ\Controller\Administration\CategoryController::translate',
         'phpMyFAQ\Controller\Administration\CategoryController::update',
         'phpMyFAQ\Controller\Api\CategoryController::create',
-        'phpMyFAQ\Controller\Api\FaqController::create',
-        'phpMyFAQ\Controller\Api\FaqController::update',
     ];
 
     /** Scope helpers that the voters replace. A name is added here in the stage that removes its last caller. */
