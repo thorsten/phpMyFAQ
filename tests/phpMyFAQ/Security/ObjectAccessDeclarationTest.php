@@ -59,7 +59,6 @@ final class ObjectAccessDeclarationTest extends TestCase
     private const array NOT_YET_MIGRATED = [
         'phpMyFAQ\Controller\Administration\Api\CategoryController::permissions',
         'phpMyFAQ\Controller\Administration\Api\CategoryController::translations',
-        'phpMyFAQ\Controller\Administration\Api\FaqController::listPermissions',
         'phpMyFAQ\Controller\Administration\Api\FaqController::saveOrderOfStickyFaqs',
     ];
 
