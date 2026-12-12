@@ -24,21 +24,20 @@ use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Attachment\Filename;
 use phpMyFAQ\Attachment\Filesystem\File\FileException;
-use phpMyFAQ\Category;
-use phpMyFAQ\Category\Relation;
-use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\ObjectAccess\AttachmentAction;
+use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class AttachmentController extends AbstractAdministrationApiController
@@ -48,6 +47,7 @@ final class AttachmentController extends AbstractAdministrationApiController
      */
     #[Route(path: 'content/attachments', name: 'admin.api.content.attachments', methods: ['DELETE'])]
     #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
+    #[ChecksObject(AttachmentAction::Delete)]
     public function delete(Request $request): JsonResponse
     {
         $deleteData = $this->getJsonObject($request);
@@ -63,10 +63,9 @@ final class AttachmentController extends AbstractAdministrationApiController
 
             $attId = (int) $attId;
             $attachment = AttachmentFactory::create($attId);
-            $this->userHasPermissionForFaq(
-                PermissionType::ATTACHMENT_DELETE,
-                $attachment->getRecordId(),
-                $attachment->getRecordLang(),
+            $this->denyUnlessGranted(
+                AttachmentAction::Delete,
+                new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang()),
             );
 
             if ($attachment->delete()) {
@@ -87,6 +86,7 @@ final class AttachmentController extends AbstractAdministrationApiController
      */
     #[Route(path: 'content/attachments/refresh', name: 'admin.api.content.attachments.refresh', methods: ['POST'])]
     #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
+    #[ChecksObject(AttachmentAction::Delete)]
     public function refresh(Request $request): JsonResponse
     {
         $dataToCheck = $this->getJsonObject($request);
@@ -102,10 +102,9 @@ final class AttachmentController extends AbstractAdministrationApiController
 
             $attId = (int) $attId;
             $attachment = AttachmentFactory::create($attId);
-            $this->userHasPermissionForFaq(
-                PermissionType::ATTACHMENT_DELETE,
-                $attachment->getRecordId(),
-                $attachment->getRecordLang(),
+            $this->denyUnlessGranted(
+                AttachmentAction::Delete,
+                new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang()),
             );
 
             $result = [
@@ -132,6 +131,7 @@ final class AttachmentController extends AbstractAdministrationApiController
      */
     #[Route(path: 'content/attachments/upload', name: 'admin.api.content.attachments.upload', methods: ['POST'])]
     #[IsGranted(PermissionType::ATTACHMENT_ADD)]
+    #[ChecksObject(AttachmentAction::Add)]
     public function upload(Request $request): JsonResponse
     {
         $csrfToken = (string) Filter::filterVar(
@@ -190,7 +190,7 @@ final class AttachmentController extends AbstractAdministrationApiController
         $recordId = (int) $recordId;
         $recordLang = Filter::filterVar($request->request->get('record_lang'), FILTER_SANITIZE_SPECIAL_CHARS, '');
 
-        $this->userHasPermissionForFaq(PermissionType::ATTACHMENT_ADD, $recordId, $recordLang);
+        $this->denyUnlessGranted(AttachmentAction::Add, new StoredFaqInLanguage($recordId, $recordLang));
 
         $uploadedFiles = [];
         $customFileNames = $request->request->all('customFileNames');
@@ -231,26 +231,5 @@ final class AttachmentController extends AbstractAdministrationApiController
         }
 
         return $this->json($uploadedFiles, Response::HTTP_OK);
-    }
-
-    /**
-     * Attachments inherit the authorization scope of the FAQ they belong to: the global
-     * attachment right alone must not let a category- or language-restricted editor touch
-     * files of FAQs outside the categories assigned to their group.
-     *
-     * @throws UnauthorizedHttpException|ForbiddenException|Exception
-     */
-    private function userHasPermissionForFaq(PermissionType $permissionType, int $faqId, string $faqLanguage): void
-    {
-        $categoryRelation = new Relation(
-            $this->configuration,
-            new Category($this->configuration, [], withPermission: false),
-        );
-
-        $this->userHasPermissionForCategoriesInLanguage(
-            $permissionType,
-            array_keys($categoryRelation->getCategories($faqId, $faqLanguage)),
-            $faqLanguage,
-        );
     }
 }
