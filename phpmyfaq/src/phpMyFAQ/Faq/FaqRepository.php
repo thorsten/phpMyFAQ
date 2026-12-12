@@ -752,7 +752,7 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $categoryId,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAny($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
             $orderTable,
             $orderColumn,
             $sortDirection,
@@ -1233,7 +1233,7 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $categoryId,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAny($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
             $order,
         );
 
@@ -1267,7 +1267,7 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             $categoryId,
             $queryHelper->queryReadScopeCategoryRelation('fcr'),
-            $queryHelper->queryPermissionExistsAny($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1333,7 +1333,7 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $records,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAny($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope(),
             $orderExpression,
             $sortDirection,
         );

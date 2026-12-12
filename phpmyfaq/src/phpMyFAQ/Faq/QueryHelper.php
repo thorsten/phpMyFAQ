@@ -68,7 +68,7 @@ readonly class QueryHelper
     /**
      * Restricts the result to the FAQs the requester may read at all.
      *
-     * Appended next to queryPermission() / queryPermissionExistsAny(), which answer a different
+     * Appended next to queryPermission() / queryPermissionExistsAll(), which answer a different
      * question: those check the record's own user and group ACL, this one checks whether the
      * requester holds the FAQ read right and in which categories and languages.
      *
@@ -121,10 +121,11 @@ readonly class QueryHelper
     }
 
     /**
-     * Permission filter as EXISTS subqueries requiring BOTH a user grant and a group
-     * grant (the effective statistics semantics). Unlike queryPermission(), this does
-     * not depend on LEFT JOINs against faqdata_user/faqdata_group in the outer query,
-     * so it never fans one FAQ out into multiple result rows — a prerequisite for SQL LIMIT.
+     * Permission filter as EXISTS subqueries with the same semantics as queryPermission():
+     * with group support a FAQ needs BOTH a user grant and a group grant. Unlike
+     * queryPermission(), this does not depend on LEFT JOINs against faqdata_user/faqdata_group
+     * in the outer query, so it never fans one FAQ out into multiple result rows — a
+     * prerequisite for SQL LIMIT and COUNT.
      */
     public function queryPermissionExistsAll(bool $hasGroupSupport = false): string
     {
@@ -135,30 +136,6 @@ readonly class QueryHelper
         }
 
         return $clause;
-    }
-
-    /**
-     * Permission filter as EXISTS subqueries with the same semantics as queryPermission()
-     * (a user grant OR a group grant suffices), but without the LEFT JOIN fanout, so
-     * result rows stay one-per-FAQ and SQL LIMIT/COUNT are reliable.
-     */
-    public function queryPermissionExistsAny(bool $hasGroupSupport = false): string
-    {
-        if (!$hasGroupSupport) {
-            return 'AND ' . $this->userGrantExists();
-        }
-
-        if (-1 === $this->user) {
-            return 'AND ' . $this->groupGrantExists();
-        }
-
-        return sprintf(
-            'AND (EXISTS (SELECT 1 FROM %sfaqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id = %d) OR %s)',
-            Database::getTablePrefix(),
-            $this->user,
-            $this->groupGrantExists(),
-        );
     }
 
     private function userGrantExists(): string
