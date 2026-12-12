@@ -1175,4 +1175,49 @@ class AbstractControllerTest extends TestCase
 
         self::assertSame([FaqAction::Publish, FaqAction::Edit], $log->asked());
     }
+
+    public function testARefusedQuestionIsRecordedToo(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::ofGrants(new RightGrant([1], ['de'])));
+        $log = new ObjectAccessLog();
+        $this->abstractController->recordObjectAccessIn($log);
+
+        self::assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([2], 'de')));
+
+        try {
+            $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([2], 'de'));
+            self::fail('The refused question must throw.');
+        } catch (ForbiddenException) {
+            // expected
+        }
+
+        self::assertSame([FaqAction::Publish, FaqAction::Edit], $log->asked());
+    }
+
+    public function testSetContainerForgetsTheDecisionOfTheFormerContainer(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::ofGrants(new RightGrant([1], ['de'])));
+        self::assertTrue($this->abstractController->isGrantedPublic(FaqAction::Edit, Placement::in([1], 'de')));
+
+        $otherPermission = $this->createMock(BasicPermission::class);
+        $otherPermission->method('hasPermission')->willReturn(true);
+        $otherPermission->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant([2], ['de'])));
+        $otherUser = $this->createMock(CurrentUser::class);
+        $otherUser->perm = $otherPermission;
+        $otherUser->method('isLoggedIn')->willReturn(true);
+        $otherUser->method('getUserId')->willReturn(1);
+
+        $services = [
+            'phpmyfaq.configuration' => $this->configurationMock,
+            'phpmyfaq.user.current_user' => $otherUser,
+            'session' => $this->createMock(FlashBagAwareSessionInterface::class),
+        ];
+        $container = $this->createMock(ContainerInterface::class);
+        $container->method('get')->willReturnCallback(static fn(string $id) => $services[$id]);
+
+        $this->abstractController->setContainer($container);
+
+        self::assertFalse($this->abstractController->isGrantedPublic(FaqAction::Edit, Placement::in([1], 'de')));
+        self::assertTrue($this->abstractController->isGrantedPublic(FaqAction::Edit, Placement::in([2], 'de')));
+    }
 }

@@ -25,8 +25,11 @@ use phpMyFAQ\Security\ObjectAccess\ObjectAccessLog;
 use phpMyFAQ\Security\ObjectAccess\ObjectCheckDeclaration;
 use phpMyFAQ\Security\ObjectAccess\RecordsObjectAccess;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use WeakMap;
 
 /**
  * Compares what a routed controller method declares with #[ChecksObject] / #[MayCheckObject]
@@ -35,38 +38,57 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  * This is a net, not the protection: when it fires, the controller has already done its work.
  * The protection is the call to denyUnlessGranted(). The listener turns a forgotten call into a
  * failing web test and a logged 500 instead of a silent gap.
+ *
+ * Only the response of a request that ran through is judged: when an exception was thrown, the
+ * response built from it (an error page or a redirect to the login) is never judged.
  */
 final readonly class ObjectCheckListener
 {
     public const string LOG_ATTRIBUTE = '_object_access';
 
-    private const string DECLARATION_ATTRIBUTE = '_object_access_declaration';
+    /** @var WeakMap<Request, array{ObjectAccessLog, ObjectCheckDeclaration}> requests still to be judged */
+    private WeakMap $pending;
 
     public function __construct(
         private ContainerInterface $container,
     ) {
+        $this->pending = new WeakMap();
     }
 
     public function onKernelController(ControllerEvent $event): void
     {
-        $callable = $event->getController();
-        if (!$event->isMainRequest() || !is_array($callable) || !is_object($callable[0])) {
+        if (!$event->isMainRequest()) {
             return;
         }
 
-        [$controller, $method] = $callable;
+        [$controller, $method] = self::controllerMethod($event->getController());
+        if ($controller instanceof \Closure) {
+            return;
+        }
+
         $log = new ObjectAccessLog();
 
-        $attributes = $event->getRequest()->attributes;
-        $attributes->set(self::LOG_ATTRIBUTE, $log);
-        $attributes->set(self::DECLARATION_ATTRIBUTE, ObjectCheckDeclaration::ofControllerMethod(
-            $controller::class,
-            $method,
-        ));
+        $request = $event->getRequest();
+        $request->attributes->set(self::LOG_ATTRIBUTE, $log);
+        $this->pending[$request] = [$log, ObjectCheckDeclaration::ofControllerMethod($controller::class, $method)];
 
         if ($controller instanceof RecordsObjectAccess) {
             $controller->recordObjectAccessIn($log);
         }
+    }
+
+    /**
+     * A response built from an exception is never judged: the method did not finish its work,
+     * so what it asked for says nothing. Forgetting the request makes onKernelResponse() skip
+     * the request, even when the exception was turned into a redirect.
+     */
+    public function onKernelException(ExceptionEvent $event): void
+    {
+        if (!$event->isMainRequest()) {
+            return;
+        }
+
+        unset($this->pending[$event->getRequest()]);
     }
 
     /**
@@ -79,12 +101,12 @@ final readonly class ObjectCheckListener
             return;
         }
 
-        $attributes = $event->getRequest()->attributes;
-        $log = $attributes->get(self::LOG_ATTRIBUTE);
-        $declaration = $attributes->get(self::DECLARATION_ATTRIBUTE);
-        if (!$log instanceof ObjectAccessLog || !$declaration instanceof ObjectCheckDeclaration) {
+        $request = $event->getRequest();
+        if (!$this->pending->offsetExists($request)) {
             return;
         }
+
+        [$log, $declaration] = $this->pending->offsetGet($request);
 
         $status = $event->getResponse()->getStatusCode();
         if ($status < 200 || $status >= 400) {
@@ -102,5 +124,20 @@ final readonly class ObjectCheckListener
         }
 
         throw new LogicException($violation);
+    }
+
+    /**
+     * The object and method the Kernel is about to call; a function name or a static method is
+     * wrapped in a closure, which the caller ignores.
+     *
+     * @return array{object, string}
+     */
+    private static function controllerMethod(callable $callable): array
+    {
+        if (is_array($callable) && is_object($callable[0])) {
+            return [$callable[0], $callable[1]];
+        }
+
+        return [is_object($callable) ? $callable : $callable(...), '__invoke'];
     }
 }
