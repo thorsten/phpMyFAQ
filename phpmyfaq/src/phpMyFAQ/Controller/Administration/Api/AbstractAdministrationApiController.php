@@ -25,6 +25,8 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Security\Delegation\Delegator;
+use phpMyFAQ\Security\Delegation\RightsDelegation;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,10 +35,14 @@ abstract class AbstractAdministrationApiController extends AbstractController
 {
     protected AdminLog $adminLog;
 
+    private ?RightsDelegation $rightsDelegation = null;
+
     #[Override]
     protected function initializeFromContainer(): void
     {
         parent::initializeFromContainer();
+
+        $this->rightsDelegation = null;
 
         $adminLog = $this->container->get(id: 'phpmyfaq.admin.admin-log');
         if (!$adminLog instanceof AdminLog) {
@@ -44,6 +50,16 @@ abstract class AbstractAdministrationApiController extends AbstractController
         }
 
         $this->adminLog = $adminLog;
+    }
+
+    protected function delegator(): Delegator
+    {
+        return Delegator::of($this->currentUser);
+    }
+
+    protected function rightsDelegation(): RightsDelegation
+    {
+        return $this->rightsDelegation ??= new RightsDelegation();
     }
 
     /**
