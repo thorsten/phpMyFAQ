@@ -672,7 +672,8 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
   factor, deleting it) and changing, deleting or changing the members of a group need all of
   them.
 - `TargetPrivileged`: the target is a superadmin or protected account, which a non-superadmin
-  never alters, nor adds to or removes from a group.
+  never alters, nor adds to or removes from the member list of a group. Deleting a group and
+  replacing its rights are judged by the rights of the group alone, whoever its members are.
 - `StatusReserved`: the status `protected` may only be assigned by a superadmin.
 - `GroupSupportMissing`: the permission backend of the acting user cannot enumerate group
   rights, so the rights of the group cannot be proven to be held and the operation is refused.
@@ -697,7 +698,7 @@ The check that no controller reads a right's scope itself (`getScopeForRight()`)
 `UserController` and the `GroupController` of the admin API only. `User::setStatus()` and
 `User::setSuperAdmin()` are not checked: the `UserController` writes them after asking
 `mayAssignStatus()` and `mayTouchAccount()` (through `mayManageAccount()`), and sets the
-super-admin flag only when the acting user is a superadmin.
+super-admin flag to true only when the acting user is a superadmin.
 
 ## 12.7 Builtin Twig Extensions
 
