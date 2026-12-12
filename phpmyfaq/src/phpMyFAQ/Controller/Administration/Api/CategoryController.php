@@ -29,7 +29,10 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\ObjectAccess\CategoryAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -54,6 +57,7 @@ final class CategoryController extends AbstractAdministrationApiController
      */
     #[Route(path: 'category/delete', name: 'admin.api.category.delete', methods: ['DELETE'])]
     #[IsGranted(PermissionType::CATEGORY_DELETE)]
+    #[ChecksObject(CategoryAction::Delete)]
     public function delete(Request $request): JsonResponse
     {
         $data = $this->getJsonObject($request);
@@ -67,7 +71,7 @@ final class CategoryController extends AbstractAdministrationApiController
 
         // The delete removes the translation selected by id and lang, so the submitted language
         // must be one the user may delete this category in.
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::CATEGORY_DELETE, [$categoryId], $categoryLang);
+        $this->denyUnlessGranted(CategoryAction::Delete, Placement::in([$categoryId], $categoryLang));
 
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 

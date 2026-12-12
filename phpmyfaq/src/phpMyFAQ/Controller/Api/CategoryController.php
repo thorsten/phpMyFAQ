@@ -30,8 +30,11 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
 use phpMyFAQ\Security\Attribute\ApiCredential;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\ObjectAccess\CategoryAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -303,6 +306,7 @@ final class CategoryController extends AbstractApiController
     #[Route(path: 'v4.0/category', name: 'api.category.create', methods: ['POST'])]
     #[ApiCredential(ApiKeyScope::CATEGORY_WRITE)]
     #[IsGranted(PermissionType::CATEGORY_ADD)]
+    #[ChecksObject(CategoryAction::Create)]
     public function create(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -369,7 +373,7 @@ final class CategoryController extends AbstractApiController
         // categories; root categories (parent 0) stay reserved for unrestricted holders.
         // The new category is stored in the language taken from the request body, so the same
         // grant that covers the parent must cover that language.
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::CATEGORY_ADD, [$parentId], $languageCode);
+        $this->denyUnlessGranted(CategoryAction::Create, Placement::in([$parentId], $languageCode));
 
         $categoryEntity = new CategoryEntity();
         $categoryEntity
