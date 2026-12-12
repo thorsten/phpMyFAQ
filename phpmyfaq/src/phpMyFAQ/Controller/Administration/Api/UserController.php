@@ -260,8 +260,9 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        // A non-SuperAdmin must never be able to alter a SuperAdmin or protected account.
-        if (!$this->userRights()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()) {
+        // Activating an account sets a new password and mails it, which is a takeover of every right
+        // the account holds. A SuperAdmin or protected account is out of reach of a non-SuperAdmin.
+        if (!$this->userRights()->mayManageAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
