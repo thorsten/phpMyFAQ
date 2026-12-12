@@ -20,6 +20,8 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security\Delegation;
 
 use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\User;
 
@@ -30,6 +32,7 @@ use phpMyFAQ\User;
 final class RightsDelegation
 {
     public function __construct(
+        private readonly PermissionInterface $store,
         private readonly DelegationRule $rule = new DelegationRule(),
     ) {
     }
@@ -226,5 +229,182 @@ final class RightsDelegation
         }
 
         return $this->rule->coversAll($delegator, $scopes);
+    }
+
+    /**
+     * Replaces the rights of a group. A right the group keeps stays in the scope it is held in;
+     * a right the save adds is restricted to the acting user's scope; a right it takes away must
+     * be held by the acting user in at least the scope the group holds it in.
+     *
+     * @param array<int> $rightIds the rights the group is to hold
+     */
+    public function replaceGroupRights(Delegator $delegator, int $groupId, array $rightIds): DelegationOutcome
+    {
+        $acting = $delegator->permission();
+        $heldRightIds = $acting instanceof MediumPermission ? $acting->getGroupRights($groupId) : [];
+
+        // The acting user's scope per new right is read here, before any write, because it may
+        // itself derive from the group being changed.
+        $handOut = [];
+        foreach (array_diff($rightIds, $heldRightIds) as $rightId) {
+            $verdict = $this->rule->mayHandOutAsOneGrant($delegator, $rightId);
+            if (!$verdict->isAllowed()) {
+                return DelegationOutcome::refused($verdict);
+            }
+
+            $handOut[$rightId] = $this->rule->widestSingleGrant($delegator, $rightId);
+        }
+
+        // The save revokes every right it does not list, so the rights the group holds count too.
+        if (!$delegator->isSuperAdmin) {
+            if (!$acting instanceof MediumPermission) {
+                return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupSupportMissing));
+            }
+
+            $verdict = $this->rule->holdsAll($delegator, $heldRightIds, Refusal::TargetRightsNotHeld);
+            if (!$verdict->isAllowed()) {
+                return DelegationOutcome::refused($verdict);
+            }
+
+            foreach (array_diff($heldRightIds, $rightIds) as $revokedRightId) {
+                $verdict = $this->rule->mayTakeAway(
+                    $delegator,
+                    $revokedRightId,
+                    $this->grantOfGroup($acting, $groupId, $revokedRightId),
+                );
+                if (!$verdict->isAllowed()) {
+                    return DelegationOutcome::refused($verdict);
+                }
+            }
+        }
+
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        // refuseAllGroupRights() drops the language restriction rows along with the rights, and a
+        // missing row means "all languages". Capture them first so a kept right keeps its scope.
+        $storedLanguages = $this->store->getAllLanguageRestrictions($groupId);
+
+        if (!$this->store->refuseAllGroupRights($groupId)) {
+            return DelegationOutcome::failed();
+        }
+
+        $failed = false;
+        foreach ($rightIds as $rightId) {
+            // A kept right has no hand-out grant: its languages are put back as they were and its
+            // categories are not touched.
+            $grant = $handOut[$rightId] ?? null;
+            $languages = $this->rule->narrowLanguages($storedLanguages[$rightId] ?? [], $grant?->languages);
+
+            // Restrict first, grant second: if restricting fails, the right stays ungranted.
+            if ($languages !== [] && !$this->store->setLanguageRestrictions($groupId, $rightId, $languages)) {
+                $failed = true;
+                continue;
+            }
+
+            if (
+                $grant?->categoryIds !== null
+                && !$this->store->setCategoryRestrictions($groupId, $rightId, $grant->categoryIds)
+            ) {
+                $failed = true;
+                continue;
+            }
+
+            if (!$this->store->grantGroupRight($groupId, $rightId)) {
+                $failed = true;
+            }
+        }
+
+        return $failed ? DelegationOutcome::failed() : DelegationOutcome::done();
+    }
+
+    /**
+     * @param array<int> $categoryIds an empty list means every category
+     */
+    public function restrictGroupRightToCategories(
+        Delegator $delegator,
+        int $groupId,
+        int $rightId,
+        array $categoryIds,
+    ): DelegationOutcome {
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        $languages = $this->store->getLanguageRestrictions($groupId, $rightId);
+        $verdict = $this->mayRestrictGroupRight(
+            $this->store,
+            $delegator,
+            $groupId,
+            $rightId,
+            RightGrant::fromRestrictions($this->store->getCategoryRestrictions($groupId, $rightId), $languages),
+            RightGrant::fromRestrictions($categoryIds, $languages),
+        );
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
+        return $this->store->setCategoryRestrictions($groupId, $rightId, $categoryIds)
+            ? DelegationOutcome::done()
+            : DelegationOutcome::failed();
+    }
+
+    /**
+     * @param array<string> $languages an empty list means every language
+     */
+    public function restrictGroupRightToLanguages(
+        Delegator $delegator,
+        int $groupId,
+        int $rightId,
+        array $languages,
+    ): DelegationOutcome {
+        if (!$this->store instanceof MediumPermission) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        $categoryIds = $this->store->getCategoryRestrictions($groupId, $rightId);
+        $verdict = $this->mayRestrictGroupRight(
+            $this->store,
+            $delegator,
+            $groupId,
+            $rightId,
+            RightGrant::fromRestrictions($categoryIds, $this->store->getLanguageRestrictions($groupId, $rightId)),
+            RightGrant::fromRestrictions($categoryIds, $languages),
+        );
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
+        return $this->store->setLanguageRestrictions($groupId, $rightId, $languages)
+            ? DelegationOutcome::done()
+            : DelegationOutcome::failed();
+    }
+
+    /**
+     * Restrictions saved for a right the group does not hold yet are a hand-out, judged by the
+     * scope being handed out; for a right it holds they are a change, judged by what is added and
+     * taken away. The rest of the group's restriction, which may exceed the acting user's scope,
+     * is submitted back unchanged.
+     */
+    private function mayRestrictGroupRight(
+        MediumPermission $store,
+        Delegator $delegator,
+        int $groupId,
+        int $rightId,
+        RightGrant $held,
+        RightGrant $submitted,
+    ): DelegationVerdict {
+        return in_array($rightId, $store->getGroupRights($groupId), strict: true)
+            ? $this->rule->mayChange($delegator, $rightId, $held, $submitted)
+            : $this->rule->mayHandOut($delegator, $rightId, $submitted);
+    }
+
+    private function grantOfGroup(MediumPermission $permission, int $groupId, int $rightId): RightGrant
+    {
+        return RightGrant::fromRestrictions(
+            $permission->getCategoryRestrictions($groupId, $rightId),
+            $permission->getLanguageRestrictions($groupId, $rightId),
+        );
     }
 }

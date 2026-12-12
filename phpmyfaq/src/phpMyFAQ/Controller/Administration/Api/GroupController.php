@@ -30,6 +30,8 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Delegation\DelegationVerdict;
+use phpMyFAQ\Security\Delegation\Refusal;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -260,28 +262,17 @@ final class GroupController extends AbstractAdministrationApiController
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // A non-SuperAdmin may only scope a group's right to categories they hold that right in
-        // themselves, for the languages the group's right applies to. Group rights are inherited
-        // by every member, so without this an administrator could grant the group category
-        // access they do not possess (privilege escalation), including via an empty
-        // "unrestricted" list.
-        //
-        // A right the group already holds is judged by what the save changes instead: the
-        // categories added and removed must lie within the acting user's scope, and the rest of
-        // the group's restriction, which may exceed that scope, is submitted back unchanged.
-        $languages = $permission->getLanguageRestrictions($groupId, $rightId);
+        // The delegation service judges the save: a right the group holds by what the save
+        // changes, a right it does not hold yet as a hand-out of the scope submitted.
         $storedCategoryIds = $permission->getCategoryRestrictions($groupId, $rightId);
-        $groupHoldsRight = in_array($rightId, $permission->getGroupRights($groupId), strict: true);
 
-        $maySave = $groupHoldsRight
-            ? $this->mayChangeGrant(
-                $rightId,
-                RightGrant::fromRestrictions($storedCategoryIds, $languages),
-                RightGrant::fromRestrictions($categoryIds, $languages),
-            )
-            : $this->mayAssignScope($rightId, $categoryIds, $languages);
-
-        if (!$maySave && $categoryIds === [] && $storedCategoryIds !== []) {
+        $outcome = $this->rightsDelegation()->restrictGroupRightToCategories(
+            $this->delegator(),
+            $groupId,
+            $rightId,
+            $categoryIds,
+        );
+        if ($outcome->isRefused() && $categoryIds === [] && $storedCategoryIds !== []) {
             return $this->storedRestrictionsStay(
                 'ad_category_restrictions_kept',
                 $permission,
@@ -290,15 +281,11 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
-        if (!$maySave) {
-            return $this->json([
-                'error' => Translation::get(key: $groupHoldsRight ? 'ad_permission_scope_exceeded' : 'msgNoPermission'),
-            ], Response::HTTP_FORBIDDEN);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse($outcome->verdict(), '', '');
         }
 
-        $success = $permission->setCategoryRestrictions($groupId, $rightId, $categoryIds);
-
-        if (!$success) {
+        if ($outcome->isFailed()) {
             return $this->json([
                 'error' => 'Failed to save category restrictions.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -392,27 +379,17 @@ final class GroupController extends AbstractAdministrationApiController
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // A non-SuperAdmin may only scope a group's right to languages they hold themselves, for
-        // the categories the group's right applies to. Group rights are inherited by every
-        // member, so without this an administrator could grant the group language access they
-        // do not possess (privilege escalation), including via an empty "unrestricted" list.
-        //
-        // A right the group already holds is judged by what the save changes instead: the
-        // languages added and removed must lie within the acting user's scope, and the rest of
-        // the group's restriction, which may exceed that scope, is submitted back unchanged.
-        $categoryIds = $permission->getCategoryRestrictions($groupId, $rightId);
+        // The delegation service judges the save: a right the group holds by what the save
+        // changes, a right it does not hold yet as a hand-out of the scope submitted.
         $storedLanguages = $permission->getLanguageRestrictions($groupId, $rightId);
-        $groupHoldsRight = in_array($rightId, $permission->getGroupRights($groupId), strict: true);
 
-        $maySave = $groupHoldsRight
-            ? $this->mayChangeGrant(
-                $rightId,
-                RightGrant::fromRestrictions($categoryIds, $storedLanguages),
-                RightGrant::fromRestrictions($categoryIds, $languages),
-            )
-            : $this->mayAssignScope($rightId, $categoryIds, $languages);
-
-        if (!$maySave && $languages === [] && $storedLanguages !== []) {
+        $outcome = $this->rightsDelegation()->restrictGroupRightToLanguages(
+            $this->delegator(),
+            $groupId,
+            $rightId,
+            $languages,
+        );
+        if ($outcome->isRefused() && $languages === [] && $storedLanguages !== []) {
             return $this->storedRestrictionsStay(
                 'ad_language_restrictions_kept',
                 $permission,
@@ -421,15 +398,11 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
-        if (!$maySave) {
-            return $this->json([
-                'error' => Translation::get(key: $groupHoldsRight ? 'ad_permission_scope_exceeded' : 'msgNoPermission'),
-            ], Response::HTTP_FORBIDDEN);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse($outcome->verdict(), '', '');
         }
 
-        $success = $permission->setLanguageRestrictions($groupId, $rightId, $languages);
-
-        if (!$success) {
+        if ($outcome->isFailed()) {
             return $this->json([
                 'error' => 'Failed to save language restrictions.',
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -644,115 +617,20 @@ final class GroupController extends AbstractAdministrationApiController
             static fn(int $id): bool => $id > 0,
         ));
 
-        // A non-SuperAdmin may only assign rights they hold themselves. This prevents an
-        // administrator with the delegable GROUP_EDIT right from granting privileges they do not
-        // possess to a group (privilege escalation via group membership inheritance).
-        //
-        // Holding a right is not enough: a right held only for some languages or categories must
-        // not be granted to the group in a wider scope, or the acting user could widen their own
-        // scope by joining the group. The acting user's scope per right is captured here, before
-        // any write, because it may itself derive from the group being edited.
-        //
-        // A right the group already holds is not granted again: it stays in the scope the group
-        // holds it in, so only the rights this save adds are measured against that scope.
-        $actingPermission = $this->currentUser->perm;
-        $heldRightIds = $actingPermission instanceof MediumPermission
-            ? $actingPermission->getGroupRights($groupId)
-            : [];
-
-        $ownScopes = [];
-        if (!$this->currentUser->isSuperAdmin()) {
-            $actingUserId = $this->currentUser->getUserId();
-            foreach (array_diff($rightIds, $heldRightIds) as $rightId) {
-                if (!$this->currentUser->perm->hasPermission($actingUserId, $rightId)) {
-                    return $this->json(['error' => 'Cannot grant a right you do not hold.'], Response::HTTP_FORBIDDEN);
-                }
-
-                $ownLanguages = $this->currentUser
-                    ->perm
-                    ->getScopeForRight($actingUserId, $rightId)
-                    ->languagesInAnyCategory();
-                $ownCategories = $this->currentUser
-                    ->perm
-                    ->getScopeForRight($actingUserId, $rightId)
-                    ->categoryIdsInAnyLanguage();
-
-                // A group grant carries one set of languages and one set of categories. Every
-                // language and category the acting user holds is only safe to hand out together
-                // if they hold each combination; holding them through separate grants (one
-                // limited by language, another by category) must not merge into a wider grant.
-                if (!$this->currentUser->perm->getScopeForRight($actingUserId, $rightId)->covers(
-                    $ownCategories,
-                    $ownLanguages,
-                )) {
-                    return $this->json([
-                        'error' => sprintf(
-                            'Cannot grant right %d: you hold it in different scopes through separate grants.',
-                            $rightId,
-                        ),
-                    ], Response::HTTP_FORBIDDEN);
-                }
-
-                $ownScopes[$rightId] = [$ownLanguages, $ownCategories];
-            }
+        $outcome = $this->rightsDelegation()->replaceGroupRights($this->delegator(), $groupId, $rightIds);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Cannot change group permissions without group permission support.',
+                'Cannot change the permissions of a group whose rights you do not hold.',
+            );
         }
 
-        // The submitted rights are not the whole story: this endpoint replaces the group's rights,
-        // so every right the group currently holds is about to be revoked. Checking only the
-        // submitted list would let an administrator holding the delegable GROUP_EDIT right wipe
-        // rights they do not hold themselves - with an empty list, nothing would be checked at all.
-        // Mirrors deleteGroup(), which destroys the same rights.
-        $denied = $this->denyUnlessGroupRightsMayBeReplaced($groupId, $heldRightIds, $rightIds);
-        if ($denied instanceof JsonResponse) {
-            return $denied;
+        if ($outcome->isFailed()) {
+            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
-        if (!$currentUser->perm instanceof MediumPermission) {
-            return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        // refuseAllGroupRights() drops the per-right language restriction rows along with the
-        // rights, and a missing restriction row means "all languages". Capture the group's
-        // restrictions first so a right that survives the save keeps its scope.
-        $existingLanguages = $currentUser->perm->getAllLanguageRestrictions($groupId);
-        $keptRightIds = array_intersect($rightIds, $heldRightIds);
-
-        if (!$currentUser->perm->refuseAllGroupRights($groupId)) {
-            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-
-        $failed = false;
-        foreach ($rightIds as $rightId) {
-            // A right the group keeps stays in the scope it is held in: its language restriction
-            // is put back as it was and its category restriction is not touched, whether it is
-            // narrower or wider than the acting user's own scope.
-            [$ownLanguages, $ownCategories] = in_array($rightId, $keptRightIds, strict: true)
-                ? [null, null]
-                : $ownScopes[$rightId] ?? [null, null];
-
-            // Restrict first, grant second: if restricting fails, the right stays ungranted (fail closed).
-            if (!$this->restrictGroupRightToScope(
-                $currentUser->perm,
-                $groupId,
-                $rightId,
-                $this->languageScopeForRegrant($existingLanguages[$rightId] ?? [], $ownLanguages),
-                $ownCategories,
-            )) {
-                $failed = true;
-                continue;
-            }
-
-            if ($currentUser->perm->grantGroupRight($groupId, $rightId)) {
-                continue;
-            }
-
-            $failed = true;
-        }
-
-        if ($failed) {
-            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
 
         $this->adminLog?->log($this->currentUser, AdminLogType::GROUP_CHANGE_PERMISSIONS->value . ':' . $groupId);
 
@@ -760,7 +638,7 @@ final class GroupController extends AbstractAdministrationApiController
             'success' => sprintf(
                 '%s %s %s',
                 Translation::getString('ad_msg_savedsuc_1'),
-                $currentUser->perm->getGroupName($groupId),
+                $currentUser->perm instanceof MediumPermission ? $currentUser->perm->getGroupName($groupId) : '',
                 Translation::getString('ad_msg_savedsuc_2'),
             ),
         ], Response::HTTP_OK);
@@ -815,6 +693,38 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         return null;
+    }
+
+    /**
+     * The answer to a refused delegation. The two messages name what the endpoint was about to do.
+     */
+    private function refusalResponse(
+        DelegationVerdict $verdict,
+        string $unsupportedError,
+        string $forbiddenError,
+    ): JsonResponse {
+        return match ($verdict->refusal()) {
+            Refusal::GroupsDisabled => $this->json([
+                'error' => 'Group permissions are not enabled.',
+            ], Response::HTTP_BAD_REQUEST),
+            Refusal::GroupSupportMissing => $this->json(['error' => $unsupportedError], Response::HTTP_FORBIDDEN),
+            Refusal::RightNotHeld => $this->json([
+                'error' => 'Cannot grant a right you do not hold.',
+            ], Response::HTTP_FORBIDDEN),
+            Refusal::SeparateGrants => $this->json([
+                'error' => sprintf(
+                    'Cannot grant right %d: you hold it in different scopes through separate grants.',
+                    (int) $verdict->rightId(),
+                ),
+            ], Response::HTTP_FORBIDDEN),
+            Refusal::ChangeExceedsScope => $this->json([
+                'error' => Translation::get(key: 'ad_permission_scope_exceeded'),
+            ], Response::HTTP_FORBIDDEN),
+            Refusal::HandOutExceedsScope => $this->json([
+                'error' => Translation::get(key: 'msgNoPermission'),
+            ], Response::HTTP_FORBIDDEN),
+            default => $this->json(['error' => $forbiddenError], Response::HTTP_FORBIDDEN),
+        };
     }
 
     /**
