@@ -241,4 +241,57 @@ final class DelegationRuleTest extends TestCase
 
         DelegationVerdict::allowed()->refusal();
     }
+
+    public function testTheWidestSingleGrantFailsClosedForANonHolder(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->rule->widestSingleGrant($this->delegator([]), self::RIGHT);
+    }
+
+    public function testTheWidestSingleGrantFailsClosedForSeparateGrants(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        $this->rule->widestSingleGrant($this->separatelyGranted(), self::RIGHT);
+    }
+
+    public function testNarrowingToAnEmptyOwnScopeFailsClosed(): void
+    {
+        try {
+            $this->rule->narrowLanguages(['de'], []);
+            self::fail('Expected a LogicException.');
+        } catch (\LogicException) {
+            $this->expectException(\LogicException::class);
+            $this->rule->narrowLanguages([], []);
+        }
+    }
+
+    public function testAProtectedStatusIsRecognisedWhateverItsCase(): void
+    {
+        self::assertSame(
+            Refusal::TargetPrivileged,
+            $this->rule->mayTouchAccount($this->germanOnly(), false, 'PROTECTED')->refusal(),
+        );
+    }
+
+    public function testAChangeByANonHolderIsRefusedAndASuperAdminMayChange(): void
+    {
+        $held = new RightGrant(null, ['de']);
+        $submitted = new RightGrant(null, ['en']);
+
+        self::assertSame(
+            Refusal::ChangeExceedsScope,
+            $this->rule->mayChange($this->delegator([]), self::RIGHT, $held, $submitted)->refusal(),
+        );
+        self::assertTrue($this->rule->mayChange($this->delegator([], true), self::RIGHT, $held, $submitted)->isAllowed());
+    }
+
+    public function testASuperAdminMayTakeAwayAndHoldsAll(): void
+    {
+        $superAdmin = $this->delegator([], true);
+
+        self::assertTrue($this->rule->mayTakeAway($superAdmin, self::RIGHT, new RightGrant())->isAllowed());
+        self::assertTrue($this->rule->holdsAll($superAdmin, [1, 2], Refusal::RightNotHeld)->isAllowed());
+    }
 }

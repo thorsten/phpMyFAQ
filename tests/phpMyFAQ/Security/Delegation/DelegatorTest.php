@@ -7,6 +7,7 @@ namespace phpMyFAQ\Security\Delegation;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -41,6 +42,21 @@ final class DelegatorTest extends TestCase
         self::assertTrue($delegator->holds(7));
         self::assertFalse($delegator->holds(8));
         self::assertSame($scope, $delegator->scopeOf(7));
+        self::assertSame($permission, $delegator->permission());
+    }
+
+    public function testItIsBuiltFromTheCurrentUser(): void
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $user = $this->createStub(CurrentUser::class);
+        $user->perm = $permission;
+        $user->method('getUserId')->willReturn(9);
+        $user->method('isSuperAdmin')->willReturn(true);
+
+        $delegator = Delegator::of($user);
+
+        self::assertSame(9, $delegator->userId);
+        self::assertTrue($delegator->isSuperAdmin);
         self::assertSame($permission, $delegator->permission());
     }
 }
