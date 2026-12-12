@@ -12,13 +12,20 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Database;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\EventListener\AccessControlListener;
+use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\MetaData as FaqMetaData;
+use phpMyFAQ\Faq\Statistics as FaqStatistics;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
+use phpMyFAQ\Tags;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
@@ -411,6 +418,103 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $this->expectException(ForbiddenException::class);
 
         $this->callWithAccessControl($this->createController(), 'create', $this->createListenerContainer(), $this->questionRequest('Bearer ' . $token));
+    }
+
+    /**
+     * The FAQ voter judges the owner of the credential, not the session user: the owner swap of
+     * actAsApiCredentialOwner() happens before update() asks it. The owner holds FAQ_EDIT only
+     * for category 1, through a group of the medium permission level.
+     */
+    public function testAnApiKeyOwnerWithAnEditRightForOneCategoryMayNotUpdateAnFaqInAnotherCategory(): void
+    {
+        $this->storeApiKey($this->createOwnerWithEditRightForCategory(1), ['faq.write']);
+        $this->seedFaq(9002, categoryId: 2);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 2 in language "en".');
+
+        $this->callWithAccessControl($this->createFaqController(), 'update', $this->createListenerContainer(), $this->faqUpdateRequest(9002));
+    }
+
+    public function testAnApiKeyOwnerWithAnEditRightForOneCategoryMayUpdateAnFaqInThatCategory(): void
+    {
+        $this->storeApiKey($this->createOwnerWithEditRightForCategory(1), ['faq.write']);
+        $this->seedFaq(9001, categoryId: 1);
+
+        $response = $this->callWithAccessControl($this->createFaqController(), 'update', $this->createListenerContainer(), $this->faqUpdateRequest(9001));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    private function createFaqController(): FaqController
+    {
+        return new FaqController(
+            new Faq($this->configuration),
+            $this->createStub(Tags::class),
+            $this->createStub(FaqStatistics::class),
+            $this->createStub(FaqMetaData::class),
+            $this->configuration->getLanguage(),
+        );
+    }
+
+    private function createOwnerWithEditRightForCategory(int $categoryId): int
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $ownerId = $this->createAccount('category-editor');
+
+        $permission = new MediumPermission($this->configuration);
+        $rightId = $permission->getRightId(PermissionType::FAQ_EDIT->value);
+        $groupId = $permission->addGroup(['name' => 'category-editors']);
+        self::assertGreaterThan(0, $groupId);
+        self::assertTrue($permission->addToGroup($ownerId, $groupId));
+        self::assertTrue($permission->grantGroupRight($groupId, $rightId));
+        self::assertTrue($permission->setCategoryRestrictions($groupId, $rightId, [$categoryId]));
+
+        return $ownerId;
+    }
+
+    private function seedFaq(int $faqId, int $categoryId): void
+    {
+        $db = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+
+        $db->query(sprintf(
+            "INSERT INTO %sfaqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
+             VALUES (%d, 'en', %d, 0, 'published', 0, '', 'Question %d', 'Answer %d', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
+            $prefix,
+            $faqId,
+            $faqId,
+            $faqId,
+            $faqId,
+        ));
+        $db->query(sprintf('INSERT INTO %sfaqdata_user (record_id, user_id) VALUES (%d, -1)', $prefix, $faqId));
+        $db->query(sprintf('INSERT INTO %sfaqdata_group (record_id, group_id) VALUES (%d, -1)', $prefix, $faqId));
+        $db->query(sprintf(
+            "INSERT INTO %sfaqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (%d, 'en', %d, 'en')",
+            $prefix,
+            $categoryId,
+            $faqId,
+        ));
+    }
+
+    private function faqUpdateRequest(int $faqId): Request
+    {
+        return Request::create(
+            'https://faq.example.org/api/v4.0/faq/update',
+            method: 'PUT',
+            server: ['HTTP_AUTHORIZATION' => 'Bearer ' . self::API_KEY],
+            content: (string) json_encode([
+                'faq-id' => $faqId,
+                'language' => 'en',
+                'question' => 'Updated question?',
+                'answer' => 'Updated answer.',
+                'keywords' => '',
+                'author' => 'API client',
+                'email' => 'client@example.org',
+                'is-active' => true,
+                'is-sticky' => false,
+            ]),
+        );
     }
 
     /**
