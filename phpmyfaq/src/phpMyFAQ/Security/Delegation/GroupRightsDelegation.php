@@ -249,6 +249,11 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused($verdict);
         }
 
+        $verdict = $this->addsExistingAccountsOnly($this->store, $groupId, $memberIds);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
         if (!$this->store->removeAllUsersFromGroup($groupId)) {
             return DelegationOutcome::failed();
         }
@@ -267,8 +272,9 @@ final class GroupRightsDelegation
 
     /**
      * A non-superadmin neither adds a superadmin or protected account to the group nor removes one
-     * from it. Members the save keeps are not judged; an unknown id is left to the store. The
-     * current members are read like every other check, through the acting user's permission object.
+     * from it. Members the save keeps are not judged; an unknown id is left to
+     * addsExistingAccountsOnly(). The current members are read like every other check, through the
+     * acting user's permission object.
      *
      * @param array<int> $memberIds the members the group is to have
      */
@@ -297,6 +303,30 @@ final class GroupRightsDelegation
             $verdict = $this->rule->mayTouchAccount($delegator, $member->isSuperAdmin(), $member->getStatus());
             if (!$verdict->isAllowed()) {
                 return $verdict;
+            }
+        }
+
+        return DelegationVerdict::allowed();
+    }
+
+    /**
+     * Every member the save adds has to be an existing account: a membership written for an id
+     * that loads no account would be inherited by an account created with that id later. This is
+     * a rule of data integrity, not of privilege, so it binds a superadmin as well. Removing a
+     * leftover membership of an account that no longer exists stays allowed. The current members
+     * are read through the store, which is the data being protected.
+     *
+     * @param array<int> $memberIds the members the group is to have
+     */
+    private function addsExistingAccountsOnly(
+        MediumPermission $store,
+        int $groupId,
+        array $memberIds,
+    ): DelegationVerdict {
+        foreach (array_diff($memberIds, $store->getGroupMembers($groupId)) as $memberId) {
+            $member = new User($this->configuration);
+            if (!$member->getUserById((int) $memberId, allowBlockedUsers: true)) {
+                return DelegationVerdict::refused(Refusal::AccountUnknown);
             }
         }
 

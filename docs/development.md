@@ -682,6 +682,10 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
 - `GroupsDisabled`: the permission store has no groups.
 - `GroupUnknown`: the group does not exist. Rights, restrictions and members written for an unknown
   group id would be inherited by a group created with that id later.
+- `AccountUnknown`: an account to be added to a group does not exist. A membership written for an
+  unknown account id would be inherited by an account created with that id later, so this binds a
+  superadmin as well. Removing a leftover membership of an account that no longer exists stays
+  allowed.
 
 Do not read a right's scope or call a write method of the permission classes (`grantUserRight()`,
 `setCategoryRestrictions()`, `addToGroup()`, `changeGroup()` and the like) in a controller.

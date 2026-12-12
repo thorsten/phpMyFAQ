@@ -348,4 +348,37 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertSame([], $this->store->getGroupMembers($groupId));
         self::assertSame([], $this->store->getGroupData($groupId));
     }
+
+    /**
+     * A membership written for an id that loads no account would be inherited by an account
+     * created with that id later. That is a data integrity rule, so it binds a superadmin too.
+     */
+    public function testNoMemberIsAddedForAnAccountThatDoesNotExist(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+
+        foreach ([$this->superAdmin(), $this->delegatorHolding(60, [$this->add => []])] as $delegator) {
+            $outcome = $this->delegation()->replaceGroupMembers($delegator, $groupId, [50, 987654]);
+
+            self::assertSame(Refusal::AccountUnknown, $outcome->verdict()->refusal());
+            self::assertSame([50], $this->store->getGroupMembers($groupId));
+        }
+    }
+
+    public function testALeftoverMembershipOfAVanishedAccountCanBeRemoved(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $this->store->addToGroup(987654, $groupId);
+
+        $outcome = $this->delegation()->replaceGroupMembers($this->delegatorHolding(60, [$this->add => []]), $groupId, [
+            50,
+        ]);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame([50], $this->store->getGroupMembers($groupId));
+    }
 }
