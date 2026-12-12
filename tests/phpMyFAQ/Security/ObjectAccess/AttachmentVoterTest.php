@@ -45,4 +45,34 @@ final class AttachmentVoterTest extends TestCase
             $voter->decide($holder, AttachmentAction::Delete, Placement::in([1], 'en'))->outcome,
         );
     }
+
+    public function testAnAttachmentWithoutAnyPlacementIsRefusedForARestrictedRight(): void
+    {
+        $voter = new AttachmentVoter(new FixedPlacements());
+        $holder = new RightHolder(PermissionType::ATTACHMENT_DELETE, RightScope::ofGrants(new RightGrant([1])), false);
+
+        self::assertSame(
+            'User has no "ATTACHMENT_DELETE" permission for attachment 11.',
+            $voter->decide($holder, AttachmentAction::Delete, new StoredAttachment(11))->reason,
+        );
+        self::assertSame(
+            'User has no "ATTACHMENT_DELETE" permission for the attachments of FAQ 7.',
+            $voter->decide($holder, AttachmentAction::Delete, new StoredFaqInLanguage(7, 'en'))->reason,
+        );
+    }
+
+    public function testAnAttachmentWithoutAnyPlacementIsGrantedForAnUnrestrictedRight(): void
+    {
+        $voter = new AttachmentVoter(new FixedPlacements());
+        $holder = new RightHolder(PermissionType::ATTACHMENT_DELETE, RightScope::unrestricted(), false);
+
+        self::assertSame(
+            AccessOutcome::Granted,
+            $voter->decide($holder, AttachmentAction::Delete, new StoredAttachment(11))->outcome,
+        );
+        self::assertSame(
+            AccessOutcome::Granted,
+            $voter->decide($holder, AttachmentAction::Delete, new StoredFaqInLanguage(7, 'en'))->outcome,
+        );
+    }
 }
