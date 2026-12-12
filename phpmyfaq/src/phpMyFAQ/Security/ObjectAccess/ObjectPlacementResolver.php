@@ -26,6 +26,10 @@ namespace phpMyFAQ\Security\ObjectAccess;
 interface ObjectPlacementResolver
 {
     /**
+     * A StoredFaqInLanguage or StoredAttachment whose row does not exist resolves to a placement
+     * without categories (for the attachment: with an empty language), so the caller's rule for
+     * uncategorized content decides.
+     *
      * @return list<Placement> empty only for a StoredFaq without any translation
      */
     public function placementsOf(StoredFaq|StoredFaqInLanguage|StoredAttachment $subject): array;

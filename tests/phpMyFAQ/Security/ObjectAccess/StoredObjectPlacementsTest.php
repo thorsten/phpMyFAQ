@@ -25,6 +25,10 @@ final class StoredObjectPlacementsTest extends TestCase
 
     private mixed $previousStorageType = null;
 
+    private mixed $previousDatabaseDriver = null;
+
+    private mixed $previousDatabaseType = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,6 +39,9 @@ final class StoredObjectPlacementsTest extends TestCase
         $this->configuration->setLanguage($language);
 
         $database = new ReflectionClass(Database::class);
+        $this->previousDatabaseDriver = $database->getProperty('databaseDriver')->getValue();
+        $dbType = $database->getProperty('dbType');
+        $this->previousDatabaseType = $dbType->isInitialized() ? $dbType->getValue() : null;
         $database->getProperty('databaseDriver')->setValue(null, $this->configuration->getDb());
         $database->getProperty('dbType')->setValue(null, 'sqlite3');
 
@@ -48,6 +55,10 @@ final class StoredObjectPlacementsTest extends TestCase
         new ReflectionClass(AttachmentFactory::class)
             ->getProperty('storageType')
             ->setValue(null, $this->previousStorageType);
+
+        $database = new ReflectionClass(Database::class);
+        $database->getProperty('databaseDriver')->setValue(null, $this->previousDatabaseDriver);
+        $database->getProperty('dbType')->setValue(null, $this->previousDatabaseType);
 
         parent::tearDown();
     }
@@ -103,6 +114,15 @@ final class StoredObjectPlacementsTest extends TestCase
         self::assertCount(1, $placements);
         self::assertSame([], $placements[0]->categoryIds);
         self::assertSame('en', $placements[0]->language);
+    }
+
+    public function testAMissingAttachmentResolvesToAnUncategorizedPlacementWithoutLanguage(): void
+    {
+        $placements = new StoredObjectPlacements($this->configuration)->placementsOf(new StoredAttachment(999999));
+
+        self::assertCount(1, $placements);
+        self::assertSame([], $placements[0]->categoryIds);
+        self::assertSame('', $placements[0]->language);
     }
 
     public function testAnAttachmentIsPlacedWhereItsFaqIs(): void
