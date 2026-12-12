@@ -677,6 +677,8 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
 - `GroupSupportMissing`: the permission backend of the acting user cannot enumerate group
   rights, so the rights of the group cannot be proven to be held and the operation is refused.
 - `GroupsDisabled`: the permission store has no groups.
+- `GroupUnknown`: the group does not exist. Rights, restrictions and members written for an unknown
+  group id would be inherited by a group created with that id later.
 
 Do not read a right's scope or call a write method of the permission classes (`grantUserRight()`,
 `setCategoryRestrictions()`, `addToGroup()`, `changeGroup()` and the like) in a controller.

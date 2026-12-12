@@ -1936,6 +1936,41 @@ final class GroupControllerTest extends TestCase
     }
 
     /**
+     * Rights written for a group id that does not exist yet would be inherited by the group
+     * created with that id later.
+     *
+     * @throws \Exception
+     */
+    public function testUpdatePermissionsRejectsAGroupThatDoesNotExist(): void
+    {
+        $this->seedCurrentUserSession();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-permissions');
+        $this->setCsrfCookie('update-group-permissions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->updatePermissions(
+            new Request(content: json_encode([
+                'groupId' => 987654,
+                'rightIds' => [3, 4],
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('update-group-permissions');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_user_error_noId'), $payload['error']);
+        $row = $this->dbHandle->fetchObject($this->dbHandle->query(
+            'SELECT COUNT(*) AS count FROM faqgroup_right WHERE group_id = 987654',
+        ));
+        self::assertSame(0, (int) $row->count);
+    }
+
+    /**
      * @throws \Exception
      */
     public function testUpdatePermissionsReplacesRightsForSuperAdmin(): void

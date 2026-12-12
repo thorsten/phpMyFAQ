@@ -93,6 +93,10 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
         }
 
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
+        }
+
         // refuseAllGroupRights() drops the language restriction rows along with the rights, and a
         // missing row means "all languages". Capture them first so a kept right keeps its scope.
         $storedLanguages = $this->store->getAllLanguageRestrictions($groupId);
@@ -143,6 +147,10 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
         }
 
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
+        }
+
         $languages = $this->store->getLanguageRestrictions($groupId, $rightId);
         $verdict = $this->mayRestrictGroupRight(
             $this->store,
@@ -172,6 +180,10 @@ final class GroupRightsDelegation
     ): DelegationOutcome {
         if (!$this->store instanceof MediumPermission) {
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
         }
 
         $categoryIds = $this->store->getCategoryRestrictions($groupId, $rightId);
@@ -226,6 +238,10 @@ final class GroupRightsDelegation
 
         if (!$this->store instanceof MediumPermission) {
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
         }
 
         $verdict = $this->mayChangeMembersOf($delegator, $groupId, $memberIds);
@@ -305,6 +321,10 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
         }
 
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
+        }
+
         return $this->store->changeGroup($groupId, $groupData)
             ? DelegationOutcome::done()
             : DelegationOutcome::failed();
@@ -322,6 +342,10 @@ final class GroupRightsDelegation
 
         if (!$this->store instanceof MediumPermission) {
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
+        }
+
+        if (!$this->knowsGroup($this->store, $groupId)) {
+            return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
         }
 
         return $this->store->deleteGroup($groupId) ? DelegationOutcome::done() : DelegationOutcome::failed();
@@ -348,6 +372,15 @@ final class GroupRightsDelegation
         }
 
         return $this->rule->coversAll($delegator, $scopes);
+    }
+
+    /**
+     * Rights, restrictions and members are written for a group that exists only: rows written for
+     * an unknown id would be inherited by a group created with that id later.
+     */
+    private function knowsGroup(MediumPermission $store, int $groupId): bool
+    {
+        return $store->getGroupData($groupId) !== [];
     }
 
     private function grantOfGroup(MediumPermission $permission, int $groupId, int $rightId): RightGrant
