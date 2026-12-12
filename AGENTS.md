@@ -248,9 +248,25 @@ To add a new route:
    `#[PublicAccess]`. A route without one is refused with 403 and fails
    `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
    `#[Authenticated]` route also has to be added to `public-routes.txt` /
-   `authenticated-only-routes.txt` next to that test. Do not check rights with a call in the
-   method body.
-4. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
+   `authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
+   in the method body; the only access check that belongs there is the object check of step 4.
+4. If the route acts on an FAQ, a category or an attachment, ask in the method body whether the
+   user may do that with exactly this object: `$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language))`,
+   or `$this->isGranted(...)` where a refusal only hides a control or drops a row. Actions and
+   subjects live in `phpMyFAQ\Security\ObjectAccess`. A stored object is `new StoredFaq($faqId)`
+   (all translations), `new StoredFaqInLanguage($faqId, $language)` (one translation, as on the
+   edit page and the translate route) or `new StoredAttachment($attachmentId)`. A category, and the place new
+   content goes to, is a `Placement`: `Placement::in($categoryIds, $language)` when both are
+   known, `Placement::inAnyLanguage($categoryIds)` when no language is involved,
+   `Placement::inLanguage($language)` when no category is known yet. Both calls check the
+   action's right first and then its category and language scope. Declare the action with
+   `#[ChecksObject(...)]` when every successful request asks, or `#[MayCheckObject(...)]` when only
+   some requests ask (or the route asks once per row). A route in an object controller, or a
+   non-public route with `{faqId}`, `{categoryId}` or `{attachmentId}` in its path, that declares
+   neither and is not listed in `tests/phpMyFAQ/Security/no-object-routes.txt` fails
+   `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php`. Do not read a right's scope in a
+   controller to authorize an action.
+5. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
 
 Example:
 

@@ -546,8 +546,76 @@ Every routed controller method declares who may call it with exactly one attribu
 `#[PublicAccess]`. A route without one is refused with 403 and fails
 `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
 `#[Authenticated]` route also has to be added to `public-routes.txt` /
-`authenticated-only-routes.txt` next to that test. Do not check rights with a call in the
-method body.
+`authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
+in the method body; the only access check that belongs there is the object check described in
+the next section.
+
+### 12.6.13 Object access
+
+The route attribute decides whether a user may call a route at all. Rights such as `FAQ_EDIT`,
+`CATEGORY_DELETE` or `ATTACHMENT_ADD` can also be limited to categories and languages, so a
+route that acts on an FAQ, a category or an attachment asks a second question in the method
+body: may this user do this with exactly this object? The classes for that question live in
+`phpMyFAQ\Security\ObjectAccess`. An action (`FaqAction`, `CategoryAction`, `AttachmentAction`)
+names the right it needs, and a voter judges it against a subject:
+
+```php
+$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language));
+```
+
+`denyUnlessGranted()` throws (401 for a guest, 403 otherwise) and is the normal call.
+`isGranted()` returns a boolean for code that chooses between two valid outcomes, such as
+showing or hiding a control, keeping or dropping a row, or saving an FAQ without changing its
+publication state. Both first check that the user holds the action's right at all and refuse
+with `User has no "X" permission.` when not.
+
+A subject is either a stored object or a placement. `new StoredFaq($faqId)` is an FAQ in every
+language it is translated into; use it for what all translations share, such as the record
+itself, its permissions or its tags. `new StoredFaqInLanguage($faqId, $language)` is one
+translation; a route that acts on one translation, such as the edit page or the translate
+route, passes this one. For `FaqAction::Translate` the source translation is checked by its
+categories only, because the translate right is scoped to the target language.
+`new StoredAttachment($attachmentId)` lives where its FAQ lives. The voters look up the
+categories and languages of a stored object themselves. One call may pass several subjects,
+and every one of them has to be granted: saving an FAQ asks about the stored FAQ and about the
+categories and language the request asks for in one call.
+
+A `Placement` describes where content is or is about to be, and is also how a category is
+asked about: there is no stored-category subject, a category is the placement of its own id
+(or of its parent id when it is about to be created). There are three questions:
+
+- `Placement::in($categoryIds, $language)`: content in all of these categories in this
+  language. This is the question to ask whenever both are known.
+- `Placement::inAnyLanguage($categoryIds)`: these categories, where no language is involved.
+- `Placement::inLanguage($language)`: this language, where no category is known yet. It is
+  never enough to authorize an action in a category.
+
+Every question is answered by `RightHolder::mayActIn()`. One grant has to cover the category
+and the language together: a user who may edit German in every category through one grant and
+category 1 in every language through another may not edit category 2 in English. Content
+without a category is covered only by a grant without category restriction. A language code
+that phpMyFAQ does not support is covered for superadmins only, so a made-up code cannot pass
+as "unrestricted".
+
+Every route that asks declares the actions it asks for. `#[ChecksObject(FaqAction::Edit)]`
+says that every successful request asks; `#[MayCheckObject(FaqAction::Publish)]` says that only
+some requests ask, for example publishing on a save that changes the publication state, or a
+check once per row of a list that may be empty. Asking for an action the route does not declare
+is a violation too. `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php` requires every
+route of the object controllers, and every non-public route with `{faqId}`, `{categoryId}` or
+`{attachmentId}` in its path, to carry one of the two attributes or to be listed in
+`tests/phpMyFAQ/Security/no-object-routes.txt` next to it. That list is for routes that name no
+such object; it is reviewed like `public-routes.txt`. Never authorize an action by reading a
+right's scope in a controller.
+
+`ObjectCheckListener` is a net, not the protection. It runs after the controller: when it
+finds that a successful request did not ask for an action its route declares, the write has
+already happened. What protects the object is the call to `denyUnlessGranted()`. The listener
+turns a forgotten call into a failing web test and a logged HTTP 500 instead of a silent gap.
+
+The listener judges only successful responses (status 2xx or 3xx) that were not built from an
+exception. A request that was refused, or that failed before it knew its object, is never
+judged.
 
 ## 12.7 Builtin Twig Extensions
 
