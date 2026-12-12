@@ -39,6 +39,13 @@ use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Http\SecurityEventLogger;
 use phpMyFAQ\Kernel;
 use phpMyFAQ\Language;
+use phpMyFAQ\Security\AccessOutcome;
+use phpMyFAQ\Security\AccessVerdict;
+use phpMyFAQ\Security\ObjectAccess\ObjectAccessDecision;
+use phpMyFAQ\Security\ObjectAccess\ObjectAccessLog;
+use phpMyFAQ\Security\ObjectAccess\ObjectAction;
+use phpMyFAQ\Security\ObjectAccess\RecordsObjectAccess;
+use phpMyFAQ\Security\ObjectAccess\StoredObjectPlacements;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
@@ -66,7 +73,7 @@ use Twig\TwigFilter;
 #[OA\Server(url: 'https://localhost', description: 'Local dockerized server')]
 /* @mago-expect lint:too-many-methods - permission guard methods grow with each enforced right; a dedicated guard trait is planned */
 #[OA\License(name: 'Mozilla Public Licence 2.0', url: 'https://www.mozilla.org/MPL/2.0/')]
-abstract class AbstractController
+abstract class AbstractController implements RecordsObjectAccess
 {
     protected ContainerInterface $container;
 
@@ -81,6 +88,10 @@ abstract class AbstractController
 
     /** @var TwigFilter[] */
     private array $twigFilters = [];
+
+    private ?ObjectAccessDecision $objectAccessDecision = null;
+
+    private ?ObjectAccessLog $objectAccessLog = null;
 
     /**
      * Reuses the Kernel's shared DI container when one is registered; only when no
@@ -102,6 +113,7 @@ abstract class AbstractController
      */
     public function setContainer(ContainerInterface $container): void
     {
+        $this->objectAccessDecision = null;
         $this->container = $container;
         $this->initializeFromContainer();
     }
@@ -598,6 +610,52 @@ abstract class AbstractController
         $categoryIds = array_filter(array_unique($categoryIds), static fn(int $id): bool => $id > 0);
 
         return $currentUser->perm->getScopeForRight($userId, $right)->allows($categoryIds, $language);
+    }
+
+    /**
+     * Called by ObjectCheckListener, so the object actions this controller asks for can be
+     * compared with the ones its route declares.
+     */
+    #[\Override]
+    public function recordObjectAccessIn(ObjectAccessLog $log): void
+    {
+        $this->objectAccessLog = $log;
+    }
+
+    /**
+     * Ensures the user may carry out the action on every given subject: a stored FAQ or
+     * attachment (StoredFaq, StoredFaqInLanguage, StoredAttachment) or the place content is
+     * about to live in (Placement). The route has to name the action in #[ChecksObject] or
+     * #[MayCheckObject].
+     *
+     * @throws UnauthorizedHttpException|ForbiddenException
+     */
+    protected function denyUnlessGranted(ObjectAction $action, object ...$subjects): void
+    {
+        $verdict = $this->objectAccessVerdict($action, ...$subjects);
+
+        match ($verdict->outcome) {
+            AccessOutcome::Granted => null,
+            AccessOutcome::Unauthenticated => throw new UnauthorizedHttpException(challenge: $verdict->reason),
+            AccessOutcome::Forbidden => throw new ForbiddenException(message: $verdict->reason),
+        };
+    }
+
+    /**
+     * Non-throwing companion to denyUnlessGranted(), for callers that choose between two valid
+     * outcomes: show or hide a control, keep or drop a row.
+     */
+    protected function isGranted(ObjectAction $action, object ...$subjects): bool
+    {
+        return $this->objectAccessVerdict($action, ...$subjects)->outcome === AccessOutcome::Granted;
+    }
+
+    private function objectAccessVerdict(ObjectAction $action, object ...$subjects): AccessVerdict
+    {
+        $this->objectAccessLog?->record($action);
+        $this->objectAccessDecision ??= ObjectAccessDecision::withResolver(new StoredObjectPlacements($this->configuration));
+
+        return $this->objectAccessDecision->decide($this->currentUser, $action, ...$subjects);
     }
 
     /**
