@@ -4023,4 +4023,34 @@ final class UserControllerTest extends TestCase
         $response = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => 1]));
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
+
+    /**
+     * The acting user and the injected user service are the same shared object in production.
+     * Reading another account must not turn the acting user into that account for the rest of
+     * the request.
+     *
+     * @throws \Exception
+     */
+    public function testUserDataLeavesTheActingUserUnchanged(): void
+    {
+        $targetUserId = $this->seedManagedUser(login: 'read-target');
+        $actingUser = new CurrentUser($this->configuration);
+        self::assertTrue($actingUser->getUserById(1, allowBlockedUsers: true));
+        $actingLogin = $actingUser->getLogin();
+        $actingDisplayName = $actingUser->getUserData('display_name');
+
+        $controller = $this->buildController(new Session(new MockArraySessionStorage()), $actingUser, $actingUser);
+
+        $response = $controller->userData(new Request([], [], ['userId' => $targetUserId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame($targetUserId, $payload['userId']);
+        self::assertSame('read-target', $payload['login']);
+        self::assertSame('Display read-target', $payload['displayName']);
+        self::assertSame(1, $actingUser->getUserId());
+        self::assertSame($actingLogin, $actingUser->getLogin());
+        self::assertTrue($actingUser->isSuperAdmin());
+        self::assertSame($actingDisplayName, $actingUser->getUserData('display_name'));
+    }
 }

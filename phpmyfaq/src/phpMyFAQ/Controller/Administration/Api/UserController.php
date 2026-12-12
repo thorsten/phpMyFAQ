@@ -171,41 +171,38 @@ final class UserController extends AbstractAdministrationApiController
     #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function userData(Request $request): JsonResponse
     {
-        // Capture the acting user's privilege level before the shared current-user
-        // service is rebound to the requested target below. $this->currentUser and the
-        // injected service are the same shared instance, so getUserById() below would
-        // otherwise overwrite the acting user's identity with the target's.
         $actingIsSuperAdmin = $this->currentUser->isSuperAdmin();
 
-        $this->currentUserService->getUserById((int) $request->attributes->get(key: 'userId'), allowBlockedUsers: true);
+        // $this->currentUser and the injected service are the same shared instance. The requested
+        // account is loaded into a copy with user data of its own, so the acting user stays who
+        // they are for the rest of the request.
+        $target = clone $this->currentUserService;
+        $target->userdata = null;
+        $target->getUserById((int) $request->attributes->get(key: 'userId'), allowBlockedUsers: true);
 
         // A non-SuperAdmin must never be able to read a SuperAdmin or protected account.
-        if (
-            !$actingIsSuperAdmin
-            && ($this->currentUserService->isSuperAdmin() || $this->currentUserService->getStatus() === 'protected')
-        ) {
+        if (!$actingIsSuperAdmin && ($target->isSuperAdmin() || $target->getStatus() === 'protected')) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
         $userData = [];
 
-        $data = $this->currentUserService->userData()->get(field: '*');
+        $data = $target->userData()->get(field: '*');
         if (is_array($data)) {
             // Never expose secret material in the admin read API: the live TOTP seed
             // (secret) and the identity-provider links (keycloak_sub, oidc_sub, oidc_iss) must not leave the server.
             unset($data['secret'], $data['keycloak_sub'], $data['oidc_sub'], $data['oidc_iss']);
 
             $userData = $data;
-            $userData['userId'] = $this->currentUserService->getUserId();
-            $userData['status'] = $this->currentUserService->getStatus();
-            $userData['login'] = $this->currentUserService->getLogin();
+            $userData['userId'] = $target->getUserId();
+            $userData['status'] = $target->getStatus();
+            $userData['login'] = $target->getLogin();
             $userData['displayName'] = $userData['display_name'];
-            $userData['isSuperadmin'] = $this->currentUserService->isSuperAdmin();
-            $userData['authSource'] = $this->currentUserService->getUserAuthSource();
+            $userData['isSuperadmin'] = $target->isSuperAdmin();
+            $userData['authSource'] = $target->getUserAuthSource();
             $userData['isVisible'] = $userData['is_visible'];
             $userData['twoFactorEnabled'] = $userData['twofactor_enabled'];
-            $userData['hasPasskeys'] =
-                StoredPasskeys::fromJson($this->currentUserService->getWebAuthnKeys())->count() > 0;
+            $userData['hasPasskeys'] = StoredPasskeys::fromJson($target->getWebAuthnKeys())->count() > 0;
             $userData['lastModified'] = $userData['last_modified'];
         }
 
