@@ -60,7 +60,13 @@ use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Search;
 use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
+use phpMyFAQ\Security\ObjectAccess\StoredFaq;
+use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
@@ -103,6 +109,8 @@ final class FaqController extends AbstractAdministrationApiController
     /* @mago-expect lint:halstead - validates and persists the full FAQ payload in one endpoint */
     #[Route(path: 'faq/create', name: 'admin.api.faq.create', methods: ['POST'])]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[ChecksObject(FaqAction::Create)]
+    #[MayCheckObject(FaqAction::Publish)]
     public function create(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -137,7 +145,7 @@ final class FaqController extends AbstractAdministrationApiController
 
         $language = Filter::filterVar($data->lang ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
 
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::FAQ_ADD, $categories, $language);
+        $this->denyUnlessGranted(FaqAction::Create, Placement::in($categories, $language));
 
         if (!$this->categoriesExist($categories)) {
             return $this->json(['error' => Translation::get(key: 'msgInvalidFaqCategory')], Response::HTTP_BAD_REQUEST);
@@ -159,7 +167,7 @@ final class FaqController extends AbstractAdministrationApiController
 
         // Creating an FAQ and making it public are separate rights.
         if ($status === FaqStatus::Published) {
-            $this->userMayPublish($categories, $language);
+            $this->denyUnlessGranted(FaqAction::Publish, Placement::in($categories, $language));
         }
 
         $sticky = Filter::filterVar($data->sticky ?? 'no', FILTER_SANITIZE_SPECIAL_CHARS, 'no');
@@ -425,6 +433,8 @@ final class FaqController extends AbstractAdministrationApiController
     /* @mago-expect lint:halstead - validates and persists the full FAQ payload in one endpoint */
     #[Route(path: 'faq/update', name: 'admin.api.faq.update', methods: ['POST', 'PUT'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit)]
+    #[MayCheckObject(FaqAction::Publish)]
     public function update(Request $request): JsonResponse
     {
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -468,17 +478,7 @@ final class FaqController extends AbstractAdministrationApiController
         // caller pick a language the FAQ has no translation in and bypass the scope check.
         $existingLanguages = $faqId > 0 ? $this->configuration->getLanguage()->isLanguageAvailable($faqId) : [];
         $currentCategoryIds = $existingLanguages === [] ? [] : $categoryRelation->getCategoryIdsForAllLanguages($faqId);
-        if ($existingLanguages !== []) {
-            foreach (array_unique($existingLanguages) as $existingLanguage) {
-                $this->userHasPermissionForCategoriesInLanguage(
-                    PermissionType::FAQ_EDIT,
-                    $currentCategoryIds,
-                    $existingLanguage,
-                );
-            }
-        }
-
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::FAQ_EDIT, $categories, $faqLang);
+        $this->denyUnlessGranted(FaqAction::Edit, new StoredFaq($faqId), Placement::in($categories, $faqLang));
 
         if (!$this->categoriesExist($categories)) {
             return $this->json(['error' => Translation::get(key: 'msgInvalidFaqCategory')], Response::HTTP_BAD_REQUEST);
@@ -742,7 +742,7 @@ final class FaqController extends AbstractAdministrationApiController
             return null;
         }
 
-        if (!$this->userMayPublishIn($categoryIds, $faqLanguage)) {
+        if (!$this->isGranted(FaqAction::Publish, Placement::in($categoryIds, $faqLanguage))) {
             throw new ForbiddenException(message: sprintf(
                 'User has no "%s" permission.',
                 PermissionType::FAQ_PUBLISH->name,
@@ -807,12 +807,14 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faqs/{categoryId}/{language}', name: 'admin.api.faqs', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit)]
+    #[MayCheckObject(FaqAction::Publish)]
     public function listByCategory(Request $request): JsonResponse
     {
         $categoryId = (int) Filter::filterVar($request->attributes->get(key: 'categoryId'), FILTER_VALIDATE_INT);
         $language = Filter::filterVar($request->attributes->get(key: 'language'), FILTER_SANITIZE_SPECIAL_CHARS, '');
 
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::FAQ_EDIT, [$categoryId], $language);
+        $this->denyUnlessGranted(FaqAction::Edit, Placement::in([$categoryId], $language));
 
         $statusFilter = FaqStatus::tryFrom((string) $request->query->get(key: 'status'));
         $onlyNew = Filter::filterVar($request->query->get(key: 'only-new'), FILTER_VALIDATE_BOOLEAN, default: false);
@@ -836,6 +838,7 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faq/status', name: 'admin.api.faq.status', methods: ['POST'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[MayCheckObject(FaqAction::Edit, FaqAction::Publish)]
     public function status(Request $request): JsonResponse
     {
         $data = $this->getJsonObject($request);
@@ -873,12 +876,12 @@ final class FaqController extends AbstractAdministrationApiController
             $categoryIdsByFaq = [];
             foreach ($faqIds as $faqId) {
                 $currentStatus = $this->faq->getStatus($faqId, $faqLanguage);
-                $permission = $currentStatus->transitionRequiresPublishRight($targetStatus)
-                    ? PermissionType::FAQ_PUBLISH
-                    : PermissionType::FAQ_EDIT;
+                $action = $currentStatus->transitionRequiresPublishRight($targetStatus)
+                    ? FaqAction::Publish
+                    : FaqAction::Edit;
 
                 $faqCategoryIds = array_keys($categoryRelation->getCategories($faqId, $faqLanguage));
-                $this->userHasPermissionForCategoriesInLanguage($permission, $faqCategoryIds, $faqLanguage);
+                $this->denyUnlessGranted($action, Placement::in($faqCategoryIds, $faqLanguage));
 
                 $categoryIdsByFaq[$faqId] = $faqCategoryIds;
             }
@@ -1003,6 +1006,7 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faq/sticky', name: 'admin.api.faq.sticky', methods: ['POST'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit)]
     public function sticky(Request $request): JsonResponse
     {
         $data = $this->getJsonObject($request);
@@ -1020,16 +1024,8 @@ final class FaqController extends AbstractAdministrationApiController
         }
 
         if ($faqIds !== []) {
-            $this->userHasPermissionForLanguage(PermissionType::FAQ_EDIT, $faqLanguage);
-
-            $stickyCategory = new Category($this->configuration, [], withPermission: false);
-            $stickyCategoryRelation = new Relation($this->configuration, $stickyCategory);
             foreach ($faqIds as $faqId) {
-                $this->userHasPermissionForCategoriesInLanguage(
-                    PermissionType::FAQ_EDIT,
-                    array_keys($stickyCategoryRelation->getCategories($faqId, $faqLanguage)),
-                    $faqLanguage,
-                );
+                $this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $faqLanguage));
             }
 
             $faq = new FaqAdministration($this->configuration);
@@ -1058,6 +1054,7 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faq/delete', name: 'admin.api.faq.delete', methods: ['DELETE'])]
     #[IsGranted(PermissionType::FAQ_DELETE)]
+    #[ChecksObject(FaqAction::Delete)]
     public function delete(Request $request): JsonResponse
     {
         $faq = new Faq($this->configuration);
@@ -1079,7 +1076,7 @@ final class FaqController extends AbstractAdministrationApiController
         // The language right does not depend on the record, so it is checked first:
         // a caller without any right for this language must not learn whether the
         // translation exists.
-        $this->userHasPermissionForLanguage(PermissionType::FAQ_DELETE, $faqLanguage);
+        $this->denyUnlessGranted(FaqAction::Delete, Placement::inLanguage($faqLanguage));
 
         // Without this guard a request naming a language the record is not translated
         // into would pass the category check with an empty category list, and the
@@ -1088,13 +1085,7 @@ final class FaqController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_entry_delfail')], Response::HTTP_NOT_FOUND);
         }
 
-        $deleteCategory = new Category($this->configuration, [], withPermission: false);
-        $deleteCategoryRelation = new Relation($this->configuration, $deleteCategory);
-        $this->userHasPermissionForCategoriesInLanguage(
-            PermissionType::FAQ_DELETE,
-            array_keys($deleteCategoryRelation->getCategories($faqId, $faqLanguage)),
-            $faqLanguage,
-        );
+        $this->denyUnlessGranted(FaqAction::Delete, new StoredFaqInLanguage($faqId, $faqLanguage));
 
         $this->adminLog->log($this->currentUser, AdminLogType::FAQ_DELETE->value . ':' . $faqId);
 
@@ -1189,6 +1180,7 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faq/import', name: 'admin.api.faq.import', methods: ['POST'])]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[MayCheckObject(FaqAction::Create, FaqAction::Publish)]
     public function import(Request $request): JsonResponse
     {
         /** @var UploadedFile|null $file */
@@ -1284,9 +1276,6 @@ final class FaqController extends AbstractAdministrationApiController
      */
     private function findImportRowsOutOfScope(array $csvData): array
     {
-        $currentUser = $this->currentUser;
-        $userId = $currentUser->getUserId();
-        $addScope = $currentUser->perm->getScopeForRight($userId, PermissionType::FAQ_ADD->value);
         $messages = [];
         $rowNumber = 0;
 
@@ -1298,7 +1287,7 @@ final class FaqController extends AbstractAdministrationApiController
 
             // The language is judged first: once it is covered at all, a denial can only come
             // from the category not being covered in that language.
-            if (!$this->userHoldsRightInLanguage(PermissionType::FAQ_ADD, $language)) {
+            if (!$this->isGranted(FaqAction::Create, Placement::inLanguage($language))) {
                 $messages[] = sprintf(
                     Translation::getString(key: 'msgImportRowNoLanguagePermission'),
                     $rowNumber,
@@ -1308,7 +1297,7 @@ final class FaqController extends AbstractAdministrationApiController
                 continue;
             }
 
-            if ($categoryId <= 0 || !$addScope->allowsCategory($categoryId, $language)) {
+            if ($categoryId <= 0 || !$this->isGranted(FaqAction::Create, Placement::in([$categoryId], $language))) {
                 $messages[] = sprintf(
                     Translation::getString(key: 'msgImportRowNoCategoryPermission'),
                     $rowNumber,
@@ -1319,7 +1308,7 @@ final class FaqController extends AbstractAdministrationApiController
             }
 
             $isPublished = Filter::filterVar($record[7] ?? null, FILTER_VALIDATE_BOOLEAN) === true;
-            if ($isPublished && !$this->userMayPublishIn([$categoryId], $language)) {
+            if ($isPublished && !$this->isGranted(FaqAction::Publish, Placement::in([$categoryId], $language))) {
                 $messages[] = sprintf(
                     Translation::getString(key: 'msgImportRowNoPublishPermission'),
                     $rowNumber,
@@ -1336,10 +1325,9 @@ final class FaqController extends AbstractAdministrationApiController
      *
      * activate() authorizes against every category an FAQ is attached to, so the active-state
      * checkbox has to be offered on the same basis — judging only the requested category would
-     * offer an action the API then rejects with a 403 for multi-category FAQs. The publish
-     * scope is resolved once and the category memberships of all listed FAQs are loaded in one
-     * query, because a userMayPublishIn() call per FAQ issues several permission queries per
-     * row.
+     * offer an action the API then rejects with a 403 for multi-category FAQs. The category
+     * memberships of all listed FAQs are loaded in one query; the voter remembers the scope, so
+     * asking per row costs no further query.
      *
      * @param list<array{id: int, ...}> $faqs
      * @return list<array{id: int, ...}>
@@ -1347,41 +1335,16 @@ final class FaqController extends AbstractAdministrationApiController
      */
     private function withPublishCapability(array $faqs, string $language): array
     {
-        $currentUser = $this->currentUser;
-        $publishRight = PermissionType::FAQ_PUBLISH->value;
-
-        // Nobody may publish until the right, the language and the scope say otherwise.
-        $allowedCategoryIds = [];
-
-        if ($currentUser->isLoggedIn()) {
-            $userId = $currentUser->getUserId();
-
-            if (
-                $currentUser->perm->hasPermission($userId, $publishRight)
-                && $this->userHoldsRightInLanguage(PermissionType::FAQ_PUBLISH, $language)
-            ) {
-                // null means unrestricted — the same contract userMayPublishIn() evaluates.
-                // Only the categories covered in this language count.
-                $allowedCategoryIds = $currentUser
-                    ->perm
-                    ->getScopeForRight($userId, $publishRight)
-                    ->categoryIdsIn($language);
-            }
-        }
-
-        $categoryIdsByFaq =
-            $allowedCategoryIds === null || $allowedCategoryIds === []
-                ? []
-                : new Relation(
-                    $this->configuration,
-                    new Category($this->configuration, [], withPermission: false),
-                )->getCategoryIdsForRecords(array_column($faqs, 'id'), $language);
+        $categoryIdsByFaq = new Relation(
+            $this->configuration,
+            new Category($this->configuration, [], withPermission: false),
+        )->getCategoryIdsForRecords(array_column($faqs, 'id'), $language);
 
         foreach ($faqs as &$faqData) {
-            $faqCategoryIds = $categoryIdsByFaq[$faqData['id']] ?? [];
-            $faqData['isAllowedToPublish'] =
-                $allowedCategoryIds === null
-                || $faqCategoryIds !== [] && array_diff($faqCategoryIds, $allowedCategoryIds) === [];
+            $faqData['isAllowedToPublish'] = $this->isGranted(FaqAction::Publish, Placement::in(
+                $categoryIdsByFaq[$faqData['id']] ?? [],
+                $language,
+            ));
         }
 
         unset($faqData);
@@ -1413,7 +1376,7 @@ final class FaqController extends AbstractAdministrationApiController
 
         if (
             $currentStatus->transitionRequiresPublishRight($requestedStatus)
-            && !$this->userMayPublishIn($categoryIds, $faqLanguage)
+            && !$this->isGranted(FaqAction::Publish, Placement::in($categoryIds, $faqLanguage))
         ) {
             throw new ForbiddenException(message: sprintf(
                 'User has no "%s" permission.',
