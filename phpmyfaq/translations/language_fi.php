@@ -1647,6 +1647,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Aloitussivun hero-kuva', 'Kuvan URL 
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Oikeus "%s" säilyttää kategoriarajoituksensa (%s). Niiden poistaminen tekisi oikeudesta rajoittamattoman, mikä ylittää oman alueesi. Pyydä ylläpitäjää, jonka aluetta ei ole rajoitettu, poistamaan ne.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Oikeus "%s" säilyttää kielirajoituksensa (%s). Niiden poistaminen tekisi oikeudesta rajoittamattoman, mikä ylittää oman alueesi. Pyydä ylläpitäjää, jonka aluetta ei ole rajoitettu, poistamaan ne.';
+$PMF_LANG['ad_group_error_unknown'] = 'Ryhmää ei ole olemassa.';
 $PMF_LANG['ad_menu_api_keys'] = 'API-avaimet';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 -asiakassovellukset';
 $PMF_LANG['msgApiKeyAdd'] = 'Lisää API-avain';

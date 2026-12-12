@@ -1857,6 +1857,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'تصویر هیرو صفحه شرو�
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'مجوز «%s» محدودیت‌های دسته‌بندی خود را حفظ می‌کند (%s). حذف آن‌ها مجوز را نامحدود می‌کند که فراتر از دامنهٔ خود شماست. از مدیری با دامنهٔ نامحدود بخواهید آن‌ها را حذف کند.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'مجوز «%s» محدودیت‌های زبان خود را حفظ می‌کند (%s). حذف آن‌ها مجوز را نامحدود می‌کند که فراتر از دامنهٔ خود شماست. از مدیری با دامنهٔ نامحدود بخواهید آن‌ها را حذف کند.';
+$PMF_LANG['ad_group_error_unknown'] = 'این گروه وجود ندارد.';
 $PMF_LANG['ad_menu_api_keys'] = 'کلیدهای API';
 $PMF_LANG['ad_menu_oauth2'] = 'کلاینت‌های OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'افزودن کلید API';

@@ -1833,6 +1833,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Obraz hero strony startowej', 'Adres
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Uprawnienie "%s" zachowuje ograniczenia kategorii (%s). Ich usunięcie uczyniłoby uprawnienie nieograniczonym, co wykracza poza Twój własny zakres. Poproś administratora z nieograniczonym zakresem o ich usunięcie.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Uprawnienie "%s" zachowuje ograniczenia językowe (%s). Ich usunięcie uczyniłoby uprawnienie nieograniczonym, co wykracza poza Twój własny zakres. Poproś administratora z nieograniczonym zakresem o ich usunięcie.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grupa nie istnieje.';
 $PMF_LANG['ad_menu_api_keys'] = 'Klucze API';
 $PMF_LANG['ad_menu_oauth2'] = 'Klienci OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Dodaj klucz API';

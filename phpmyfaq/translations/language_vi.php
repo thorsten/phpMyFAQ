@@ -1856,6 +1856,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Ảnh hero trang chủ', 'URL hoặc
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Quyền "%s" vẫn giữ các giới hạn mục (%s). Việc gỡ bỏ chúng sẽ khiến quyền này không còn bị giới hạn, vượt quá phạm vi của chính bạn. Hãy nhờ một quản trị viên có phạm vi không giới hạn gỡ bỏ chúng.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Quyền "%s" vẫn giữ các giới hạn ngôn ngữ (%s). Việc gỡ bỏ chúng sẽ khiến quyền này không còn bị giới hạn, vượt quá phạm vi của chính bạn. Hãy nhờ một quản trị viên có phạm vi không giới hạn gỡ bỏ chúng.';
+$PMF_LANG['ad_group_error_unknown'] = 'Nhóm không tồn tại.';
 $PMF_LANG['ad_menu_api_keys'] = 'Khóa API';
 $PMF_LANG['ad_menu_oauth2'] = 'Client OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Thêm khóa API';

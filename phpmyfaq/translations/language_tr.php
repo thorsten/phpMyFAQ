@@ -1862,6 +1862,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Başlangıç sayfası hero görseli'
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '"%s" yetkisi kategori kısıtlamalarını (%s) koruyor. Bunları kaldırmak yetkiyi kısıtlamasız hale getirir ve bu sizin kapsamınızı aşar. Kaldırılmaları için kapsamı kısıtlanmamış bir yöneticiye başvurun.';
 $PMF_LANG['ad_language_restrictions_kept'] = '"%s" yetkisi dil kısıtlamalarını (%s) koruyor. Bunları kaldırmak yetkiyi kısıtlamasız hale getirir ve bu sizin kapsamınızı aşar. Kaldırılmaları için kapsamı kısıtlanmamış bir yöneticiye başvurun.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grup mevcut değil.';
 $PMF_LANG['ad_menu_api_keys'] = 'API anahtarları';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 istemcileri';
 $PMF_LANG['msgApiKeyAdd'] = 'API anahtarı ekle';

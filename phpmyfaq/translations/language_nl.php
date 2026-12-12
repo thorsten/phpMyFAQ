@@ -1615,6 +1615,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hero-afbeelding van de startpagina',
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Het recht "%s" behoudt zijn categoriebeperkingen (%s). Door ze te verwijderen zou het recht onbeperkt worden, wat uw eigen bereik overschrijdt. Vraag een beheerder met een onbeperkt bereik om ze te verwijderen.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Het recht "%s" behoudt zijn taalbeperkingen (%s). Door ze te verwijderen zou het recht onbeperkt worden, wat uw eigen bereik overschrijdt. Vraag een beheerder met een onbeperkt bereik om ze te verwijderen.';
+$PMF_LANG['ad_group_error_unknown'] = 'De groep bestaat niet.';
 $PMF_LANG['ad_menu_api_keys'] = 'API-sleutels';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0-clients';
 $PMF_LANG['msgApiKeyAdd'] = 'API-sleutel toevoegen';

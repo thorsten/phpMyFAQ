@@ -1680,6 +1680,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'תמונת hero של דף הבית',
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'ההרשאה "%s" שומרת על הגבלות הקטגוריות שלה (%s). הסרתן תהפוך את ההרשאה לבלתי מוגבלת, וזה חורג מההיקף שלך. בקש ממנהל בעל היקף בלתי מוגבל להסיר אותן.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'ההרשאה "%s" שומרת על הגבלות השפות שלה (%s). הסרתן תהפוך את ההרשאה לבלתי מוגבלת, וזה חורג מההיקף שלך. בקש ממנהל בעל היקף בלתי מוגבל להסיר אותן.';
+$PMF_LANG['ad_group_error_unknown'] = 'הקבוצה אינה קיימת.';
 $PMF_LANG['ad_menu_api_keys'] = 'מפתחות API';
 $PMF_LANG['ad_menu_oauth2'] = 'לקוחות OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'הוסף מפתח API';

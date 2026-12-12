@@ -1865,6 +1865,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hero slika začetne strani', 'URL al
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Dovoljenje "%s" ohrani svoje omejitve kategorij (%s). Z njihovo odstranitvijo bi dovoljenje postalo neomejeno, kar presega vaš obseg. Za odstranitev prosite administratorja z neomejenim obsegom.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Dovoljenje "%s" ohrani svoje jezikovne omejitve (%s). Z njihovo odstranitvijo bi dovoljenje postalo neomejeno, kar presega vaš obseg. Za odstranitev prosite administratorja z neomejenim obsegom.';
+$PMF_LANG['ad_group_error_unknown'] = 'Skupina ne obstaja.';
 $PMF_LANG['ad_menu_api_keys'] = 'Ključi API';
 $PMF_LANG['ad_menu_oauth2'] = 'Odjemalci OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Dodaj ključ API';

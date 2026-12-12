@@ -1655,6 +1655,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'ภาพฮีโร่ของห
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'สิทธิ์ "%s" ยังคงข้อจำกัดด้านหัวข้อไว้ (%s) การลบข้อจำกัดออกจะทำให้สิทธิ์นี้ไม่มีข้อจำกัด ซึ่งเกินขอบเขตของคุณ โปรดขอให้ผู้ดูแลระบบที่มีขอบเขตไม่จำกัดเป็นผู้ลบ';
 $PMF_LANG['ad_language_restrictions_kept'] = 'สิทธิ์ "%s" ยังคงข้อจำกัดด้านภาษาไว้ (%s) การลบข้อจำกัดออกจะทำให้สิทธิ์นี้ไม่มีข้อจำกัด ซึ่งเกินขอบเขตของคุณ โปรดขอให้ผู้ดูแลระบบที่มีขอบเขตไม่จำกัดเป็นผู้ลบ';
+$PMF_LANG['ad_group_error_unknown'] = 'ไม่มีกลุ่มนี้';
 $PMF_LANG['ad_menu_api_keys'] = 'คีย์ API';
 $PMF_LANG['ad_menu_oauth2'] = 'ไคลเอนต์ OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'เพิ่มคีย์ API';

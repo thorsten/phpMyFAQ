@@ -1865,6 +1865,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Delwedd arwr y dudalen gartref', 'UR
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Mae\'r caniatâd "%s" yn cadw ei gyfyngiadau categori (%s). Byddai eu tynnu yn gwneud y caniatâd yn anghyfyngedig, sy\'n mynd y tu hwnt i\'ch cwmpas eich hun. Gofynnwch i weinyddwr sydd â chwmpas anghyfyngedig eu tynnu.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Mae\'r caniatâd "%s" yn cadw ei gyfyngiadau iaith (%s). Byddai eu tynnu yn gwneud y caniatâd yn anghyfyngedig, sy\'n mynd y tu hwnt i\'ch cwmpas eich hun. Gofynnwch i weinyddwr sydd â chwmpas anghyfyngedig eu tynnu.';
+$PMF_LANG['ad_group_error_unknown'] = 'Nid yw\'r grŵp yn bodoli.';
 $PMF_LANG['ad_menu_api_keys'] = 'Allweddi API';
 $PMF_LANG['ad_menu_oauth2'] = 'Cleientiaid OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Ychwanegu allwedd API';

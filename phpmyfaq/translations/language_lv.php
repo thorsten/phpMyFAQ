@@ -1860,6 +1860,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Sākumlapas hero attēls', 'Attēla 
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Atļauja „%s” saglabā savus kategoriju ierobežojumus (%s). To noņemšana padarītu atļauju neierobežotu, un tas pārsniedz jūsu tvērumu. Lūdziet administratoram ar neierobežotu tvērumu tos noņemt.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Atļauja „%s” saglabā savus valodu ierobežojumus (%s). To noņemšana padarītu atļauju neierobežotu, un tas pārsniedz jūsu tvērumu. Lūdziet administratoram ar neierobežotu tvērumu tos noņemt.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grupa neeksistē.';
 $PMF_LANG['ad_menu_api_keys'] = 'API atslēgas';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 klienti';
 $PMF_LANG['msgApiKeyAdd'] = 'Pievienot API atslēgu';

@@ -1855,6 +1855,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Kezdőlap hero képe', 'Nagy képern
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'A(z) "%s" jogosultság megtartja kategóriakorlátozásait (%s). Eltávolításukkal a jogosultság korlátlanná válna, ami meghaladja az Ön saját hatókörét. Kérjen meg egy korlátlan hatókörű adminisztrátort az eltávolításukra.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'A(z) "%s" jogosultság megtartja nyelvi korlátozásait (%s). Eltávolításukkal a jogosultság korlátlanná válna, ami meghaladja az Ön saját hatókörét. Kérjen meg egy korlátlan hatókörű adminisztrátort az eltávolításukra.';
+$PMF_LANG['ad_group_error_unknown'] = 'A csoport nem létezik.';
 $PMF_LANG['ad_menu_api_keys'] = 'API-kulcsok';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 kliensek';
 $PMF_LANG['msgApiKeyAdd'] = 'API-kulcs hozzáadása';

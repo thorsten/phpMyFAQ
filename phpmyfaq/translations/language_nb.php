@@ -1707,6 +1707,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hero-bilde på startsiden', 'URL ell
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Rettigheten "%s" beholder kategoribegrensningene sine (%s). Hvis de fjernes, blir rettigheten ubegrenset, noe som overskrider ditt eget område. Be en administrator med ubegrenset område om å fjerne dem.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Rettigheten "%s" beholder språkbegrensningene sine (%s). Hvis de fjernes, blir rettigheten ubegrenset, noe som overskrider ditt eget område. Be en administrator med ubegrenset område om å fjerne dem.';
+$PMF_LANG['ad_group_error_unknown'] = 'Gruppen finnes ikke.';
 $PMF_LANG['ad_menu_api_keys'] = 'API-nøkler';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0-klienter';
 $PMF_LANG['msgApiKeyAdd'] = 'Legg til API-nøkkel';

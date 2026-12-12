@@ -1750,6 +1750,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Immagine hero della pagina iniziale'
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Il permesso "%s" mantiene le sue restrizioni sulle categorie (%s). Rimuoverle renderebbe il permesso senza restrizioni, il che va oltre il tuo ambito. Chiedi a un amministratore con un ambito senza restrizioni di rimuoverle.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Il permesso "%s" mantiene le sue restrizioni sulle lingue (%s). Rimuoverle renderebbe il permesso senza restrizioni, il che va oltre il tuo ambito. Chiedi a un amministratore con un ambito senza restrizioni di rimuoverle.';
+$PMF_LANG['ad_group_error_unknown'] = 'Il gruppo non esiste.';
 $PMF_LANG['ad_menu_api_keys'] = 'Chiavi API';
 $PMF_LANG['ad_menu_oauth2'] = 'Client OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Aggiungi chiave API';

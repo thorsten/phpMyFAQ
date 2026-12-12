@@ -1863,6 +1863,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Image hero de la page d\'accueil', '
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Le droit "%s" conserve ses restrictions de catégories (%s). Les supprimer rendrait ce droit sans restriction, ce qui dépasse votre propre périmètre. Demandez à un administrateur disposant d\'un périmètre sans restriction de les supprimer.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Le droit "%s" conserve ses restrictions de langues (%s). Les supprimer rendrait ce droit sans restriction, ce qui dépasse votre propre périmètre. Demandez à un administrateur disposant d\'un périmètre sans restriction de les supprimer.';
+$PMF_LANG['ad_group_error_unknown'] = 'Le groupe n\'existe pas.';
 $PMF_LANG['ad_menu_api_keys'] = 'Clés API';
 $PMF_LANG['ad_menu_oauth2'] = 'Clients OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Ajouter une clé API';

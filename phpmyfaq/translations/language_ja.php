@@ -1615,6 +1615,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'スタートページのヒーロー
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '権限「%s」のカテゴリー制限（%s）は維持されます。制限を削除すると権限が無制限になり、あなた自身の範囲を超えてしまいます。削除するには、範囲に制限のない管理者に依頼してください。';
 $PMF_LANG['ad_language_restrictions_kept'] = '権限「%s」の言語制限（%s）は維持されます。制限を削除すると権限が無制限になり、あなた自身の範囲を超えてしまいます。削除するには、範囲に制限のない管理者に依頼してください。';
+$PMF_LANG['ad_group_error_unknown'] = 'グループが存在しません。';
 $PMF_LANG['ad_menu_api_keys'] = 'API キー';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 クライアント';
 $PMF_LANG['msgApiKeyAdd'] = 'API キーの追加';

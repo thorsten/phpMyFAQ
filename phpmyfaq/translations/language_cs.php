@@ -1639,6 +1639,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hero obrázek úvodní stránky', 'U
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Oprávnění "%s" si ponechává omezení kategorií (%s). Jejich odebráním by se oprávnění stalo neomezeným, což přesahuje váš vlastní rozsah. Požádejte o jejich odebrání administrátora s neomezeným rozsahem.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Oprávnění "%s" si ponechává jazyková omezení (%s). Jejich odebráním by se oprávnění stalo neomezeným, což přesahuje váš vlastní rozsah. Požádejte o jejich odebrání administrátora s neomezeným rozsahem.';
+$PMF_LANG['ad_group_error_unknown'] = 'Skupina neexistuje.';
 $PMF_LANG['ad_menu_api_keys'] = 'API klíče';
 $PMF_LANG['ad_menu_oauth2'] = 'Klienti OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Přidat API klíč';

@@ -1866,6 +1866,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hero slika početne stranice', 'URL 
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Dozvola "%s" zadržava svoja ograničenja kategorija (%s). Njihovim uklanjanjem dozvola bi postala neograničena, što prevazilazi vaš opseg. Zamolite administratora sa neograničenim opsegom da ih ukloni.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Dozvola "%s" zadržava svoja jezička ograničenja (%s). Njihovim uklanjanjem dozvola bi postala neograničena, što prevazilazi vaš opseg. Zamolite administratora sa neograničenim opsegom da ih ukloni.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grupa ne postoji.';
 $PMF_LANG['ad_menu_api_keys'] = 'API ključevi';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 klijenti';
 $PMF_LANG['msgApiKeyAdd'] = 'Dodaj API ključ';
