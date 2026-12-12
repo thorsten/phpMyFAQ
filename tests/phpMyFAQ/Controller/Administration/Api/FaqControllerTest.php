@@ -2201,6 +2201,10 @@ final class FaqControllerTest extends TestCase
      */
     public function testSaveOrderOfStickyFaqsReturnsSuccessWithValidCsrf(): void
     {
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
+
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
@@ -2229,6 +2233,10 @@ final class FaqControllerTest extends TestCase
      */
     public function testSaveOrderOfStickyFaqsReturnsUnauthorizedForInaccessibleFaqs(): void
     {
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
+
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
@@ -2249,6 +2257,75 @@ final class FaqControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
         self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        $this->removeCsrfCookie('order-stickyfaqs');
+    }
+
+    public function testSaveOrderOfStickyFaqsReturnsForbiddenForAnFaqOutsideTheCategoryScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 666);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [1],
+        ], JSON_THROW_ON_ERROR));
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->never())->method('setStickyFaqOrder');
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 666 in language "en".');
+        $controller->saveOrderOfStickyFaqs($request);
+    }
+
+    public function testSaveOrderOfStickyFaqsSavesTheOrderOfFaqsInsideTheCategoryScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1);
+        $this->seedFaqRecord(categoryId: 1, faqId: 2);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [2, 1],
+        ], JSON_THROW_ON_ERROR));
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([2, 1], 42, [-1])->willReturn(true);
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        self::assertSame(Response::HTTP_OK, $controller->saveOrderOfStickyFaqs($request)->getStatusCode());
+        $this->removeCsrfCookie('order-stickyfaqs');
+    }
+
+    public function testSaveOrderOfStickyFaqsStillAnswersAnEmptyListForARestrictedUser(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [],
+        ], JSON_THROW_ON_ERROR));
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([], 42, [-1])->willReturn(true);
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        self::assertSame(Response::HTTP_OK, $controller->saveOrderOfStickyFaqs($request)->getStatusCode());
         $this->removeCsrfCookie('order-stickyfaqs');
     }
 
