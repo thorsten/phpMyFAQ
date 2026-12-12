@@ -57,7 +57,25 @@ final readonly class AttachmentVoter implements ObjectVoter
             return AccessVerdict::forbidden('The attachment voter does not judge this subject.');
         }
 
-        foreach ($this->resolver->placementsOf($subject) as $placement) {
+        $placements = $this->resolver->placementsOf($subject);
+
+        // No placement at all: only a holder who may act everywhere is let through, as for an
+        // FAQ without translation. Anybody else is refused instead of granted without a check.
+        if ($placements === []) {
+            return $holder->scope->isUnrestricted()
+                ? AccessVerdict::granted()
+                : AccessVerdict::forbidden(
+                    $subject instanceof StoredAttachment
+                        ? sprintf('User has no "%s" permission for attachment %d.', $holder->right->name, $subject->id)
+                        : sprintf(
+                            'User has no "%s" permission for the attachments of FAQ %d.',
+                            $holder->right->name,
+                            $subject->id,
+                        ),
+                );
+        }
+
+        foreach ($placements as $placement) {
             $verdict = $holder->mayActIn($placement);
             if ($verdict->outcome !== AccessOutcome::Granted) {
                 return $verdict;
