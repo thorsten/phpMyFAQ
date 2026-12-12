@@ -261,7 +261,7 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         // A non-SuperAdmin must never be able to alter a SuperAdmin or protected account.
-        if (!$this->rightsDelegation()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()) {
+        if (!$this->userRights()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -344,7 +344,7 @@ final class UserController extends AbstractAdministrationApiController
 
         // Defense in depth: a non-SuperAdmin must never be able to alter a SuperAdmin or protected account,
         // even when isSelf would short-circuit the check above.
-        if (!$this->rightsDelegation()->mayTouchAccount($this->delegator(), $targetUser)->isAllowed()) {
+        if (!$this->userRights()->mayTouchAccount($this->delegator(), $targetUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -424,7 +424,7 @@ final class UserController extends AbstractAdministrationApiController
         //
         // The scope counts too: a right the acting user holds only for some categories or
         // languages does not cover an account holding it in a wider scope.
-        if (!$this->rightsDelegation()->mayManageAccount($this->delegator(), $currentUser)->isAllowed()) {
+        if (!$this->userRights()->mayManageAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -591,7 +591,7 @@ final class UserController extends AbstractAdministrationApiController
         // target's scope, so a right the acting user holds only for some categories or languages
         // does not cover a target holding it in a wider scope. A SuperAdmin or protected target is
         // out of reach of every non-SuperAdmin.
-        if (!$this->rightsDelegation()->mayManageAccount($this->delegator(), $user)->isAllowed()) {
+        if (!$this->userRights()->mayManageAccount($this->delegator(), $user)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -745,7 +745,7 @@ final class UserController extends AbstractAdministrationApiController
         $user = new User($this->configuration);
         if (!$user->getUserById($userId, allowBlockedUsers: true)) {
             // Who may not hand the rights out is refused before learning whether the account exists.
-            $verdict = $this->rightsDelegation()->mayHandOutUserRights($this->delegator(), $userRights);
+            $verdict = $this->userRights()->mayHandOutUserRights($this->delegator(), $userRights);
             if (!$verdict->isAllowed()) {
                 return $this->refusalResponse($verdict);
             }
@@ -753,7 +753,7 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        $outcome = $this->rightsDelegation()->replaceUserRights($this->delegator(), $user, $userRights);
+        $outcome = $this->userRights()->replaceUserRights($this->delegator(), $user, $userRights);
         if ($outcome->isRefused()) {
             return $this->refusalResponse($outcome->verdict());
         }
@@ -885,7 +885,7 @@ final class UserController extends AbstractAdministrationApiController
         $user = new User($this->configuration);
         if (!$user->getUserById($userId)) {
             // A missing account has no stored restrictions, so only the plain refusal applies.
-            $verdict = $this->rightsDelegation()->mayHandOutUserRight($this->delegator(), $rightId, $languages);
+            $verdict = $this->userRights()->mayHandOutUserRight($this->delegator(), $rightId, $languages);
             if (!$verdict->isAllowed()) {
                 return $this->refusalResponse($verdict);
             }
@@ -897,7 +897,7 @@ final class UserController extends AbstractAdministrationApiController
             ? $user->perm->getUserLanguageRestrictions($userId, $rightId)
             : [];
 
-        $outcome = $this->rightsDelegation()->restrictUserRight($this->delegator(), $user, $rightId, $languages);
+        $outcome = $this->userRights()->restrictUserRight($this->delegator(), $user, $rightId, $languages);
         if ($outcome->isRefused()) {
             $clearsStoredRestrictions = $languages === [] && $storedLanguages !== [];
             $exceedsScope = in_array(
