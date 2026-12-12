@@ -1,4 +1,3 @@
-phpMyFAQ\Controller\Administration\Api\CategoryController::updateOrder
 phpMyFAQ\Controller\Administration\Api\FaqController::search
 phpMyFAQ\Controller\Administration\CategoryController::add
 phpMyFAQ\Controller\Administration\CategoryController::hierarchy

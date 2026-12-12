@@ -124,4 +124,41 @@ final class RightHolderTest extends TestCase
             'User has no "FAQ_EDIT" permission for language "xx".',
         ];
     }
+
+    /**
+     * Only a scope that is not restricted by category covers the whole category tree; a
+     * restriction to languages alone leaves every category covered, so it is granted too.
+     */
+    #[DataProvider('wholeCategoryTreeProvider')]
+    public function testMayActInTheWholeCategoryTree(RightScope $scope, bool $isSuperAdmin, string $expected): void
+    {
+        $verdict = new RightHolder(PermissionType::CATEGORY_EDIT, $scope, $isSuperAdmin)->mayActInWholeCategoryTree();
+
+        self::assertSame($expected, $verdict->reason);
+        self::assertSame($expected === '' ? AccessOutcome::Granted : AccessOutcome::Forbidden, $verdict->outcome);
+    }
+
+    /**
+     * @return iterable<string, array{RightScope, bool, string}> '' means granted
+     */
+    public static function wholeCategoryTreeProvider(): iterable
+    {
+        $refused = 'User has no "CATEGORY_EDIT" permission to reorder the category tree.';
+
+        yield 'unrestricted' => [RightScope::unrestricted(), false, ''];
+        yield 'superadmin' => [RightScope::unrestricted(), true, ''];
+        yield 'restricted to languages only' => [RightScope::ofGrants(new RightGrant(null, ['de'])), false, ''];
+        yield 'restricted to categories' => [RightScope::ofGrants(new RightGrant([1, 2])), false, $refused];
+        yield 'restricted to categories in a language' => [
+            RightScope::ofGrants(new RightGrant([1], ['de'])),
+            false,
+            $refused,
+        ];
+        yield 'one grant without category restriction' => [
+            RightScope::ofGrants(new RightGrant([1]), new RightGrant(null, ['en'])),
+            false,
+            '',
+        ];
+        yield 'no grant' => [RightScope::none(), false, $refused];
+    }
 }
