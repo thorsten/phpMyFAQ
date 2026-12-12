@@ -28,10 +28,12 @@ use phpMyFAQ\Configuration;
 /**
  * Reads the placements of stored FAQs and attachments from the database.
  */
-final readonly class StoredObjectPlacements implements ObjectPlacementResolver
+final class StoredObjectPlacements implements ObjectPlacementResolver
 {
+    private ?Relation $categoryRelation = null;
+
     public function __construct(
-        private Configuration $configuration,
+        private readonly Configuration $configuration,
     ) {
     }
 
@@ -90,8 +92,15 @@ final readonly class StoredObjectPlacements implements ObjectPlacementResolver
         return $this->ofTranslation($attachment->getRecordId(), $attachment->getRecordLang());
     }
 
+    /**
+     * Building a Category loads the whole category tree, so the relation is built once and
+     * reused for every placement this resolver is asked for.
+     */
     private function categoryRelation(): Relation
     {
-        return new Relation($this->configuration, new Category($this->configuration, [], withPermission: false));
+        return $this->categoryRelation ??= new Relation(
+            $this->configuration,
+            new Category($this->configuration, [], withPermission: false),
+        );
     }
 }
