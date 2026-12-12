@@ -34,7 +34,7 @@ use phpMyFAQ\Permission\RightScope;
  * may not open, so every such listing narrows its rows with this scope.
  *
  * The scope follows the rules the edit page enforces through
- * AbstractController::userHasPermissionForCategoriesInLanguage(): a category-restricted editor may edit
+ * RightHolder::mayActIn(): a category-restricted editor may edit
  * an FAQ only if every one of its categories is permitted, and never an FAQ without a category.
  * That is stricter than ReadScope, which admits an FAQ as soon as one category is permitted.
  */

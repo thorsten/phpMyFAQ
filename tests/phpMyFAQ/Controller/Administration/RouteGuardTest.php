@@ -35,10 +35,8 @@ final class RouteGuardTest extends TestCase
      */
     private const array PERMISSION_CHECK_METHODS = [
         'userHasPermission',
-        'userHasPermissionForCategories',
-        'userHasPermissionForLanguage',
-        'userMayPublish',
-        'userMayPublishIn',
+        'denyUnlessGranted',
+        'isGranted',
         'userMay',
     ];
 

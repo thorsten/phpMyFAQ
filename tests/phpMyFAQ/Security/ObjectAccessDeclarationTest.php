@@ -55,15 +55,23 @@ final class ObjectAccessDeclarationTest extends TestCase
     /** A route with one of these path parameters names an object, whatever class it is in. */
     private const array OBJECT_ROUTE_PARAMETERS = ['faqId', 'categoryId', 'attachmentId'];
 
-    /** Methods still using the scope helpers. The list may only shrink; it is deleted in the last stage. */
-    private const array NOT_YET_MIGRATED = [];
-
-    /** Scope helpers that the voters replace. A name is added here in the stage that removes its last caller. */
-    private const array REMOVED_HELPERS = [];
+    /** Scope helpers that the voters replace. No controller may call a method of these names again. */
+    private const array REMOVED_HELPERS = [
+        'userHasPermissionForCategoriesInLanguage',
+        'userHasPermissionForCategories',
+        'userHasPermissionForLanguage',
+        'userHoldsRightInLanguage',
+        'userMayPublishIn',
+        'userMayPublish',
+        'userMayReadFaqForEditing',
+        'userHasPermissionForFaq',
+        'restrictToAllowedCategories',
+        'userMayEditFaq',
+    ];
 
     public function testEveryObjectRouteDeclaresItsObjectChecks(): void
     {
-        $exempt = [...self::NOT_YET_MIGRATED, ...self::noObjectRoutes()];
+        $exempt = self::noObjectRoutes();
         $undeclared = array_values(array_filter(
             self::objectRoutes(),
             static fn(string $controllerMethod): bool => (
@@ -86,17 +94,17 @@ final class ObjectAccessDeclarationTest extends TestCase
     public function testNoRouteIsBothExemptAndDeclared(): void
     {
         $both = array_values(array_filter(
-            [...self::NOT_YET_MIGRATED, ...self::noObjectRoutes()],
+            self::noObjectRoutes(),
             self::isDeclared(...),
         ));
 
-        self::assertSame([], $both, 'Remove these from the allowlist or from no-object-routes.txt: ' . implode(', ', $both));
+        self::assertSame([], $both, 'Remove these from no-object-routes.txt: ' . implode(', ', $both));
     }
 
     public function testEveryExemptEntryIsAnObjectRoute(): void
     {
         $unknown = array_values(array_diff(
-            [...self::NOT_YET_MIGRATED, ...self::noObjectRoutes()],
+            self::noObjectRoutes(),
             self::objectRoutes(),
         ));
 

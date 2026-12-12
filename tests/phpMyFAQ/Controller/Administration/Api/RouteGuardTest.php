@@ -33,9 +33,7 @@ final class RouteGuardTest extends TestCase
     private const array GUARD_METHODS = [
         'userIsAuthenticated',
         'userHasPermission',
-        'userHasPermissionForCategories',
-        'userHasPermissionForLanguage',
-        'userMayPublish',
+        'denyUnlessGranted',
         'hasValidToken',
     ];
 

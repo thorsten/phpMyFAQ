@@ -197,7 +197,11 @@ abstract class ControllerWebTestCase extends WebTestCase
         $this->ensureNativeSession();
         $this->clearAuthenticationSession();
 
-        if (!$authenticateAdmin || $context !== 'admin' || in_array($uri, ['/login', '/authenticate'], true)) {
+        if (
+            !$authenticateAdmin
+            || !in_array($context, ['admin', 'admin-api'], true)
+            || in_array($uri, ['/login', '/authenticate'], true)
+        ) {
             return;
         }
 

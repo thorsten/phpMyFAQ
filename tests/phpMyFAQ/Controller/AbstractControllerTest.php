@@ -89,29 +89,6 @@ class AbstractControllerTest extends TestCase
                 return $this->captchaCodeIsValid($request);
             }
 
-            public function userHasPermissionForCategoriesPublic(PermissionType $permissionType, array $ids): void
-            {
-                $this->userHasPermissionForCategories($permissionType, $ids);
-            }
-
-            public function userHasPermissionForLanguagePublic(PermissionType $permissionType, string $lang): void
-            {
-                $this->userHasPermissionForLanguage($permissionType, $lang);
-            }
-
-            public function userHasPermissionForCategoriesInLanguagePublic(
-                PermissionType $permissionType,
-                array $ids,
-                string $lang,
-            ): void {
-                $this->userHasPermissionForCategoriesInLanguage($permissionType, $ids, $lang);
-            }
-
-            public function userMayPublishInPublic(array $categoryIds, string $language): bool
-            {
-                return $this->userMayPublishIn($categoryIds, $language);
-            }
-
             public function userMayPublic(PermissionType $permissionType): bool
             {
                 return $this->userMay($permissionType);
@@ -797,7 +774,7 @@ class AbstractControllerTest extends TestCase
 
         $this->expectException(UnauthorizedHttpException::class);
 
-        $this->abstractController->userHasPermissionForCategoriesPublic(PermissionType::FAQ_EDIT, [1]);
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inAnyLanguage([1]));
     }
 
     public function testUserHasPermissionForLanguageThrowsWhenNotLoggedIn(): void
@@ -806,14 +783,14 @@ class AbstractControllerTest extends TestCase
 
         $this->expectException(UnauthorizedHttpException::class);
 
-        $this->abstractController->userHasPermissionForLanguagePublic(PermissionType::FAQ_EDIT, 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inLanguage('en'));
     }
 
     public function testUserMayPublishInReturnsFalseWhenNotLoggedIn(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(false);
 
-        $this->assertFalse($this->abstractController->userMayPublishInPublic([1], 'en'));
+        $this->assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1], 'en')));
     }
 
     public function testUserMayPublishInReturnsFalseWithoutLanguagePermission(): void
@@ -825,7 +802,7 @@ class AbstractControllerTest extends TestCase
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant(languages: ['de'])));
 
-        $this->assertFalse($this->abstractController->userMayPublishInPublic([1], 'en'));
+        $this->assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1], 'en')));
     }
 
     public function testUserMayPublishInReturnsFalseWithoutCategoryPermission(): void
@@ -835,7 +812,7 @@ class AbstractControllerTest extends TestCase
         $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant([1])));
 
-        $this->assertFalse($this->abstractController->userMayPublishInPublic([1, 2], 'en'));
+        $this->assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1, 2], 'en')));
     }
 
     public function testUserMayPublishInReturnsTrueWithinScope(): void
@@ -845,18 +822,17 @@ class AbstractControllerTest extends TestCase
         $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant([1, 2])));
 
-        $this->assertTrue($this->abstractController->userMayPublishInPublic([1, 2], 'en'));
+        $this->assertTrue($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1, 2], 'en')));
     }
 
     public function testUserMayPublishInDoesNotMergeRestrictionsOfSeparateGrants(): void
     {
         $this->actAsUserHoldingGermanEverywhereAndCategoryOne();
-        $this->permissionMock->method('hasPermission')->willReturn(true);
 
-        $this->assertFalse($this->abstractController->userMayPublishInPublic([2], 'en'));
-        $this->assertFalse($this->abstractController->userMayPublishInPublic([], 'en'));
-        $this->assertTrue($this->abstractController->userMayPublishInPublic([2], 'de'));
-        $this->assertTrue($this->abstractController->userMayPublishInPublic([1], 'en'));
+        $this->assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([2], 'en')));
+        $this->assertFalse($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([], 'en')));
+        $this->assertTrue($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([2], 'de')));
+        $this->assertTrue($this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1], 'en')));
     }
 
     public function testCategoriesInLanguageRequiresAuthentication(): void
@@ -865,13 +841,14 @@ class AbstractControllerTest extends TestCase
 
         $this->expectException(UnauthorizedHttpException::class);
 
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [1], 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'en'));
     }
 
     public function testCategoriesInLanguageDeniesLanguageWithoutAnyGrant(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant(languages: ['de'])));
@@ -879,75 +856,80 @@ class AbstractControllerTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for language "en".');
 
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [1], 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'en'));
     }
 
     public function testLanguageCheckDeniesUnsupportedLanguageCodeEvenForAnUnrestrictedRight(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->currentUserMock->method('isSuperAdmin')->willReturn(false);
         $this->permissionMock->method('getScopeForRight')->willReturn(RightScope::unrestricted());
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for language "not-a-language".');
 
-        $this->abstractController->userHasPermissionForLanguagePublic(PermissionType::FAQ_EDIT, 'not-a-language');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inLanguage('not-a-language'));
     }
 
     public function testLanguageCheckAllowsLanguageCoveredByAnyGrant(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant([1], ['de'])));
 
-        $this->abstractController->userHasPermissionForLanguagePublic(PermissionType::FAQ_EDIT, 'de');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inLanguage('de'));
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for language "en".');
 
-        $this->abstractController->userHasPermissionForLanguagePublic(PermissionType::FAQ_EDIT, 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inLanguage('en'));
     }
 
     public function testCategoryCheckAllowsCategoryCoveredByAnyGrant(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant([1], ['de'])));
 
-        $this->abstractController->userHasPermissionForCategoriesPublic(PermissionType::FAQ_EDIT, [1]);
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inAnyLanguage([1]));
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 2.');
 
-        $this->abstractController->userHasPermissionForCategoriesPublic(PermissionType::FAQ_EDIT, [1, 2]);
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inAnyLanguage([1, 2]));
     }
 
     public function testCategoryCheckDeniesUncategorizedContentToCategoryRestrictedUser(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant([1])));
 
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for uncategorized content.');
 
-        $this->abstractController->userHasPermissionForCategoriesPublic(PermissionType::FAQ_EDIT, []);
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inAnyLanguage([]));
     }
 
     public function testCategoryCheckAllowsUncategorizedContentWithAGrantWithoutCategoryRestriction(): void
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant(languages: ['de'])));
 
-        $this->abstractController->userHasPermissionForCategoriesPublic(PermissionType::FAQ_EDIT, [0]);
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::inAnyLanguage([0]));
 
         $this->addToAssertionCount(1);
     }
@@ -963,7 +945,7 @@ class AbstractControllerTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 2 in language "en".');
 
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [2], 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([2], 'en'));
     }
 
     public function testCategoriesInLanguageDeniesUncategorizedContentOutsideTheLanguageOfTheGlobalGrant(): void
@@ -973,16 +955,16 @@ class AbstractControllerTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for uncategorized content in language "en".');
 
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [0], 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([0], 'en'));
     }
 
     public function testCategoriesInLanguageAllowsWhatASingleGrantCovers(): void
     {
         $this->actAsUserHoldingGermanEverywhereAndCategoryOne();
 
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [2], 'de');
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [], 'de');
-        $this->abstractController->userHasPermissionForCategoriesInLanguagePublic(PermissionType::FAQ_EDIT, [1], 'en');
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([2], 'de'));
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([], 'de'));
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'en'));
 
         $this->addToAssertionCount(1);
     }
@@ -995,6 +977,7 @@ class AbstractControllerTest extends TestCase
     {
         $this->currentUserMock->method('isLoggedIn')->willReturn(true);
         $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
         $this->permissionMock
             ->method('getScopeForRight')
             ->willReturn(RightScope::ofGrants(new RightGrant(languages: ['de']), new RightGrant([1])));
