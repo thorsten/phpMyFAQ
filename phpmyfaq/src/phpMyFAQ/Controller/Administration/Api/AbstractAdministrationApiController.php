@@ -28,6 +28,7 @@ use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\Delegation\Delegator;
 use phpMyFAQ\Security\Delegation\RightsDelegation;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -59,7 +60,8 @@ abstract class AbstractAdministrationApiController extends AbstractController
 
     protected function rightsDelegation(): RightsDelegation
     {
-        return $this->rightsDelegation ??= new RightsDelegation();
+        return $this->rightsDelegation ??=
+            new RightsDelegation(CurrentUser::getCurrentUser($this->configuration)->perm);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace phpMyFAQ\Security\Delegation;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
+use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\User;
@@ -99,7 +100,21 @@ final class RightsDelegationTest extends TestCase
 
     private function delegation(): RightsDelegation
     {
-        return new RightsDelegation();
+        return new RightsDelegation($this->store);
+    }
+
+    /** A group holding the given rights; languages per right ([] = all). */
+    private function group(array $languagesByRight): int
+    {
+        $groupId = $this->store->addGroup(['name' => 'Group ' . uniqid(), 'description' => '', 'auto_join' => 0]);
+        foreach ($languagesByRight as $rightId => $languages) {
+            $this->store->grantGroupRight($groupId, $rightId);
+            if ($languages !== []) {
+                $this->store->setLanguageRestrictions($groupId, $rightId, $languages);
+            }
+        }
+
+        return $groupId;
     }
 
     public function testASuperAdminReplacesUserRights(): void
@@ -341,5 +356,103 @@ final class RightsDelegationTest extends TestCase
         self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayTouchAccount($delegator, $protected)->refusal());
         self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayManageAccount($delegator, $superAdmin)->refusal());
         self::assertTrue($this->delegation()->mayManageAccount($this->superAdmin(), $protected)->isAllowed());
+    }
+
+    /** Advisory 2026-06-14. */
+    public function testAGroupDoesNotGetARightTheDelegatorLacks(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, [$this->add, $this->edit]);
+
+        self::assertSame(Refusal::RightNotHeld, $outcome->verdict()->refusal());
+        self::assertSame($this->edit, $outcome->verdict()->rightId());
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+    }
+
+    /** Advisory 2026-11-16. */
+    public function testAnEmptyListDoesNotStripAGroupHoldingARightTheDelegatorLacks(): void
+    {
+        $groupId = $this->group([$this->edit => []]);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, []);
+
+        self::assertSame(Refusal::TargetRightsNotHeld, $outcome->verdict()->refusal());
+        self::assertSame([$this->edit], $this->store->getGroupRights($groupId));
+    }
+
+    /** Advisory 2026-10-03. */
+    public function testAKeptGroupRightKeepsItsLanguageRestriction(): void
+    {
+        $groupId = $this->group([$this->add => ['fr']]);
+
+        $outcome = $this->delegation()->replaceGroupRights($this->superAdmin(), $groupId, [$this->add, $this->edit]);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame(['fr'], $this->store->getLanguageRestrictions($groupId, $this->add));
+        self::assertEqualsCanonicalizing([$this->add, $this->edit], $this->store->getGroupRights($groupId));
+    }
+
+    public function testANewGroupRightIsRestrictedToTheDelegatorsScope(): void
+    {
+        $groupId = $this->group([]);
+        $delegator = $this->delegatorHolding(60, [$this->add => ['de']]);
+
+        self::assertTrue($this->delegation()->replaceGroupRights($delegator, $groupId, [$this->add])->isDone());
+        self::assertSame(['de'], $this->store->getLanguageRestrictions($groupId, $this->add));
+    }
+
+    public function testAGroupRightHeldInAWiderScopeIsNotTakenAway(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $delegator = $this->delegatorHolding(60, [$this->add => ['de']]);
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, []);
+
+        self::assertSame(Refusal::ChangeExceedsScope, $outcome->verdict()->refusal());
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+    }
+
+    /** Advisory 2026-10-03: category restrictions of a group need a scope check. */
+    public function testCategoryRestrictionsOfAGroupAreJudgedAgainstTheDelegatorsScope(): void
+    {
+        $groupId = $this->group([]);
+        $delegator = $this->delegatorHolding(60, [$this->add => ['de']]);
+
+        // The group does not hold the right: an unrestricted restriction list is a hand-out in every language.
+        $outcome = $this->delegation()->restrictGroupRightToCategories($delegator, $groupId, $this->add, [1]);
+
+        self::assertSame(Refusal::HandOutExceedsScope, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getCategoryRestrictions($groupId, $this->add));
+        self::assertTrue(
+            $this->delegation()->restrictGroupRightToCategories($this->superAdmin(), $groupId, $this->add, [1])->isDone(),
+        );
+        self::assertSame([1], $this->store->getCategoryRestrictions($groupId, $this->add));
+    }
+
+    public function testLanguageRestrictionsOfAHeldGroupRightAreJudgedByWhatChanges(): void
+    {
+        $groupId = $this->group([$this->add => ['de', 'fr']]);
+        $delegator = $this->delegatorHolding(60, [$this->add => ['de', 'en']]);
+
+        self::assertTrue(
+            $this->delegation()->restrictGroupRightToLanguages($delegator, $groupId, $this->add, ['en', 'fr'])->isDone(),
+        );
+        self::assertSame(
+            Refusal::ChangeExceedsScope,
+            $this->delegation()->restrictGroupRightToLanguages($delegator, $groupId, $this->add, [])->verdict()->refusal(),
+        );
+    }
+
+    public function testGroupOperationsAreRefusedWhenTheStoreHasNoGroups(): void
+    {
+        $delegation = new RightsDelegation(new BasicPermission($this->configuration));
+
+        self::assertSame(
+            Refusal::GroupsDisabled,
+            $delegation->replaceGroupRights($this->superAdmin(), 1, [])->verdict()->refusal(),
+        );
     }
 }
