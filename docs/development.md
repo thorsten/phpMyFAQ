@@ -687,6 +687,11 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
   superadmin as well. Removing a leftover membership of an account that no longer exists stays
   allowed.
 
+The rights of auto-join groups are handed to every new account, including self-registered ones.
+They count as generally granted, so the delegation rule does not judge them when an account is
+created (`user/add`). Putting a right into an auto-join group therefore hands it to everyone, which
+is why `changeGroup()` judges switching the auto-join flag on by the rights of the group.
+
 Do not read a right's scope or call a write method of the permission classes (`grantUserRight()`,
 `setCategoryRestrictions()`, `addToGroup()`, `changeGroup()` and the like) in a controller.
 `tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does. It
