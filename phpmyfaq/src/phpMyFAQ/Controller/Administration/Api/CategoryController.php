@@ -134,7 +134,14 @@ final class CategoryController extends AbstractAdministrationApiController
 
             // Ids <= 0 name no category: Placement drops them, which leaves a question about
             // uncategorized content that only a holder without category restriction may ask.
-            $this->denyUnlessGranted(CategoryAction::Edit, Placement::inAnyLanguage($categories));
+            $placement = Placement::inAnyLanguage($categories);
+            $this->denyUnlessGranted(CategoryAction::Edit, $placement);
+
+            // Read only what was checked. Without any positive id the request passed the check
+            // as uncategorized content and keeps reading the ids it sent.
+            if ($placement->categoryIds !== null && $placement->categoryIds !== []) {
+                $categories = $placement->categoryIds;
+            }
         }
 
         return $this->json([
