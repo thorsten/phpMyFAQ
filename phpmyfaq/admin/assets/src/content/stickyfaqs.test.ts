@@ -1,7 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { handleStickyFaqs } from './stickyfaqs';
 
-vi.mock('sortablejs', () => ({ default: { create: vi.fn() } }));
+const { sortableOption } = vi.hoisted(() => ({ sortableOption: vi.fn() }));
+
+vi.mock('sortablejs', () => ({ default: { create: vi.fn(() => ({ option: sortableOption })) } }));
 
 vi.mock('bootstrap', () => {
   const showFn = vi.fn();
@@ -34,8 +36,11 @@ import { pushErrorNotification, pushNotification } from '../../../../assets/src/
 import { updateStickyFaqsOrder, removeStickyFaq } from '../api/sticky-faqs';
 
 describe('handleStickyFaqs', () => {
+  const reload = vi.fn();
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal('location', { ...window.location, reload });
     document.body.innerHTML = '';
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -44,6 +49,7 @@ describe('handleStickyFaqs', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('should do nothing when #stickyFAQs element does not exist', () => {
@@ -368,6 +374,149 @@ describe('handleStickyFaqs', () => {
 
     expect(pushErrorNotification).toHaveBeenCalledWith('No permission');
     expect(orderOnPage()).toEqual(['2', '1']);
+  });
+
+  it('should lock dragging while a save and its rollback are running', async () => {
+    let answer: (response: { error: string }) => void = () => {};
+    (updateStickyFaqsOrder as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+
+    document.body.innerHTML = `
+      <div id="stickyFAQs" data-csrf="csrf-token">
+        <div class="list-group-item" data-pmf-faqid="1">Item 1</div>
+        <div class="list-group-item" data-pmf-faqid="2">Item 2</div>
+      </div>
+    `;
+
+    handleStickyFaqs();
+
+    const options = (Sortable.create as ReturnType<typeof vi.fn>).mock.calls[0][1] as Record<string, unknown>;
+    const onEnd = options.onEnd as (event: { from: HTMLElement }) => Promise<void>;
+    const stickyFAQs = document.getElementById('stickyFAQs') as HTMLElement;
+
+    stickyFAQs.prepend(stickyFAQs.lastElementChild as HTMLElement);
+    const saving = onEnd({ from: stickyFAQs });
+
+    expect(sortableOption.mock.calls).toEqual([['disabled', true]]);
+
+    answer({ error: 'No permission' });
+    await saving;
+
+    expect(Array.from(stickyFAQs.children).map((item) => item.getAttribute('data-pmf-faqid'))).toEqual(['1', '2']);
+    expect(sortableOption.mock.calls).toEqual([
+      ['disabled', true],
+      ['disabled', false],
+    ]);
+  });
+
+  it('should restore the rows themselves, even when two rows carry the same FAQ id', async () => {
+    (updateStickyFaqsOrder as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'No permission' });
+
+    document.body.innerHTML = `
+      <div id="stickyFAQs" data-csrf="csrf-token">
+        <div class="list-group-item" data-pmf-faqid="1">German</div>
+        <div class="list-group-item" data-pmf-faqid="2">Other</div>
+        <div class="list-group-item" data-pmf-faqid="1">English</div>
+      </div>
+    `;
+
+    handleStickyFaqs();
+
+    const options = (Sortable.create as ReturnType<typeof vi.fn>).mock.calls[0][1] as Record<string, unknown>;
+    const onEnd = options.onEnd as (event: { from: HTMLElement }) => Promise<void>;
+    const stickyFAQs = document.getElementById('stickyFAQs') as HTMLElement;
+
+    // The user drags the middle row to the end.
+    stickyFAQs.append(stickyFAQs.children[1] as HTMLElement);
+    await onEnd({ from: stickyFAQs });
+
+    expect(Array.from(stickyFAQs.children).map((item) => item.textContent)).toEqual(['German', 'Other', 'English']);
+  });
+
+  it('should not bring back a row that left the list while the save was running', async () => {
+    let answer: (response: { error: string }) => void = () => {};
+    (updateStickyFaqsOrder as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+
+    document.body.innerHTML = `
+      <div id="stickyFAQs" data-csrf="csrf-token">
+        <div class="list-group-item" data-pmf-faqid="1">Item 1</div>
+        <div class="list-group-item" data-pmf-faqid="2">Item 2</div>
+        <div class="list-group-item" data-pmf-faqid="3">Item 3</div>
+      </div>
+    `;
+
+    handleStickyFaqs();
+
+    const options = (Sortable.create as ReturnType<typeof vi.fn>).mock.calls[0][1] as Record<string, unknown>;
+    const onEnd = options.onEnd as (event: { from: HTMLElement }) => Promise<void>;
+    const stickyFAQs = document.getElementById('stickyFAQs') as HTMLElement;
+
+    stickyFAQs.prepend(stickyFAQs.lastElementChild as HTMLElement);
+    const saving = onEnd({ from: stickyFAQs });
+    (stickyFAQs.querySelector('[data-pmf-faqid="2"]') as HTMLElement).remove();
+
+    answer({ error: 'No permission' });
+    await saving;
+
+    expect(Array.from(stickyFAQs.children).map((item) => item.getAttribute('data-pmf-faqid'))).toEqual(['1', '3']);
+  });
+
+  it('should reload the page instead of rolling back when the outcome of the save is unknown', async () => {
+    (updateStickyFaqsOrder as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Failed to fetch'));
+
+    document.body.innerHTML = `
+      <div id="stickyFAQs" data-csrf="csrf-token">
+        <div class="list-group-item" data-pmf-faqid="1">Item 1</div>
+        <div class="list-group-item" data-pmf-faqid="2">Item 2</div>
+      </div>
+    `;
+
+    handleStickyFaqs();
+
+    const options = (Sortable.create as ReturnType<typeof vi.fn>).mock.calls[0][1] as Record<string, unknown>;
+    const onEnd = options.onEnd as (event: { from: HTMLElement }) => Promise<void>;
+    const stickyFAQs = document.getElementById('stickyFAQs') as HTMLElement;
+
+    stickyFAQs.prepend(stickyFAQs.lastElementChild as HTMLElement);
+    await onEnd({ from: stickyFAQs });
+
+    expect(pushErrorNotification).toHaveBeenCalledWith('Failed to fetch');
+    // The server may have stored the new order, so the former one is not put back.
+    expect(Array.from(stickyFAQs.children).map((item) => item.getAttribute('data-pmf-faqid'))).toEqual(['2', '1']);
+    // Dragging stays locked until the page shows the stored order again.
+    expect(sortableOption.mock.calls).toEqual([['disabled', true]]);
+    expect(reload).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(2000);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not reload the page when the server refuses the order', async () => {
+    (updateStickyFaqsOrder as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'No permission' });
+
+    document.body.innerHTML = `
+      <div id="stickyFAQs" data-csrf="csrf-token">
+        <div class="list-group-item" data-pmf-faqid="1">Item 1</div>
+      </div>
+    `;
+
+    handleStickyFaqs();
+
+    const options = (Sortable.create as ReturnType<typeof vi.fn>).mock.calls[0][1] as Record<string, unknown>;
+    const onEnd = options.onEnd as (event: { from: HTMLElement }) => Promise<void>;
+
+    await onEnd({ from: document.getElementById('stickyFAQs') as HTMLElement });
+    vi.advanceTimersByTime(10000);
+
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('should call updateStickyFaqsOrder on Sortable onEnd callback', async () => {

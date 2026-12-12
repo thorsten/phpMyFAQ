@@ -67,6 +67,11 @@ const showConfirmModal = (message: string): Promise<boolean> => {
   });
 };
 
+type SaveOutcome = 'saved' | 'refused' | 'unknown';
+
+/** Time the error message stays readable before the page reloads, in milliseconds. */
+const RELOAD_DELAY = 2000;
+
 export const handleStickyFaqs = (): void => {
   const stickyFAQs = document.getElementById('stickyFAQs') as HTMLElement | null;
 
@@ -74,9 +79,9 @@ export const handleStickyFaqs = (): void => {
     return;
   }
 
-  let savedOrder = orderOf(stickyFAQs);
+  let savedRows = Array.from(stickyFAQs.children);
 
-  Sortable.create(stickyFAQs, {
+  const sortable = Sortable.create(stickyFAQs, {
     animation: 150,
     draggable: '.list-group-item',
     handle: '.drag-handle',
@@ -84,14 +89,26 @@ export const handleStickyFaqs = (): void => {
     filter: '.sortable-disabled',
     dataIdAttr: 'data-pmf-faqid',
     onEnd: async (event: Sortable.SortableEvent) => {
-      const currentOrder = event.from ? orderOf(event.from) : [];
-      if (await saveStatus(currentOrder, stickyFAQs)) {
-        savedOrder = currentOrder;
+      // One save at a time: a second drag must not start before this one is settled.
+      sortable.option('disabled', true);
+
+      const outcome = await saveOrder(event.from ? orderOf(event.from) : [], stickyFAQs);
+
+      if (outcome === 'unknown') {
+        // The server may or may not have stored the order. Only a reload shows which one it
+        // kept, so dragging stays locked until then.
+        setTimeout(() => window.location.reload(), RELOAD_DELAY);
         return;
       }
 
-      // The server kept the former order, so the page must not show the rejected one.
-      restoreOrder(stickyFAQs, savedOrder);
+      if (outcome === 'saved') {
+        savedRows = Array.from(stickyFAQs.children);
+      } else {
+        // The server kept the former order, so the page must not show the rejected one.
+        restoreRows(stickyFAQs, savedRows);
+      }
+
+      sortable.option('disabled', false);
     },
   });
 
@@ -166,22 +183,20 @@ const orderOf = (container: HTMLElement): string[] =>
     .map((item) => item.getAttribute('data-pmf-faqid'))
     .filter((id): id is string => id !== null);
 
-const restoreOrder = (container: HTMLElement, order: string[]): void => {
-  const items = Array.from(container.children);
-
-  order.forEach((faqId) => {
-    const item = items.find((candidate) => candidate.getAttribute('data-pmf-faqid') === faqId);
-    if (item) {
-      container.appendChild(item);
-    }
-  });
+/**
+ * Puts the rows back in the order they were saved in. A row that left the list in the
+ * meantime stays out.
+ */
+const restoreRows = (container: HTMLElement, rows: Element[]): void => {
+  rows.filter((row) => row.parentNode === container).forEach((row) => container.appendChild(row));
 };
 
 /**
- * Saves the order and tells whether the server accepted it. Only an answer that carries
- * `success` counts: a refusal may arrive without an `error` property.
+ * Saves the order and tells what became of it. Only an answer that carries `success` counts
+ * as saved: a refusal may arrive without an `error` property. A request that fails without
+ * such an answer leaves it unknown whether the server stored the order.
  */
-const saveStatus = async (currentOrder: string[], container: HTMLElement): Promise<boolean> => {
+const saveOrder = async (currentOrder: string[], container: HTMLElement): Promise<SaveOutcome> => {
   const successAlert = document.getElementById('successAlert');
   const csrf = container.getAttribute('data-csrf') || '';
 
@@ -196,12 +211,14 @@ const saveStatus = async (currentOrder: string[], container: HTMLElement): Promi
   try {
     const response = await updateStickyFaqsOrder(currentOrder, csrf);
     if (!response?.success) {
-      throw new Error(response?.error || 'The order could not be saved.');
+      pushErrorNotification(response?.error || 'The order could not be saved.');
+
+      return 'refused';
     }
 
     pushNotification(response.success);
 
-    return true;
+    return 'saved';
   } catch (error) {
     if (error instanceof Error) {
       pushErrorNotification(error.message);
@@ -210,6 +227,6 @@ const saveStatus = async (currentOrder: string[], container: HTMLElement): Promi
       pushErrorNotification('The order could not be saved.');
     }
 
-    return false;
+    return 'unknown';
   }
 };

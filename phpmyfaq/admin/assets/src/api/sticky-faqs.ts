@@ -13,7 +13,7 @@
  * @since     2026-01-18
  */
 
-import { fetchJson } from './fetch-wrapper';
+import { fetchJson, fetchWrapper } from './fetch-wrapper';
 
 export interface StickyOrderResponse {
   success?: string;
@@ -27,12 +27,17 @@ export interface RemoveStickyResponse {
 
 /**
  * Update the order of sticky FAQs
+ *
+ * Resolves with the answer of the server, which carries `success` when the order was stored
+ * and is a refusal otherwise. Rejects when it is unknown whether the order was stored: the
+ * request failed, the server answered with a 5xx status, or the answer cannot be read.
+ *
  * @param faqIds Array of FAQ IDs in the new order
  * @param csrf CSRF token
  * @returns Promise with the API response
  */
 export const updateStickyFaqsOrder = async (faqIds: string[], csrf: string): Promise<StickyOrderResponse> => {
-  return (await fetchJson('./api/faqs/sticky/order', {
+  const response = await fetchWrapper('./api/faqs/sticky/order', {
     method: 'POST',
     headers: {
       Accept: 'application/json, text/plain, */*',
@@ -42,7 +47,17 @@ export const updateStickyFaqsOrder = async (faqIds: string[], csrf: string): Pro
       faqIds,
       csrf,
     }),
-  })) as StickyOrderResponse;
+  });
+
+  if (response.status >= 500) {
+    throw new Error(response.statusText || 'The server failed to save the order.');
+  }
+
+  try {
+    return (await response.json()) as StickyOrderResponse;
+  } catch {
+    throw new Error('The server sent an unreadable answer.');
+  }
 };
 
 /**

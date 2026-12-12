@@ -5,6 +5,7 @@ import * as fetchWrapperModule from './fetch-wrapper';
 // Mock the fetch-wrapper module
 vi.mock('./fetch-wrapper', () => ({
   fetchJson: vi.fn(),
+  fetchWrapper: vi.fn(),
 }));
 
 describe('sticky-faqs API', () => {
@@ -17,19 +18,22 @@ describe('sticky-faqs API', () => {
   });
 
   describe('updateStickyFaqsOrder', () => {
+    const answer = (status: number, body: string, statusText = ''): Response =>
+      new Response(body, { status, statusText, headers: { 'Content-Type': 'application/json' } });
+
     it('should update sticky FAQ order successfully', async () => {
       const mockResponse = {
         success: 'Order updated successfully',
       };
 
-      vi.spyOn(fetchWrapperModule, 'fetchJson').mockResolvedValue(mockResponse);
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(answer(200, JSON.stringify(mockResponse)));
 
       const faqIds = ['1', '2', '3'];
       const csrf = 'test-csrf-token';
 
       const result = await updateStickyFaqsOrder(faqIds, csrf);
 
-      expect(fetchWrapperModule.fetchJson).toHaveBeenCalledWith('./api/faqs/sticky/order', {
+      expect(fetchWrapperModule.fetchWrapper).toHaveBeenCalledWith('./api/faqs/sticky/order', {
         method: 'POST',
         headers: {
           Accept: 'application/json, text/plain, */*',
@@ -49,11 +53,11 @@ describe('sticky-faqs API', () => {
         success: 'Order updated',
       };
 
-      vi.spyOn(fetchWrapperModule, 'fetchJson').mockResolvedValue(mockResponse);
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(answer(200, JSON.stringify(mockResponse)));
 
       const result = await updateStickyFaqsOrder([], 'csrf-token');
 
-      expect(fetchWrapperModule.fetchJson).toHaveBeenCalledWith(
+      expect(fetchWrapperModule.fetchWrapper).toHaveBeenCalledWith(
         './api/faqs/sticky/order',
         expect.objectContaining({
           method: 'POST',
@@ -70,17 +74,39 @@ describe('sticky-faqs API', () => {
     it('should handle API error response', async () => {
       const mockError = new Error('API Error');
 
-      vi.spyOn(fetchWrapperModule, 'fetchJson').mockRejectedValue(mockError);
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockRejectedValue(mockError);
 
       await expect(updateStickyFaqsOrder(['1'], 'csrf-token')).rejects.toThrow('API Error');
     });
 
+    it('should return the refusal of the server', async () => {
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(
+        answer(403, JSON.stringify({ status: 403, detail: 'Forbidden' }))
+      );
+
+      await expect(updateStickyFaqsOrder(['1'], 'csrf-token')).resolves.toEqual({ status: 403, detail: 'Forbidden' });
+    });
+
+    it('should reject when the server fails, because the order may have been stored', async () => {
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(
+        answer(500, JSON.stringify({ error: 'Broken' }), 'Internal Server Error')
+      );
+
+      await expect(updateStickyFaqsOrder(['1'], 'csrf-token')).rejects.toThrow('Internal Server Error');
+    });
+
+    it('should reject when the answer cannot be read', async () => {
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(answer(200, '<html>Bad gateway</html>'));
+
+      await expect(updateStickyFaqsOrder(['1'], 'csrf-token')).rejects.toThrow('The server sent an unreadable answer.');
+    });
+
     it('should send correct request body format', async () => {
-      vi.spyOn(fetchWrapperModule, 'fetchJson').mockResolvedValue({ success: 'OK' });
+      vi.spyOn(fetchWrapperModule, 'fetchWrapper').mockResolvedValue(answer(200, JSON.stringify({ success: 'OK' })));
 
       await updateStickyFaqsOrder(['10', '20', '30'], 'my-csrf');
 
-      const callArgs = vi.mocked(fetchWrapperModule.fetchJson).mock.calls[0];
+      const callArgs = vi.mocked(fetchWrapperModule.fetchWrapper).mock.calls[0];
       const requestBody = JSON.parse(callArgs[1]?.body as string);
 
       expect(requestBody).toEqual({
