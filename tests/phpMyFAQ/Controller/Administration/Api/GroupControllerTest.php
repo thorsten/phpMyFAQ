@@ -3038,4 +3038,42 @@ final class GroupControllerTest extends TestCase
         self::assertSame($expectedError, $decoded['error']);
         $this->removeCsrfCookie($page);
     }
+
+    /**
+     * Deleting a group takes every member out of it, so a non-SuperAdmin who covers the rights
+     * of the group still may not delete it while a SuperAdmin is a member.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteGroupRejectsAGroupWithASuperAdminMemberForANonSuperAdmin(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faquser_right (user_id, right_id) VALUES (1, %d)',
+            $this->rightId(PermissionType::GROUP_DELETE),
+        ));
+        $this->seedMemberOfTestGroup(77, 'active', 1);
+
+        $permission = new MediumPermission($this->configuration);
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('delete-group');
+        $this->setCsrfCookie('delete-group', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createScopedContainer($session, $permission));
+
+        $response = $controller->deleteGroup(
+            new Request(content: json_encode([
+                'groupId' => self::TEST_GROUP_ID,
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('delete-group');
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame('Editors', $permission->getGroupName(self::TEST_GROUP_ID));
+        self::assertSame([77], $this->memberIdsOfTestGroup());
+    }
 }

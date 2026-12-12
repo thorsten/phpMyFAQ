@@ -672,8 +672,10 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
   factor, deleting it) and changing, deleting or changing the members of a group need all of
   them.
 - `TargetPrivileged`: the target is a superadmin or protected account, which a non-superadmin
-  never alters, nor adds to or removes from the member list of a group. Deleting a group and
-  replacing its rights are judged by the rights of the group alone, whoever its members are.
+  never alters, nor adds to or removes from the member list of a group. Deleting a group takes
+  every member out of it, so a non-superadmin does not delete a group with a superadmin or
+  protected member either. Replacing the rights of a group is judged by the rights of the group
+  alone, whoever its members are.
 - `StatusReserved`: the status `protected` may only be assigned by a superadmin.
 - `GroupSupportMissing`: the permission backend of the acting user cannot enumerate group
   rights, so the rights of the group cannot be proven to be held and the operation is refused.
