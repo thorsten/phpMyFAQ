@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Security\Delegation;
 
+use LogicException;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
 
@@ -73,8 +74,8 @@ final class DelegationRule
     public function holdsAll(Delegator $delegator, array $rightIds, Refusal $refusal): DelegationVerdict
     {
         foreach ($rightIds as $rightId) {
-            if (!$delegator->holds((int) $rightId)) {
-                return DelegationVerdict::refused($refusal, (int) $rightId);
+            if (!$delegator->holds($rightId)) {
+                return DelegationVerdict::refused($refusal, $rightId);
             }
         }
 
@@ -119,9 +120,18 @@ final class DelegationRule
     /**
      * The grant a right is handed out in when the acting user passes on all they hold. Ask
      * mayHandOutAsOneGrant() first: a right that is not held has no such grant.
+     *
+     * @throws LogicException if the right cannot be handed out as one grant
      */
     public function widestSingleGrant(Delegator $delegator, int $rightId): RightGrant
     {
+        if (!$this->mayHandOutAsOneGrant($delegator, $rightId)->isAllowed()) {
+            throw new LogicException(sprintf(
+                'The right %d cannot be handed out as one grant; ask mayHandOutAsOneGrant() first.',
+                $rightId,
+            ));
+        }
+
         $scope = $delegator->scopeOf($rightId);
 
         return new RightGrant($scope->categoryIdsInAnyLanguage(), $scope->languagesInAnyCategory());
@@ -132,16 +142,22 @@ final class DelegationRule
      * Restriction rows stored ahead of the grant are kept. An acting user whose own scope is
      * restricted (a non-null list) hands the right out within that scope only: the stored
      * restriction is narrowed to the languages they hold, and an unrestricted or disjoint
-     * restriction becomes exactly their own scope.
+     * restriction becomes exactly their own scope. An empty own scope (a right held in no
+     * language) is refused, as an empty list would read as unrestricted.
      *
      * @param array<string>      $storedLanguages
      * @param array<string>|null $ownLanguages    null means every language
      * @return array<string>
+     * @throws LogicException if the acting user holds the right in no language
      */
     public function narrowLanguages(array $storedLanguages, ?array $ownLanguages): array
     {
         if ($ownLanguages === null) {
             return $storedLanguages;
+        }
+
+        if ($ownLanguages === []) {
+            throw new LogicException('A right held in no language cannot be handed out.');
         }
 
         $languages = array_values(array_intersect($storedLanguages, $ownLanguages));
@@ -161,7 +177,7 @@ final class DelegationRule
             return DelegationVerdict::allowed();
         }
 
-        return $targetIsSuperAdmin || $targetStatus === 'protected'
+        return $targetIsSuperAdmin || strtolower($targetStatus) === 'protected'
             ? DelegationVerdict::refused(Refusal::TargetPrivileged)
             : DelegationVerdict::allowed();
     }
