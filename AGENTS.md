@@ -249,14 +249,16 @@ To add a new route:
    `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
    `#[Authenticated]` route also has to be added to `public-routes.txt` /
    `authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
-   in the method body; the only access check that belongs there is the object check of step 4.
+   in the method body; the only access checks that belong there are the object check of step 4
+   and `userMay()` for single data elements.
 4. If the route acts on an FAQ, a category or an attachment, ask in the method body whether the
-   user may do that with exactly this object: `$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language))`,
+   user may do that with exactly this object:
+   `$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language))`,
    or `$this->isGranted(...)` where a refusal only hides a control or drops a row. Actions and
    subjects live in `phpMyFAQ\Security\ObjectAccess`. A stored object is `new StoredFaq($faqId)`
    (all translations), `new StoredFaqInLanguage($faqId, $language)` (one translation, as on the
-   edit page and the translate route) or `new StoredAttachment($attachmentId)`. A category, and the place new
-   content goes to, is a `Placement`: `Placement::in($categoryIds, $language)` when both are
+   edit page and the translate route) or `new StoredAttachment($attachmentId)`. A category, and
+   the place new content goes to, is a `Placement`: `Placement::in($categoryIds, $language)` when both are
    known, `Placement::inAnyLanguage($categoryIds)` when no language is involved,
    `Placement::inLanguage($language)` when no category is known yet. Both calls check the
    action's right first and then its category and language scope. Declare the action with
