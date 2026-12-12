@@ -638,6 +638,30 @@ final class CategoryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR)));
     }
 
+    public function testTranslationsReturnsForbiddenForACategoryOutsideTheScope(): void
+    {
+        $request = new Request();
+        $request->attributes->set('categoryId', 666);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666.');
+        $controller->translations($request);
+    }
+
+    public function testTranslationsAnswersForACategoryInsideTheScope(): void
+    {
+        $request = new Request();
+        $request->attributes->set('categoryId', 1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        self::assertSame(Response::HTTP_OK, $controller->translations($request)->getStatusCode());
+    }
+
     private function setCsrfCookie(string $page, string $token): void
     {
         $_COOKIE['pmf-csrf-token-' . substr(md5($page), 0, 10)] = $token;
