@@ -194,6 +194,18 @@ need a review with a green build before a manual merge. When handling a major up
    new lockfile — static analysis catches missing classes, only tests catch changed behaviour.
 4. Never merge with a red build, even if the failure looks unrelated.
 
+## Rights Delegation
+
+Rights, restrictions, groups and memberships are written on behalf of an acting user only by
+`phpMyFAQ\Security\Delegation\UserRightsDelegation` (accounts and their direct rights) and
+`phpMyFAQ\Security\Delegation\GroupRightsDelegation` (groups, their rights, restrictions and
+members). A controller validates the request, calls one operation with `$this->userRights()` or
+`$this->groupRights()` and `$this->delegator()`, and maps the `Refusal` of a refused
+`DelegationOutcome` to a response. The rule itself ("nobody grants, revokes or changes more than
+they hold themselves, and never outside their scope") lives in `DelegationRule`; do not read a
+right's scope or call a write method of the permission classes in a controller.
+`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does.
+
 ## Dependency Injection
 
 Services are registered in `phpmyfaq/src/services.php`.

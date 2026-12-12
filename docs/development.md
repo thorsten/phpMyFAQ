@@ -626,6 +626,64 @@ The listener judges only successful responses (status 2xx or 3xx) that were not 
 exception. A request that was refused, or that failed before it knew its object, is never
 judged.
 
+### 12.6.14 Rights delegation
+
+An administrator who holds a right that lets them manage accounts or groups may hand out only
+what they hold themselves: nobody grants, revokes or changes more than they hold, and never
+outside their scope (the categories and languages the right is restricted to). Superadmins hold
+every right in every scope. This rule lives in `phpMyFAQ\Security\Delegation`; the controllers of
+the rights administration do not apply it themselves.
+
+- `DelegationRule` is the pure rule. It reads and writes nothing and judges the values it is
+  given, answering with a `DelegationVerdict`: allowed, or refused with a `Refusal`.
+- `Delegator` is the acting user as the rule sees them. It answers whether they hold a right and
+  in which scope. The superadmin special case lives there and nowhere else.
+- `UserRightsDelegation` handles accounts and their direct rights. It writes through the
+  permission object of the target account. Its operations are `mayHandOutUserRights()`,
+  `mayHandOutUserRight()`, `replaceUserRights()`, `restrictUserRight()`, `mayTouchAccount()`,
+  `mayManageAccount()` and `mayAssignStatus()`.
+- `GroupRightsDelegation` handles groups. It writes through the permission store it is
+  constructed with. Its operations are `replaceGroupRights()`,
+  `restrictGroupRightToCategories()`, `restrictGroupRightToLanguages()`,
+  `replaceGroupMembers()`, `changeGroup()` and `deleteGroup()`.
+
+Two permission objects are involved and never merged: what the acting user holds is read through
+`Delegator::permission()`, every write goes through the store of the service. An operation asks
+the rule first and writes only when it allows. A write operation answers with a
+`DelegationOutcome` that is done, refused (before any write, with the `DelegationVerdict`) or
+failed (a write did not succeed). The `may...` operations return the `DelegationVerdict` itself.
+Within one operation the order of writes is fixed: stored restrictions are captured, then rights
+are revoked, then restricted, then granted. A right is restricted before it is granted, so a
+failed restriction never leaves an unrestricted right behind.
+
+A controller validates the request, calls one operation with `$this->userRights()`,
+`$this->groupRights()` and `$this->delegator()` from `AbstractAdministrationApiController`, and
+maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
+
+- `RightNotHeld`: the acting user does not hold the right they want to hand out.
+- `SeparateGrants`: the right is held through separate grants that do not add up to one grant,
+  for example German in every category through one grant and category 1 in every language
+  through another.
+- `HandOutExceedsScope`: a new grant would reach beyond the acting user's scope.
+- `ChangeExceedsScope`: a change or removal would touch something outside the acting user's
+  scope.
+- `TargetRightsNotHeld`: the target account or group holds a right the acting user does not
+  cover. Taking over an account (activating it, changing its e-mail address, resetting its second
+  factor, deleting it) and changing, deleting or changing the members of a group need all of
+  them.
+- `TargetPrivileged`: the target is a superadmin or protected account, which a non-superadmin
+  never alters.
+- `StatusReserved`: the status `protected` may only be assigned by a superadmin.
+- `GroupSupportMissing`: the permission backend of the acting user cannot enumerate group
+  rights, so the rights of the group cannot be proven to be held and the operation is refused.
+- `GroupsDisabled`: the permission store has no groups.
+
+Do not read a right's scope or call a write method of the permission classes (`grantUserRight()`,
+`setCategoryRestrictions()`, `addToGroup()`, `changeGroup()` and the like) in a controller.
+`tests/phpMyFAQ/Security/Delegation/DelegationContractTest.php` fails when a controller does; the
+only calls it accepts are `changeGroup()` and `deleteGroup()` on `$this->groupRights()` in
+`GroupController`.
+
 ## 12.7 Builtin Twig Extensions
 
 phpMyFAQ v4 and later use the Twig template engine for the frontend and the backend.
