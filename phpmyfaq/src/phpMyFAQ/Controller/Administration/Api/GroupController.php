@@ -279,7 +279,11 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         if ($outcome->isRefused()) {
-            return $this->refusalResponse($outcome->verdict(), '', '');
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Group permissions are not enabled.',
+                Translation::getString(key: 'msgNoPermission'),
+            );
         }
 
         if ($outcome->isFailed()) {
@@ -396,7 +400,11 @@ final class GroupController extends AbstractAdministrationApiController
         }
 
         if ($outcome->isRefused()) {
-            return $this->refusalResponse($outcome->verdict(), '', '');
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Group permissions are not enabled.',
+                Translation::getString(key: 'msgNoPermission'),
+            );
         }
 
         if ($outcome->isFailed()) {
