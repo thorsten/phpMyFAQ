@@ -547,8 +547,8 @@ Every routed controller method declares who may call it with exactly one attribu
 `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
 `#[Authenticated]` route also has to be added to `public-routes.txt` /
 `authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
-in the method body; the only access check that belongs there is the object check described in
-the next section.
+in the method body; the only access checks that belong there are the object check described in
+the next section and `userMay()` for single data elements.
 
 ### 12.6.13 Object access
 
