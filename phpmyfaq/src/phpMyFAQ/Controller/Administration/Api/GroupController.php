@@ -40,7 +40,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/* @mago-expect lint:cyclomatic-complexity - each endpoint validates its payload and the acting user's scope inline; split planned with the admin API rework */
 /* @mago-expect lint:kan-defect - permission-level guards on every endpoint raise the score; split planned with the admin API rework */
 final class GroupController extends AbstractAdministrationApiController
 {
@@ -457,36 +456,28 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get('ad_group_error_noName')], Response::HTTP_BAD_REQUEST);
         }
 
-        $autoJoin = (bool) ($data['autoJoin'] ?? false);
-
-        // Enabling auto-join makes every newly registered user inherit this group's rights,
-        // so a non-SuperAdmin may only enable it on a group whose rights they fully hold
-        // (same escalation rule as membership management, fail closed).
-        if ($autoJoin) {
-            $denied = $this->denyUnlessGroupRightsHeld(
-                $groupId,
-                'Cannot enable auto-join without group permission support.',
-                'Cannot enable auto-join on a group whose rights you do not hold.',
-            );
-            if ($denied instanceof JsonResponse) {
-                return $denied;
-            }
-        }
-
-        $currentUser = CurrentUser::getCurrentUser($this->configuration);
-        if (!$currentUser->perm instanceof MediumPermission) {
-            return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
-        }
-
         $groupData = [
             'name' => $name,
             'description' => Filter::filterVar($data['description'] ?? '', FILTER_SANITIZE_SPECIAL_CHARS, ''),
-            'auto_join' => $autoJoin,
+            'auto_join' => (bool) ($data['autoJoin'] ?? false),
         ];
 
-        if (!$currentUser->perm->changeGroup($groupId, $groupData)) {
+        // Enabling auto-join makes every newly registered user inherit this group's rights, so
+        // the delegation service lets a non-SuperAdmin do it only for a group whose rights they hold.
+        $outcome = $this->rightsDelegation()->changeGroup($this->delegator(), $groupId, $groupData);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Cannot enable auto-join without group permission support.',
+                'Cannot enable auto-join on a group whose rights you do not hold.',
+            );
+        }
+
+        if ($outcome->isFailed()) {
             return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+
+        $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $this->adminLog?->log($this->currentUser, AdminLogType::GROUP_EDIT->value . ':' . $groupId);
 
@@ -494,7 +485,7 @@ final class GroupController extends AbstractAdministrationApiController
             'success' => sprintf(
                 '%s %s %s',
                 Translation::getString('ad_msg_savedsuc_1'),
-                $currentUser->perm->getGroupName($groupId),
+                $currentUser->perm instanceof MediumPermission ? $currentUser->perm->getGroupName($groupId) : '',
                 Translation::getString('ad_msg_savedsuc_2'),
             ),
         ], Response::HTTP_OK);
@@ -534,41 +525,20 @@ final class GroupController extends AbstractAdministrationApiController
             static fn(int $id): bool => $id > 0,
         ));
 
-        // A non-SuperAdmin may only manage membership of a group whose rights they fully hold
-        // themselves, in at least the language and category scope the group holds them in.
-        // Otherwise an administrator with the delegable GROUP_EDIT right could join themselves
-        // (or anyone else) to a privileged group and inherit rights, or a wider scope for a
-        // right, they do not possess (privilege escalation via group membership inheritance).
-        $denied = $this->denyUnlessGroupRightsHeld(
-            $groupId,
-            'Cannot manage group membership without group permission support.',
-            'Cannot manage a group whose rights you do not hold.',
-        );
-        if ($denied instanceof JsonResponse) {
-            return $denied;
+        $outcome = $this->rightsDelegation()->replaceGroupMembers($this->delegator(), $groupId, $memberIds);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Cannot manage group membership without group permission support.',
+                'Cannot manage a group whose rights you do not hold.',
+            );
+        }
+
+        if ($outcome->isFailed()) {
+            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
-        if (!$currentUser->perm instanceof MediumPermission) {
-            return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        if (!$currentUser->perm->removeAllUsersFromGroup($groupId)) {
-            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-
-        $failed = false;
-        foreach ($memberIds as $memberId) {
-            if ($currentUser->perm->addToGroup($memberId, $groupId)) {
-                continue;
-            }
-
-            $failed = true;
-        }
-
-        if ($failed) {
-            return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
 
         $this->adminLog?->log($this->currentUser, AdminLogType::GROUP_EDIT->value . ' (members):' . $groupId);
 
@@ -576,7 +546,7 @@ final class GroupController extends AbstractAdministrationApiController
             'success' => sprintf(
                 '%s %s %s',
                 Translation::getString('ad_msg_savedsuc_1'),
-                $currentUser->perm->getGroupName($groupId),
+                $currentUser->perm instanceof MediumPermission ? $currentUser->perm->getGroupName($groupId) : '',
                 Translation::getString('ad_msg_savedsuc_2'),
             ),
         ], Response::HTTP_OK);
@@ -808,26 +778,16 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'Invalid group ID.'], Response::HTTP_BAD_REQUEST);
         }
 
-        // A non-SuperAdmin may only delete a group whose rights they fully hold themselves, in at
-        // least the language and category scope the group holds them in. Deleting a group destroys
-        // the rights, memberships and restrictions it carries, so without this an administrator
-        // holding the delegable GROUP_DELETE right could tear down privileges they do not possess
-        // and could not grant, join or manage through any of the other, privilege-gated endpoints.
-        $denied = $this->denyUnlessGroupRightsHeld(
-            $groupId,
-            'Cannot delete a group without group permission support.',
-            'Cannot delete a group whose rights you do not hold.',
-        );
-        if ($denied instanceof JsonResponse) {
-            return $denied;
+        $outcome = $this->rightsDelegation()->deleteGroup($this->delegator(), $groupId);
+        if ($outcome->isRefused()) {
+            return $this->refusalResponse(
+                $outcome->verdict(),
+                'Cannot delete a group without group permission support.',
+                'Cannot delete a group whose rights you do not hold.',
+            );
         }
 
-        $currentUser = CurrentUser::getCurrentUser($this->configuration);
-        if (!$currentUser->perm instanceof MediumPermission) {
-            return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        if (!$currentUser->perm->deleteGroup($groupId)) {
+        if ($outcome->isFailed()) {
             return $this->json([
                 'error' => Translation::get('ad_group_error_delete'),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
