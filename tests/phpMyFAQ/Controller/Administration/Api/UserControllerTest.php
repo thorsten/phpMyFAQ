@@ -3399,6 +3399,39 @@ final class UserControllerTest extends TestCase
     }
 
     /**
+     * At the basic level the scope of a blocked account reads as empty, so a delegated administrator
+     * holding the right for one language only must not count as covering it.
+     *
+     * @throws \Exception
+     */
+    public function testActivateForbidsALanguageScopedAdministratorToActivateABlockedAccountAtBasicLevel(): void
+    {
+        $this->seedCurrentUserSession();
+        $faqAdd = $this->seedScopedUserAdministrator(['de']);
+        $blockedId = $this->seedManagedUser(login: 'blocked-unrestricted', status: 'blocked');
+        $this->grantUserRight($blockedId, $faqAdd);
+        // Without the login row an unguarded activation would fail on the new password, not on the rights.
+        self::assertNotFalse($this->dbHandle->query(
+            "INSERT INTO faquserlogin (login, pass, domain) VALUES ('blocked-unrestricted', '', '')",
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $token = $this->primeCsrf($session, 'activate-user');
+        $controller = $this->buildController(
+            $session,
+            $this->buildScopedActingUser(new BasicPermission($this->configuration)),
+        );
+
+        $response = $controller->activate($this->jsonRequest(['csrfToken' => $token, 'userId' => $blockedId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame('basic', $this->configuration->get('security.permLevel'));
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame('blocked', $this->accountStatus($blockedId));
+    }
+
+    /**
      * @throws \Exception
      */
     public function testActivatePassesTheAuthorizationForANonSuperAdminHoldingTheRightsOfTheAccount(): void

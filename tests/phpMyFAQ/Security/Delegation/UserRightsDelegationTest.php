@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Security\Delegation;
 
+use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -259,6 +260,54 @@ final class UserRightsDelegationTest extends TestCase
         self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayTouchAccount($delegator, $protected)->refusal());
         self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayManageAccount($delegator, $superAdmin)->refusal());
         self::assertTrue($this->delegation()->mayManageAccount($this->superAdmin(), $protected)->isAllowed());
+    }
+
+    /**
+     * At the basic level the scope of a blocked account reads as empty, although its rights list
+     * holds the right. Read as empty, it would be covered by every delegator.
+     */
+    public function testABlockedAccountAtBasicLevelIsManagedOnlyByAnUnrestrictedHolderOfItsRights(): void
+    {
+        $this->configuration->set('security.permLevel', 'basic');
+        $target = $this->account(50, 'blocked');
+        $this->store->grantUserRight(50, $this->add);
+
+        $restricted = $this->basicDelegatorHolding(60, [$this->add => ['de']]);
+        $unrestricted = $this->basicDelegatorHolding(61, [$this->add => []]);
+
+        self::assertSame(
+            Refusal::TargetRightsNotHeld,
+            $this->delegation()->mayManageAccount($restricted, $target)->refusal(),
+        );
+        self::assertTrue($this->delegation()->mayManageAccount($unrestricted, $target)->isAllowed());
+        self::assertTrue($this->delegation()->mayManageAccount($this->superAdmin(), $target)->isAllowed());
+    }
+
+    public function testAnActiveAccountAtBasicLevelIsManagedWithinTheScopeOfItsRights(): void
+    {
+        $this->configuration->set('security.permLevel', 'basic');
+        $target = $this->account(50);
+        $this->store->grantUserRight(50, $this->add);
+        $this->store->setUserLanguageRestrictions(50, $this->add, ['de']);
+
+        $covering = $this->basicDelegatorHolding(60, [$this->add => ['de']]);
+        $narrower = $this->basicDelegatorHolding(61, [$this->add => ['en']]);
+
+        self::assertTrue($this->delegation()->mayManageAccount($covering, $target)->isAllowed());
+        self::assertSame(
+            Refusal::TargetRightsNotHeld,
+            $this->delegation()->mayManageAccount($narrower, $target)->refusal(),
+        );
+    }
+
+    /**
+     * @param array<int, array<string>> $languagesByRight
+     */
+    private function basicDelegatorHolding(int $userId, array $languagesByRight): Delegator
+    {
+        $this->delegatorHolding($userId, $languagesByRight);
+
+        return Delegator::acting($userId, false, new BasicPermission($this->configuration));
     }
 
     public function testTheStatusProtectedIsReservedForASuperAdmin(): void

@@ -21,6 +21,7 @@ namespace phpMyFAQ\Security\Delegation;
 
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\User;
 
 /**
@@ -232,9 +233,23 @@ final class UserRightsDelegation
         $userId = $target->getUserId();
         $scopes = [];
         foreach ($target->perm->getAllUserRights($userId) as $rightId) {
-            $scopes[(int) $rightId] = $target->perm->getScopeForRight($userId, (int) $rightId);
+            $scopes[(int) $rightId] = $this->scopeOfListedRight($target->perm->getScopeForRight(
+                $userId,
+                (int) $rightId,
+            ));
         }
 
         return $this->rule->coversAll($delegator, $scopes);
+    }
+
+    /**
+     * The scope of a right the account's rights list names. An empty scope cannot be what the
+     * account holds: the basic permission level reads no scope for a blocked account, although its
+     * rights list names the right. Read as empty, every acting user would cover it, so it counts
+     * as unrestricted.
+     */
+    private function scopeOfListedRight(RightScope $scope): RightScope
+    {
+        return $scope->isEmpty() ? RightScope::unrestricted() : $scope;
     }
 }
