@@ -790,9 +790,13 @@ final class FaqController extends AbstractAdministrationApiController
      */
     #[Route(path: 'faq/permissions/{faqId}', name: 'admin.api.faq.permissions', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit)]
     public function listPermissions(Request $request): JsonResponse
     {
         $faqId = (int) Filter::filterVar($request->attributes->get(key: 'faqId'), FILTER_VALIDATE_INT);
+
+        // Record permissions are shared by every translation of the FAQ.
+        $this->denyUnlessGranted(FaqAction::Edit, new StoredFaq($faqId));
 
         $faqPermission = new FaqPermission($this->configuration);
 

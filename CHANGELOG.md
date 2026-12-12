@@ -16,6 +16,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - removed the per-session visitor tracking, visits are only counted per day (Thorsten)
 - migrated codebase using PHP 8.5 language features (Thorsten)
 - changed the access control of all routes to mandatory declarations by attribute, a route without one is refused with 403 (Thorsten)
+- fixed the permissions of an FAQ being readable outside the category and language scope of the edit right (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

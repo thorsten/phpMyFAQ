@@ -520,6 +520,8 @@ final class FaqControllerTest extends TestCase
      */
     public function testListPermissionsReturnsPermissionArraysForAuthenticatedUser(): void
     {
+        $this->seedFaqRecord();
+
         $controller = $this->createController();
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -531,6 +533,34 @@ final class FaqControllerTest extends TestCase
         self::assertArrayHasKey('group', $payload);
         self::assertIsArray($payload['user']);
         self::assertIsArray($payload['group']);
+    }
+
+    public function testListPermissionsReturnsForbiddenForAnFaqOutsideTheCategoryScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 666);
+
+        $request = new Request();
+        $request->attributes->set('faqId', 1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 666 in language "en".');
+        $controller->listPermissions($request);
+    }
+
+    public function testListPermissionsAnswersForAnFaqInsideTheCategoryScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 1);
+
+        $request = new Request();
+        $request->attributes->set('faqId', 1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        self::assertSame(Response::HTTP_OK, $controller->listPermissions($request)->getStatusCode());
     }
 
     /**
