@@ -335,4 +335,31 @@ final class UserRightsDelegationTest extends TestCase
         self::assertTrue($this->delegation()->mayAssignStatus($delegator, 'blocked')->isAllowed());
         self::assertTrue($this->delegation()->mayAssignStatus($this->superAdmin(), 'protected')->isAllowed());
     }
+
+    /** A failed grant does not strand the rights after it: they are granted and the outcome fails. */
+    public function testAFailedGrantDoesNotStrandTheRemainingRights(): void
+    {
+        $target = $this->account(50);
+        $this->store->grantUserRight(50, $this->edit);
+        $this->store->setUserLanguageRestrictions(50, $this->edit, ['fr']);
+        $permission = $this
+            ->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['grantUserRight'])
+            ->getMock();
+        $permission
+            ->expects($this->exactly(2))
+            ->method('grantUserRight')
+            ->willReturnCallback(
+                fn(int $userId, int $rightId): bool => $rightId !== $this->add
+                && $this->store->grantUserRight($userId, $rightId),
+            );
+        $target->perm = $permission;
+
+        $outcome = $this->delegation()->replaceUserRights($this->superAdmin(), $target, [$this->add, $this->edit]);
+
+        self::assertTrue($outcome->isFailed());
+        self::assertSame([$this->edit], $this->store->getUserRights(50));
+        self::assertSame(['fr'], $this->store->getUserLanguageRestrictions(50, $this->edit));
+    }
 }

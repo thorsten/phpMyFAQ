@@ -131,6 +131,9 @@ final class UserRightsDelegation
             return DelegationOutcome::failed();
         }
 
+        // Every right revoked above is put back or granted, even after one write fails: returning
+        // early would leave the rights after it revoked.
+        $failed = false;
         foreach ($rightIds as $rightId) {
             $languages = in_array($rightId, $heldRightIds, strict: true)
                 ? $storedLanguages[$rightId] ?? []
@@ -142,15 +145,16 @@ final class UserRightsDelegation
                 && $permission instanceof BasicPermission
                 && !$permission->setUserLanguageRestrictions($userId, $rightId, $languages)
             ) {
-                return DelegationOutcome::failed();
+                $failed = true;
+                continue;
             }
 
             if (!$permission->grantUserRight($userId, $rightId)) {
-                return DelegationOutcome::failed();
+                $failed = true;
             }
         }
 
-        return DelegationOutcome::done();
+        return $failed ? DelegationOutcome::failed() : DelegationOutcome::done();
     }
 
     /**

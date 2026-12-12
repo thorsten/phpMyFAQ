@@ -3943,4 +3943,32 @@ final class UserControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
+
+    /**
+     * A right id listed twice would hit the primary key on the second grant and fail the save.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateUserRightsStoresARightListedTwiceOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser(login: 'duplicate-rights-target');
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-user-rights');
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->updateUserRights($this->jsonRequest([
+            'csrfToken' => $token,
+            'userId' => $managedUserId,
+            'userRights' => [1, 2, 1, '2'],
+        ]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1, 2], $this->userRightIds($managedUserId));
+    }
 }
