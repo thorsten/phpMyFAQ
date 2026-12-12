@@ -139,11 +139,14 @@ final class CategoryController extends AbstractAdministrationApiController
 
     #[Route(path: 'category/translations/{categoryId}', name: 'admin.api.category.translations', methods: ['GET'])]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[ChecksObject(CategoryAction::Edit)]
     public function translations(Request $request): JsonResponse
     {
         $category = new Category($this->configuration, [], false);
 
         $categoryId = (int) Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);
+
+        $this->denyUnlessGranted(CategoryAction::Edit, Placement::inAnyLanguage([$categoryId]));
 
         $translations = $category->getCategoryLanguagesTranslated($categoryId);
 
