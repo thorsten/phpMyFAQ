@@ -58,17 +58,6 @@ final class DelegationContractTest extends TestCase
     ];
 
     /**
-     * Calls left in place for now, as "relative/path.php::method". The unused helper
-     * AbstractAdministrationApiController::restrictGroupRightToScope() still writes restrictions
-     * on a permission object because AbstractAdministrationApiControllerTest pins it. Delete the
-     * helper together with that test, then delete these entries.
-     */
-    private const array LEGACY = [
-        'Administration/Api/AbstractAdministrationApiController.php::setCategoryRestrictions',
-        'Administration/Api/AbstractAdministrationApiController.php::setLanguageRestrictions',
-    ];
-
-    /**
      * Writes the delegation rule does not judge, as "relative/path.php::method", each with its reason.
      */
     private const array NOT_DELEGATED = [
@@ -97,7 +86,7 @@ final class DelegationContractTest extends TestCase
     public function testNoControllerWritesRightsGroupsOrMemberships(string $relative, string $source): void
     {
         foreach (self::PERMISSION_WRITES as $method) {
-            if (in_array($relative . '::' . $method, [...self::LEGACY, ...self::NOT_DELEGATED], strict: true)) {
+            if (in_array($relative . '::' . $method, self::NOT_DELEGATED, strict: true)) {
                 continue;
             }
 

@@ -23,7 +23,6 @@ use Override;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Language\LanguageCodes;
-use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\Delegation\Delegator;
 use phpMyFAQ\Security\Delegation\GroupRightsDelegation;
@@ -108,37 +107,5 @@ abstract class AbstractAdministrationApiController extends AbstractController
     protected function languageNames(array $languageCodes): array
     {
         return array_map(static fn(string $code): string => LanguageCodes::get($code) ?? $code, $languageCodes);
-    }
-
-    /**
-     * Restricts the group's right to the languages and categories the acting user holds it in,
-     * so a delegated grant never exceeds the granter's own scope. A null scope means the acting
-     * user is unrestricted in that dimension and the group's restrictions are left alone; an
-     * empty scope means the right is not held at all and cannot be granted.
-     *
-     * @param array<string>|null $ownLanguages
-     * @param array<int|string>|null $ownCategories
-     */
-    protected function restrictGroupRightToScope(
-        MediumPermission $permission,
-        int $groupId,
-        int $rightId,
-        ?array $ownLanguages,
-        ?array $ownCategories,
-    ): bool {
-        if ($ownLanguages !== null) {
-            if ($ownLanguages === [] || !$permission->setLanguageRestrictions($groupId, $rightId, $ownLanguages)) {
-                return false;
-            }
-        }
-
-        if ($ownCategories !== null) {
-            $ownCategories = array_map(intval(...), $ownCategories);
-            if ($ownCategories === [] || !$permission->setCategoryRestrictions($groupId, $rightId, $ownCategories)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
