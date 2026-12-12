@@ -17,8 +17,6 @@
 
 declare(strict_types=1);
 
-declare(strict_types=1);
-
 namespace phpMyFAQ\Security\Delegation;
 
 use phpMyFAQ\Permission\BasicPermission;
@@ -208,6 +206,15 @@ final class UserRightsDelegation
     public function mayTouchAccount(Delegator $delegator, User $target): DelegationVerdict
     {
         return $this->rule->mayTouchAccount($delegator, $target->isSuperAdmin(), $target->getStatus());
+    }
+
+    /**
+     * Whether the acting user may give an account the given status. The status `protected` is
+     * reserved for a superadmin.
+     */
+    public function mayAssignStatus(Delegator $delegator, string $status): DelegationVerdict
+    {
+        return $this->rule->mayAssignStatus($delegator, $status);
     }
 
     /**
