@@ -3109,4 +3109,28 @@ final class GroupControllerTest extends TestCase
         self::assertSame(Translation::get('ad_user_error_noId'), $payload['error']);
         self::assertSame([1, 2], $this->memberIdsOfTestGroup());
     }
+
+    /**
+     * The member list stays complete for a non-SuperAdmin: the client sends it back on save.
+     *
+     * @throws \Exception
+     */
+    public function testListMembersListsPrivilegedMembersForANonSuperAdmin(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $this->seedMemberOfTestGroup(77, 'active', 1);
+        $this->seedMemberOfTestGroup(78, 'protected', 0);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createScopedContainer(
+            new Session(new MockArraySessionStorage()),
+            new MediumPermission($this->configuration),
+        ));
+
+        $response = $controller->listMembers(new Request([], [], ['groupId' => self::TEST_GROUP_ID]));
+        $userIds = array_column(json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR), 'user_id');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([77, 78], $userIds);
+    }
 }

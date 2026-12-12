@@ -774,7 +774,17 @@ final class UserController extends AbstractAdministrationApiController
         $userId = (int) Filter::filterVar($request->attributes->get('userId'), FILTER_VALIDATE_INT);
 
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
-        $currentUser->getUserById($userId, allowBlockedUsers: true);
+        $isLoaded = $currentUser->getUserById($userId, allowBlockedUsers: true);
+
+        // A non-SuperAdmin must never be able to read a SuperAdmin or protected account other than
+        // their own.
+        if (
+            $isLoaded
+            && $userId !== $this->currentUser->getUserId()
+            && !$this->userRights()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()
+        ) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        }
 
         if (!$currentUser->perm instanceof BasicPermission) {
             return $this->json(new stdClass(), Response::HTTP_OK);

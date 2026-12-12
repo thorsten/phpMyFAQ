@@ -139,6 +139,8 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
         }
 
+        // The list stays complete, SuperAdmin and protected members included: the client sends it
+        // back on save, and a member left out here would be removed from the group.
         $members = [];
         foreach ($currentUser->perm->getGroupMembers($groupId) as $groupMember) {
             $currentUser->getUserById((int) $groupMember, true);
