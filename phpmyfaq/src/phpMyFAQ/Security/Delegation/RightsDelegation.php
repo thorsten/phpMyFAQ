@@ -198,4 +198,33 @@ final class RightsDelegation
             ? DelegationOutcome::done()
             : DelegationOutcome::failed();
     }
+
+    /**
+     * A non-superadmin never alters a superadmin or protected account.
+     */
+    public function mayTouchAccount(Delegator $delegator, User $target): DelegationVerdict
+    {
+        return $this->rule->mayTouchAccount($delegator, $target->isSuperAdmin(), $target->getStatus());
+    }
+
+    /**
+     * Whether the acting user may take over or delete the account: changing its e-mail address,
+     * resetting its second factor or deleting it acts on every right it holds, directly or through
+     * its groups, in the scope it holds them in.
+     */
+    public function mayManageAccount(Delegator $delegator, User $target): DelegationVerdict
+    {
+        $verdict = $this->mayTouchAccount($delegator, $target);
+        if (!$verdict->isAllowed() || $delegator->isSuperAdmin) {
+            return $verdict;
+        }
+
+        $userId = $target->getUserId();
+        $scopes = [];
+        foreach ($target->perm->getAllUserRights($userId) as $rightId) {
+            $scopes[(int) $rightId] = $target->perm->getScopeForRight($userId, (int) $rightId);
+        }
+
+        return $this->rule->coversAll($delegator, $scopes);
+    }
 }
