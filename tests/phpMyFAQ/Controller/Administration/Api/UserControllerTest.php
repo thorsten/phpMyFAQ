@@ -3377,6 +3377,54 @@ final class UserControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testActivateForbidsANonSuperAdminToActivateAnAccountHoldingRightsTheyLack(): void
+    {
+        $blockedId = $this->seedManagedUser(login: 'blocked-privileged', status: 'blocked');
+        $this->grantUserRight($blockedId, 1);
+        // Without the login row an unguarded activation would fail on the new password, not on the rights.
+        self::assertNotFalse($this->dbHandle->query(
+            "INSERT INTO faquserlogin (login, pass, domain) VALUES ('blocked-privileged', '', '')",
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $token = $this->primeCsrf($session, 'activate-user');
+        $controller = $this->buildController($session, $this->buildActingUserWithRights(userId: 42, heldRightIds: []));
+
+        $response = $controller->activate($this->jsonRequest(['csrfToken' => $token, 'userId' => $blockedId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame('blocked', $this->accountStatus($blockedId));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testActivatePassesTheAuthorizationForANonSuperAdminHoldingTheRightsOfTheAccount(): void
+    {
+        // An account that is already active makes the activation itself answer 400 without sending
+        // a mail, so reaching that answer instead of 403 shows the authorization let the request pass.
+        $activeId = $this->seedManagedUser(login: 'active-covered', status: 'active');
+        $this->grantUserRight($activeId, 1);
+
+        $session = new Session(new MockArraySessionStorage());
+        $token = $this->primeCsrf($session, 'activate-user');
+        $controller = $this->buildController(
+            $session,
+            $this->buildActingUserWithRights(userId: 42, heldRightIds: [1]),
+        );
+
+        $response = $controller->activate($this->jsonRequest(['csrfToken' => $token, 'userId' => $activeId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame('active', $payload['error']);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testEditUserRejectsAnUnknownUser(): void
     {
         $this->seedCurrentUserSession();
