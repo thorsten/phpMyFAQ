@@ -25,6 +25,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -660,6 +661,64 @@ final class CategoryControllerTest extends TestCase
         $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
 
         self::assertSame(Response::HTTP_OK, $controller->translations($request)->getStatusCode());
+    }
+
+    public function testPermissionsReturnsForbiddenForACategoryOutsideTheScope(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666.');
+        $controller->permissions(new Request([], [], ['categories' => '1,666']));
+    }
+
+    public function testPermissionsAnswersForACategoryInsideTheScope(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        self::assertSame(
+            Response::HTTP_OK,
+            $controller->permissions(new Request([], [], ['categories' => '1']))->getStatusCode(),
+        );
+    }
+
+    public function testPermissionsWithoutCategoriesStillAnswersForARestrictedUser(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        self::assertSame(Response::HTTP_OK, $controller->permissions(new Request())->getStatusCode());
+    }
+
+    /**
+     * Ids <= 0 name no category, so the question becomes "uncategorized", which only a holder
+     * without category restriction may ask.
+     */
+    #[TestWith(['-1'])]
+    #[TestWith(['0'])]
+    public function testPermissionsReturnsForbiddenForIdsThatNameNoCategoryForARestrictedUser(string $categories): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for uncategorized content.');
+        $controller->permissions(new Request([], [], ['categories' => $categories]));
+    }
+
+    #[TestWith(['-1'])]
+    #[TestWith(['0'])]
+    public function testPermissionsAnswersIdsThatNameNoCategoryForAnUnrestrictedUser(string $categories): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        self::assertSame(
+            Response::HTTP_OK,
+            $controller->permissions(new Request([], [], ['categories' => $categories]))->getStatusCode(),
+        );
     }
 
     private function setCsrfCookie(string $page, string $token): void

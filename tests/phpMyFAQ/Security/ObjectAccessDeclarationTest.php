@@ -56,9 +56,7 @@ final class ObjectAccessDeclarationTest extends TestCase
     private const array OBJECT_ROUTE_PARAMETERS = ['faqId', 'categoryId', 'attachmentId'];
 
     /** Methods still using the scope helpers. The list may only shrink; it is deleted in the last stage. */
-    private const array NOT_YET_MIGRATED = [
-        'phpMyFAQ\Controller\Administration\Api\CategoryController::permissions',
-    ];
+    private const array NOT_YET_MIGRATED = [];
 
     /** Scope helpers that the voters replace. A name is added here in the stage that removes its last caller. */
     private const array REMOVED_HELPERS = [];
