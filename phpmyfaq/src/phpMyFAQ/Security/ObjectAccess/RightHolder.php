@@ -72,6 +72,17 @@ final readonly class RightHolder
     }
 
     /**
+     * The whole category tree is covered only when one grant is not restricted by category. A
+     * restriction to languages alone leaves every category covered.
+     */
+    public function mayActInWholeCategoryTree(): AccessVerdict
+    {
+        return $this->scope->categoryIdsInAnyLanguage() === null
+            ? AccessVerdict::granted()
+            : $this->forbidden('to reorder the category tree');
+    }
+
+    /**
      * @param list<int> $categoryIds
      */
     private function mayActInCategories(array $categoryIds): AccessVerdict

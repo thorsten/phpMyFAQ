@@ -24,7 +24,6 @@ use phpMyFAQ\Category\Image;
 use phpMyFAQ\Category\Order;
 use phpMyFAQ\Category\Permission;
 use phpMyFAQ\Category\Relation;
-use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
@@ -34,6 +33,7 @@ use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\MayCheckObject;
 use phpMyFAQ\Security\ObjectAccess\CategoryAction;
 use phpMyFAQ\Security\ObjectAccess\Placement;
+use phpMyFAQ\Security\ObjectAccess\WholeCategoryTree;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -171,6 +171,7 @@ final class CategoryController extends AbstractAdministrationApiController
      */
     #[Route(path: 'category/update-order', name: 'admin.api.category.update-order', methods: ['POST'])]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[ChecksObject(CategoryAction::Edit)]
     public function updateOrder(Request $request): JsonResponse
     {
         $data = $this->getJsonObject($request);
@@ -182,17 +183,8 @@ final class CategoryController extends AbstractAdministrationApiController
         $categoryId = (int) ($data->categoryId ?? 0);
 
         // Reordering persists the entire submitted tree (all categories), so a
-        // per-category check is not enough: the right must be unrestricted.
-        $allowedCategories = $this->currentUser
-            ->perm
-            ->getScopeForRight($this->currentUser->getUserId(), PermissionType::CATEGORY_EDIT->value)
-            ->categoryIdsInAnyLanguage();
-        if ($allowedCategories !== null) {
-            throw new ForbiddenException(message: sprintf(
-                'User has no "%s" permission to reorder the category tree.',
-                PermissionType::CATEGORY_EDIT->name,
-            ));
-        }
+        // per-category check is not enough: the right must cover the whole tree.
+        $this->denyUnlessGranted(CategoryAction::Edit, new WholeCategoryTree());
 
         $categoryTreeRaw = $data->categoryTree ?? [];
         $categoryTree = array_values(array_filter(

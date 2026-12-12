@@ -24,21 +24,26 @@ use phpMyFAQ\Security\AccessVerdict;
 /**
  * A category is its own placement: the id (or the parent id of a category about to be created)
  * and the language of the translation. Parent 0 is a root category, which only a right without
- * category restriction covers.
+ * category restriction covers. The whole category tree is covered only by such a right, too.
  */
 final readonly class CategoryVoter implements ObjectVoter
 {
     #[\Override]
     public function supports(ObjectAction $action, object $subject): bool
     {
-        return $action instanceof CategoryAction && $subject instanceof Placement;
+        return (
+            $action instanceof CategoryAction
+            && ($subject instanceof Placement || $subject instanceof WholeCategoryTree)
+        );
     }
 
     #[\Override]
     public function decide(RightHolder $holder, ObjectAction $action, object $subject): AccessVerdict
     {
-        return $subject instanceof Placement
-            ? $holder->mayActIn($subject)
-            : AccessVerdict::forbidden('The category voter does not judge this subject.');
+        return match (true) {
+            $subject instanceof Placement => $holder->mayActIn($subject),
+            $subject instanceof WholeCategoryTree => $holder->mayActInWholeCategoryTree(),
+            default => AccessVerdict::forbidden('The category voter does not judge this subject.'),
+        };
     }
 }

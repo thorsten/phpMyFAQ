@@ -593,6 +593,10 @@ asked about: there is no stored-category subject, a category is the placement of
 - `Placement::inLanguage($language)`: this language, where no category is known yet. It is
   never enough to authorize an action in a category.
 
+Reordering the category tree persists every category at once, so it asks about
+`new WholeCategoryTree()` instead of a placement. Only a right without category restriction
+covers it; a right restricted to languages alone does, because it covers every category.
+
 Every question is answered by `RightHolder::mayActIn()`. One grant has to cover the category
 and the language together: a user who may edit German in every category through one grant and
 category 1 in every language through another may not edit category 2 in English. Content
@@ -611,11 +615,9 @@ route of the object controllers, and every non-public route with `{faqId}`, `{ca
 test recognises an object route only by those three path parameters and cannot see an id taken
 from the body or the query. A new controller that acts on a single FAQ, category or attachment
 therefore has to be added to `OBJECT_CONTROLLERS` in that test. The list of exempt routes holds
-the routes of the object controllers that name no single object, public read routes that follow
-the visibility rules of the model, and `Administration\Api\CategoryController::updateOrder`,
-which persists the whole tree and therefore requires an unrestricted right in its body. It is
-reviewed like `public-routes.txt`. Never authorize an action by reading a right's scope in a
-controller.
+the routes of the object controllers that name no single object and public read routes that
+follow the visibility rules of the model. It is reviewed like `public-routes.txt`. Never
+authorize an action by reading a right's scope in a controller.
 
 `ObjectCheckListener` is a net, not the protection. It runs after the controller: when it
 finds that a successful request did not ask for an action its route declares, the write has

@@ -53,4 +53,32 @@ final class CategoryVoterTest extends TestCase
             new CategoryVoter()->decide($holder, CategoryAction::Create, Placement::in([0], 'en'))->reason,
         );
     }
+
+    public function testSupportsCategoryActionsOnTheWholeCategoryTree(): void
+    {
+        $voter = new CategoryVoter();
+
+        self::assertTrue($voter->supports(CategoryAction::Edit, new WholeCategoryTree()));
+        self::assertFalse($voter->supports(FaqAction::Edit, new WholeCategoryTree()));
+    }
+
+    public function testTheWholeCategoryTreeNeedsARightWithoutCategoryRestriction(): void
+    {
+        $voter = new CategoryVoter();
+        $unrestricted = new RightHolder(PermissionType::CATEGORY_EDIT, RightScope::unrestricted(), false);
+        $restricted = new RightHolder(
+            PermissionType::CATEGORY_EDIT,
+            RightScope::ofGrants(new RightGrant([10], ['en'])),
+            false,
+        );
+
+        self::assertSame(
+            AccessOutcome::Granted,
+            $voter->decide($unrestricted, CategoryAction::Edit, new WholeCategoryTree())->outcome,
+        );
+        self::assertSame(
+            'User has no "CATEGORY_EDIT" permission to reorder the category tree.',
+            $voter->decide($restricted, CategoryAction::Edit, new WholeCategoryTree())->reason,
+        );
+    }
 }
