@@ -60,18 +60,11 @@ final class ObjectAccessDeclarationTest extends TestCase
         'phpMyFAQ\Controller\Administration\Api\AttachmentController::delete',
         'phpMyFAQ\Controller\Administration\Api\AttachmentController::refresh',
         'phpMyFAQ\Controller\Administration\Api\AttachmentController::upload',
-        'phpMyFAQ\Controller\Administration\Api\CategoryController::delete',
         'phpMyFAQ\Controller\Administration\Api\CategoryController::permissions',
         'phpMyFAQ\Controller\Administration\Api\CategoryController::translations',
         'phpMyFAQ\Controller\Administration\Api\FaqController::listPermissions',
         'phpMyFAQ\Controller\Administration\Api\FaqController::saveOrderOfStickyFaqs',
         'phpMyFAQ\Controller\Administration\AttachmentsController::index',
-        'phpMyFAQ\Controller\Administration\CategoryController::addChild',
-        'phpMyFAQ\Controller\Administration\CategoryController::create',
-        'phpMyFAQ\Controller\Administration\CategoryController::edit',
-        'phpMyFAQ\Controller\Administration\CategoryController::translate',
-        'phpMyFAQ\Controller\Administration\CategoryController::update',
-        'phpMyFAQ\Controller\Api\CategoryController::create',
     ];
 
     /** Scope helpers that the voters replace. A name is added here in the stage that removes its last caller. */

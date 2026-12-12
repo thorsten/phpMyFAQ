@@ -37,7 +37,10 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\UserHelper;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\ObjectAccess\CategoryAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
@@ -165,6 +168,7 @@ final class CategoryController extends AbstractAdministrationController
      */
     #[Route(path: '/category/add/{parentId}/{language}', name: 'admin.category.add.child', methods: ['GET'])]
     #[IsGranted(PermissionType::CATEGORY_ADD)]
+    #[ChecksObject(CategoryAction::Create)]
     public function addChild(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -176,7 +180,7 @@ final class CategoryController extends AbstractAdministrationController
 
         $parentId = (int) Filter::filterVar($request->attributes->get(key: 'parentId'), FILTER_VALIDATE_INT);
 
-        $this->userHasPermissionForCategories(PermissionType::CATEGORY_ADD, [$parentId]);
+        $this->denyUnlessGranted(CategoryAction::Create, Placement::inAnyLanguage([$parentId]));
 
         $templateVars = [];
         if ($this->currentUser->perm instanceof MediumPermission) {
@@ -209,6 +213,7 @@ final class CategoryController extends AbstractAdministrationController
      */
     #[Route(path: '/category/create', name: 'admin.category.create', methods: ['POST'])]
     #[IsGranted(PermissionType::CATEGORY_ADD)]
+    #[ChecksObject(CategoryAction::Create)]
     public function create(Request $request): Response
     {
         $csrfToken = Filter::filterVar($request->request->get(key: 'pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -231,7 +236,7 @@ final class CategoryController extends AbstractAdministrationController
 
         // A language-restricted CATEGORY_ADD right must not create a category in another
         // language, and the grant covering the parent has to be the one covering the language.
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::CATEGORY_ADD, [$parentId], $categoryLang);
+        $this->denyUnlessGranted(CategoryAction::Create, Placement::in([$parentId], $categoryLang));
 
         $categoryId = $this->configuration->getDb()->nextId(Database::getTablePrefix() . 'faqcategories', 'id');
 
@@ -383,6 +388,7 @@ final class CategoryController extends AbstractAdministrationController
      */
     #[Route(path: '/category/edit/{categoryId}', name: 'admin.category.edit', methods: ['GET'])]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[ChecksObject(CategoryAction::Edit)]
     public function edit(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -393,7 +399,7 @@ final class CategoryController extends AbstractAdministrationController
             default: 0,
         );
 
-        $this->userHasPermissionForCategories(PermissionType::CATEGORY_EDIT, [$categoryId]);
+        $this->denyUnlessGranted(CategoryAction::Edit, Placement::inAnyLanguage([$categoryId]));
 
         $category = new Category($this->configuration, [], withPermission: false);
         $category
@@ -544,6 +550,7 @@ final class CategoryController extends AbstractAdministrationController
      */
     #[Route(path: '/category/translate/{categoryId}', name: 'admin.category.translate', methods: ['GET'])]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[ChecksObject(CategoryAction::Edit)]
     public function translate(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -557,7 +564,7 @@ final class CategoryController extends AbstractAdministrationController
 
         $categoryId = (int) Filter::filterVar($request->attributes->get(key: 'categoryId'), FILTER_VALIDATE_INT);
 
-        $this->userHasPermissionForCategories(PermissionType::CATEGORY_EDIT, [$categoryId]);
+        $this->denyUnlessGranted(CategoryAction::Edit, Placement::inAnyLanguage([$categoryId]));
 
         $translateTo = Filter::filterVar($request->query->get(key: 'translateTo'), FILTER_SANITIZE_SPECIAL_CHARS);
 
@@ -602,6 +609,7 @@ final class CategoryController extends AbstractAdministrationController
      */
     #[Route(path: '/category/update', name: 'admin.category.update', methods: ['POST'])]
     #[IsGranted(PermissionType::CATEGORY_EDIT)]
+    #[ChecksObject(CategoryAction::Edit)]
     public function update(Request $request): Response
     {
         $csrfToken = Filter::filterVar($request->request->get(key: 'pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -625,7 +633,7 @@ final class CategoryController extends AbstractAdministrationController
         // The update writes the faqcategories row selected by id *and* lang, so the submitted
         // language decides which translation changes. Without this check an editor whose
         // CATEGORY_EDIT right is restricted to one language could edit any other translation.
-        $this->userHasPermissionForCategoriesInLanguage(PermissionType::CATEGORY_EDIT, [$categoryId], $categoryLang);
+        $this->denyUnlessGranted(CategoryAction::Edit, Placement::in([$categoryId], $categoryLang));
 
         $existingImage = Filter::filterVar(
             $request->request->get(key: 'existing_image'),
