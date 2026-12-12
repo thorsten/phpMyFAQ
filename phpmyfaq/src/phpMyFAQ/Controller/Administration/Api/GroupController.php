@@ -28,7 +28,6 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\LanguageHelper;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\MediumPermission;
-use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Delegation\DelegationVerdict;
 use phpMyFAQ\Security\Delegation\Refusal;
@@ -40,7 +39,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/* @mago-expect lint:kan-defect - permission-level guards on every endpoint raise the score; split planned with the admin API rework */
 final class GroupController extends AbstractAdministrationApiController
 {
     /**
@@ -622,57 +620,6 @@ final class GroupController extends AbstractAdministrationApiController
     }
 
     /**
-     * Denies replacing the group's rights unless the acting user may, and returns null when the
-     * save may proceed.
-     *
-     * A non-SuperAdmin may only edit a group whose rights they all hold themselves. The scope is
-     * judged per right: one the group keeps is left as it is, so it may exceed the acting user's
-     * scope, while one the save takes away must be held in at least the language and category
-     * scope the group holds it in - nobody revokes what they could not grant.
-     *
-     * @param array<int> $heldRightIds  the rights the group holds now
-     * @param array<int> $rightIds      the rights the group is to hold
-     * @throws Exception
-     */
-    private function denyUnlessGroupRightsMayBeReplaced(
-        int $groupId,
-        array $heldRightIds,
-        array $rightIds,
-    ): ?JsonResponse {
-        if ($this->currentUser->isSuperAdmin()) {
-            return null;
-        }
-
-        // Fail closed: if the permission backend cannot enumerate group rights, we cannot prove
-        // the acting user holds them, so the operation must be denied rather than allowed.
-        $actingPermission = $this->currentUser->perm;
-        if (!$actingPermission instanceof MediumPermission) {
-            return $this->json([
-                'error' => 'Cannot change group permissions without group permission support.',
-            ], Response::HTTP_FORBIDDEN);
-        }
-
-        $actingUserId = $this->currentUser->getUserId();
-        foreach ($heldRightIds as $heldRightId) {
-            if (!$actingPermission->hasPermission($actingUserId, $heldRightId)) {
-                return $this->json([
-                    'error' => 'Cannot change the permissions of a group whose rights you do not hold.',
-                ], Response::HTTP_FORBIDDEN);
-            }
-        }
-
-        foreach (array_diff($heldRightIds, $rightIds) as $revokedRightId) {
-            if (!$this->holdsGroupRightInFullScope($actingPermission, $groupId, $revokedRightId)) {
-                return $this->json([
-                    'error' => Translation::get(key: 'ad_permission_scope_exceeded'),
-                ], Response::HTTP_FORBIDDEN);
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * The answer to a refused delegation. The two messages name what the endpoint was about to do.
      */
     private function refusalResponse(
@@ -721,46 +668,6 @@ final class GroupController extends AbstractAdministrationApiController
             static fn(int $categoryId): string => (string) ($categories[$categoryId]['name'] ?? '#' . $categoryId),
             $categoryIds,
         );
-    }
-
-    /**
-     * Whether the acting user may replace the grant a group holds a right in by another one:
-     * everything the change adds or takes away must lie within their own scope.
-     *
-     * @throws Exception
-     */
-    private function mayChangeGrant(int $rightId, RightGrant $held, RightGrant $submitted): bool
-    {
-        return (
-            $this->currentUser->isSuperAdmin()
-            || $this->currentUser
-                ->perm
-                ->getScopeForRight($this->currentUser->getUserId(), $rightId)
-                ->coversChange($held, $submitted)
-        );
-    }
-
-    /**
-     * Returns the languages a newly granted group right must be restricted to, null meaning
-     * unrestricted, and the languages a right the group keeps is put back with. Restriction rows
-     * that exist are kept. A non-SuperAdmin whose own grant is restricted (a non-null scope) can
-     * only hand a right out within that scope: the stored restriction is narrowed to the
-     * languages they hold, and an unrestricted or disjoint restriction becomes exactly their
-     * own scope. An empty own scope stays empty, so the right is not granted at all.
-     *
-     * @param array<string> $existingLanguages
-     * @param array<string>|null $ownLanguages
-     * @return array<string>|null
-     */
-    private function languageScopeForRegrant(array $existingLanguages, ?array $ownLanguages): ?array
-    {
-        if ($ownLanguages === null) {
-            return $existingLanguages === [] ? null : $existingLanguages;
-        }
-
-        $languages = array_values(array_intersect($existingLanguages, $ownLanguages));
-
-        return $languages === [] ? $ownLanguages : $languages;
     }
 
     /**
