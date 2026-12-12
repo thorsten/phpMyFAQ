@@ -708,6 +708,31 @@ final class CategoryControllerTest extends TestCase
         $controller->permissions(new Request([], [], ['categories' => $categories]));
     }
 
+    /**
+     * The check asks category 1 only, because id 0 names no category; the read must not return
+     * the rows stored under id 0 either.
+     */
+    public function testPermissionsReadsOnlyTheCheckedCategoriesForARestrictedUser(): void
+    {
+        $categoryPermission = new Permission($this->configuration);
+        $categoryPermission->add(Permission::USER, [1], [4711]);
+        $categoryPermission->add(Permission::USER, [0], [4712]);
+        $categoryPermission->add(Permission::GROUP, [1], [815]);
+        $categoryPermission->add(Permission::GROUP, [0], [816]);
+
+        $controller = $this->createControllerWithPermissionStub($categoryPermission);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $response = $controller->permissions(new Request([], [], ['categories' => '1,0']));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertContains(4711, $payload['user']);
+        self::assertNotContains(4712, $payload['user']);
+        self::assertContains(815, $payload['group']);
+        self::assertNotContains(816, $payload['group']);
+    }
+
     #[TestWith(['-1'])]
     #[TestWith(['0'])]
     public function testPermissionsAnswersIdsThatNameNoCategoryForAnUnrestrictedUser(string $categories): void
