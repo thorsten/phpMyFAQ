@@ -74,6 +74,8 @@ export const handleStickyFaqs = (): void => {
     return;
   }
 
+  let savedOrder = orderOf(stickyFAQs);
+
   Sortable.create(stickyFAQs, {
     animation: 150,
     draggable: '.list-group-item',
@@ -82,12 +84,14 @@ export const handleStickyFaqs = (): void => {
     filter: '.sortable-disabled',
     dataIdAttr: 'data-pmf-faqid',
     onEnd: async (event: Sortable.SortableEvent) => {
-      const currentOrder = event.from
-        ? Array.from(event.from.children)
-            .map((item) => item.getAttribute('data-pmf-faqid'))
-            .filter((id): id is string => id !== null)
-        : [];
-      await saveStatus(currentOrder, stickyFAQs);
+      const currentOrder = event.from ? orderOf(event.from) : [];
+      if (await saveStatus(currentOrder, stickyFAQs)) {
+        savedOrder = currentOrder;
+        return;
+      }
+
+      // The server kept the former order, so the page must not show the rejected one.
+      restoreOrder(stickyFAQs, savedOrder);
     },
   });
 
@@ -157,7 +161,27 @@ export const handleStickyFaqs = (): void => {
   });
 };
 
-const saveStatus = async (currentOrder: string[], container: HTMLElement): Promise<void> => {
+const orderOf = (container: HTMLElement): string[] =>
+  Array.from(container.children)
+    .map((item) => item.getAttribute('data-pmf-faqid'))
+    .filter((id): id is string => id !== null);
+
+const restoreOrder = (container: HTMLElement, order: string[]): void => {
+  const items = Array.from(container.children);
+
+  order.forEach((faqId) => {
+    const item = items.find((candidate) => candidate.getAttribute('data-pmf-faqid') === faqId);
+    if (item) {
+      container.appendChild(item);
+    }
+  });
+};
+
+/**
+ * Saves the order and tells whether the server accepted it. Only an answer that carries
+ * `success` counts: a refusal may arrive without an `error` property.
+ */
+const saveStatus = async (currentOrder: string[], container: HTMLElement): Promise<boolean> => {
   const successAlert = document.getElementById('successAlert');
   const csrf = container.getAttribute('data-csrf') || '';
 
@@ -171,16 +195,21 @@ const saveStatus = async (currentOrder: string[], container: HTMLElement): Promi
 
   try {
     const response = await updateStickyFaqsOrder(currentOrder, csrf);
-    if (response?.error) {
-      throw new Error(response.error);
+    if (!response?.success) {
+      throw new Error(response?.error || 'The order could not be saved.');
     }
 
-    pushNotification(response?.success || 'Order updated');
+    pushNotification(response.success);
+
+    return true;
   } catch (error) {
     if (error instanceof Error) {
       pushErrorNotification(error.message);
     } else {
       console.error('Unknown error:', error);
+      pushErrorNotification('The order could not be saved.');
     }
+
+    return false;
   }
 };
