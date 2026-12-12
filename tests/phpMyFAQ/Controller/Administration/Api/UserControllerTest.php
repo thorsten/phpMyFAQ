@@ -1887,6 +1887,101 @@ final class UserControllerTest extends TestCase
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testEditUserNonSuperAdminCannotMakeAnAccountProtected(): void
+    {
+        $managedUserId = $this->seedManagedUser(login: 'to-be-protected');
+
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildActingUserWithRights(userId: 5, heldRightIds: []);
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'update-user-data');
+
+        $response = $controller->editUser($this->jsonRequest([
+            'userId' => $managedUserId,
+            'csrfToken' => $csrf,
+            'display_name' => 'Protected',
+            'email' => 'to-be-protected@example.com',
+            'last_modified' => '',
+            'user_status' => 'protected',
+            'is_superadmin' => '',
+            'overwrite_twofactor' => false,
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame('active', $this->accountStatus($managedUserId));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testEditUserNonSuperAdminCannotMakeTheirOwnAccountProtected(): void
+    {
+        $actingUserId = $this->seedManagedUser(login: 'acting-editor');
+
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildActingUserWithRights(userId: $actingUserId, heldRightIds: []);
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'update-user-data');
+
+        $response = $controller->editUser($this->jsonRequest([
+            'userId' => $actingUserId,
+            'csrfToken' => $csrf,
+            'display_name' => 'Acting Editor',
+            'email' => 'acting-editor@example.com',
+            'last_modified' => '',
+            'user_status' => 'protected',
+            'is_superadmin' => '',
+            'overwrite_twofactor' => false,
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame('active', $this->accountStatus($actingUserId));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testEditUserSuperAdminCanMakeAnAccountProtected(): void
+    {
+        $managedUserId = $this->seedManagedUser(login: 'protected-by-superadmin');
+
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildActingUser(userId: 5, isSuperAdmin: true);
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'update-user-data');
+
+        $response = $controller->editUser($this->jsonRequest([
+            'userId' => $managedUserId,
+            'csrfToken' => $csrf,
+            'display_name' => 'Protected',
+            'email' => 'protected-by-superadmin@example.com',
+            'last_modified' => '',
+            'user_status' => 'protected',
+            'is_superadmin' => '',
+            'overwrite_twofactor' => false,
+        ]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('protected', $this->accountStatus($managedUserId));
+    }
+
+    private function accountStatus(int $userId): string
+    {
+        $row = $this->dbHandle->fetchObject($this->dbHandle->query(sprintf(
+            'SELECT account_status FROM faquser WHERE user_id = %d',
+            $userId,
+        )));
+
+        return (string) $row->account_status;
+    }
+
+    /**
      * updateUserRights() replaces the target's rights, so an empty list revokes all of them.
      * A USER_EDIT holder must not be able to strip the rights of an administrator who holds
      * rights the acting user lacks, which would demote them without ever granting anything.

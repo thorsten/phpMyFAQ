@@ -578,6 +578,11 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
+        // The status `protected` is reserved for a SuperAdmin.
+        if (!$this->userRights()->mayAssignStatus($this->delegator(), $userStatus)->isAllowed()) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        }
+
         $user = new User($this->configuration);
         if (!$user->getUserById($userId, allowBlockedUsers: true)) {
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);

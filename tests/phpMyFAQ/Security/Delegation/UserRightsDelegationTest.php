@@ -260,4 +260,13 @@ final class UserRightsDelegationTest extends TestCase
         self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayManageAccount($delegator, $superAdmin)->refusal());
         self::assertTrue($this->delegation()->mayManageAccount($this->superAdmin(), $protected)->isAllowed());
     }
+
+    public function testTheStatusProtectedIsReservedForASuperAdmin(): void
+    {
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertSame(Refusal::StatusReserved, $this->delegation()->mayAssignStatus($delegator, 'protected')->refusal());
+        self::assertTrue($this->delegation()->mayAssignStatus($delegator, 'blocked')->isAllowed());
+        self::assertTrue($this->delegation()->mayAssignStatus($this->superAdmin(), 'protected')->isAllowed());
+    }
 }
