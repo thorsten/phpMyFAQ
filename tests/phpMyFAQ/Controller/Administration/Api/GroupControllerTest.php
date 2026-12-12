@@ -3076,4 +3076,37 @@ final class GroupControllerTest extends TestCase
         self::assertSame('Editors', $permission->getGroupName(self::TEST_GROUP_ID));
         self::assertSame([77], $this->memberIdsOfTestGroup());
     }
+
+    /**
+     * A membership written for an id that loads no account would be inherited by an account
+     * created with that id later, so even a SuperAdmin cannot add one.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateMembersRejectsAnAccountThatDoesNotExist(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-members');
+        $this->setCsrfCookie('update-group-members', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->updateMembers(
+            new Request(content: json_encode([
+                'groupId' => self::TEST_GROUP_ID,
+                'memberIds' => [1, 2, 987654],
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('update-group-members');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_user_error_noId'), $payload['error']);
+        self::assertSame([1, 2], $this->memberIdsOfTestGroup());
+    }
 }

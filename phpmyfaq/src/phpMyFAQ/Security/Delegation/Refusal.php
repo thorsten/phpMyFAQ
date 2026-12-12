@@ -53,4 +53,7 @@ enum Refusal
 
     /** The group does not exist. */
     case GroupUnknown;
+
+    /** An account to be added to a group does not exist. */
+    case AccountUnknown;
 }

@@ -639,7 +639,7 @@ final class GroupController extends AbstractAdministrationApiController
             Refusal::GroupsDisabled => $this->json([
                 'error' => 'Group permissions are not enabled.',
             ], Response::HTTP_BAD_REQUEST),
-            Refusal::GroupUnknown => $this->json([
+            Refusal::GroupUnknown, Refusal::AccountUnknown => $this->json([
                 'error' => Translation::get(key: 'ad_user_error_noId'),
             ], Response::HTTP_BAD_REQUEST),
             Refusal::GroupSupportMissing => $this->json(['error' => $unsupportedError], Response::HTTP_FORBIDDEN),
