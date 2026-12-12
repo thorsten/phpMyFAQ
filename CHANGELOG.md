@@ -29,6 +29,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed accounts being set to protected by administrators who are not superadmins; only a superadmin can set an account to protected (Thorsten)
 - fixed renaming a group or changing its auto-join flag without holding the rights of the group; both now require holding them (Thorsten)
 - fixed activating an account without holding its rights; activating now requires holding them (Thorsten)
+- fixed delegated group administrators adding superadmin and protected accounts to a group or removing them from it; only a superadmin can (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

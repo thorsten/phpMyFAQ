@@ -69,8 +69,10 @@ abstract class AbstractAdministrationApiController extends AbstractController
 
     protected function groupRights(): GroupRightsDelegation
     {
-        return $this->groupRights ??=
-            new GroupRightsDelegation(CurrentUser::getCurrentUser($this->configuration)->perm);
+        return $this->groupRights ??= new GroupRightsDelegation(
+            $this->configuration,
+            CurrentUser::getCurrentUser($this->configuration)->perm,
+        );
     }
 
     /**

@@ -19,10 +19,12 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Security\Delegation;
 
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\User;
 
 /**
  * Hands out, takes away and changes the rights, restrictions and members of groups on behalf of an
@@ -34,6 +36,7 @@ use phpMyFAQ\Permission\RightScope;
 final class GroupRightsDelegation
 {
     public function __construct(
+        private readonly Configuration $configuration,
         private readonly PermissionInterface $store,
         private readonly DelegationRule $rule = new DelegationRule(),
     ) {
@@ -225,6 +228,11 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupsDisabled));
         }
 
+        $verdict = $this->mayChangeMembersOf($delegator, $groupId, $memberIds);
+        if (!$verdict->isAllowed()) {
+            return DelegationOutcome::refused($verdict);
+        }
+
         if (!$this->store->removeAllUsersFromGroup($groupId)) {
             return DelegationOutcome::failed();
         }
@@ -239,6 +247,44 @@ final class GroupRightsDelegation
         }
 
         return $failed ? DelegationOutcome::failed() : DelegationOutcome::done();
+    }
+
+    /**
+     * A non-superadmin neither adds a superadmin or protected account to the group nor removes one
+     * from it. Members the save keeps are not judged; an unknown id is left to the store. The
+     * current members are read like every other check, through the acting user's permission object.
+     *
+     * @param array<int> $memberIds the members the group is to have
+     */
+    private function mayChangeMembersOf(Delegator $delegator, int $groupId, array $memberIds): DelegationVerdict
+    {
+        if ($delegator->isSuperAdmin) {
+            return DelegationVerdict::allowed();
+        }
+
+        $acting = $delegator->permission();
+        if (!$acting instanceof MediumPermission) {
+            return DelegationVerdict::refused(Refusal::GroupSupportMissing);
+        }
+
+        $currentMemberIds = $acting->getGroupMembers($groupId);
+        $changedMemberIds = [
+            ...array_diff($memberIds, $currentMemberIds),
+            ...array_diff($currentMemberIds, $memberIds),
+        ];
+        foreach ($changedMemberIds as $memberId) {
+            $member = new User($this->configuration);
+            if (!$member->getUserById((int) $memberId, allowBlockedUsers: true)) {
+                continue;
+            }
+
+            $verdict = $this->rule->mayTouchAccount($delegator, $member->isSuperAdmin(), $member->getStatus());
+            if (!$verdict->isAllowed()) {
+                return $verdict;
+            }
+        }
+
+        return DelegationVerdict::allowed();
     }
 
     /**
