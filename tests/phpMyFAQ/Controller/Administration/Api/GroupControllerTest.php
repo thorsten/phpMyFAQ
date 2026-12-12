@@ -2388,6 +2388,53 @@ final class GroupControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testUpdateGroupRenamesAGroupOnlyWhenTheNonSuperAdminHoldsItsRights(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $faqEdit = $this->rightId(PermissionType::FAQ_EDIT);
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqgroup_right (group_id, right_id) VALUES (%d, %d)',
+            self::TEST_GROUP_ID,
+            $faqEdit,
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $controller = new GroupController();
+        $controller->setContainer($this->createScopedContainer($session, new MediumPermission($this->configuration)));
+
+        $rename = function () use ($controller, $session): \Symfony\Component\HttpFoundation\JsonResponse {
+            $csrfToken = Token::getInstance($session)->getTokenString('update-group');
+            $this->setCsrfCookie('update-group', $csrfToken);
+            $response = $controller->updateGroup(
+                new Request(content: json_encode([
+                    'groupId' => self::TEST_GROUP_ID,
+                    'name' => 'Renamed',
+                    'autoJoin' => false,
+                    'csrfToken' => $csrfToken,
+                ], JSON_THROW_ON_ERROR)),
+            );
+            $this->removeCsrfCookie('update-group');
+
+            return $response;
+        };
+        $storedName = fn(): string => (new MediumPermission($this->configuration))->getGroupName(self::TEST_GROUP_ID);
+
+        $response = $rename();
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame('Cannot change a group whose rights you do not hold.', $payload['error']);
+        self::assertSame('Editors', $storedName());
+
+        // The same request succeeds once the acting user holds the group's right.
+        $this->dbHandle->query(sprintf('INSERT INTO faquser_right (user_id, right_id) VALUES (1, %d)', $faqEdit));
+        $response = $rename();
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('Renamed', $storedName());
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testDeleteGroupRequiresGroupDeletePermission(): void
     {
         $controller = new GroupController();

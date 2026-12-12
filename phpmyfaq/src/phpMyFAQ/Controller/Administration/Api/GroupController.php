@@ -462,15 +462,22 @@ final class GroupController extends AbstractAdministrationApiController
             'auto_join' => (bool) ($data['autoJoin'] ?? false),
         ];
 
-        // Enabling auto-join makes every newly registered user inherit this group's rights, so
-        // the delegation service lets a non-SuperAdmin do it only for a group whose rights they hold.
+        // Enabling auto-join makes every newly registered user inherit this group's rights and the
+        // name decides which group directory logins join, so the delegation service lets a
+        // non-SuperAdmin change a group only when they hold its rights.
         $outcome = $this->groupRights()->changeGroup($this->delegator(), $groupId, $groupData);
         if ($outcome->isRefused()) {
-            return $this->refusalResponse(
-                $outcome->verdict(),
-                'Cannot enable auto-join without group permission support.',
-                'Cannot enable auto-join on a group whose rights you do not hold.',
-            );
+            [$unsupportedError, $forbiddenError] = $groupData['auto_join']
+                ? [
+                    'Cannot enable auto-join without group permission support.',
+                    'Cannot enable auto-join on a group whose rights you do not hold.',
+                ]
+                : [
+                    'Cannot change a group without group permission support.',
+                    'Cannot change a group whose rights you do not hold.',
+                ];
+
+            return $this->refusalResponse($outcome->verdict(), $unsupportedError, $forbiddenError);
         }
 
         if ($outcome->isFailed()) {
