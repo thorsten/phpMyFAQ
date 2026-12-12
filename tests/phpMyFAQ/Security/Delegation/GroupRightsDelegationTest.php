@@ -283,4 +283,33 @@ final class GroupRightsDelegationTest extends TestCase
 
         self::assertTrue($this->delegation()->replaceGroupMembers($this->superAdmin(), $groupId, [51])->isDone());
     }
+
+    public function testEveryGroupOperationIsRefusedForAGroupThatDoesNotExist(): void
+    {
+        $unknownGroupId = 987654;
+        $delegation = $this->delegation();
+        $superAdmin = $this->superAdmin();
+        $this->account(52);
+
+        $outcomes = [
+            $delegation->replaceGroupRights($superAdmin, $unknownGroupId, [$this->add]),
+            $delegation->restrictGroupRightToCategories($superAdmin, $unknownGroupId, $this->add, [1]),
+            $delegation->restrictGroupRightToLanguages($superAdmin, $unknownGroupId, $this->add, ['de']),
+            $delegation->replaceGroupMembers($superAdmin, $unknownGroupId, [52]),
+            $delegation->changeGroup($superAdmin, $unknownGroupId, [
+                'name' => 'Ghost',
+                'description' => '',
+                'auto_join' => true,
+            ]),
+            $delegation->deleteGroup($superAdmin, $unknownGroupId),
+        ];
+
+        foreach ($outcomes as $outcome) {
+            self::assertSame(Refusal::GroupUnknown, $outcome->verdict()->refusal());
+        }
+        self::assertSame([], $this->store->getGroupRights($unknownGroupId));
+        self::assertSame([], $this->store->getAllLanguageRestrictions($unknownGroupId));
+        self::assertSame([], $this->store->getCategoryRestrictions($unknownGroupId, $this->add));
+        self::assertSame([], $this->store->getGroupMembers($unknownGroupId));
+    }
 }

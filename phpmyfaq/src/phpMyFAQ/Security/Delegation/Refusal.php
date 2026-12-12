@@ -50,4 +50,7 @@ enum Refusal
 
     /** The permission store has no groups. */
     case GroupsDisabled;
+
+    /** The group does not exist. */
+    case GroupUnknown;
 }
