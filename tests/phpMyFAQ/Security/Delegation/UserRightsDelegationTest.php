@@ -31,6 +31,23 @@ final class UserRightsDelegationTest extends TestCase
         self::assertEqualsCanonicalizing([$this->add, $this->edit], $this->store->getUserRights(50));
     }
 
+    public function testAGrantThatCannotBeStoredFailsTheReplacement(): void
+    {
+        $target = $this->account(50);
+        $permission = $this
+            ->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['grantUserRight'])
+            ->getMock();
+        $permission->expects($this->once())->method('grantUserRight')->with(50, $this->add)->willReturn(false);
+        $target->perm = $permission;
+
+        $outcome = $this->delegation()->replaceUserRights($this->superAdmin(), $target, [$this->add]);
+
+        self::assertTrue($outcome->isFailed());
+        self::assertFalse($outcome->isDone());
+    }
+
     public function testARightThatIsNotHeldIsNotHandedOutAndNothingIsWritten(): void
     {
         $target = $this->account(50);

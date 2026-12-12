@@ -145,7 +145,9 @@ final class UserRightsDelegation
                 return DelegationOutcome::failed();
             }
 
-            $permission->grantUserRight($userId, $rightId);
+            if (!$permission->grantUserRight($userId, $rightId)) {
+                return DelegationOutcome::failed();
+            }
         }
 
         return DelegationOutcome::done();
