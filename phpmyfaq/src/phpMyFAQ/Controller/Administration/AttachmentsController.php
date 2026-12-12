@@ -28,6 +28,9 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
+use phpMyFAQ\Security\ObjectAccess\AttachmentAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\Extensions\FormatBytesTwigExtension;
@@ -52,6 +55,7 @@ final class AttachmentsController extends AbstractAdministrationController
      */
     #[Route(path: '/attachments', name: 'admin.attachments', methods: ['GET'])]
     #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
+    #[MayCheckObject(AttachmentAction::Delete)]
     public function index(Request $request): Response
     {
         $page = Filter::filterVar($request->query->get('page'), FILTER_VALIDATE_INT, 1);
@@ -62,7 +66,7 @@ final class AttachmentsController extends AbstractAdministrationController
         $itemsPerPage = 24;
         /** @var list<array<string, mixed>|\stdClass> $allCrumbs */
         $allCrumbs = $collection->getBreadcrumbs();
-        $allCrumbs = $this->restrictToAllowedCategories($allCrumbs);
+        $allCrumbs = $this->withinDeleteScope($allCrumbs);
 
         $crumbs = array_slice($allCrumbs, ($page - 1) * $itemsPerPage, $itemsPerPage);
 
@@ -92,28 +96,17 @@ final class AttachmentsController extends AbstractAdministrationController
     }
 
     /**
-     * Keeps only the attachments whose FAQ lies entirely within the categories and the language
-     * the user's delete right covers, so the overview offers no attachment the API would
-     * then reject with a 403. Mirrors the empty-list policy of
-     * userHasPermissionForCategoriesInLanguage(): an uncategorized FAQ is hidden from
-     * category-restricted users.
+     * Keeps only the attachments the user may delete, so the overview offers no attachment the
+     * API would then reject with a 403. The categories of all FAQs are loaded with one query
+     * per language; the voter remembers the scope, so asking per row costs no further query.
      *
      * @param list<array<string, mixed>|\stdClass> $crumbs
      * @return list<array<string, mixed>|\stdClass>
      * @throws \Exception
      */
-    private function restrictToAllowedCategories(array $crumbs): array
+    private function withinDeleteScope(array $crumbs): array
     {
-        $scope = $this->currentUser->perm->getScopeForRight(
-            $this->currentUser->getUserId(),
-            PermissionType::ATTACHMENT_DELETE->value,
-        );
-
-        if ($scope->isUnrestricted()) {
-            return $crumbs;
-        }
-
-        if ($scope->isEmpty() || $crumbs === []) {
+        if ($crumbs === []) {
             return [];
         }
 
@@ -133,14 +126,14 @@ final class AttachmentsController extends AbstractAdministrationController
             $categoryIdsByRecord[$language] = $categoryRelation->getCategoryIdsForRecords($recordIds, $language);
         }
 
-        return array_values(array_filter($crumbs, static function (array|\stdClass $crumb) use (
-            $categoryIdsByRecord,
-            $scope,
-        ): bool {
+        return array_values(array_filter($crumbs, function (array|\stdClass $crumb) use ($categoryIdsByRecord): bool {
             /** @var array<string, mixed>|\stdClass $crumb */
             [$language, $recordId] = self::faqOfCrumb($crumb);
 
-            return $scope->allows($categoryIdsByRecord[$language][$recordId] ?? [], $language);
+            return $this->isGranted(AttachmentAction::Delete, Placement::in(
+                $categoryIdsByRecord[$language][$recordId] ?? [],
+                $language,
+            ));
         }));
     }
 

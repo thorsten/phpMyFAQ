@@ -201,6 +201,51 @@ final class AttachmentsControllerTest extends TestCase
         self::assertStringNotContainsString('file2.pdf', $content);
     }
 
+    /**
+     * The voter covers a language code that is not supported for nobody but superadmins, so a
+     * row with such a code is hidden from everybody else, even with an unrestricted delete right.
+     *
+     * @throws \Exception
+     */
+    public function testIndexHidesAttachmentWithUnsupportedLanguageFromNonSuperadmin(): void
+    {
+        $collection = $this->createMock(AttachmentCollection::class);
+        $collection->method('getBreadcrumbs')->willReturn($this->buildBreadcrumbsWithUnsupportedLanguage());
+
+        $controller = new AttachmentsController($collection);
+        $controller->setContainer($this->createControllerContainer(isSuperAdmin: false));
+
+        $request = Request::create('https://localhost/admin/attachments');
+        $request->attributes->set('_route', 'admin.attachments');
+        $response = $controller->index($request);
+        $content = (string) $response->getContent();
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('file1.pdf', $content);
+        self::assertStringNotContainsString('file2.pdf', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexShowsAttachmentWithUnsupportedLanguageToSuperadmin(): void
+    {
+        $collection = $this->createMock(AttachmentCollection::class);
+        $collection->method('getBreadcrumbs')->willReturn($this->buildBreadcrumbsWithUnsupportedLanguage());
+
+        $controller = new AttachmentsController($collection);
+        $controller->setContainer($this->createControllerContainer());
+
+        $request = Request::create('https://localhost/admin/attachments');
+        $request->attributes->set('_route', 'admin.attachments');
+        $response = $controller->index($request);
+        $content = (string) $response->getContent();
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('file1.pdf', $content);
+        self::assertStringContainsString('file2.pdf', $content);
+    }
+
     private function seedCategoryRelation(int $categoryId, int $recordId, string $recordLang): void
     {
         self::assertNotFalse($this->dbHandle->query(sprintf(
@@ -216,8 +261,10 @@ final class AttachmentsControllerTest extends TestCase
     /**
      * @param int[]|null $allowedCategories null grants an unrestricted delete right
      */
-    private function createControllerContainer(?array $allowedCategories = null): ContainerInterface
-    {
+    private function createControllerContainer(
+        ?array $allowedCategories = null,
+        bool $isSuperAdmin = true,
+    ): ContainerInterface {
         $permission = $this->createMock(PermissionInterface::class);
         $permission->method('hasPermission')->willReturn(true);
         $permission->method('getScopeForRight')->willReturn($this->scopeOfCategories($allowedCategories));
@@ -225,7 +272,7 @@ final class AttachmentsControllerTest extends TestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;
         $currentUser->method('isLoggedIn')->willReturn(true);
-        $currentUser->method('isSuperAdmin')->willReturn(true);
+        $currentUser->method('isSuperAdmin')->willReturn($isSuperAdmin);
         $currentUser->method('getUserId')->willReturn(99);
         $currentUser
             ->method('getUserData')
@@ -279,6 +326,19 @@ final class AttachmentsControllerTest extends TestCase
         }
 
         return $items;
+    }
+
+    /**
+     * Two uncategorized attachments, the second of an FAQ in the unsupported language "xx".
+     *
+     * @return list<object>
+     */
+    private function buildBreadcrumbsWithUnsupportedLanguage(): array
+    {
+        $rows = array_slice($this->buildBreadcrumbs(), 0, 2);
+        $rows[1]->record_lang = 'xx';
+
+        return $rows;
     }
 
     /**

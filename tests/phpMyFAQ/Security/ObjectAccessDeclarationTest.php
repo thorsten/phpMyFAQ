@@ -57,14 +57,10 @@ final class ObjectAccessDeclarationTest extends TestCase
 
     /** Methods still using the scope helpers. The list may only shrink; it is deleted in the last stage. */
     private const array NOT_YET_MIGRATED = [
-        'phpMyFAQ\Controller\Administration\Api\AttachmentController::delete',
-        'phpMyFAQ\Controller\Administration\Api\AttachmentController::refresh',
-        'phpMyFAQ\Controller\Administration\Api\AttachmentController::upload',
         'phpMyFAQ\Controller\Administration\Api\CategoryController::permissions',
         'phpMyFAQ\Controller\Administration\Api\CategoryController::translations',
         'phpMyFAQ\Controller\Administration\Api\FaqController::listPermissions',
         'phpMyFAQ\Controller\Administration\Api\FaqController::saveOrderOfStickyFaqs',
-        'phpMyFAQ\Controller\Administration\AttachmentsController::index',
     ];
 
     /** Scope helpers that the voters replace. A name is added here in the stage that removes its last caller. */
