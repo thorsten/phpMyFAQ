@@ -591,8 +591,10 @@ class KernelTest extends TestCase
 
         // RouterListener and LanguageListener
         $this->assertCount(2, $requestListeners);
-        // ApiExceptionListener and WebExceptionListener
-        $this->assertCount(2, $exceptionListeners);
+        // ObjectCheckListener (priority 10), ApiExceptionListener and WebExceptionListener
+        $this->assertCount(3, $exceptionListeners);
+        $this->assertInstanceOf(ObjectCheckListener::class, $exceptionListeners[0][0]);
+        $this->assertSame(10, $dispatcher->getListenerPriority('kernel.exception', $exceptionListeners[0]));
         // ControllerContainerListener, AccessControlListener and ObjectCheckListener
         $this->assertCount(3, $controllerListeners);
         // ObjectCheckListener (priority 0), then SecurityHeadersListener (priority -100, runs last)
@@ -669,7 +671,7 @@ class KernelTest extends TestCase
         $requestListeners = $dispatcher->getListeners('kernel.request');
         $exceptionListeners = $dispatcher->getListeners('kernel.exception');
         $this->assertCount(3, $requestListeners);
-        $this->assertCount(2, $exceptionListeners);
+        $this->assertCount(3, $exceptionListeners);
     }
 
     public function testRegisterEventListenersDoesNotAddApiRateLimiterForAdminApi(): void
@@ -731,7 +733,7 @@ class KernelTest extends TestCase
         $registerMethod->invoke($kernel, $dispatcher, $container, new RouteCollection());
 
         $exceptionListeners = $dispatcher->getListeners('kernel.exception');
-        $this->assertCount(2, $exceptionListeners);
+        $this->assertCount(3, $exceptionListeners);
     }
 
     /**

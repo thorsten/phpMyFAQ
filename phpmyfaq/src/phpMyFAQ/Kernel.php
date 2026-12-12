@@ -311,6 +311,8 @@ class Kernel implements HttpKernelInterface
         $objectCheckListener = new ObjectCheckListener($container);
         $dispatcher->addListener(KernelEvents::CONTROLLER, [$objectCheckListener, 'onKernelController'], -20);
         $dispatcher->addListener(KernelEvents::RESPONSE, [$objectCheckListener, 'onKernelResponse'], 0);
+        // Runs before the exception listeners (API 0, web -10) build their response from the exception
+        $dispatcher->addListener(KernelEvents::EXCEPTION, [$objectCheckListener, 'onKernelException'], 10);
 
         // Security headers listener — CSP and hardening headers on HTML responses (priority -100, runs last
         // so headers set by controllers or other listeners win)

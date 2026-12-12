@@ -15,8 +15,10 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
+use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -135,6 +137,48 @@ final class ObjectCheckListenerTest extends TestCase
         $this->listener()->onKernelController($event);
 
         self::assertFalse($request->attributes->has(ObjectCheckListener::LOG_ATTRIBUTE));
+    }
+
+    public function testAResponseBuiltFromAnExceptionIsNotJudged(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $logger = $this->createMock(Logger::class);
+        $logger->expects($this->never())->method('error');
+        $listener = $this->listener($logger);
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+        $listener->onKernelException(new ExceptionEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            new \RuntimeException('denied'),
+        ));
+        $listener->onKernelResponse($this->redirectEvent($request));
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testARealRedirectThatDidNotAskIsStillJudged(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $listener = $this->listener();
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+
+        $this->expectException(LogicException::class);
+        $listener->onKernelResponse($this->redirectEvent($request));
+    }
+
+    private function redirectEvent(Request $request): ResponseEvent
+    {
+        return new ResponseEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            new RedirectResponse('/login'),
+        );
     }
 
     private function listener(?Logger $logger = null): ObjectCheckListener
