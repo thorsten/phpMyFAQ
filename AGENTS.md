@@ -266,8 +266,14 @@ To add a new route:
    some requests ask (or the route asks once per row). A route in an object controller, or a
    non-public route with `{faqId}`, `{categoryId}` or `{attachmentId}` in its path, that declares
    neither and is not listed in `tests/phpMyFAQ/Security/no-object-routes.txt` fails
-   `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php`. Do not read a right's scope in a
-   controller to authorize an action.
+   `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php`. Outside the object controllers the
+   test recognises an object route only by those path parameters and cannot see an id taken from
+   the body or the query, so add a new controller that acts on a single FAQ, category or
+   attachment to `OBJECT_CONTROLLERS` in that test. `no-object-routes.txt` holds the routes of
+   the object controllers that name no single object, public read routes that follow the
+   visibility rules of the model, and `Administration\Api\CategoryController::updateOrder`,
+   which persists the whole tree and therefore requires an unrestricted right in its body. Do
+   not read a right's scope in a controller to authorize an action.
 5. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
 
 Example:

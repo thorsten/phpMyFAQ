@@ -575,10 +575,13 @@ itself, its permissions or its tags. `new StoredFaqInLanguage($faqId, $language)
 translation; a route that acts on one translation, such as the edit page or the translate
 route, passes this one. For `FaqAction::Translate` the source translation is checked by its
 categories only, because the translate right is scoped to the target language.
-`new StoredAttachment($attachmentId)` lives where its FAQ lives. The voters look up the
-categories and languages of a stored object themselves. One call may pass several subjects,
-and every one of them has to be granted: saving an FAQ asks about the stored FAQ and about the
-categories and language the request asks for in one call.
+`new StoredAttachment($attachmentId)` lives where its FAQ lives; the voter supports it, but the
+attachment routes currently pass the `StoredFaqInLanguage` of the FAQ the attachment belongs
+to. A `StoredFaq` without any translation is refused for a right restricted by category or
+language; only an unrestricted right lets the controller answer that it does not exist. The
+voters look up the categories and languages of a stored object themselves. One call may pass
+several subjects, and every one of them has to be granted: saving an FAQ asks about the stored
+FAQ and about the categories and language the request asks for in one call.
 
 A `Placement` describes where content is or is about to be, and is also how a category is
 asked about: there is no stored-category subject, a category is the placement of its own id
@@ -604,9 +607,15 @@ check once per row of a list that may be empty. Asking for an action the route d
 is a violation too. `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php` requires every
 route of the object controllers, and every non-public route with `{faqId}`, `{categoryId}` or
 `{attachmentId}` in its path, to carry one of the two attributes or to be listed in
-`tests/phpMyFAQ/Security/no-object-routes.txt` next to it. That list is for routes that name no
-such object; it is reviewed like `public-routes.txt`. Never authorize an action by reading a
-right's scope in a controller.
+`tests/phpMyFAQ/Security/no-object-routes.txt` next to it. Outside the object controllers the
+test recognises an object route only by those three path parameters and cannot see an id taken
+from the body or the query. A new controller that acts on a single FAQ, category or attachment
+therefore has to be added to `OBJECT_CONTROLLERS` in that test. The list of exempt routes holds
+the routes of the object controllers that name no single object, public read routes that follow
+the visibility rules of the model, and `Administration\Api\CategoryController::updateOrder`,
+which persists the whole tree and therefore requires an unrestricted right in its body. It is
+reviewed like `public-routes.txt`. Never authorize an action by reading a right's scope in a
+controller.
 
 `ObjectCheckListener` is a net, not the protection. It runs after the controller: when it
 finds that a successful request did not ask for an action its route declares, the write has

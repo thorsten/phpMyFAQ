@@ -153,7 +153,7 @@ final class ObjectAccessDeclarationTest extends TestCase
 
                 if (
                     in_array($class, self::OBJECT_CONTROLLERS, strict: true)
-                    || self::namesAnObject($routeAttributes) && !self::isPublic($class, $method->getName())
+                    || (self::namesAnObject($routeAttributes) && !self::isPublic($class, $method->getName()))
                 ) {
                     $routes[] = $class . '::' . $method->getName();
                 }

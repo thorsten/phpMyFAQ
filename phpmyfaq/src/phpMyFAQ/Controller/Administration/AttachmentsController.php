@@ -98,7 +98,8 @@ final class AttachmentsController extends AbstractAdministrationController
     /**
      * Keeps only the attachments the user may delete, so the overview offers no attachment the
      * API would then reject with a 403. The categories of all FAQs are loaded with one query
-     * per language; the voter remembers the scope, so asking per row costs no further query.
+     * per language; ObjectAccessDecision remembers the scope, so asking per row costs no further
+     * query.
      *
      * @param list<array<string, mixed>|\stdClass> $crumbs
      * @return list<array<string, mixed>|\stdClass>

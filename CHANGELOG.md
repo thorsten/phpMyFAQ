@@ -17,10 +17,14 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - migrated codebase using PHP 8.5 language features (Thorsten)
 - changed the access control of all routes to mandatory declarations by attribute, a route without one is refused with 403 (Thorsten)
 - changed the category and language scope checks of FAQs, categories and attachments to object voters (Thorsten)
+- changed saving an FAQ id without any translation to answer with 403 when the edit right is restricted by category or language (Thorsten)
+- changed the edit link and the private notes on the FAQ page to follow the categories of the FAQ in its own language, not in the page language (Thorsten)
+- changed the attachments list in the administration to hide attachments with an unsupported language code from users who are not superadmins (Thorsten)
+- changed the 403 message of an FAQ status change that needs the publish right to name the missing publish right when the user does not hold it at all (Thorsten)
 - fixed the permissions of an FAQ being readable outside the category and language scope of the edit right (Thorsten)
-- fixed the order of sticky FAQs being changeable outside the category and language scope of the edit right (Thorsten)
-- fixed the translations of a category being readable outside the scope of the edit right (Thorsten)
-- fixed the permissions of a category being readable outside the scope of the edit right (Thorsten)
+- fixed the order of sticky FAQs being changeable outside the category and language scope of the edit right; reordering is refused when one listed FAQ is outside the edit scope (Thorsten)
+- fixed the translations of a category being readable outside the scope of the edit right; the translation dropdown of the FAQ overview now needs a category edit right covering the category (Thorsten)
+- fixed the permissions of a category being readable outside the scope of the edit right; copying the category permissions into the FAQ form now needs a category edit right covering the category (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 
