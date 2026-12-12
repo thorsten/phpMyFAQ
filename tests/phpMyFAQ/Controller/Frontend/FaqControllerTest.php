@@ -19,6 +19,7 @@ use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Mail;
 use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
@@ -438,6 +439,85 @@ final class FaqControllerTest extends TestCase
         self::assertStringNotContainsString('admin/faq/edit/1/en', $content);
     }
 
+    /**
+     * The edit link and the private notes follow the categories of the record in its own
+     * language. The page is shown in German, the record exists in English only, and the German
+     * category rows point to category 2 while the English record lives in category 1.
+     */
+    public function testShowRevealsNotesToEditorsCoveredForTheRecordInItsOwnLanguage(): void
+    {
+        $category = $this->seedRecordWhosePageLanguageCategoriesDiffer();
+
+        $controller = $this->createController(
+            new Date($this->configuration),
+            $this->createMock(Mail::class),
+            $this->createMock(Gravatar::class),
+            category: $category,
+            currentUser: $this->createCurrentUserStub(1, true, scope: RightScope::ofGrants(new RightGrant([1]))),
+        );
+        $category->setLanguage('de');
+
+        $content = $this->showInGerman($controller);
+
+        self::assertStringContainsString('internal notes', $content);
+        self::assertStringContainsString('admin/faq/edit/1/en', $content);
+    }
+
+    public function testShowHidesNotesFromEditorsCoveredOnlyForThePageLanguageCategories(): void
+    {
+        $category = $this->seedRecordWhosePageLanguageCategoriesDiffer();
+
+        $controller = $this->createController(
+            new Date($this->configuration),
+            $this->createMock(Mail::class),
+            $this->createMock(Gravatar::class),
+            category: $category,
+            currentUser: $this->createCurrentUserStub(1, true, scope: RightScope::ofGrants(new RightGrant([2]))),
+        );
+        $category->setLanguage('de');
+
+        $content = $this->showInGerman($controller);
+
+        self::assertStringContainsString('Answer body', $content);
+        self::assertStringNotContainsString('internal notes', $content);
+        self::assertStringNotContainsString('admin/faq/edit/1/en', $content);
+    }
+
+    private function seedRecordWhosePageLanguageCategoriesDiffer(): Category
+    {
+        $this->seedFaqRow(faqId: 1);
+        $this->seedCategoryFor(faqId: 1);
+        $this->dbHandle->query('DELETE FROM faqcategories WHERE id = 2');
+        $this->dbHandle->query('DELETE FROM faqcategoryrelations WHERE category_id = 2');
+        $this->dbHandle->query(
+            "INSERT INTO faqcategories (id, lang, parent_id, name, description, user_id, group_id, active, show_home, image)
+             VALUES (2, 'de', 0, 'Deutsche Kategorie', '', 1, -1, 1, 1, '')",
+        );
+        $this->dbHandle->query(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (2, 'de', 1, 'de')",
+        );
+        $this->configuration->getAll();
+
+        return new Category($this->configuration, [-1]);
+    }
+
+    private function showInGerman(FaqController $controller): string
+    {
+        $request = $this->showRequest(1, 1);
+        $request->attributes->set('faqLang', 'de');
+
+        $originalLanguage = Language::$language;
+        try {
+            $response = $controller->show($request);
+        } finally {
+            Language::$language = $originalLanguage;
+        }
+
+        self::assertSame(\Symfony\Component\HttpFoundation\Response::HTTP_OK, $response->getStatusCode());
+
+        return (string) $response->getContent();
+    }
+
     public function testSolutionRedirectsToTheFaqPage(): void
     {
         $this->seedFaqRow(faqId: 1);
@@ -811,13 +891,17 @@ final class FaqControllerTest extends TestCase
         $configProperty->setValue($this->configuration, $config);
     }
 
-    private function createCurrentUserStub(int $userId, bool $canAddFaq, bool $inEditScope = true): CurrentUser
-    {
+    private function createCurrentUserStub(
+        int $userId,
+        bool $canAddFaq,
+        bool $inEditScope = true,
+        ?RightScope $scope = null,
+    ): CurrentUser {
         $permission = $this->createMock(BasicPermission::class);
         $permission->method('hasPermission')->willReturn($canAddFaq);
         $permission
             ->method('getScopeForRight')
-            ->willReturn($inEditScope ? RightScope::unrestricted() : RightScope::none());
+            ->willReturn($scope ?? ($inEditScope ? RightScope::unrestricted() : RightScope::none()));
         $permission->expects($this->atLeastOnce())->method('getUserGroups')->with($userId)->willReturn([-1]);
 
         $currentUser = $this->createMock(CurrentUser::class);
