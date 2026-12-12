@@ -11,6 +11,7 @@ use phpMyFAQ\EventListener\ApiExceptionListener;
 use phpMyFAQ\EventListener\ApiRateLimiterListener;
 use phpMyFAQ\EventListener\ControllerContainerListener;
 use phpMyFAQ\EventListener\LanguageListener;
+use phpMyFAQ\EventListener\ObjectCheckListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
@@ -78,6 +79,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(ApiRateLimiterListener::class)]
 #[UsesClass(ControllerContainerListener::class)]
 #[UsesClass(LanguageListener::class)]
+#[UsesClass(ObjectCheckListener::class)]
 #[UsesClass(RouterListener::class)]
 #[UsesClass(SecurityHeadersListener::class)]
 #[UsesClass(Strings::class)]
@@ -591,12 +593,14 @@ class KernelTest extends TestCase
         $this->assertCount(2, $requestListeners);
         // ApiExceptionListener and WebExceptionListener
         $this->assertCount(2, $exceptionListeners);
-        // ControllerContainerListener and AccessControlListener
-        $this->assertCount(2, $controllerListeners);
-        // SecurityHeadersListener
-        $this->assertCount(1, $responseListeners);
-        $this->assertInstanceOf(SecurityHeadersListener::class, $responseListeners[0][0]);
-        $this->assertSame(-100, $dispatcher->getListenerPriority('kernel.response', $responseListeners[0]));
+        // ControllerContainerListener, AccessControlListener and ObjectCheckListener
+        $this->assertCount(3, $controllerListeners);
+        // ObjectCheckListener (priority 0), then SecurityHeadersListener (priority -100, runs last)
+        $this->assertCount(2, $responseListeners);
+        $this->assertInstanceOf(ObjectCheckListener::class, $responseListeners[0][0]);
+        $this->assertSame(0, $dispatcher->getListenerPriority('kernel.response', $responseListeners[0]));
+        $this->assertInstanceOf(SecurityHeadersListener::class, $responseListeners[1][0]);
+        $this->assertSame(-100, $dispatcher->getListenerPriority('kernel.response', $responseListeners[1]));
     }
 
     public function testRegisterEventListenersRequestListenerPriorities(): void

@@ -9,6 +9,10 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\RightGrant;
 use phpMyFAQ\Permission\RightScope;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
+use phpMyFAQ\Security\ObjectAccess\ObjectAccessLog;
+use phpMyFAQ\Security\ObjectAccess\ObjectAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -111,6 +115,16 @@ class AbstractControllerTest extends TestCase
             public function userMayPublic(PermissionType $permissionType): bool
             {
                 return $this->userMay($permissionType);
+            }
+
+            public function denyUnlessGrantedPublic(ObjectAction $action, object ...$subjects): void
+            {
+                $this->denyUnlessGranted($action, ...$subjects);
+            }
+
+            public function isGrantedPublic(ObjectAction $action, object ...$subjects): bool
+            {
+                return $this->isGranted($action, ...$subjects);
             }
 
             public function setSessionPublic(FlashBagAwareSessionInterface $session): void
@@ -1104,5 +1118,61 @@ class AbstractControllerTest extends TestCase
 
         $this->abstractController->userHasPermissionPublic($permissionType);
         $this->assertTrue(true);
+    }
+
+    private function loggedInWithEditRightIn(RightScope $scope): void
+    {
+        $this->currentUserMock->method('isLoggedIn')->willReturn(true);
+        $this->currentUserMock->method('getUserId')->willReturn(1);
+        $this->permissionMock->method('hasPermission')->willReturn(true);
+        $this->permissionMock->method('getScopeForRight')->willReturn($scope);
+    }
+
+    public function testDenyUnlessGrantedPassesWhenTheScopeCoversThePlacement(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::ofGrants(new RightGrant([1], ['de'])));
+
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'de'));
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testDenyUnlessGrantedThrowsForbiddenWithTheReasonOfTheVerdict(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::ofGrants(new RightGrant([1], ['de'])));
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 2 in language "de".');
+
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([2], 'de'));
+    }
+
+    public function testDenyUnlessGrantedThrowsUnauthorizedForAGuest(): void
+    {
+        $this->currentUserMock->method('isLoggedIn')->willReturn(false);
+
+        $this->expectException(UnauthorizedHttpException::class);
+
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'de'));
+    }
+
+    public function testIsGrantedAnswersWithoutThrowing(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::ofGrants(new RightGrant([1], ['de'])));
+
+        self::assertTrue($this->abstractController->isGrantedPublic(FaqAction::Edit, Placement::in([1], 'de')));
+        self::assertFalse($this->abstractController->isGrantedPublic(FaqAction::Edit, Placement::in([2], 'de')));
+    }
+
+    public function testEveryQuestionIsRecordedInTheLogOfTheRequest(): void
+    {
+        $this->loggedInWithEditRightIn(RightScope::unrestricted());
+        $log = new ObjectAccessLog();
+        $this->abstractController->recordObjectAccessIn($log);
+
+        $this->abstractController->isGrantedPublic(FaqAction::Publish, Placement::in([1], 'de'));
+        $this->abstractController->denyUnlessGrantedPublic(FaqAction::Edit, Placement::in([1], 'de'));
+
+        self::assertSame([FaqAction::Publish, FaqAction::Edit], $log->asked());
     }
 }

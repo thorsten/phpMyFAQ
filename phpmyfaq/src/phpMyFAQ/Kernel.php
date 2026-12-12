@@ -31,6 +31,7 @@ use phpMyFAQ\EventListener\ApiRateLimiterListener;
 use phpMyFAQ\EventListener\ControllerContainerListener;
 use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\EventListener\LanguageListener;
+use phpMyFAQ\EventListener\ObjectCheckListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
 use phpMyFAQ\EventListener\VisitCounterListener;
@@ -304,6 +305,12 @@ class Kernel implements HttpKernelInterface
         // (priority -10, after the controller received its container)
         $accessControlListener = new AccessControlListener($container);
         $dispatcher->addListener(KernelEvents::CONTROLLER, [$accessControlListener, 'onKernelController'], -10);
+
+        // Object check listener — hands each controller the log of its request and, after a
+        // successful response, compares the object actions asked with the ones declared
+        $objectCheckListener = new ObjectCheckListener($container);
+        $dispatcher->addListener(KernelEvents::CONTROLLER, [$objectCheckListener, 'onKernelController'], -20);
+        $dispatcher->addListener(KernelEvents::RESPONSE, [$objectCheckListener, 'onKernelResponse'], 0);
 
         // Security headers listener — CSP and hardening headers on HTML responses (priority -100, runs last
         // so headers set by controllers or other listeners win)
