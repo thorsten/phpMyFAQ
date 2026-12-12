@@ -1992,6 +1992,7 @@ $PMF_LANG['ad_category_restrictions_no_category'] = 'Keine gültige Kategorie-ID
 $PMF_LANG['ad_permission_scope_exceeded'] = 'Diese Berechtigung gilt für mehr Sprachen oder Kategorien als Ihre eigene. Sie können Berechtigungen nur innerhalb Ihres eigenen Geltungsbereichs ändern.';
 $PMF_LANG['ad_category_restrictions_kept'] = 'Die Berechtigung „%s“ behält ihre Kategorie-Einschränkungen (%s). Sie zu entfernen würde die Berechtigung uneingeschränkt machen, was über Ihren eigenen Geltungsbereich hinausgeht. Bitten Sie einen Administrator mit uneingeschränktem Geltungsbereich, sie zu entfernen.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Die Berechtigung „%s“ behält ihre Sprach-Einschränkungen (%s). Sie zu entfernen würde die Berechtigung uneingeschränkt machen, was über Ihren eigenen Geltungsbereich hinausgeht. Bitten Sie einen Administrator mit uneingeschränktem Geltungsbereich, sie zu entfernen.';
+$PMF_LANG['ad_group_error_unknown'] = 'Die Gruppe existiert nicht.';
 $PMF_LANG['ad_group_category_restrictions'] = 'Kategorie-Einschränkungen';
 $PMF_LANG['ad_group_category_restrictions_help'] = 'Wählen Sie eine Gruppe aus, um die Kategorie-Einschränkungen ihrer Berechtigungen zu verwalten.';
 $PMF_LANG['ad_group_category_restrictions_select'] = 'Wählen Sie Kategorien aus, auf die diese Berechtigung eingeschränkt wird. Leer lassen für uneingeschränkten Zugriff.';

@@ -1863,6 +1863,7 @@ $LANG_CONF['layout.heroImage'] = ['input', '首頁主視覺圖片', '在大螢�
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '權限「%s」保留其分類限制（%s）。移除這些限制會使該權限不受限制，超出您自己的範圍。請聯絡範圍不受限制的管理員來移除。';
 $PMF_LANG['ad_language_restrictions_kept'] = '權限「%s」保留其語言限制（%s）。移除這些限制會使該權限不受限制，超出您自己的範圍。請聯絡範圍不受限制的管理員來移除。';
+$PMF_LANG['ad_group_error_unknown'] = '該群組不存在。';
 $PMF_LANG['ad_menu_api_keys'] = 'API 金鑰';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 用戶端';
 $PMF_LANG['msgApiKeyAdd'] = '新增 API 金鑰';

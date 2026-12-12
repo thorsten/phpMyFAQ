@@ -1843,6 +1843,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'ابتدائی صفحے کی ہیر�
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'اجازت "%s" کی زمرہ جاتی پابندیاں برقرار رہیں گی (%s)۔ انہیں ہٹانے سے یہ اجازت غیر محدود ہو جائے گی، جو آپ کے اپنے دائرے سے تجاوز ہے۔ انہیں ہٹانے کے لیے غیر محدود دائرے والے کسی ایڈمن سے کہیں۔';
 $PMF_LANG['ad_language_restrictions_kept'] = 'اجازت "%s" کی زبان کی پابندیاں برقرار رہیں گی (%s)۔ انہیں ہٹانے سے یہ اجازت غیر محدود ہو جائے گی، جو آپ کے اپنے دائرے سے تجاوز ہے۔ انہیں ہٹانے کے لیے غیر محدود دائرے والے کسی ایڈمن سے کہیں۔';
+$PMF_LANG['ad_group_error_unknown'] = 'گروپ موجود نہیں ہے۔';
 $PMF_LANG['ad_menu_api_keys'] = 'API کلیدیں';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 کلائنٹس';
 $PMF_LANG['msgApiKeyAdd'] = 'API کلید شامل کریں';

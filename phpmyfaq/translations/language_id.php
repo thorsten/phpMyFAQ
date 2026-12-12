@@ -1865,6 +1865,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Gambar hero halaman awal', 'URL atau
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Izin "%s" tetap mempertahankan pembatasan kategorinya (%s). Menghapusnya akan membuat izin tersebut tidak terbatas, sehingga melampaui cakupan Anda sendiri. Mintalah administrator dengan cakupan tidak terbatas untuk menghapusnya.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Izin "%s" tetap mempertahankan pembatasan bahasanya (%s). Menghapusnya akan membuat izin tersebut tidak terbatas, sehingga melampaui cakupan Anda sendiri. Mintalah administrator dengan cakupan tidak terbatas untuk menghapusnya.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grup tidak ada.';
 $PMF_LANG['ad_menu_api_keys'] = 'Kunci API';
 $PMF_LANG['ad_menu_oauth2'] = 'Klien OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Tambah kunci API';

@@ -1864,6 +1864,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Hasierako orriaren hero irudia', 'Pa
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '"%s" baimenak bere atal-murrizketak mantentzen ditu (%s). Horiek kenduz gero, baimena murrizketarik gabe geratuko litzateke, eta horrek zure esparrua gainditzen du. Eskatu murrizketarik gabeko esparrua duen administratzaile bati horiek kentzeko.';
 $PMF_LANG['ad_language_restrictions_kept'] = '"%s" baimenak bere hizkuntza-murrizketak mantentzen ditu (%s). Horiek kenduz gero, baimena murrizketarik gabe geratuko litzateke, eta horrek zure esparrua gainditzen du. Eskatu murrizketarik gabeko esparrua duen administratzaile bati horiek kentzeko.';
+$PMF_LANG['ad_group_error_unknown'] = 'Taldea ez da existitzen.';
 $PMF_LANG['ad_menu_api_keys'] = 'API gakoak';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 bezeroak';
 $PMF_LANG['msgApiKeyAdd'] = 'API gakoa gehitu';

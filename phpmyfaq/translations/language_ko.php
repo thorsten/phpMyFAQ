@@ -1864,6 +1864,7 @@ $LANG_CONF['layout.heroImage'] = ['input', '시작 페이지 히어로 이미지
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '"%s" 권한의 카테고리 제한(%s)은 그대로 유지됩니다. 제한을 제거하면 권한이 무제한이 되어 본인의 범위를 벗어납니다. 범위 제한이 없는 관리자에게 제거를 요청하세요.';
 $PMF_LANG['ad_language_restrictions_kept'] = '"%s" 권한의 언어 제한(%s)은 그대로 유지됩니다. 제한을 제거하면 권한이 무제한이 되어 본인의 범위를 벗어납니다. 범위 제한이 없는 관리자에게 제거를 요청하세요.';
+$PMF_LANG['ad_group_error_unknown'] = '그룹이 존재하지 않습니다.';
 $PMF_LANG['ad_menu_api_keys'] = 'API 키';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 클라이언트';
 $PMF_LANG['msgApiKeyAdd'] = 'API 키 추가';

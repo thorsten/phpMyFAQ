@@ -1963,7 +1963,7 @@ final class GroupControllerTest extends TestCase
         $this->removeCsrfCookie('update-group-permissions');
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame(Translation::get('ad_user_error_noId'), $payload['error']);
+        self::assertSame(Translation::get('ad_group_error_unknown'), $payload['error']);
         $row = $this->dbHandle->fetchObject($this->dbHandle->query(
             'SELECT COUNT(*) AS count FROM faqgroup_right WHERE group_id = 987654',
         ));

@@ -2085,6 +2085,7 @@ $PMF_LANG['ad_category_restrictions_no_category'] = 'No valid category ID provid
 $PMF_LANG['ad_permission_scope_exceeded'] = 'This permission is held in a wider language or category scope than your own. You can only change permissions within your own scope.';
 $PMF_LANG['ad_category_restrictions_kept'] = 'The permission "%s" keeps its category restrictions (%s). Removing them would make the permission unrestricted, which exceeds your own scope. Ask an administrator with an unrestricted scope to remove them.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'The permission "%s" keeps its language restrictions (%s). Removing them would make the permission unrestricted, which exceeds your own scope. Ask an administrator with an unrestricted scope to remove them.';
+$PMF_LANG['ad_group_error_unknown'] = 'The group does not exist.';
 $PMF_LANG['msgPushInvalidEndpoint'] = 'The push subscription endpoint must be a public HTTPS URL.';
 $PMF_LANG['msgApiKeyUnknownScope'] = 'Unknown API key scope: %s';
 $PMF_LANG['msgApiKeyScopeNotHeld'] = 'You do not hold the permission required for the API key scope: %s';

@@ -1873,6 +1873,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Pradžios puslapio hero paveikslėli
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Leidimas „%s“ išlaiko savo kategorijų apribojimus (%s). Juos pašalinus leidimas taptų neribotas, o tai viršija jūsų apimtį. Paprašykite administratoriaus, kurio apimtis neribota, juos pašalinti.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Leidimas „%s“ išlaiko savo kalbų apribojimus (%s). Juos pašalinus leidimas taptų neribotas, o tai viršija jūsų apimtį. Paprašykite administratoriaus, kurio apimtis neribota, juos pašalinti.';
+$PMF_LANG['ad_group_error_unknown'] = 'Grupė neegzistuoja.';
 $PMF_LANG['ad_menu_api_keys'] = 'API raktai';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 klientai';
 $PMF_LANG['msgApiKeyAdd'] = 'Pridėti API raktą';

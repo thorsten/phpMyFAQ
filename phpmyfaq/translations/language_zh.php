@@ -1707,6 +1707,7 @@ $LANG_CONF['layout.heroImage'] = ['input', '首页主视觉图片', '在大屏�
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '权限“%s”保留其类别限制（%s）。移除这些限制会使该权限不受限制，超出您自己的范围。请联系范围不受限制的管理员来移除。';
 $PMF_LANG['ad_language_restrictions_kept'] = '权限“%s”保留其语言限制（%s）。移除这些限制会使该权限不受限制，超出您自己的范围。请联系范围不受限制的管理员来移除。';
+$PMF_LANG['ad_group_error_unknown'] = '该群组不存在。';
 $PMF_LANG['ad_menu_api_keys'] = 'API 密钥';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 客户端';
 $PMF_LANG['msgApiKeyAdd'] = '添加 API 密钥';

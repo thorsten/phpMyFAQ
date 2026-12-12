@@ -1864,6 +1864,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'শুরুর পাতার হ�
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = '"%s" অনুমতিটির বিভাগ-সীমাবদ্ধতা বহাল থাকছে (%s)। এগুলো সরালে অনুমতিটি সীমাহীন হয়ে যাবে, যা আপনার নিজের পরিসরের বাইরে। এগুলো সরাতে সীমাহীন পরিসরের কোনো অ্যাডমিনকে বলুন।';
 $PMF_LANG['ad_language_restrictions_kept'] = '"%s" অনুমতিটির ভাষা-সীমাবদ্ধতা বহাল থাকছে (%s)। এগুলো সরালে অনুমতিটি সীমাহীন হয়ে যাবে, যা আপনার নিজের পরিসরের বাইরে। এগুলো সরাতে সীমাহীন পরিসরের কোনো অ্যাডমিনকে বলুন।';
+$PMF_LANG['ad_group_error_unknown'] = 'গ্রুপটি বিদ্যমান নেই।';
 $PMF_LANG['ad_menu_api_keys'] = 'API কী';
 $PMF_LANG['ad_menu_oauth2'] = 'OAuth 2.0 ক্লায়েন্ট';
 $PMF_LANG['msgApiKeyAdd'] = 'API কী যোগ করুন';

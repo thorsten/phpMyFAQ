@@ -1853,6 +1853,7 @@ $LANG_CONF['layout.heroImage'] = ['input', 'Imej hero halaman utama', 'URL atau 
 // added v4.2.0-RC.3 - 2026-11-22 by Thorsten
 $PMF_LANG['ad_category_restrictions_kept'] = 'Kebenaran "%s" mengekalkan sekatan kategorinya (%s). Mengalih keluar sekatan itu akan menjadikan kebenaran tersebut tanpa sekatan, iaitu melebihi skop anda sendiri. Minta pentadbir yang skopnya tanpa sekatan untuk mengalih keluarnya.';
 $PMF_LANG['ad_language_restrictions_kept'] = 'Kebenaran "%s" mengekalkan sekatan bahasanya (%s). Mengalih keluar sekatan itu akan menjadikan kebenaran tersebut tanpa sekatan, iaitu melebihi skop anda sendiri. Minta pentadbir yang skopnya tanpa sekatan untuk mengalih keluarnya.';
+$PMF_LANG['ad_group_error_unknown'] = 'Kumpulan tidak wujud.';
 $PMF_LANG['ad_menu_api_keys'] = 'Kunci API';
 $PMF_LANG['ad_menu_oauth2'] = 'Klien OAuth 2.0';
 $PMF_LANG['msgApiKeyAdd'] = 'Tambah kunci API';
