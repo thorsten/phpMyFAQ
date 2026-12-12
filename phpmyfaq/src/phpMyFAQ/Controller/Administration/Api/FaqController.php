@@ -471,11 +471,10 @@ final class FaqController extends AbstractAdministrationApiController
 
         $categoryRelation = new Relation($this->configuration, $category);
 
-        // User and group permissions as well as tags are keyed by the record id and shared by
-        // every translation of the FAQ. The caller therefore has to be allowed to edit the FAQ
-        // as it is stored, in all of its categories and languages, before the requested
-        // categories and language are checked. Doing so from the request alone would let a
-        // caller pick a language the FAQ has no translation in and bypass the scope check.
+        // The categories the FAQ is stored in, across all of its translations. The publish
+        // checks of the status change and of the publication window below judge them together
+        // with the requested categories. Whether the caller may edit the stored FAQ at all is
+        // asked of the FAQ voter through the StoredFaq subject.
         $existingLanguages = $faqId > 0 ? $this->configuration->getLanguage()->isLanguageAvailable($faqId) : [];
         $currentCategoryIds = $existingLanguages === [] ? [] : $categoryRelation->getCategoryIdsForAllLanguages($faqId);
         $this->denyUnlessGranted(FaqAction::Edit, new StoredFaq($faqId), Placement::in($categories, $faqLang));
@@ -1334,8 +1333,8 @@ final class FaqController extends AbstractAdministrationApiController
      * activate() authorizes against every category an FAQ is attached to, so the active-state
      * checkbox has to be offered on the same basis — judging only the requested category would
      * offer an action the API then rejects with a 403 for multi-category FAQs. The category
-     * memberships of all listed FAQs are loaded in one query; the voter remembers the scope, so
-     * asking per row costs no further query.
+     * memberships of all listed FAQs are loaded in one query; ObjectAccessDecision remembers the
+     * scope, so asking per row costs no further query.
      *
      * @param list<array{id: int, ...}> $faqs
      * @return list<array{id: int, ...}>
