@@ -27,6 +27,12 @@ final class DelegationContractTest extends TestCase
         'removeAllUsersFromGroup',
         'changeGroup',
         'deleteGroup',
+        'addGroup',
+        'addRight',
+        'renameRight',
+        'autoJoin',
+        'removeFromAllGroups',
+        'findOrCreateGroupByName',
     ];
 
     private const array REMOVED_HELPERS = [
@@ -63,6 +69,16 @@ final class DelegationContractTest extends TestCase
     ];
 
     /**
+     * Writes the delegation rule does not judge, as "relative/path.php::method", each with its reason.
+     */
+    private const array NOT_DELEGATED = [
+        // A new group is empty: it holds no right and has no member, so creating it hands out nothing.
+        'Administration/GroupController.php::addGroup',
+        // Clears the memberships of an account that mayManageAccount() allowed to delete and that is gone.
+        'Administration/Api/UserController.php::removeFromAllGroups',
+    ];
+
+    /**
      * @return iterable<string, array{string, string}>
      */
     public static function controllerSources(): iterable
@@ -81,7 +97,7 @@ final class DelegationContractTest extends TestCase
     public function testNoControllerWritesRightsGroupsOrMemberships(string $relative, string $source): void
     {
         foreach (self::PERMISSION_WRITES as $method) {
-            if (in_array($relative . '::' . $method, self::LEGACY, strict: true)) {
+            if (in_array($relative . '::' . $method, [...self::LEGACY, ...self::NOT_DELEGATED], strict: true)) {
                 continue;
             }
 
