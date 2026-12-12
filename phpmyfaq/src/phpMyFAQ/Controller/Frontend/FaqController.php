@@ -28,7 +28,6 @@ use phpMyFAQ\Date;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\SeoEntity;
 use phpMyFAQ\Enums\FaqStatus;
-use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Enums\SeoType;
 use phpMyFAQ\Faq;
@@ -39,7 +38,10 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Mail;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
+use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Services;
@@ -302,6 +304,7 @@ final class FaqController extends AbstractFrontController
         methods: ['GET'],
     )]
     #[PublicAccess]
+    #[MayCheckObject(FaqAction::Edit)]
     public function show(Request $request): Response
     {
         // Get parameters
@@ -429,7 +432,10 @@ final class FaqController extends AbstractFrontController
         // route: the edit_faq right must cover every category the FAQ is linked to and its language,
         // not only exist at all. Otherwise an editor scoped to one category could read the notes
         // of any published FAQ.
-        $mayEditFaq = $this->userMayEditFaq($faqId, (string) $faq->faqRecord['lang']);
+        $mayEditFaq = $this->isGranted(
+            FaqAction::Edit,
+            new StoredFaqInLanguage($faqId, (string) $faq->faqRecord['lang']),
+        );
 
         // SEO
         $seo = new Seo($this->configuration);
@@ -581,37 +587,6 @@ final class FaqController extends AbstractFrontController
         }
 
         return $languageUrls;
-    }
-
-    /**
-     * Whether the current user may open the given FAQ in the admin editor: the edit_faq right
-     * has to be held for every category the FAQ is linked to and for its language, like the
-     * admin edit route demands. An FAQ without any category only passes for an unrestricted right.
-     *
-     * @throws \Exception
-     */
-    private function userMayEditFaq(int $faqId, string $faqLanguage): bool
-    {
-        if (!$this->currentUser->isLoggedIn()) {
-            return false;
-        }
-
-        $userId = $this->currentUser->getUserId();
-        $permission = $this->currentUser->perm;
-        $right = PermissionType::FAQ_EDIT->value;
-
-        if (!$permission->hasPermission($userId, $right)) {
-            return false;
-        }
-
-        $categoryIds = array_filter(
-            $this->category->getCategoryIdsFromFaq($faqId),
-            static fn(int $id): bool => $id > 0,
-        );
-        return (
-            $this->userHoldsRightInLanguage(PermissionType::FAQ_EDIT, $faqLanguage)
-            && $permission->getScopeForRight($userId, $right)->allows($categoryIds, $faqLanguage)
-        );
     }
 
     /**
