@@ -159,6 +159,7 @@ final class RightsDelegationTest extends TestCase
         $outcome = $this->delegation()->replaceUserRights($delegator, $target, [$this->add]);
 
         self::assertTrue($outcome->isDone());
+        self::assertSame([$this->add], $this->store->getUserRights(50));
         self::assertSame(['de'], $this->store->getUserLanguageRestrictions(50, $this->add));
     }
 
@@ -235,5 +236,110 @@ final class RightsDelegationTest extends TestCase
             Refusal::HandOutExceedsScope,
             $this->delegation()->mayHandOutUserRight($delegator, $this->add, [])->refusal(),
         );
+    }
+
+    public function testARightTheSaveKeepsKeepsItsRestrictionForARestrictedDelegator(): void
+    {
+        $target = $this->account(50);
+        $this->store->grantUserRight(50, $this->add);
+        $this->store->setUserLanguageRestrictions(50, $this->add, ['fr']);
+        $delegator = $this->delegatorHolding(60, [$this->add => ['de']]);
+
+        $outcome = $this->delegation()->replaceUserRights($delegator, $target, [$this->add]);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame([$this->add], $this->store->getUserRights(50));
+        self::assertSame(['fr'], $this->store->getUserLanguageRestrictions(50, $this->add));
+    }
+
+    public function testARightHeldOnlyThroughACategoryRestrictedGroupIsNotHandedOut(): void
+    {
+        $target = $this->account(50);
+        $this->account(60);
+        $groupId = $this->store->addGroup(['name' => 'Editors', 'description' => '', 'auto_join' => 0]);
+        $this->store->grantGroupRight($groupId, $this->add);
+        $this->store->setCategoryRestrictions($groupId, $this->add, [1]);
+        $this->store->addToGroup(60, $groupId);
+        $delegator = Delegator::acting(60, false, new MediumPermission($this->configuration));
+
+        $outcome = $this->delegation()->replaceUserRights($delegator, $target, [$this->add]);
+
+        self::assertSame(Refusal::HandOutExceedsScope, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getUserRights(50));
+    }
+
+    public function testARightIsTakenAwayFromATargetHoldingItInAScopeTheDelegatorCovers(): void
+    {
+        $target = $this->account(50);
+        $this->store->grantUserRight(50, $this->add);
+        $this->store->setUserLanguageRestrictions(50, $this->add, ['de']);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceUserRights($delegator, $target, []);
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame([], $this->store->getUserRights(50));
+    }
+
+    public function testRestrictingARightOfAPrivilegedTargetIsRefusedAndNothingIsWritten(): void
+    {
+        $target = $this->account(50, 'protected');
+        $this->store->grantUserRight(50, $this->add);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->restrictUserRight($delegator, $target, $this->add, ['de']);
+
+        self::assertSame(Refusal::TargetPrivileged, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getUserLanguageRestrictions(50, $this->add));
+    }
+
+    public function testReplacingTheRightsOfASuperAdminIsRefusedForANonSuperAdmin(): void
+    {
+        $target = $this->account(50, 'active', true);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceUserRights($delegator, $target, [$this->add]);
+
+        self::assertSame(Refusal::TargetPrivileged, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getUserRights(50));
+    }
+
+    public function testManagingAnAccountNeedsEveryRightItHoldsInItsScope(): void
+    {
+        $target = $this->account(50);
+        $this->store->grantUserRight(50, $this->add);
+        $this->store->setUserLanguageRestrictions(50, $this->add, ['de']);
+
+        $covering = $this->delegatorHolding(60, [$this->add => ['de', 'en']]);
+        $narrower = $this->delegatorHolding(61, [$this->add => ['en']]);
+        $without = $this->delegatorHolding(62, [$this->edit => []]);
+
+        self::assertTrue($this->delegation()->mayManageAccount($covering, $target)->isAllowed());
+        self::assertSame(Refusal::TargetRightsNotHeld, $this->delegation()->mayManageAccount($narrower, $target)->refusal());
+        self::assertSame(Refusal::TargetRightsNotHeld, $this->delegation()->mayManageAccount($without, $target)->refusal());
+    }
+
+    /** Advisory 2026-12-04: rights that reach the account through a group count as well. */
+    public function testRightsFromGroupsCountWhenManagingAnAccount(): void
+    {
+        $target = $this->account(50);
+        $groupId = $this->store->addGroup(['name' => 'Editors', 'description' => '', 'auto_join' => 0]);
+        $this->store->grantGroupRight($groupId, $this->edit);
+        $this->store->addToGroup(50, $groupId);
+
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertSame(Refusal::TargetRightsNotHeld, $this->delegation()->mayManageAccount($delegator, $target)->refusal());
+    }
+
+    public function testAPrivilegedAccountIsManagedByASuperAdminOnly(): void
+    {
+        $protected = $this->account(50, 'protected');
+        $superAdmin = $this->account(51, 'active', true);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayTouchAccount($delegator, $protected)->refusal());
+        self::assertSame(Refusal::TargetPrivileged, $this->delegation()->mayManageAccount($delegator, $superAdmin)->refusal());
+        self::assertTrue($this->delegation()->mayManageAccount($this->superAdmin(), $protected)->isAllowed());
     }
 }

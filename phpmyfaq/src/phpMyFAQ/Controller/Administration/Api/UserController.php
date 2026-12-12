@@ -261,10 +261,7 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         // A non-SuperAdmin must never be able to alter a SuperAdmin or protected account.
-        if (
-            !$this->currentUser->isSuperAdmin()
-            && ($currentUser->isSuperAdmin() || $currentUser->getStatus() === 'protected')
-        ) {
+        if (!$this->rightsDelegation()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -331,7 +328,7 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         $isSelf = $this->currentUser->getUserId() === (int) $userId;
-        $actingIsSuperAdmin = $this->currentUser->isSuperAdmin();
+        $actingIsSuperAdmin = $this->delegator()->isSuperAdmin;
 
         // Only SuperAdmins may change other users' passwords. Self-service is always allowed.
         if (!$isSelf && !$actingIsSuperAdmin) {
@@ -347,7 +344,7 @@ final class UserController extends AbstractAdministrationApiController
 
         // Defense in depth: a non-SuperAdmin must never be able to alter a SuperAdmin or protected account,
         // even when isSelf would short-circuit the check above.
-        if (!$actingIsSuperAdmin && ($targetUser->isSuperAdmin() || $targetUser->getStatus() === 'protected')) {
+        if (!$this->rightsDelegation()->mayTouchAccount($this->delegator(), $targetUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -427,7 +424,7 @@ final class UserController extends AbstractAdministrationApiController
         //
         // The scope counts too: a right the acting user holds only for some categories or
         // languages does not cover an account holding it in a wider scope.
-        if (!$this->currentUser->isSuperAdmin() && !$this->actingUserHoldsAllRightsInScopeOf($currentUser)) {
+        if (!$this->rightsDelegation()->mayManageAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -586,20 +583,15 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_user_error_noId')], Response::HTTP_BAD_REQUEST);
         }
 
-        // Defense in depth: a non-SuperAdmin must never be able to alter a SuperAdmin or
-        // protected account.
-        if (!$actingIsSuperAdmin && ($user->isSuperAdmin() || $user->getStatus() === 'protected')) {
-            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
-        }
-
         // A non-SuperAdmin may only edit users whose rights they hold themselves. Overwriting the
         // e-mail address or resetting two-factor authentication of a more privileged administrator
         // would otherwise let a USER_EDIT holder take over that account (privilege escalation).
         //
         // Holding a right is not enough: the takeover hands over the target's rights in the
         // target's scope, so a right the acting user holds only for some categories or languages
-        // does not cover a target holding it in a wider scope.
-        if (!$actingIsSuperAdmin && !$this->actingUserHoldsAllRightsInScopeOf($user)) {
+        // does not cover a target holding it in a wider scope. A SuperAdmin or protected target is
+        // out of reach of every non-SuperAdmin.
+        if (!$this->rightsDelegation()->mayManageAccount($this->delegator(), $user)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
