@@ -27,7 +27,6 @@ use phpMyFAQ\Category\CategoryTreeRestrictionFilter;
 use phpMyFAQ\Category\Relation;
 use phpMyFAQ\Comments;
 use phpMyFAQ\ContentGap\ContentGapFilter;
-use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Entity\SeoEntity;
@@ -49,7 +48,12 @@ use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Question;
+use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
+use phpMyFAQ\Security\ObjectAccess\Placement;
+use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Seo;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Tags;
@@ -60,7 +64,6 @@ use phpMyFAQ\Twig\Extensions\UserNameTwigExtension;
 use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Twig\Error\LoaderError;
 use Twig\Extension\AttributeExtension;
@@ -123,6 +126,7 @@ final class FaqController extends AbstractAdministrationController
      */
     #[Route(path: '/faq/add', name: 'admin.faq.add', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[MayCheckObject(FaqAction::Create)]
     public function add(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -156,7 +160,7 @@ final class FaqController extends AbstractAdministrationController
         $prefilledLanguage = strtolower($this->queryString($request, 'lang'));
         if (
             preg_match(ContentGapFilter::LANGUAGE_PATTERN, $prefilledLanguage) === 1
-            && $this->userHoldsRightInLanguage(PermissionType::FAQ_ADD, $prefilledLanguage)
+            && $this->isGranted(FaqAction::Create, Placement::inLanguage($prefilledLanguage))
         ) {
             $faqData['lang'] = $prefilledLanguage;
         }
@@ -208,6 +212,7 @@ final class FaqController extends AbstractAdministrationController
 
     #[Route(path: '/faq/add/{categoryId}/{categoryLanguage}', name: 'admin.faq.add.category', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[ChecksObject(FaqAction::Create)]
     public function addInCategory(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -224,7 +229,7 @@ final class FaqController extends AbstractAdministrationController
             '',
         );
 
-        $this->userHasPermissionForCategories(PermissionType::FAQ_ADD, [$categoryId]);
+        $this->denyUnlessGranted(FaqAction::Create, Placement::inAnyLanguage([$categoryId]));
 
         $this->categoryHelper->setCategory($category);
 
@@ -284,6 +289,7 @@ final class FaqController extends AbstractAdministrationController
      */
     #[Route(path: '/faq/edit/{faqId}/{faqLanguage}', name: 'admin.faq.edit', methods: ['GET', 'POST'])]
     #[IsGranted(PermissionType::FAQ_EDIT)]
+    #[ChecksObject(FaqAction::Edit, FaqAction::Publish)]
     public function edit(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -306,11 +312,7 @@ final class FaqController extends AbstractAdministrationController
 
         $categories = $categoryRelation->getCategories($faqId, $faqLanguage);
 
-        $this->userHasPermissionForCategoriesInLanguage(
-            PermissionType::FAQ_EDIT,
-            array_keys($categories),
-            $faqLanguage,
-        );
+        $this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $faqLanguage));
 
         $this->adminLog->log($this->currentUser, AdminLogType::FAQ_EDIT->value . ':' . $faqId);
 
@@ -418,7 +420,10 @@ final class FaqController extends AbstractAdministrationController
             'changelogs' => $this->changelog->getByFaqId($faqId),
             // Scoped to this FAQ, so a publisher restricted to other categories or languages is
             // not offered a control that the API would reject.
-            'hasPermissionForPublish' => $this->userMayPublishIn(array_keys($categories), $faqLanguage),
+            'hasPermissionForPublish' => $this->isGranted(
+                FaqAction::Publish,
+                new StoredFaqInLanguage($faqId, $faqLanguage),
+            ),
             'faqStatus' => $faqData['status'] ?? FaqStatus::Draft->value,
             'nextSolutionId' => $this->faq->getNextSolutionId(),
             'nextFaqId' => $this->configuration->getDb()->nextId(Database::getTablePrefix() . 'faqdata', 'id'),
@@ -433,6 +438,7 @@ final class FaqController extends AbstractAdministrationController
      */
     #[Route(path: '/faq/copy/{faqId}/{faqLanguage}', name: 'admin.faq.copy', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_ADD)]
+    #[ChecksObject(FaqAction::Edit)]
     public function copy(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -451,7 +457,7 @@ final class FaqController extends AbstractAdministrationController
         // private editor notes, so the caller needs the same right on the source as edit()
         // demands: FAQ_EDIT in every category of the record and in its language. FAQ_ADD alone
         // only covers the copy that will be created.
-        $this->userMayReadFaqForEditing(PermissionType::FAQ_EDIT, $category, $faqId, $faqLanguage);
+        $this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $faqLanguage));
 
         $this->adminLog->log($this->currentUser, AdminLogType::FAQ_COPY->value . ':' . $faqId);
 
@@ -508,6 +514,7 @@ final class FaqController extends AbstractAdministrationController
      */
     #[Route(path: '/faq/translate/{faqId}/{faqLanguage}', name: 'admin.faq.translate', methods: ['GET'])]
     #[IsGranted(PermissionType::FAQ_TRANSLATE)]
+    #[ChecksObject(FaqAction::Translate)]
     public function translate(Request $request): Response
     {
         [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
@@ -525,7 +532,7 @@ final class FaqController extends AbstractAdministrationController
         // A translator restricted to certain categories may only read source records from
         // those categories. The language is deliberately not checked here: the translate right
         // is scoped to the target language, which is chosen in the editor, not to the source.
-        $this->userMayReadFaqForEditing(PermissionType::FAQ_TRANSLATE, $category, $faqId, $faqLanguage, false);
+        $this->denyUnlessGranted(FaqAction::Translate, new StoredFaqInLanguage($faqId, $faqLanguage));
 
         $this->adminLog->log($this->currentUser, AdminLogType::FAQ_TRANSLATE->value . ':' . $faqId);
 
@@ -794,35 +801,5 @@ final class FaqController extends AbstractAdministrationController
         $faqData['comment'] = ($faqData['comment'] ?? null) === 'y' ? 'checked' : null;
 
         return $faqData;
-    }
-
-    /**
-     * Ensures the user holds the given right for the source record a page is about to pre-fill
-     * the editor with: the global right, the right in every category of the record and, unless
-     * disabled, the right for the record's language. Faq::getFaq() in admin context returns the
-     * record unmasked (drafts, private notes, author e-mail), so a global right alone would let a
-     * category- or language-restricted user read every FAQ by id.
-     *
-     * @throws UnauthorizedHttpException|ForbiddenException
-     */
-    private function userMayReadFaqForEditing(
-        PermissionType $permissionType,
-        Category $category,
-        int $faqId,
-        string $faqLanguage,
-        bool $checkLanguage = true,
-    ): void {
-        $this->userHasPermission($permissionType);
-
-        $categoryRelation = new Relation($this->configuration, $category);
-        $categories = $categoryRelation->getCategories($faqId, $faqLanguage);
-
-        if ($checkLanguage) {
-            $this->userHasPermissionForCategoriesInLanguage($permissionType, array_keys($categories), $faqLanguage);
-
-            return;
-        }
-
-        $this->userHasPermissionForCategories($permissionType, array_keys($categories));
     }
 }
