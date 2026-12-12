@@ -3971,4 +3971,56 @@ final class UserControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([1, 2], $this->userRightIds($managedUserId));
     }
+
+    /**
+     * A non-SuperAdmin cannot read the language restrictions of a SuperAdmin or protected account.
+     *
+     * @throws \Exception
+     */
+    public function testListUserLanguageRestrictionsRefusesAPrivilegedAccountToANonSuperAdmin(): void
+    {
+        $protectedUserId = $this->seedManagedUser(login: 'protected-target', status: 'protected');
+        $superAdminId = $this->seedManagedUser(login: 'superadmin-target', isSuperAdmin: 1);
+        $controller = $this->buildController(
+            new Session(new MockArraySessionStorage()),
+            $this->buildActingUser(userId: 5, isSuperAdmin: false),
+        );
+
+        foreach ([$protectedUserId, $superAdminId] as $userId) {
+            $response = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => $userId]));
+            $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+            self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+            self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        }
+    }
+
+    /**
+     * Their own account and an ordinary one stay readable for a non-SuperAdmin.
+     *
+     * @throws \Exception
+     */
+    public function testListUserLanguageRestrictionsAnswersANonSuperAdminForOwnAndOrdinaryAccounts(): void
+    {
+        $ordinaryUserId = $this->seedManagedUser(login: 'ordinary-target');
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO faquser_right_language (user_id, right_id, language) VALUES (%d, 1, 'de')",
+            $ordinaryUserId,
+        ));
+        // User 1 is a protected SuperAdmin account in the test database; here it acts as a non-SuperAdmin.
+        $controller = $this->buildController(
+            new Session(new MockArraySessionStorage()),
+            $this->buildActingUser(userId: 1, isSuperAdmin: false),
+        );
+
+        $response = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => $ordinaryUserId]));
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame(
+            ['1' => ['de']],
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+
+        $response = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => 1]));
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
 }
