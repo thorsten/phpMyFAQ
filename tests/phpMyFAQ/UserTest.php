@@ -558,7 +558,8 @@ class UserTest extends TestCase
 
         $this->database->method('escape')->willReturnCallback(static fn(string $value): string => $value);
         $this->database->expects($this->once())->method('nextId')->with('faquser', 'user_id')->willReturn(20);
-        $this->database->expects($this->once())->method('query')->willReturn(true);
+        // Four deletes of credentials a former account with this id left behind, then the insert.
+        $this->database->expects($this->exactly(5))->method('query')->willReturn(true);
         $userData->expects($this->once())->method('add')->with(20)->willReturn(true);
 
         $auth = $this->createMock(AuthDatabase::class);
