@@ -252,7 +252,7 @@ final class GroupRightsDelegation
         $store = $this->store;
         $currentMemberIds = $store->listGroupMembers($groupId);
         if ($currentMemberIds === null) {
-            return DelegationOutcome::failed();
+            return DelegationOutcome::failedBeforeWriting();
         }
 
         $verdict = $this->mayChangeMembersOf($delegator, $currentMemberIds, $memberIds);
@@ -418,7 +418,7 @@ final class GroupRightsDelegation
         // list that cannot be read is no empty list: nothing could be judged, so nothing is deleted.
         $currentMemberIds = $this->store->listGroupMembers($groupId);
         if ($currentMemberIds === null) {
-            return DelegationOutcome::failed();
+            return DelegationOutcome::failedBeforeWriting();
         }
 
         $verdict = $this->mayChangeMembersOf($delegator, $currentMemberIds, []);

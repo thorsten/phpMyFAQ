@@ -6,6 +6,7 @@ namespace phpMyFAQ\Security\Delegation;
 
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Permission\PermissionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -134,6 +135,22 @@ final class UserRightsDelegationTest extends TestCase
             $this->delegation()->restrictUserRight($delegator, $target, $this->add, [])->verdict()->refusal(),
         );
         self::assertSame(['de'], $this->store->getUserLanguageRestrictions(50, $this->add));
+    }
+
+    /**
+     * A permission backend without restrictions fails the restriction before anything is written.
+     */
+    public function testRestrictingARightWithoutRestrictionSupportFailsBeforeWriting(): void
+    {
+        $target = $this->account(50);
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('checkUserRight')->willReturn(true);
+        $target->perm = $permission;
+
+        $outcome = $this->delegation()->restrictUserRight($this->superAdmin(), $target, $this->add, ['de']);
+
+        self::assertTrue($outcome->isFailed());
+        self::assertFalse($outcome->mayHaveWritten());
     }
 
     public function testRestrictingAHeldRightIsJudgedByWhatChanges(): void

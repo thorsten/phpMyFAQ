@@ -731,9 +731,16 @@ final class UserController extends AbstractAdministrationApiController
             return $this->refusalResponse($outcome->verdict());
         }
 
-        // A failed save fails only after it started writing: the rights changed all the same.
+        // A save that failed after it started writing changed the rights all the same, so it is
+        // logged as incomplete and the session ends; one that failed before its first write
+        // changed nothing.
         if ($outcome->isFailed()) {
-            $this->rightsWereWritten($user, AdminLogType::USER_CHANGE_PERMISSIONS->value . ' (incomplete):' . $userId);
+            if ($outcome->mayHaveWritten()) {
+                $this->rightsWereWritten(
+                    $user,
+                    AdminLogType::USER_CHANGE_PERMISSIONS->value . ' (incomplete):' . $userId,
+                );
+            }
 
             return $this->json(['error' => Translation::get(key: 'ad_msg_mysqlerr')], Response::HTTP_BAD_REQUEST);
         }

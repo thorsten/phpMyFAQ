@@ -41,6 +41,40 @@ final class DelegationOutcomeTest extends TestCase
         self::assertTrue($outcome->isFailed());
     }
 
+    public function testAFailedWriteMayHaveWritten(): void
+    {
+        self::assertTrue(DelegationOutcome::failed()->mayHaveWritten());
+    }
+
+    public function testFailedBeforeWriting(): void
+    {
+        $outcome = DelegationOutcome::failedBeforeWriting();
+
+        self::assertFalse($outcome->isDone());
+        self::assertFalse($outcome->isRefused());
+        self::assertTrue($outcome->isFailed());
+        self::assertFalse($outcome->mayHaveWritten());
+    }
+
+    public function testADoneOperationHasWritten(): void
+    {
+        self::assertTrue(DelegationOutcome::done()->mayHaveWritten());
+    }
+
+    public function testARefusedOperationHasNotWritten(): void
+    {
+        self::assertFalse(
+            DelegationOutcome::refused(DelegationVerdict::refused(Refusal::RightNotHeld, 3))->mayHaveWritten(),
+        );
+    }
+
+    public function testAFailureBeforeWritingHasNoVerdict(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        DelegationOutcome::failedBeforeWriting()->verdict();
+    }
+
     public function testAnAllowedVerdictCannotRefuse(): void
     {
         $this->expectException(\LogicException::class);

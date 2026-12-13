@@ -187,7 +187,7 @@ final class UserRightsDelegation
         }
 
         if (!$permission instanceof BasicPermission) {
-            return DelegationOutcome::failed();
+            return DelegationOutcome::failedBeforeWriting();
         }
 
         if ($targetHoldsRight) {
