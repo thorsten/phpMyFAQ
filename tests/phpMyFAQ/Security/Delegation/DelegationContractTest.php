@@ -31,6 +31,7 @@ final class DelegationContractTest extends TestCase
         'addToGroup',
         'removeFromGroup',
         'removeAllUsersFromGroup',
+        'removeMembershipsOfVanishedAccounts',
         'changeGroup',
         'deleteGroup',
         'addGroup',

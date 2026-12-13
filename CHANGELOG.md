@@ -36,6 +36,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed the user list, the user search, the CSV export of users and the rights of an account showing an account whose protected status is stored in another letter case to administrators who are not superadmins; such an account can no longer be deleted or activated through LDAP either (Thorsten)
 - fixed administrators who are not superadmins and whose own account is protected being refused when they read their own account data (Thorsten)
 - fixed reordering the category tree with a category edit right restricted to languages; the order applies to every language, so only an unrestricted right can change it (Thorsten)
+- fixed saving the members of a group taking every kept member out and adding them again; a save now writes only the members it adds and removes, so a failed write no longer drops a kept member (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 
