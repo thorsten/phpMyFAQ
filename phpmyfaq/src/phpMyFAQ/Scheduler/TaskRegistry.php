@@ -21,12 +21,15 @@ namespace phpMyFAQ\Scheduler;
 
 use InvalidArgumentException;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\NonThrowingLogger;
+use phpMyFAQ\Plugin\PluginNames;
+use phpMyFAQ\Plugin\PluginRegistrations;
+use phpMyFAQ\Plugin\PluginRoutes;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 final class TaskRegistry
 {
-    public const string REGISTER_EVENT = 'scheduler.register_tasks';
-
     private const int MIN_INTERVAL_SECONDS = 60;
 
     /** @var array<string, ScheduledTaskInterface> */
@@ -43,33 +46,90 @@ final class TaskRegistry
     }
 
     /**
+     * The core tasks followed by the scheduled tasks of the active plugins. A plugin task that is
+     * invalid or cannot be read is skipped and logged; a plugin never takes a core task down and
+     * this method never throws because of one.
+     *
      * @return array<string, ScheduledTaskInterface>
      */
     public function all(): array
     {
-        $event = new RegisterTasksEvent();
+        $tasks = $this->tasks;
+
         try {
-            $this->configuration->getPluginManager()->triggerEvent(self::REGISTER_EVENT, $event);
+            $logger = new NonThrowingLogger($this->configuration->getLogger());
+            $registrations = $this->pluginRegistrations();
         } catch (Throwable $throwable) {
-            // A throwing plugin listener must not abort the run; keep the tasks known so far.
-            $this->configuration->getLogger()->error('A plugin failed while registering scheduler tasks.', [
-                'message' => $throwable->getMessage(),
-            ]);
+            error_log('phpMyFAQ: the scheduled tasks of the plugins could not be read: ' . $throwable->getMessage());
+
+            return $tasks;
         }
 
-        $tasks = $this->tasks;
-        foreach ($event->tasks() as $pluginTask) {
+        foreach ($registrations as $registration) {
             try {
-                $tasks = $this->withTask($tasks, $pluginTask);
-            } catch (InvalidArgumentException $exception) {
-                // A broken plugin must not take the core tasks down with it.
-                $this->configuration->getLogger()->error('A plugin registered an invalid scheduler task.', [
-                    'message' => $exception->getMessage(),
+                foreach ($registration->scheduledTasks as $pluginTask) {
+                    $tasks = $this->withPluginTask($tasks, $registration, $pluginTask, $logger);
+                }
+            } catch (Throwable $throwable) {
+                $logger->error(sprintf('The scheduled tasks of a plugin were not read: %s', $throwable->getMessage()), [
+                    'exception' => $throwable,
                 ]);
             }
         }
 
         return $tasks;
+    }
+
+    /**
+     * Nothing is loaded while the plugins load: what is known then is not complete.
+     *
+     * @return array<string, PluginRegistrations>
+     */
+    private function pluginRegistrations(): array
+    {
+        if ($this->configuration->getPluginManager()->isLoading()) {
+            return [];
+        }
+
+        return PluginRoutes::registrationsOf($this->configuration);
+    }
+
+    /**
+     * @param array<string, ScheduledTaskInterface> $tasks
+     * @return array<string, ScheduledTaskInterface>
+     */
+    private function withPluginTask(
+        array $tasks,
+        PluginRegistrations $registration,
+        ScheduledTaskInterface $pluginTask,
+        LoggerInterface $logger,
+    ): array {
+        $plugin = $registration->manifest->name;
+
+        try {
+            $task = PluginTask::of($pluginTask, $plugin, $logger);
+
+            if (!PluginNames::isOwnName($registration->manifest->slug(), $task->getName())) {
+                throw new InvalidArgumentException(sprintf(
+                    'the name "%s" is not inside "%s"',
+                    $task->getName(),
+                    PluginNames::prefix($registration->manifest->slug()),
+                ));
+            }
+
+            return $this->withTask($tasks, $task);
+        } catch (Throwable $throwable) {
+            $logger->error(
+                sprintf(
+                    'Plugin "%s" registered a scheduler task that was skipped: %s',
+                    $plugin,
+                    $throwable->getMessage(),
+                ),
+                ['plugin' => $registration->manifest->slug(), 'exception' => $throwable],
+            );
+
+            return $tasks;
+        }
     }
 
     /**

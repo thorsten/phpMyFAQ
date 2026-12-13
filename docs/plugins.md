@@ -408,26 +408,19 @@ A task implements `phpMyFAQ\Scheduler\ScheduledTaskInterface`:
 | `getIntervalSeconds(): int` | Minimum seconds between two runs, at least 60                                          |
 | `run(): TaskResult`       | Does the work and returns `new TaskResult(success: true)` or `TaskResult::failed($error)` |
 
-Register the task in `registerEvents()` with the event `scheduler.register_tasks`
-(`phpMyFAQ\Scheduler\TaskRegistry::REGISTER_EVENT`). The event data is a `phpMyFAQ\Scheduler\RegisterTasksEvent`:
+Register the task in `register()` with `PluginRegistrar::addScheduledTask()`; the manifest must declare the capability
+`scheduled-tasks`, and the task name must start with `plugin.<plugin-name>.`, where the plugin name is written in lower
+kebab case (`plugin.demo-plugin.sync`). The event `scheduler.register_tasks` and the class
+`phpMyFAQ\Scheduler\RegisterTasksEvent` no longer exist; a listener for that event is never called.
 
 ```php
-use phpMyFAQ\Plugin\PluginEvent;
-use phpMyFAQ\Scheduler\RegisterTasksEvent;
-use phpMyFAQ\Scheduler\TaskRegistry;
-
-public function registerEvents(EventDispatcherInterface $eventDispatcher): void
+public function register(PluginRegistrar $registrar): void
 {
-    $eventDispatcher->addListener(TaskRegistry::REGISTER_EVENT, function (PluginEvent $event): void {
-        $tasks = $event->getData();
-        if ($tasks instanceof RegisterTasksEvent) {
-            $tasks->add(new MySyncTask());
-        }
-    });
+    $registrar->addScheduledTask(new MySyncTask());
 }
 ```
 
-A task with an invalid or duplicate name, or with an interval below 60 seconds, is skipped and the reason is written to
+A task with an invalid or duplicate name, a name outside the plugin prefix, or an interval below 60 seconds, is skipped and the reason is written to
 the log; it does not stop the other tasks. A task must be quick, because a web request runs it: keep the work of one run
 small, or process a bounded batch per run.
 

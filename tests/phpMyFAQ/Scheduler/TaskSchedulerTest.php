@@ -19,7 +19,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(TaskScheduler::class)]
 #[UsesClass(TaskRegistry::class)]
-#[UsesClass(RegisterTasksEvent::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginRoutes::class)]
 #[UsesClass(TaskResult::class)]
 #[UsesClass(PluginManager::class)]
 #[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]

@@ -33,7 +33,10 @@ use phpMyFAQ\Command\PluginTransitionCommand;
 use phpMyFAQ\Command\SeedTestDataCommand;
 use phpMyFAQ\Command\UpdateCommand;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\ConsoleWarningLogger;
 use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginCommands;
+use phpMyFAQ\Plugin\PluginConsoleLoading;
 use phpMyFAQ\Plugin\PluginLifecycleActions;
 use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Strings;
@@ -108,6 +111,32 @@ if ($isInstalled) {
             $pluginLifecycleActions,
             $pluginConfiguration,
         ));
+    }
+
+    // Commands of active plugins. Loading the plugins runs their code, and phpmyfaq:plugin:* is the
+    // way back when a plugin breaks, so a core command and the plugin commands never load them.
+    // They are added last and never replace a command that already exists. A plugin that cannot
+    // be loaded must not stop the core commands from working.
+    $coreCommandNames = array_keys($application->all());
+    if (PluginConsoleLoading::isNeeded($_SERVER['argv'] ?? [], $coreCommandNames)) {
+        try {
+            $configuration = $container->get('phpmyfaq.configuration');
+            PluginCommands::addTo(
+                $application,
+                $configuration->getPluginManager()->registrations(),
+                new ConsoleWarningLogger($configuration->getLogger(), STDERR),
+            );
+        } catch (Throwable $throwable) {
+            fwrite(
+                STDERR,
+                sprintf(
+                    'Warning: the commands of the plugins are not available: %s (%s:%d)' . PHP_EOL,
+                    $throwable->getMessage(),
+                    $throwable->getFile(),
+                    $throwable->getLine(),
+                ),
+            );
+        }
     }
 }
 

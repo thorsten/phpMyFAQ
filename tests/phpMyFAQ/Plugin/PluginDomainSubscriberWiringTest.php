@@ -385,7 +385,7 @@ final class PluginDomainSubscriberWiringTest extends TestCase
         $this->usePluginManager($this->pluginManagerWith($this->registered($subscriber)));
         $this->configuration->getDomainEventDispatcher();
 
-        // What TaskRegistry::all() does with the shared dispatcher
+        // The removed scheduler event: a listener must never receive it, whoever dispatches it
         $this->configuration->getEventDispatcher()->dispatch(new PluginEvent(null), 'scheduler.register_tasks');
 
         $this->assertArrayNotHasKey('scheduler', $GLOBALS['pmf_wiring_probe']);

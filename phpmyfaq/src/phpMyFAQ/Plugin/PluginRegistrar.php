@@ -35,12 +35,6 @@ final class PluginRegistrar
     /** What a plugin supplies as a service id; the registrar adds the prefix. */
     private const string SERVICE_ID_PATTERN = '/^[A-Za-z_][A-Za-z0-9_.\\\\-]{0,127}$/D';
 
-    /** What follows "plugin.<slug>." in a translation key, route name or task name. */
-    private const string NAME_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/D';
-
-    /** What follows "<slug>:" in a command name. */
-    private const string COMMAND_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/D';
-
     /** Set by registrations(): what register() handed over is final. */
     private bool $closed = false;
 
@@ -332,10 +326,7 @@ final class PluginRegistrar
 
         $prefix = $this->manifest->slug() . ':';
         foreach ($names as $candidate) {
-            if (
-                !str_starts_with($candidate, $prefix)
-                || preg_match(self::COMMAND_PATTERN, substr($candidate, strlen($prefix))) !== 1
-            ) {
+            if (!PluginNames::isOwnCommandName($this->manifest->slug(), $candidate)) {
                 throw $this->refused(__FUNCTION__, sprintf(
                     'the command name "%s" must start with "%s" followed by letters, digits, ":", "_" or "-"',
                     RegistrationRefusal::printable($candidate),
@@ -458,7 +449,7 @@ final class PluginRegistrar
      */
     private function prefix(): string
     {
-        return 'plugin.' . $this->manifest->slug() . '.';
+        return PluginNames::prefix($this->manifest->slug());
     }
 
     /**
@@ -466,10 +457,7 @@ final class PluginRegistrar
      */
     private function isOwnName(string $name): bool
     {
-        return (
-            str_starts_with($name, $this->prefix())
-            && preg_match(self::NAME_PATTERN, substr($name, strlen($this->prefix()))) === 1
-        );
+        return PluginNames::isOwnName($this->manifest->slug(), $name);
     }
 
     private function paths(): PluginPaths
