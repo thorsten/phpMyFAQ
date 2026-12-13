@@ -373,19 +373,54 @@ final class PluginSubscriberWiringTest extends TestCase
 
     public function testATemplateListenerIgnoresAnEventThatIsNoPluginEvent(): void
     {
-        $subscriber = $this->subscriberDeclaring(['faq.created' => 'onEvent'], template: true);
+        $subscriber = new class implements TemplateExtensionSubscriber {
+            public static int $calls = 0;
+
+            public static function getSubscribedEvents(): array
+            {
+                return ['faq.created' => 'onEvent'];
+            }
+
+            public function onEvent(PluginEvent $event): void
+            {
+                ++self::$calls;
+            }
+        };
         $registrations = [
             'DemoPlugin' => new PluginRegistrations(
                 manifest: $this->manifest('DemoPlugin', PluginCapability::Subscribers),
                 subscribers: [$subscriber],
             ),
         ];
+        $handler = new TestHandler();
         $dispatcher = new EventDispatcher();
-        new PluginSubscriberWiring(new Logger('test'))->wireTemplateSubscribers($registrations, $dispatcher);
+        new PluginSubscriberWiring(new Logger('test', [$handler]))->wireTemplateSubscribers($registrations, $dispatcher);
+        $domainEvent = new readonly class implements \phpMyFAQ\Event\DomainEvent {
+            public function name(): string
+            {
+                return 'faq.created';
+            }
 
-        $dispatcher->dispatch(new \stdClass(), 'faq.created');
+            public function occurredAt(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-13T10:00:00+00:00');
+            }
 
-        self::assertCount(1, $dispatcher->getListeners('faq.created'));
+            public function toArray(): array
+            {
+                return [];
+            }
+
+            public static function fromArray(array $payload): static
+            {
+                return new self();
+            }
+        };
+
+        $dispatcher->dispatch($domainEvent, 'faq.created');
+
+        self::assertSame(0, $subscriber::$calls);
+        self::assertSame([], $handler->getRecords());
     }
 
     public function testATemplateSubscriberWhoseDeclarationThrowsIsLoggedAndTheOthersAreWired(): void

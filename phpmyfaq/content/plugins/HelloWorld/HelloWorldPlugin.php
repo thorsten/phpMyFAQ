@@ -44,6 +44,13 @@ final class HelloWorldPlugin implements Plugin, TemplateExtensionSubscriber
 
     public function onContentLoaded(PluginEvent $event): void
     {
-        $event->setOutput('phpMyFAQ says ' . (string) $event->getData() . '<br>');
+        $data = $event->getData();
+        if (!is_scalar($data)) {
+            return;
+        }
+
+        // The output of a listener is printed raw: escape what the plugin did not create itself
+        $name = htmlspecialchars((string) $data, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $event->setOutput('phpMyFAQ says ' . $name . '<br>');
     }
 }

@@ -38,6 +38,21 @@ final class HelloWorldPluginTest extends PluginTestCase
         $this->assertSame('phpMyFAQ says World<br>', $this->triggerTemplatePoint('hello.world', 'World'));
     }
 
+    public function testMarkupInTheDataIsEscaped(): void
+    {
+        $this->assertSame(
+            'phpMyFAQ says &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &apos;y&apos;<br>',
+            $this->triggerTemplatePoint('hello.world', '<script>alert("x")</script> & \'y\''),
+        );
+    }
+
+    public function testDataThatIsNoScalarRendersNothingAndDoesNotThrow(): void
+    {
+        $this->assertSame('', $this->triggerTemplatePoint('hello.world', ['<b>']));
+        $this->assertSame('', $this->triggerTemplatePoint('hello.world', new \stdClass()));
+        $this->assertSame('', $this->triggerTemplatePoint('hello.world', null));
+    }
+
     public function testEveryFileOfThePluginIsListedInTheManifest(): void
     {
         $this->assertSame(['HelloWorldPlugin.php'], array_keys($this->manifest()->files));
