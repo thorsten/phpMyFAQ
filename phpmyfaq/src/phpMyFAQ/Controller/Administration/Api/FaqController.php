@@ -627,7 +627,7 @@ final class FaqController extends AbstractAdministrationApiController
 
         // save or update the FAQ record
         if ($this->faq->hasTranslation($faqId, $faqLang)) {
-            $faqData = $this->faq->update($faqData);
+            $faqData = $this->faq->update($faqData, $this->currentUser->getUserId());
         }
 
         if (!$this->faq->hasTranslation($faqId, $faqLang)) {
@@ -877,6 +877,7 @@ final class FaqController extends AbstractAdministrationApiController
             // 403s partway through would leave the earlier FAQs already updated and
             // index-synced, with no way for the caller to tell which ones went through.
             $categoryIdsByFaq = [];
+            $statusByFaq = [];
             foreach ($faqIds as $faqId) {
                 $currentStatus = $this->faq->getStatus($faqId, $faqLanguage);
                 $action = $currentStatus->transitionRequiresPublishRight($targetStatus)
@@ -887,6 +888,7 @@ final class FaqController extends AbstractAdministrationApiController
                 $this->denyUnlessGranted($action, Placement::in($faqCategoryIds, $faqLanguage));
 
                 $categoryIdsByFaq[$faqId] = $faqCategoryIds;
+                $statusByFaq[$faqId] = $currentStatus;
             }
 
             // Second pass: every FAQ in the batch passed validation, now apply the change.
@@ -894,7 +896,13 @@ final class FaqController extends AbstractAdministrationApiController
             $allSucceeded = true;
 
             foreach ($faqIds as $faqId) {
-                $succeeded = $faq->updateRecordStatus($faqId, $faqLanguage, $targetStatus);
+                $succeeded = $faq->updateRecordStatus(
+                    $faqId,
+                    $faqLanguage,
+                    $targetStatus,
+                    $statusByFaq[$faqId],
+                    $this->currentUser->getUserId(),
+                );
                 $allSucceeded = $allSucceeded && $succeeded;
 
                 if ($succeeded) {

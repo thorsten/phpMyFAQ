@@ -792,9 +792,14 @@ class Faq
         return $this->faqRepository->getNextSolutionId();
     }
 
-    public function update(FaqEntity $faqEntity): FaqEntity
+    /**
+     * @param int $actorUserId the user who saves the FAQ; reported with a change of the status
+     */
+    public function update(FaqEntity $faqEntity, int $actorUserId): FaqEntity
     {
-        $this->faqRepository->update($faqEntity);
+        $previousStatus = $this->faqRepository->getStatus((int) $faqEntity->getId(), $faqEntity->getLanguage());
+        $updated = $this->faqRepository->update($faqEntity);
+        new FaqEvents($this->configuration)->updated($updated, $faqEntity, $previousStatus, $actorUserId);
 
         return $faqEntity;
     }

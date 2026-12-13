@@ -1057,7 +1057,7 @@ final class FaqController extends AbstractApiController
             ->setComment(($storedRecord['comment'] ?? '') === 'y')
             ->setNotes((string) ($storedRecord['notes'] ?? ''));
 
-        $this->faq->update($faqEntity);
+        $this->faq->update($faqEntity, $this->currentUser->getUserId());
 
         return $this->json(['stored' => true], Response::HTTP_OK);
     }

@@ -283,7 +283,7 @@ class FaqTest extends TestCase
         $expectedQuery = "UPDATE faqdata SET status = 'published' WHERE id = 123 AND lang = 'en'";
         $this->mockDb->expects($this->once())->method('query')->with($expectedQuery)->willReturn(true);
 
-        $result = $this->faq->updateRecordStatus(123, 'en', FaqStatus::Published);
+        $result = $this->faq->updateRecordStatus(123, 'en', FaqStatus::Published, FaqStatus::Draft, 1);
 
         $this->assertTrue($result);
     }
@@ -295,7 +295,7 @@ class FaqTest extends TestCase
         $expectedQuery = "UPDATE faqdata SET status = 'review' WHERE id = 456 AND lang = 'de'";
         $this->mockDb->expects($this->once())->method('query')->with($expectedQuery)->willReturn(true);
 
-        $result = $this->faq->updateRecordStatus(456, 'de', FaqStatus::Review);
+        $result = $this->faq->updateRecordStatus(456, 'de', FaqStatus::Review, FaqStatus::Draft, 1);
 
         $this->assertTrue($result);
     }

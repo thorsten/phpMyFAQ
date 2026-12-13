@@ -23,6 +23,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\EditScope;
+use phpMyFAQ\Faq\FaqEvents;
 use stdClass;
 
 class Faq
@@ -135,9 +136,17 @@ class Faq
 
     /**
      * Sets the editorial status of a FAQ record.
+     *
+     * @param FaqStatus $previousStatus the status the record has before this call
+     * @param int       $actorUserId    the user who changes the status
      */
-    public function updateRecordStatus(int $faqId, string $faqLanguage, FaqStatus $status): bool
-    {
+    public function updateRecordStatus(
+        int $faqId,
+        string $faqLanguage,
+        FaqStatus $status,
+        FaqStatus $previousStatus,
+        int $actorUserId,
+    ): bool {
         $update = sprintf(
             "UPDATE %sfaqdata SET status = '%s' WHERE id = %d AND lang = '%s'",
             Database::getTablePrefix(),
@@ -146,7 +155,17 @@ class Faq
             $this->configuration->getDb()->escape($faqLanguage),
         );
 
-        return (bool) $this->configuration->getDb()->query($update);
+        $written = (bool) $this->configuration->getDb()->query($update);
+        new FaqEvents($this->configuration)->statusChanged(
+            $written,
+            $faqId,
+            $faqLanguage,
+            $previousStatus,
+            $status,
+            $actorUserId,
+        );
+
+        return $written;
     }
 
     /**

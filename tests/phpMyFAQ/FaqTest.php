@@ -169,7 +169,7 @@ class FaqTest extends TestCase
         $faqEntity->setQuestion('Updated question');
         $faqEntity->setAnswer('Updated answer');
 
-        $result = $this->faq->update($faqEntity);
+        $result = $this->faq->update($faqEntity, 1);
 
         $this->assertInstanceOf(FaqEntity::class, $result);
     }
