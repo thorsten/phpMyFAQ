@@ -25,6 +25,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Helper\SvgSanitizer as SvgSanitizer;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -47,6 +48,15 @@ final class ImageController extends AbstractController
         'webm' => 'video/webm',
     ];
 
+    private readonly ImageDirectory $imageDirectory;
+
+    public function __construct(?ImageDirectory $imageDirectory = null)
+    {
+        parent::__construct();
+
+        $this->imageDirectory = $imageDirectory ?? ImageDirectory::ofCurrentInstance();
+    }
+
     /**
      * @throws Exception|\Exception
      */
@@ -55,7 +65,7 @@ final class ImageController extends AbstractController
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        $uploadDir = $this->imageDirectory->path . '/';
         $validFileExtensions = array_keys(self::ALLOWED_MIME_TYPES);
         $timestamp = time();
 
@@ -170,7 +180,7 @@ final class ImageController extends AbstractController
 
         // Build full URLs for Jodit editor
         $fileUrls = array_map(
-            fn($file) => $this->configuration->getDefaultUrl() . 'content/user/images/' . $file,
+            fn($file) => $this->configuration->getDefaultUrl() . $this->imageDirectory->urlPath . $file,
             $uploadedFiles,
         );
 
@@ -191,7 +201,7 @@ final class ImageController extends AbstractController
                 'sources' => [
                     [
                         'baseurl' => $this->configuration->getDefaultUrl(),
-                        'path' => 'content/user/images/',
+                        'path' => $this->imageDirectory->urlPath,
                         'files' => $uploadedFiles,
                         'name' => 'default',
                     ],

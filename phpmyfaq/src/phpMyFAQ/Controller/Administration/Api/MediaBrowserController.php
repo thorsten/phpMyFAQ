@@ -24,9 +24,11 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Utils;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -37,6 +39,15 @@ use Twig\Error\LoaderError;
 
 final class MediaBrowserController extends AbstractController
 {
+    private readonly ImageDirectory $imageDirectory;
+
+    public function __construct(?ImageDirectory $imageDirectory = null)
+    {
+        parent::__construct();
+
+        $this->imageDirectory = $imageDirectory ?? ImageDirectory::ofCurrentInstance();
+    }
+
     /**
      * @throws LoaderError
      * @throws Exception
@@ -48,7 +59,7 @@ final class MediaBrowserController extends AbstractController
 
         $allowedExtensions = ['png', 'gif', 'jpg', 'jpeg', 'mov', 'mpg', 'mp4', 'ogg', 'wmv', 'avi', 'webm'];
 
-        if (!is_dir(PMF_CONTENT_DIR . '/user/images')) {
+        if (!is_dir($this->imageDirectory->rootPath)) {
             return $this->json(['error' => sprintf(
                 Translation::getString(key: 'ad_dir_missing'),
                 '/images',
@@ -64,8 +75,9 @@ final class MediaBrowserController extends AbstractController
             }
 
             $file = basename(Filter::filterVar($data->name ?? '', FILTER_SANITIZE_SPECIAL_CHARS, ''));
-            $allowedDir = realpath(PMF_CONTENT_DIR . '/user/images');
-            $targetPath = realpath(PMF_CONTENT_DIR . '/user/images/' . $file);
+            // Only the directory of the current instance: a multisite client must not reach the files of another one
+            $allowedDir = realpath($this->imageDirectory->path);
+            $targetPath = realpath($this->imageDirectory->path . '/' . $file);
 
             if (
                 $allowedDir === false
@@ -90,8 +102,7 @@ final class MediaBrowserController extends AbstractController
         }
 
         $files = [];
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PMF_CONTENT_DIR . '/user/images'));
-        foreach ($iterator as $file) {
+        foreach ($this->filesOfCurrentInstance() as $file) {
             if (!$file instanceof \SplFileInfo || $file->isDir()) {
                 continue;
             }
@@ -116,7 +127,7 @@ final class MediaBrowserController extends AbstractController
                 'sources' => [
                     [
                         'baseurl' => $this->configuration->getDefaultUrl(),
-                        'path' => 'content/user/images/',
+                        'path' => $this->imageDirectory->urlPath,
                         'files' => $files,
                         'name' => 'default',
                     ],
@@ -126,5 +137,32 @@ final class MediaBrowserController extends AbstractController
         ];
 
         return $this->json($response, Response::HTTP_OK);
+    }
+
+    /**
+     * Walks the image directory of the current instance. The directories of the multisite
+     * client instances live below the directory of the master instance and are left out.
+     *
+     * @return iterable<string, RecursiveDirectoryIterator|\SplFileInfo|string>
+     */
+    private function filesOfCurrentInstance(): iterable
+    {
+        $directory = $this->imageDirectory->path;
+
+        // A client instance has no directory before its first upload
+        if (!is_dir($directory)) {
+            return [];
+        }
+
+        return new RecursiveIteratorIterator(
+            new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($directory, RecursiveDirectoryIterator::SKIP_DOTS),
+                static fn(mixed $current): bool => (
+                    !$current instanceof \SplFileInfo
+                    || $current->getPath() !== $directory
+                    || $current->getFilename() !== ImageDirectory::CLIENTS_DIRECTORY
+                ),
+            ),
+        );
     }
 }

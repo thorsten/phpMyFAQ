@@ -217,6 +217,11 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
   database.
 - FrankenPHP worker mode is not supported with multisite; the worker answers HTTP 503 while `phpmyfaq/multisite/` contains
   instance directories.
+- Multisite: every client instance stores the images and videos uploaded in the editor in its own directory,
+  `content/user/images/multisite/<client hostname>/`, and the media browser only lists and deletes the files of the
+  current instance. Files that clients uploaded before the update stay in `content/user/images/` and keep working in
+  existing content, but only the master instance lists them. Move them into the directory of their client and adjust
+  the image URLs if a client has to manage them again.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
 ## Modifying templates for phpMyFAQ 4.2
