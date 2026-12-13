@@ -151,7 +151,11 @@ final class GroupController extends AbstractAdministrationApiController
         // back on save, and a member left out here would be removed from the group.
         $members = [];
         foreach ($currentUser->perm->getGroupMembers($groupId) as $groupMember) {
-            $currentUser->getUserById((int) $groupMember, true);
+            // A member that does not load would otherwise be listed as the account loaded before it.
+            if (!$currentUser->getUserById((int) $groupMember, true)) {
+                continue;
+            }
+
             $members[] = [
                 'user_id' => $currentUser->getUserId(),
                 'login' => $currentUser->getLogin(),
@@ -543,10 +547,11 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'memberIds must be an array.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $memberIds = array_values(array_filter(
+        // A duplicated id would hit the primary key of the membership table and fail the save.
+        $memberIds = array_values(array_unique(array_filter(
             array_map(intval(...), $rawMemberIds),
             static fn(int $id): bool => $id > 0,
-        ));
+        )));
 
         $outcome = $this->groupRights()->replaceGroupMembers($this->delegator(), $groupId, $memberIds);
         if ($outcome->isRefused()) {

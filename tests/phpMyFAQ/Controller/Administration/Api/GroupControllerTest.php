@@ -3180,4 +3180,67 @@ final class GroupControllerTest extends TestCase
         self::assertSame([1, 77, 78, 80], array_column($payload, 'user_id'));
         self::assertContains(['user_id' => 1, 'login' => 'admin'], $payload);
     }
+
+    /**
+     * A stored member id that does not load as one account is left out instead of repeating the
+     * account loaded before it. A leftover membership of a deleted account is one such id; the
+     * members query already drops it, so an account row the user table answers twice for stands
+     * in for an account that vanishes between the two reads.
+     *
+     * @throws \Exception
+     */
+    public function testListMembersLeavesOutAMemberThatDoesNotLoad(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            'INSERT INTO faquser_group (user_id, group_id) VALUES (987654, %d)',
+            self::TEST_GROUP_ID,
+        )));
+        $this->seedMemberOfTestGroup(79, 'active', 0);
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser RENAME TO faquser_stored'));
+        self::assertNotFalse($this->dbHandle->query(
+            'CREATE VIEW faquser AS SELECT * FROM faquser_stored UNION ALL SELECT * FROM faquser_stored WHERE user_id = 79',
+        ));
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer());
+
+        $response = $controller->listMembers(new Request([], [], ['groupId' => self::TEST_GROUP_ID]));
+        $userIds = array_column(json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR), 'user_id');
+        sort($userIds);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1, 2], $userIds);
+    }
+
+    /**
+     * A duplicated member id would hit the primary key of the membership table and fail the save.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateMembersStoresADuplicatedMemberOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-members');
+        $this->setCsrfCookie('update-group-members', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->updateMembers(
+            new Request(content: json_encode([
+                'groupId' => self::TEST_GROUP_ID,
+                'memberIds' => [2, 2, 1],
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $this->removeCsrfCookie('update-group-members');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1, 2], $this->memberIdsOfTestGroup());
+    }
 }
