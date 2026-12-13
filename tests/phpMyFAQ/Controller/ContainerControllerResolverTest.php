@@ -11,6 +11,7 @@ namespace phpMyFAQ\Controller {
     use phpMyFAQ\Plugin\PluginOutput;
     use phpMyFAQ\Plugin\PluginRegistrations;
     use phpMyFAQ\Plugin\PluginRegistrationsTestTrait;
+    use phpMyFAQ\Plugin\PluginServiceFailed;
     use phpMyFAQ\Plugin\PluginServices;
     use phpMyFAQ\Plugin\VersionConstraint;
     use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,6 +29,7 @@ namespace phpMyFAQ\Controller {
     #[UsesClass(VersionConstraint::class)]
     #[UsesClass(PluginOutput::class)]
     #[UsesClass(NonThrowingLogger::class)]
+    #[UsesClass(PluginServiceFailed::class)]
     final class ContainerControllerResolverTest extends TestCase
     {
         use PluginRegistrationsTestTrait;

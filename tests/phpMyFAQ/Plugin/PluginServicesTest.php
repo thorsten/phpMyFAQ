@@ -18,6 +18,7 @@ namespace phpMyFAQ\Plugin {
     #[UsesClass(VersionConstraint::class)]
     #[UsesClass(PluginOutput::class)]
     #[UsesClass(NonThrowingLogger::class)]
+    #[UsesClass(PluginServiceFailed::class)]
     final class PluginServicesTest extends TestCase
     {
         use PluginRegistrationsTestTrait;
@@ -206,6 +207,106 @@ namespace phpMyFAQ\Plugin {
             $this->expectException(PluginException::class);
             $this->expectExceptionMessage('plugin.other-plugin.secret');
             $services->get('plugin.demo-plugin.thief');
+        }
+
+        /**
+         * @return array<string, PluginRegistrations>
+         */
+        private function quAndPee(\Closure $thief): array
+        {
+            return $this->registrations([
+                'plugin.qu-plugin.secret' => static fn(): object => new stdClass(),
+            ], 'QuPlugin') + $this->registrations([
+                'plugin.pee-plugin.thief' => $thief,
+                'plugin.pee-plugin.fine' => static fn(): object => new stdClass(),
+            ], 'PeePlugin');
+        }
+
+        public function testAServiceOfAnotherPluginIsRefusedAlsoWhenItWasBuiltEarlier(): void
+        {
+            $services = new PluginServices($this->quAndPee(
+                static fn(PluginServices $services): object => $services->get('plugin.qu-plugin.secret'),
+            ), $this->core());
+
+            $services->get('plugin.qu-plugin.secret');
+
+            $this->expectException(PluginException::class);
+            $this->expectExceptionMessage('plugin.qu-plugin.secret');
+            $services->get('plugin.pee-plugin.thief');
+        }
+
+        public function testHasAgreesWithGetForTheServiceOfAnotherPlugin(): void
+        {
+            $seen = [];
+            $services = new PluginServices($this->quAndPee(
+                static function (PluginServices $services) use (&$seen): object {
+                    $seen = [
+                        'foreign' => $services->has('plugin.qu-plugin.secret'),
+                        'own' => $services->has('plugin.pee-plugin.fine'),
+                        'core' => $services->has('phpmyfaq.core-thing'),
+                    ];
+
+                    return new stdClass();
+                },
+            ), $this->core());
+
+            self::assertTrue($services->has('plugin.qu-plugin.secret'));
+            $services->get('plugin.pee-plugin.thief');
+
+            self::assertSame(['foreign' => false, 'own' => true, 'core' => true], $seen);
+        }
+
+        public function testACycleThroughForClassIsReported(): void
+        {
+            $services = new PluginServices($this->registrations([
+                'plugin.demo-plugin.' . PluginServicesTestController::class => static fn(
+                    PluginServices $services,
+                ): object => $services->forClass(PluginServicesTestController::class),
+            ]), $this->core());
+
+            $this->expectException(PluginException::class);
+            $this->expectExceptionMessage('depends on itself');
+            $services->forClass(PluginServicesTestController::class);
+        }
+
+        public function testIdsOfTheCorePassThroughToTheCoreContainer(): void
+        {
+            $core = $this->core();
+            $services = new PluginServices($this->registrations([]), $core);
+
+            self::assertTrue($services->has('phpmyfaq.core-thing'));
+            self::assertSame($core->get('phpmyfaq.core-thing'), $services->get('phpmyfaq.core-thing'));
+            self::assertFalse($services->has('phpmyfaq.unknown'));
+            self::assertFalse($services->has('plugin.demo-plugin.unknown'));
+
+            $this->expectException(\Psr\Container\NotFoundExceptionInterface::class);
+            $services->get('phpmyfaq.unknown');
+        }
+
+        public function testAFailureIsAContainerException(): void
+        {
+            $services = new PluginServices($this->registrations([
+                'plugin.demo-plugin.broken' => static fn(): mixed => null,
+            ]), $this->core());
+
+            $this->expectException(\Psr\Container\ContainerExceptionInterface::class);
+            $services->get('plugin.demo-plugin.broken');
+        }
+
+        public function testTheBuildingStateIsCleanAfterANestedFailure(): void
+        {
+            $services = new PluginServices($this->quAndPee(
+                static fn(PluginServices $services): object => $services->get('plugin.qu-plugin.secret'),
+            ), $this->core());
+
+            try {
+                $services->get('plugin.pee-plugin.thief');
+                self::fail('The foreign access must fail.');
+            } catch (PluginException) {
+            }
+
+            self::assertInstanceOf(stdClass::class, $services->get('plugin.qu-plugin.secret'));
+            self::assertInstanceOf(stdClass::class, $services->get('plugin.pee-plugin.fine'));
         }
 
         public function testRegistrationsAreReadOnlyWhenFirstNeeded(): void

@@ -32,7 +32,9 @@ use Throwable;
  * no object or depends on itself ends in a PluginException naming plugin and service, and nothing
  * half built is kept. An id that no plugin registered is looked up in the core container, so a
  * factory reaches core services through the same object; it cannot reach the services of another
- * plugin. The registrations are read when first needed, never while the plugins are still loading.
+ * plugin. This rule guards against mistakes; it is not a security boundary, because a factory is plugin
+ * code and can reach the core container. The registrations are read when first needed, never while the
+ * plugins are still loading.
  */
 final class PluginServices implements ContainerInterface
 {
@@ -104,7 +106,11 @@ final class PluginServices implements ContainerInterface
 
         $this->index();
 
-        return array_key_exists($id, $this->factories) || $this->core->has($id);
+        if (array_key_exists($id, $this->factories)) {
+            return !$this->isForeign($id);
+        }
+
+        return $this->core->has($id);
     }
 
     /**
@@ -120,14 +126,14 @@ final class PluginServices implements ContainerInterface
             return $this->core->get($id);
         }
 
+        $this->refuseForeignAccess($id);
+
         if (array_key_exists($id, $this->instances)) {
             return $this->instances[$id];
         }
 
-        $this->refuseForeignAccess($id);
-
         if (array_key_exists($id, $this->building)) {
-            throw new PluginException(sprintf(
+            throw new PluginServiceFailed(sprintf(
                 'The plugin service "%s" of plugin "%s" depends on itself (%s). Remove the circular dependency.',
                 $id,
                 $this->owners[$id]->name,
@@ -154,7 +160,7 @@ final class PluginServices implements ContainerInterface
         }
 
         if (!$this->get($id) instanceof $class) {
-            throw new PluginException(sprintf(
+            throw new PluginServiceFailed(sprintf(
                 'The factory of the plugin service "%s" of plugin "%s" must return an instance of %s.',
                 $id,
                 $this->owners[$id]->name,
@@ -181,7 +187,7 @@ final class PluginServices implements ContainerInterface
                 ['plugin' => $plugin, 'service' => $id, 'exception' => $throwable],
             );
 
-            throw new PluginException(
+            throw new PluginServiceFailed(
                 sprintf(
                     'Plugin "%s": the factory of the service "%s" failed: %s',
                     $plugin,
@@ -196,7 +202,7 @@ final class PluginServices implements ContainerInterface
         }
 
         if (!is_object($service)) {
-            throw new PluginException(sprintf(
+            throw new PluginServiceFailed(sprintf(
                 'Plugin "%s": the factory of the service "%s" returned %s; it must return an object.',
                 $plugin,
                 $id,
@@ -212,18 +218,29 @@ final class PluginServices implements ContainerInterface
      */
     private function refuseForeignAccess(string $id): void
     {
-        $builder = array_key_last($this->building);
-        if ($builder === null || $this->owners[$builder]->name === $this->owners[$id]->name) {
+        if (!$this->isForeign($id)) {
             return;
         }
 
-        throw new PluginException(sprintf(
+        $builder = (string) array_key_last($this->building);
+
+        throw new PluginServiceFailed(sprintf(
             'Plugin "%s": the service "%s" belongs to plugin "%s" and cannot be used by the service "%s".',
             $this->owners[$builder]->name,
             $id,
             $this->owners[$id]->name,
             $builder,
         ));
+    }
+
+    /**
+     * True while a factory runs and the service belongs to a plugin other than the factory's.
+     */
+    private function isForeign(string $id): bool
+    {
+        $builder = array_key_last($this->building);
+
+        return $builder !== null && $this->owners[$builder]->name !== $this->owners[$id]->name;
     }
 
     private function index(): void
