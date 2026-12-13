@@ -931,13 +931,32 @@ class User
         }
 
         if ($success) {
-            // A remember-me token is a password-equivalent credential. Rotating the password
-            // must also revoke any token issued under the old one, otherwise a stolen
-            // pmf-remember-me cookie survives the very change meant to lock it out.
-            $this->revokeRememberMe();
+            // A password change must invalidate every credential derived from the old
+            // password: remember-me tokens and sessions established before the change.
+            // Otherwise a stolen pmf-remember-me cookie or a hijacked session survives
+            // the very change meant to lock it out.
+            $this->revokePersistentLogins();
         }
 
         return $success;
+    }
+
+    /**
+     * Revokes the remember-me token and the stored session of the user, so that every
+     * device that was logged in before has to authenticate again.
+     *
+     * NULL is used for session_id instead of '' because installations upgraded from
+     * pre-3.x still carry a legacy UNIQUE index on session_id (see #4764).
+     */
+    public function revokePersistentLogins(): bool
+    {
+        $update = sprintf(
+            'UPDATE %sfaquser SET remember_me = NULL, session_id = NULL WHERE user_id = %d',
+            Database::getTablePrefix(),
+            $this->getUserId(),
+        );
+
+        return (bool) $this->configuration->getDb()->query($update);
     }
 
     /**

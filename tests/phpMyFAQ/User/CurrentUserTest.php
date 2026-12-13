@@ -591,6 +591,59 @@ class CurrentUserTest extends TestCase
         }
     }
 
+    /**
+     * A session established before a password change must not outlive it: the stored
+     * session binding is cleared, so a hijacked session ID can no longer authenticate.
+     *
+     * @throws Exception
+     */
+    public function testChangePasswordTerminatesTheStoredSession(): void
+    {
+        $database = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+        $this->resetRememberMeToken();
+
+        try {
+            $user = new CurrentUser($this->configuration);
+            $this->assertTrue($user->getUserById(1));
+            $database->query(sprintf("UPDATE %sfaquser SET session_id = 'hijacked-sid' WHERE user_id = 1", $prefix));
+
+            $this->assertTrue($user->changePassword('password'));
+
+            $result = $database->query(sprintf('SELECT session_id FROM %sfaquser WHERE user_id = 1', $prefix));
+            $this->assertNull(
+                $database->fetchArray($result)['session_id'] ?? null,
+                'Changing the password must terminate sessions established under the old password.',
+            );
+        } finally {
+            $database->query(sprintf('UPDATE %sfaquser SET session_id = NULL WHERE user_id = 1', $prefix));
+            $this->resetRememberMeToken();
+        }
+    }
+
+    public function testRevokePersistentLoginsClearsTokenAndSession(): void
+    {
+        $database = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+        $this->resetRememberMeToken();
+
+        try {
+            $user = new CurrentUser($this->configuration);
+            $this->assertTrue($user->getUserById(1));
+            $this->assertTrue($user->setRememberMe('stale-token'));
+            $database->query(sprintf("UPDATE %sfaquser SET session_id = 'hijacked-sid' WHERE user_id = 1", $prefix));
+
+            $this->assertTrue($user->revokePersistentLogins());
+
+            $this->assertSame('', $this->readRememberMeToken());
+            $result = $database->query(sprintf('SELECT session_id FROM %sfaquser WHERE user_id = 1', $prefix));
+            $this->assertNull($database->fetchArray($result)['session_id'] ?? null);
+        } finally {
+            $database->query(sprintf('UPDATE %sfaquser SET session_id = NULL WHERE user_id = 1', $prefix));
+            $this->resetRememberMeToken();
+        }
+    }
+
     public function testRevokeRememberMeClearsTheStoredToken(): void
     {
         $this->resetRememberMeToken();

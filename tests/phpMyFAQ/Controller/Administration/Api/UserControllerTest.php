@@ -408,6 +408,67 @@ class UserControllerTest extends TestCase
         $this->assertCount(1, $revokes, 'Passkeys of the target account must be revoked.');
     }
 
+    /**
+     * Rotating the credential of a compromised account must evict whoever holds its
+     * session: the stored session binding of the target is cleared with the password.
+     */
+    public function testOverwritingAnotherUsersPasswordTerminatesTheirSession(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildActingUser(userId: 5, isSuperAdmin: true);
+        $actingUser->expects($this->never())->method('updateSessionId');
+        $executed = [];
+        $controller = $this->buildControllerWithRecordingDatabase($session, $actingUser, 7, $executed, 'local');
+        $csrf = $this->primeCsrf($session, 'overwrite-password');
+
+        $request = $this->jsonRequest([
+            'userId' => 7,
+            'csrf' => $csrf,
+            'newPassword' => 'NewTarget123!',
+            'passwordRepeat' => 'NewTarget123!',
+        ]);
+
+        $response = $controller->overwritePassword($request);
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $revokes = array_filter(
+            $executed,
+            static fn(string $query): bool => str_contains($query, 'session_id = NULL') && str_contains($query, 'user_id = 7'),
+        );
+        $this->assertCount(1, $revokes, 'The session of the target account must be terminated.');
+    }
+
+    /**
+     * A self-service change revokes every stored session too, but the session that
+     * made the change is re-bound so the administrator is not logged out.
+     */
+    public function testSelfServicePasswordChangeRebindsOwnSession(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildActingUser(userId: 5, isSuperAdmin: true);
+        $actingUser->method('isStepUpLockedOut')->willReturn(false);
+        $actingUser->method('verifyPassword')->with('Current123!')->willReturn(true);
+        $actingUser->method('stepUpSuccess')->willReturn(true);
+        $actingUser->expects($this->once())->method('updateSessionId')->willReturn(true);
+        $executed = [];
+        $controller = $this->buildControllerWithRecordingDatabase($session, $actingUser, 5, $executed, 'local');
+        $csrf = $this->primeCsrf($session, 'overwrite-password');
+
+        $request = $this->jsonRequest([
+            'userId' => 5,
+            'csrf' => $csrf,
+            'newPassword' => 'NewSelf123!',
+            'passwordRepeat' => 'NewSelf123!',
+            'currentPassword' => 'Current123!',
+        ]);
+
+        $response = $controller->overwritePassword($request);
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $revokes = array_filter($executed, static fn(string $query): bool => str_contains($query, 'session_id = NULL'));
+        $this->assertCount(1, $revokes, 'Sessions established under the old password must be terminated.');
+    }
+
     public function testSelfServicePasswordChangeKeepsOwnPasskeys(): void
     {
         $session = new Session(new MockArraySessionStorage());

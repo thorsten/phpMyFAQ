@@ -174,8 +174,10 @@ final class UserController extends AbstractController
         }
 
         if ($changed) {
-            // Revoke the remember-me token issued under the old password (see User::changePassword()).
-            $this->currentUser->revokeRememberMe();
+            // Revoke the remember-me token and every session established under the old
+            // password (see User::changePassword()), then keep the session that changed it alive.
+            $this->currentUser->revokePersistentLogins();
+            $this->currentUser->updateSessionId();
         }
 
         return $changed;

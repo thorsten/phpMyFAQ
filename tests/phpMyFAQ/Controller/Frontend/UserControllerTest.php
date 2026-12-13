@@ -169,10 +169,11 @@ class UserControllerTest extends TestCase
 
     /**
      * The self-service path writes the new password through the auth drivers directly, so it
-     * must revoke the remember-me token itself: a stolen pmf-remember-me cookie must not
-     * survive the password rotation that was meant to lock it out.
+     * must revoke the remember-me token and the stored session itself: neither a stolen
+     * pmf-remember-me cookie nor a hijacked session may survive the password rotation that
+     * was meant to lock it out. The session that made the change is re-bound afterwards.
      */
-    public function testValidPasswordChangeRevokesTheRememberMeToken(): void
+    public function testValidPasswordChangeRevokesPersistentLoginsAndRebindsOwnSession(): void
     {
         $driver = $this->createMock(AuthDatabase::class);
         $driver->method('disableReadOnly')->willReturn(false);
@@ -181,12 +182,13 @@ class UserControllerTest extends TestCase
         $this->currentUserMock->method('verifyPassword')->with('correct-current')->willReturn(true);
         $this->currentUserMock->method('getLogin')->willReturn('jdoe');
         $this->currentUserMock->method('getAuthContainer')->willReturn([$driver]);
-        $this->currentUserMock->expects($this->once())->method('revokeRememberMe')->willReturn(true);
+        $this->currentUserMock->expects($this->once())->method('revokePersistentLogins')->willReturn(true);
+        $this->currentUserMock->expects($this->once())->method('updateSessionId')->willReturn(true);
 
         $this->assertTrue($this->changePassword('correct-current', 'NewPass123!', 'NewPass123!'));
     }
 
-    public function testFailedPasswordChangeDoesNotRevokeTheRememberMeToken(): void
+    public function testFailedPasswordChangeDoesNotRevokePersistentLogins(): void
     {
         $driver = $this->createMock(AuthDatabase::class);
         $driver->method('disableReadOnly')->willReturn(false);
@@ -196,7 +198,8 @@ class UserControllerTest extends TestCase
         $this->currentUserMock->method('verifyPassword')->with('correct-current')->willReturn(true);
         $this->currentUserMock->method('getLogin')->willReturn('jdoe');
         $this->currentUserMock->method('getAuthContainer')->willReturn([$driver]);
-        $this->currentUserMock->expects($this->never())->method('revokeRememberMe');
+        $this->currentUserMock->expects($this->never())->method('revokePersistentLogins');
+        $this->currentUserMock->expects($this->never())->method('updateSessionId');
 
         $result = $this->changePassword('correct-current', 'NewPass123!', 'NewPass123!');
         $this->assertInstanceOf(JsonResponse::class, $result);

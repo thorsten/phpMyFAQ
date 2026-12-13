@@ -339,6 +339,11 @@ final class UserController extends AbstractController
                 $targetUser->revokeWebAuthnKeys();
             }
 
+            // changePassword() revoked every stored session; keep the one that changed it alive.
+            if ($isSelf) {
+                $this->currentUser->updateSessionId();
+            }
+
             return $this->json(['success' => Translation::get(key: 'ad_passwdsuc')], Response::HTTP_OK);
         }
 
