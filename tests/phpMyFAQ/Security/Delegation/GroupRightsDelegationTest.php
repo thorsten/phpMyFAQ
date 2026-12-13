@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Security\Delegation;
 
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
@@ -454,6 +455,33 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertSame([], $this->store->getGroupData($groupId));
         self::assertSame([], $this->store->getAllLanguageRestrictions($groupId));
         self::assertSame([], $this->store->getAllCategoryRestrictions($groupId));
+        self::assertFalse($this->hasMembershipRow(50, $groupId));
+    }
+
+    /**
+     * A deletion that failed after the group's rights were gone leaves a group that holds no right,
+     * so an acting user who may delete groups but holds none of its former rights can finish it.
+     */
+    public function testAPartlyDeletedGroupCanBeDeletedByAnAdminWithoutItsFormerRights(): void
+    {
+        $groupId = $this->group([$this->add => ['de'], $this->edit => []]);
+        $this->store->setCategoryRestrictions($groupId, $this->add, [1]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $db = $this->configuration->getDb();
+        self::assertNotFalse($db->query('ALTER TABLE faqgroup_right_language RENAME TO faqgroup_right_language_stored'));
+
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isFailed());
+        self::assertNotSame([], $this->store->getGroupData($groupId));
+        self::assertSame([], $this->store->getGroupRights($groupId));
+
+        self::assertNotFalse($db->query('ALTER TABLE faqgroup_right_language_stored RENAME TO faqgroup_right_language'));
+
+        $groupDelete = $this->store->getRightId(PermissionType::GROUP_DELETE->value);
+        $delegator = $this->delegatorHolding(60, [$groupDelete => []]);
+
+        self::assertTrue($this->delegation()->deleteGroup($delegator, $groupId)->isDone());
+        self::assertSame([], $this->store->getGroupData($groupId));
         self::assertFalse($this->hasMembershipRow(50, $groupId));
     }
 
