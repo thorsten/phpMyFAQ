@@ -24,6 +24,7 @@ use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Attachment\Filesystem\File\FileException;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
@@ -108,6 +109,7 @@ final class AttachmentController extends AbstractController
     /**
      * @throws AttachmentException
      * @throws FileException
+     * @throws ForbiddenException
      * @throws Exception
      * @throws \Exception
      */
@@ -138,6 +140,9 @@ final class AttachmentController extends AbstractController
         if ($recordId === false || $recordId === null || $recordId <= 0 || $recordLang === null || $recordLang === '') {
             return $this->json(['error' => Translation::get(key: 'msgAttachmentInvalid')], Response::HTTP_BAD_REQUEST);
         }
+
+        // ATTACHMENT_ADD alone says nothing about the FAQ the files are attached to
+        $this->userCanAttachToFaq((int) $recordId, $recordLang);
 
         $uploadedFiles = [];
 
@@ -181,5 +186,30 @@ final class AttachmentController extends AbstractController
         }
 
         return $this->json($uploadedFiles, Response::HTTP_OK);
+    }
+
+    /**
+     * An attachment changes the FAQ it belongs to, so the user needs the right that covers
+     * that change as well: FAQ_EDIT for an existing FAQ, FAQ_TRANSLATE for a language the FAQ
+     * does not have yet and FAQ_ADD for the upcoming ID the editor of a new FAQ uploads to.
+     *
+     * @throws ForbiddenException
+     * @throws \Exception
+     */
+    private function userCanAttachToFaq(int $recordId, string $recordLang): void
+    {
+        $faq = $this->container->get(id: 'phpmyfaq.faq');
+
+        if ($faq->hasTranslation($recordId, $recordLang)) {
+            $this->userHasPermission(PermissionType::FAQ_EDIT);
+            return;
+        }
+
+        if ($faq->hasOtherTranslations($recordId)) {
+            $this->userHasPermission(PermissionType::FAQ_TRANSLATE);
+            return;
+        }
+
+        $this->userHasPermission(PermissionType::FAQ_ADD);
     }
 }
