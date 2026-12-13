@@ -25,6 +25,8 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 #[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginTranslations::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginResourcePaths::class)]
 #[CoversClass(SeedTestDataCommand::class)]
 #[UsesClass(\phpMyFAQ\Core\Json::class)]
 #[UsesClass(\phpMyFAQ\Event\DomainEventDispatcher::class)]

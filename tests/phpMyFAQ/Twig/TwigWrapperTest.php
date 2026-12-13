@@ -25,6 +25,62 @@ class TwigWrapperTest extends TestCase
         $this->twigWrapper = new TwigWrapper($this->templatePath);
     }
 
+    public function testAddTemplateNamespaceMakesPluginTemplatesLoadable(): void
+    {
+        $directory = sys_get_temp_dir() . '/pmf-plugin-templates-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory . '/hello.twig', 'Hello {{ name }}');
+
+        try {
+            $this->twigWrapper->addTemplateNamespace('plugin_demo-plugin', $directory);
+
+            $this->assertSame(
+                'Hello plugin',
+                $this->twigWrapper->loadTemplate('@plugin_demo-plugin/hello.twig')->render(['name' => 'plugin']),
+            );
+        } finally {
+            unlink($directory . '/hello.twig');
+            rmdir($directory);
+        }
+    }
+
+    public function testAPluginNamespaceCannotReplaceACoreNamespace(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->twigWrapper->addTemplateNamespace('admin', sys_get_temp_dir());
+    }
+
+    public function testOnlyAWellFormedPluginNamespaceIsAccepted(): void
+    {
+        foreach (['__main__', 'setup', 'plugin_', 'plugin_Demo', 'plugin_a/b', 'plugin_a b'] as $namespace) {
+            try {
+                $this->twigWrapper->addTemplateNamespace($namespace, sys_get_temp_dir());
+                $this->fail('The namespace "' . $namespace . '" must be refused.');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAPluginTemplateIsEscapedLikeACoreTemplate(): void
+    {
+        $directory = sys_get_temp_dir() . '/pmf-plugin-templates-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory . '/escape.twig', '{{ value }}');
+
+        try {
+            $this->twigWrapper->addTemplateNamespace('plugin_escape', $directory);
+
+            $this->assertSame(
+                '&lt;b&gt;',
+                $this->twigWrapper->loadTemplate('@plugin_escape/escape.twig')->render(['value' => '<b>']),
+            );
+        } finally {
+            unlink($directory . '/escape.twig');
+            rmdir($directory);
+        }
+    }
+
     public function testSetSetup(): void
     {
         $this->twigWrapper->setSetup(true);

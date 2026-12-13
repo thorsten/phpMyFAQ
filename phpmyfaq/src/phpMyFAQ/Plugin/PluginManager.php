@@ -141,7 +141,7 @@ class PluginManager
     {
         $this->loadPlugins();
 
-        return [];
+        return PluginAssets::stylesheets($this->registrations(), $this->logger);
     }
 
     /**
@@ -151,7 +151,9 @@ class PluginManager
     {
         $this->loadPlugins();
 
-        return [];
+        return PluginAssets::stylesheets(array_intersect_key($this->registrations(), [
+            $pluginName => true,
+        ]), $this->logger);
     }
 
     /**
@@ -161,7 +163,7 @@ class PluginManager
     {
         $this->loadPlugins();
 
-        return [];
+        return PluginAssets::scripts($this->registrations(), $this->logger);
     }
 
     /**
@@ -171,7 +173,7 @@ class PluginManager
     {
         $this->loadPlugins();
 
-        return [];
+        return PluginAssets::scripts(array_intersect_key($this->registrations(), [$pluginName => true]), $this->logger);
     }
 
     /**
@@ -274,8 +276,8 @@ class PluginManager
 
     /**
      * Connects what the loaded plugins registered to the parts of the core that cannot ask for it:
-     * the template extension subscribers go on the shared dispatcher. The domain subscribers are
-     * added where the domain event dispatcher is built.
+     * the template extension subscribers go on the shared dispatcher, the translations go to the
+     * translation store. The domain subscribers are added where the domain event dispatcher is built.
      */
     private function wireLoadedPlugins(): void
     {
@@ -283,6 +285,7 @@ class PluginManager
             $this->registrations,
             $this->eventDispatcher,
         );
+        new PluginTranslations($this->logger)->register($this->registrations);
     }
 
     private function unmetRequirement(PluginManifest $manifest): ?string

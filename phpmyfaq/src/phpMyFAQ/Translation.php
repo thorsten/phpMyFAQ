@@ -21,6 +21,9 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Plugin\PluginLanguageFiles;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class Translation
 {
@@ -36,7 +39,7 @@ class Translation
     /** @var array<string, array<string, string|array<int, string>>> The loaded languages */
     protected array $loadedLanguages = [];
 
-    /** @var array<string, array<string, array<string, string>>> Plugin translations: [pluginName][language][key] */
+    /** @var array<string, array<string, array<string, string|list<string>>>> Plugin translations: [pluginName][language][key] */
     protected array $pluginTranslations = [];
 
     /** @var bool Translation already initialized? */
@@ -304,44 +307,33 @@ class Translation
     }
 
     /**
-     * Registers translations for a plugin from its translations directory
+     * Registers the translations of a plugin from its translations directory. A plugin language
+     * file is plugin code that gets included, so this method never lets it fail the caller: only
+     * regular files (no symlink) named language_<code>.php with a whitelisted language code are
+     * included, each in a scope of its own with its output discarded; a file that throws, has a
+     * syntax error or produces a warning is skipped and logged. Only string keys with a string or a
+     * list of strings as value are kept, and everything lands in the store of the plugin: the keys
+     * of the core and of other plugins cannot be reached from here. It cannot guard against a file
+     * that ends the process (exit) or never returns.
      *
-     * @param string $pluginName The plugin name (for namespace)
+     * @param string $pluginName The key of the plugin store (the plugin slug)
      * @param string $translationsDir Absolute path to plugin's translations directory
-     * @throws Exception
      */
-    public function registerPluginTranslations(string $pluginName, string $translationsDir): void
-    {
-        if (!is_dir($translationsDir)) {
-            return; // Silently skip if no translations directory
+    public function registerPluginTranslations(
+        string $pluginName,
+        string $translationsDir,
+        ?LoggerInterface $logger = null,
+    ): void {
+        $logger ??= new NullLogger();
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $pluginName) !== 1) {
+            return;
         }
 
-        // Load all language files from the plugin translations directory
-        $languageFiles = glob($translationsDir . '/language_*.php');
-
-        if ($languageFiles === false) {
-            return; // Silently skip if the glob fails
-        }
-
-        foreach ($languageFiles as $languageFile) {
-            // Extract language code from the filename: language_en.php -> en
-            $matches = [];
-            if (!preg_match('/language_([a-z]{2,3}(_[a-z]{2})?)\.php$/i', basename($languageFile), $matches)) {
-                continue;
-            }
-
-            $langCode = strtolower($matches[1]);
-
-            // Include the file and extract the $PMF_LANG array
-            $PMF_LANG = [];
-            include $languageFile;
-
-            // Store in a namespaced structure
-            if (!array_key_exists($pluginName, $this->pluginTranslations)) {
-                $this->pluginTranslations[$pluginName] = [];
-            }
-
-            $this->pluginTranslations[$pluginName][$langCode] = $PMF_LANG;
+        foreach (PluginLanguageFiles::load($pluginName, $translationsDir, $logger) as $langCode => $messages) {
+            $this->pluginTranslations[$pluginName][$langCode] = [
+                ...($this->pluginTranslations[$pluginName][$langCode] ?? []),
+                ...$messages,
+            ];
         }
     }
 

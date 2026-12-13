@@ -54,6 +54,8 @@ use PHPUnit\Framework\TestCase;
 
 #[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginTranslations::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginResourcePaths::class)]
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(UserCreateOperation::class)]
 #[UsesClass(User::class)]

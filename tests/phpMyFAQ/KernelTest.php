@@ -105,6 +105,8 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginRoutes::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginTranslations::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginResourcePaths::class)]
 #[AllowMockObjectsWithoutExpectations]
 class KernelTest extends TestCase
 {

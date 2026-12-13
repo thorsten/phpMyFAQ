@@ -38,6 +38,7 @@ use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Http\SecurityEventLogger;
 use phpMyFAQ\Kernel;
+use phpMyFAQ\Plugin\PluginTemplates;
 use phpMyFAQ\Security\AccessOutcome;
 use phpMyFAQ\Security\AccessVerdict;
 use phpMyFAQ\Security\ObjectAccess\ObjectAccessDecision;
@@ -257,6 +258,8 @@ abstract class AbstractController implements RecordsObjectAccess
         foreach ($this->twigFilters as $twigFilter) {
             $twigWrapper->addFilter($twigFilter);
         }
+
+        PluginTemplates::addActiveTo($twigWrapper, $this->configuration);
 
         return $twigWrapper;
     }

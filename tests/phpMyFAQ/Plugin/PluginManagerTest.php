@@ -9,6 +9,7 @@ use Monolog\Level;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\PdoSqlite;
 use phpMyFAQ\TestDatabaseTrait;
+use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -116,6 +117,100 @@ final class PluginManagerTest extends TestCase
                 $event,
                 $when,
             ));
+    }
+
+    public function testTheAssetGettersReturnTheWebPathsOfRegisteredAssets(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['assets']],
+            register: '$registrar->addStylesheet(\'demo.css\'); $registrar->addScript(\'demo.js\');',
+            files: ['demo.css' => 'body{}', 'demo.js' => '1;'],
+        );
+        $this->record($manifest, PluginState::Active);
+        $manager = $this->manager();
+
+        $this->assertSame(['content/plugins/' . $name . '/demo.css'], $manager->getAllPluginStylesheets());
+        $this->assertSame(['content/plugins/' . $name . '/demo.css'], $manager->getPluginStylesheets($name));
+        $this->assertSame(['content/plugins/' . $name . '/demo.js'], $manager->getAllPluginScripts());
+        $this->assertSame(['content/plugins/' . $name . '/demo.js'], $manager->getPluginScripts($name));
+        $this->assertSame([], $manager->getPluginStylesheets('NotInstalled'));
+        $this->assertSame([], $manager->getPluginScripts('NotInstalled'));
+    }
+
+    public function testAnAssetDeletedAfterRegistrationIsNoLongerEmittedAndIsLogged(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['assets']],
+            register: '$registrar->addStylesheet(\'demo.css\');',
+            files: ['demo.css' => 'body{}'],
+        );
+        $this->record($manifest, PluginState::Active);
+        $manager = $this->manager();
+        $manager->registrations();
+        unlink($manifest->directory . '/demo.css');
+
+        $this->assertSame([], $manager->getAllPluginStylesheets());
+        $this->assertTrue($this->hasLogged(Level::Warning, 'demo.css'));
+    }
+
+    private function useTranslations(): void
+    {
+        Translation::resetInstance();
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage('en')
+            ->setCurrentLanguage('en')
+            ->setMultiByteLanguage();
+    }
+
+    public function testTranslationsOfAnActivePluginAreRegisteredUnderItsSlug(): void
+    {
+        $name = $this->uniquePluginName();
+        mkdir($this->pluginRoot . '/' . $name . '/translations', 0o777, true);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/translations/language_en.php',
+            "<?php\n\$PMF_LANG['menu'] = 'Demo menu';\n",
+        );
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['translations']],
+            register: '$registrar->addTranslations(\'translations\');',
+        );
+        $this->record($manifest, PluginState::Active);
+        $this->useTranslations();
+
+        $this->manager()->registrations();
+
+        $this->assertSame('Demo menu', Translation::get('plugin.' . $manifest->slug() . '.menu'));
+        Translation::resetInstance();
+    }
+
+    public function testTranslationsOfAPluginThatIsNotActiveAreNeverIncluded(): void
+    {
+        $name = $this->uniquePluginName();
+        $marker = $this->pluginRoot . '/' . $name . '-included';
+        mkdir($this->pluginRoot . '/' . $name . '/translations', 0o777, true);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/translations/language_en.php',
+            "<?php\nfile_put_contents('" . $marker . "', 'x');\n\$PMF_LANG['menu'] = 'Demo menu';\n",
+        );
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['translations']],
+            register: '$registrar->addTranslations(\'translations\');',
+        );
+        $this->record($manifest, PluginState::Deactivated);
+        $this->useTranslations();
+
+        $this->manager()->registrations();
+
+        $this->assertNull(Translation::get('plugin.' . $manifest->slug() . '.menu'));
+        $this->assertFileDoesNotExist($marker);
+        Translation::resetInstance();
     }
 
     public function testNothingIsLoadedWithoutActivePlugins(): void

@@ -42,6 +42,8 @@ class TwigWrapper
 {
     private readonly Environment $twigEnvironment;
 
+    private readonly FilesystemLoader $filesystemLoader;
+
     /** @var string Name of an active template set. */
     private static string $templateSetName = 'default';
 
@@ -56,14 +58,14 @@ class TwigWrapper
         $resolvedTemplateSet = $this->resolveTemplateSetName($templatePath, $templateSetName);
         self::$templateSetName = $resolvedTemplateSet;
 
-        $filesystemLoader = new FilesystemLoader();
-        $filesystemLoader->addPath($templatePath . '/' . $resolvedTemplateSet);
-        $filesystemLoader->addPath($templatePath . '/admin', namespace: 'admin');
-        $filesystemLoader->addPath($templatePath . '/setup', namespace: 'setup');
+        $this->filesystemLoader = new FilesystemLoader();
+        $this->filesystemLoader->addPath($templatePath . '/' . $resolvedTemplateSet);
+        $this->filesystemLoader->addPath($templatePath . '/admin', namespace: 'admin');
+        $this->filesystemLoader->addPath($templatePath . '/setup', namespace: 'setup');
 
         /** @var mixed $configuredCacheDir */
         $configuredCacheDir = phpMyFAQEnvironment::get('TWIG_CACHE_DIR');
-        $this->twigEnvironment = new Environment($filesystemLoader, [
+        $this->twigEnvironment = new Environment($this->filesystemLoader, [
             'debug' => System::isDevelopmentVersion(),
             'cache' => TwigCacheResolver::resolve(
                 debug: System::isDevelopmentVersion() || phpMyFAQEnvironment::isDebugMode(),
@@ -117,6 +119,26 @@ class TwigWrapper
     public function addFunction(TwigFunction $twigFunction): void
     {
         $this->twigEnvironment->addFunction($twigFunction);
+    }
+
+    /**
+     * Makes the templates of a plugin loadable as "@<namespace>/<file>". A plugin namespace is
+     * "plugin_" and the lower kebab case name of the plugin, so a plugin can add templates but
+     * never replace the ones of the core or of another plugin.
+     *
+     * @throws \InvalidArgumentException when the namespace is not a plugin namespace
+     * @throws LoaderError when the directory does not exist
+     */
+    public function addTemplateNamespace(string $namespace, string $path): void
+    {
+        if (preg_match('/^plugin_[a-z0-9]+(?:-[a-z0-9]+)*$/D', $namespace) !== 1) {
+            throw new \InvalidArgumentException(sprintf(
+                'Template namespace "%s" is refused; a plugin template namespace is "plugin_" and a lower kebab case plugin name.',
+                $namespace,
+            ));
+        }
+
+        $this->filesystemLoader->addPath($path, $namespace);
     }
 
     /**

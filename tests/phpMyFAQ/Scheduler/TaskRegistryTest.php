@@ -14,6 +14,8 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[UsesClass(\phpMyFAQ\Plugin\PluginOutput::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginTranslations::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginResourcePaths::class)]
 #[CoversClass(TaskRegistry::class)]
 #[CoversClass(RegisterTasksEvent::class)]
 #[UsesClass(TaskResult::class)]
