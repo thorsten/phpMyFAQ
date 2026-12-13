@@ -229,8 +229,9 @@ class MediumPermission extends BasicPermission implements PermissionInterface
         // The memberships are deleted twice: addToGroup() still accepts a member until the group
         // row is gone, so a membership written by a concurrent request between the first sweep
         // and the deletion of the row would survive it, and a group created later with the same
-        // id would inherit it. Once the row is gone no new membership is accepted, so the second
-        // sweep leaves none behind.
+        // id would inherit it. Once the row is gone addToGroup() refuses new members, so the
+        // second sweep narrows that window to a request that passed addToGroup()'s check before
+        // the row went and writes after the sweep; closing it for good needs a transaction.
         return (
             $this->mediumRepository->deleteGroupRights($groupId)
             && $this->categoryPermissionRepository->deleteAllForGroup($groupId)
