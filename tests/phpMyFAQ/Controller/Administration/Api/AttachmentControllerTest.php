@@ -794,6 +794,156 @@ final class AttachmentControllerTest extends TestCase
         self::assertArrayHasKey('error', $payload);
     }
 
+    /**
+     * The global attachment right alone must not reach an FAQ the record ACL hides from the user.
+     *
+     * @throws \Exception
+     */
+    public function testUploadDeniesFaqTheRecordAclHidesFromTheUser(): void
+    {
+        $this->seedFaq(5, 'en');
+        $this->seedRecordAcl(5, 7);
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'upload-attachment');
+
+        $controller = new AttachmentController();
+        $controller->setContainer($container);
+
+        try {
+            $controller->upload($this->createUploadRequestWithMissingFile($token, 5, 'en'));
+            self::fail('Expected a ForbiddenException for an FAQ the record ACL hides from the user.');
+        } catch (ForbiddenException) {
+            // expected
+        }
+
+        self::assertSame(0, $this->countAttachmentsOfFaq(5, 'en'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUploadPassesRecordAclCheckForUserTheFaqIsRestrictedTo(): void
+    {
+        if (!defined('phpMyFAQ\\Attachment\\PMF_ATTACHMENTS_DIR')) {
+            define('phpMyFAQ\\Attachment\\PMF_ATTACHMENTS_DIR', sys_get_temp_dir() . '/');
+        }
+
+        $this->seedFaq(5, 'en');
+        $this->seedRecordAcl(5, 42);
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'upload-attachment');
+
+        $controller = new AttachmentController();
+        $controller->setContainer($container);
+
+        $response = $controller->upload($this->createUploadRequestWithMissingFile($token, 5, 'en'));
+
+        // The record ACL check passes; the save itself still fails because the file is missing.
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+    }
+
+    /**
+     * The record ACL says who may read an FAQ; an editor of the FAQ may attach files regardless.
+     *
+     * @throws \Exception
+     */
+    public function testUploadPassesRecordAclCheckForEditorOfTheFaq(): void
+    {
+        if (!defined('phpMyFAQ\\Attachment\\PMF_ATTACHMENTS_DIR')) {
+            define('phpMyFAQ\\Attachment\\PMF_ATTACHMENTS_DIR', sys_get_temp_dir() . '/');
+        }
+
+        $this->seedFaq(5, 'en');
+        $this->seedRecordAcl(5, 7);
+
+        $container = $this->createAuthenticatedContainer(null, [PermissionType::FAQ_EDIT->value]);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'upload-attachment');
+
+        $controller = new AttachmentController();
+        $controller->setContainer($container);
+
+        $response = $controller->upload($this->createUploadRequestWithMissingFile($token, 5, 'en'));
+
+        // The record ACL check passes; the save itself still fails because the file is missing.
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDeleteDeniesAttachmentOfFaqTheRecordAclHidesFromTheUser(): void
+    {
+        $this->seedFaq(5, 'en');
+        $this->seedRecordAcl(5, 7);
+        $this->seedAttachment(7, 5, 'en');
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'delete-attachment');
+
+        $controller = new AttachmentController();
+        $controller->setContainer($container);
+
+        try {
+            $controller->delete(new Request([], [], [], [], [], [], json_encode([
+                'csrf' => $token,
+                'attId' => 7,
+            ], JSON_THROW_ON_ERROR)));
+            self::fail('Expected a ForbiddenException for an FAQ the record ACL hides from the user.');
+        } catch (ForbiddenException) {
+            // expected
+        }
+
+        self::assertSame(1, $this->countAttachments(7));
+    }
+
+    private function createUploadRequestWithMissingFile(string $token, int $recordId, string $recordLang): Request
+    {
+        $missingFile = $this->createMock(UploadedFile::class);
+        $missingFile->method('isValid')->willReturn(true);
+        $missingFile->method('getSize')->willReturn(128);
+        $missingFile->method('getMimeType')->willReturn('image/png');
+        $missingFile->method('getPathname')->willReturn(sys_get_temp_dir() . '/pmf-missing-upload.png');
+        $missingFile->method('getClientOriginalName')->willReturn('upload.png');
+
+        return new Request(
+            [],
+            ['pmf-csrf-token' => $token, 'record_id' => $recordId, 'record_lang' => $recordLang],
+            [],
+            [],
+            ['filesToUpload' => [$missingFile]],
+        );
+    }
+
+    private function seedFaq(int $faqId, string $faqLang): void
+    {
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata (id, lang, solution_id, sticky, thema, author, email, updated)'
+            . " VALUES (%d, '%s', %d, 0, 'Question', 'Author', 'author@example.org', '20260101000000')",
+            $faqId,
+            $faqLang,
+            1000 + $faqId,
+        )));
+    }
+
+    private function seedRecordAcl(int $faqId, int $userId): void
+    {
+        self::assertNotFalse($this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)',
+            $faqId,
+            $userId,
+        )));
+    }
+
     private function seedAttachment(int $attachmentId, int $recordId, string $recordLang, bool $encrypted = false): void
     {
         self::assertNotFalse($this->dbHandle->query(sprintf(
@@ -853,12 +1003,16 @@ final class AttachmentControllerTest extends TestCase
     /**
      * @param int[]|null $allowedCategories null grants an unrestricted right; a list restricts the
      *                                      attachment rights to those categories, which leaves 666 denied
+     * @param string[] $additionalRights rights the user holds on top of the attachment rights
      */
-    private function createAuthenticatedContainer(?array $allowedCategories = null): ContainerInterface
-    {
+    private function createAuthenticatedContainer(
+        ?array $allowedCategories = null,
+        array $additionalRights = [],
+    ): ContainerInterface {
         $attachmentRights = [
             PermissionType::ATTACHMENT_ADD->value,
             PermissionType::ATTACHMENT_DELETE->value,
+            ...$additionalRights,
         ];
 
         $permission = $this->createMock(PermissionInterface::class);

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Attachment\ActiveContentDenyList;
 use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
@@ -30,8 +31,10 @@ use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Faq\FaqRepository;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -238,7 +241,8 @@ final class AttachmentController extends AbstractAdministrationApiController
     /**
      * Attachments inherit the authorization scope of the FAQ they belong to: the global
      * attachment right alone must not let a category- or language-restricted editor touch
-     * files of FAQs outside the categories assigned to their group.
+     * files of FAQs outside the categories assigned to their group, nor let anyone touch
+     * files of an FAQ the record ACL hides from them unless they may edit that FAQ.
      *
      * @throws UnauthorizedHttpException|ForbiddenException|Exception
      */
@@ -248,11 +252,32 @@ final class AttachmentController extends AbstractAdministrationApiController
             $this->configuration,
             new Category($this->configuration, [], withPermission: false),
         );
+        $categoryIds = array_keys($categoryRelation->getCategories($faqId, $faqLanguage));
 
-        $this->userHasPermissionForCategoriesInLanguage(
-            $permissionType,
-            array_keys($categoryRelation->getCategories($faqId, $faqLanguage)),
-            $faqLanguage,
-        );
+        $this->userHasPermissionForCategoriesInLanguage($permissionType, $categoryIds, $faqLanguage);
+
+        if ($this->recordAclAdmitsUser($faqId)) {
+            return;
+        }
+
+        // The record ACL says who may read an FAQ; whether the user may edit it is decided by
+        // the category and language scope of the edit right.
+        $this->userHasPermission(PermissionType::FAQ_EDIT);
+        $this->userHasPermissionForCategoriesInLanguage(PermissionType::FAQ_EDIT, $categoryIds, $faqLanguage);
+    }
+
+    /**
+     * An FAQ that does not exist has no record ACL to honour: the editor uploads attachments
+     * for a new FAQ before it is saved, and attachments of a deleted FAQ must stay removable.
+     */
+    private function recordAclAdmitsUser(int $faqId): bool
+    {
+        if (!new FaqRepository($this->configuration)->exists($faqId)) {
+            return true;
+        }
+
+        [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+
+        return new AdminFaq($this->configuration)->isPermittedByRecordAcl($faqId, $currentUserId, $currentGroups);
     }
 }
