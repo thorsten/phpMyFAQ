@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Discovers plugin classes, optionally backed by a manifest cache.
+ * Finds the plugin directories and reads their manifests.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -19,153 +19,111 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use Throwable;
+
 /**
- * Class PluginDiscovery
+ * Reads plugin.json of every directory in the plugin directory as data. It never includes a PHP
+ * file: whether a plugin may run is decided by its state in faqplugins, not by its presence here.
  *
- * Maps plugin files to their fully qualified class names. Without a cache
- * file every call scans the plugin directory and parses each plugin file for
- * its namespace. With a cache file, the resulting class map is stored as a
- * PHP manifest and reused as long as the directory signature (plugin root and
- * per-plugin directory mtimes) is unchanged — so installing or removing a
- * plugin invalidates the manifest automatically, without a manual cache
- * clear. Editing the namespace inside an existing plugin file does not bump
- * a directory mtime; that is a development workflow, where callers should
- * pass no cache file.
+ * A symbolic link in the plugin directory is refused, and so are plugins whose names have the same
+ * slug: the slug prefixes their settings, rights and routes, so neither of them may be installed.
  */
 final readonly class PluginDiscovery
 {
     public function __construct(
         private string $pluginDir,
-        private ?string $cacheFile = null,
     ) {
     }
 
     /**
-     * @return array<string, string> plugin file path => fully qualified class name
+     * @return array<string, PluginManifest|InvalidManifest|null> directory name => the manifest, why
+     *     it is refused, or null when the directory has no plugin.json (a plugin of API v1)
      */
-    public function getClassMap(): array
+    public function manifests(): array
     {
-        $cacheFile = $this->cacheFile;
-        if ($cacheFile === null) {
-            return $this->scan();
+        $manifests = [];
+        foreach ($this->directories() as $directory) {
+            $manifests[basename($directory)] = $this->manifestIn($directory);
         }
 
-        $signature = $this->computeSignature();
-        $manifest = $this->readManifest();
-        if ($manifest !== null && $manifest['signature'] === $signature) {
-            return $manifest['classMap'];
-        }
+        ksort($manifests, SORT_STRING);
 
-        $classMap = $this->scan();
-        $this->writeManifest($cacheFile, $signature, $classMap);
-
-        return $classMap;
+        return self::refuseSharedSlugs($manifests);
     }
 
     /**
-     * @return array<string, string>
+     * @return list<string>
      */
-    private function scan(): array
+    private function directories(): array
     {
-        $classMap = [];
-        $pluginFiles = glob($this->normalizedPluginDir() . '/*/*Plugin.php');
+        set_error_handler(static fn(): bool => true);
 
-        foreach ($pluginFiles === false ? [] : $pluginFiles as $pluginFile) {
-            $className = basename(path: $pluginFile, suffix: '.php');
-            $namespace = $this->getNamespaceFromFile($pluginFile) ?? '';
-            $classMap[$pluginFile] = $namespace . '\\' . $className;
+        try {
+            $directories = glob(rtrim($this->pluginDir, characters: '/') . '/*', GLOB_ONLYDIR);
+        } finally {
+            restore_error_handler();
         }
 
-        return $classMap;
+        return $directories === false ? [] : array_values($directories);
     }
 
-    /**
-     * Signature over the plugin root and each plugin directory mtime.
-     */
-    private function computeSignature(): string
+    private function manifestIn(string $directory): PluginManifest|InvalidManifest|null
     {
-        $pluginDir = $this->normalizedPluginDir();
-        $parts = [$pluginDir => $this->modificationTime($pluginDir)];
-
-        $subDirectories = glob($pluginDir . '/*', GLOB_ONLYDIR);
-        foreach ($subDirectories === false ? [] : $subDirectories as $subDirectory) {
-            $parts[$subDirectory] = $this->modificationTime($subDirectory);
+        if (is_link($directory)) {
+            return new InvalidManifest(sprintf(
+                'The plugin directory "%s" is a symbolic link; plugins are not loaded through links.',
+                $directory,
+            ));
         }
 
-        return md5(serialize($parts));
-    }
-
-    /**
-     * @return array{signature: string, classMap: array<string, string>}|null
-     */
-    private function readManifest(): ?array
-    {
-        if ($this->cacheFile === null || !is_file($this->cacheFile)) {
+        $manifestFile = $directory . '/' . PluginManifest::FILE_NAME;
+        if (!file_exists($manifestFile)) {
             return null;
         }
 
-        /** @var mixed $manifest */
-        $manifest = include $this->cacheFile;
-        if (
-            !is_array($manifest)
-            || !is_string($manifest['signature'] ?? null)
-            || !is_array($manifest['classMap'] ?? null)
-        ) {
-            return null;
+        try {
+            return PluginManifest::fromFile($manifestFile);
+        } catch (InvalidManifest $invalidManifest) {
+            return $invalidManifest;
+        } catch (Throwable $throwable) {
+            // Core\Error turns a warning of the file system into an ErrorException
+            return new InvalidManifest(sprintf(
+                'Plugin manifest "%s" cannot be read: %s',
+                $manifestFile,
+                $throwable->getMessage(),
+            ));
         }
+    }
 
-        $classMap = [];
-        /** @var mixed $className */
-        foreach ($manifest['classMap'] as $pluginFile => $className) {
-            if (!is_string($pluginFile) || !is_string($className)) {
-                return null;
+    /**
+     * @param array<string, PluginManifest|InvalidManifest|null> $manifests
+     * @return array<string, PluginManifest|InvalidManifest|null>
+     */
+    private static function refuseSharedSlugs(array $manifests): array
+    {
+        $namesBySlug = [];
+        foreach ($manifests as $name => $manifest) {
+            if (!$manifest instanceof PluginManifest) {
+                continue;
             }
 
-            $classMap[$pluginFile] = $className;
+            $namesBySlug[$manifest->slug()][] = $name;
         }
 
-        return ['signature' => $manifest['signature'], 'classMap' => $classMap];
-    }
+        foreach ($namesBySlug as $slug => $names) {
+            if (count($names) < 2) {
+                continue;
+            }
 
-    /**
-     * @param array<string, string> $classMap
-     */
-    private function writeManifest(string $cacheFile, string $signature, array $classMap): void
-    {
-        $cacheDir = dirname($cacheFile);
-        if (!is_dir($cacheDir)) {
-            mkdir(directory: $cacheDir, permissions: 0o755, recursive: true);
+            foreach ($names as $name) {
+                $manifests[$name] = new InvalidManifest(sprintf(
+                    'Plugins %s share the identifier "%s" for their settings, rights and routes; rename all but one.',
+                    implode(', ', $names),
+                    $slug,
+                ));
+            }
         }
 
-        $manifest = ['signature' => $signature, 'classMap' => $classMap];
-        $payload = "<?php\n\nreturn " . var_export($manifest, return: true) . ";\n";
-        file_put_contents($cacheFile, $payload, LOCK_EX);
-    }
-
-    private function getNamespaceFromFile(string $file): ?string
-    {
-        $src = file_get_contents($file);
-        $matches = [];
-        if ($src !== false && preg_match('/^namespace\s+(.+?);/m', $src, $matches)) {
-            return $matches[1];
-        }
-
-        return null;
-    }
-
-    private function normalizedPluginDir(): string
-    {
-        return rtrim(string: $this->pluginDir, characters: '/');
-    }
-
-    private function modificationTime(string $directory): int
-    {
-        if (!is_dir($directory)) {
-            return 0;
-        }
-
-        $modificationTime = filemtime($directory);
-
-        return $modificationTime === false ? 0 : $modificationTime;
+        return $manifests;
     }
 }

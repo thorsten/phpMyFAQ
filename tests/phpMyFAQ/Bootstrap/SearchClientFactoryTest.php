@@ -51,6 +51,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 #[UsesClass(System::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(ConfigurationStorageSettingsResolver::class)]
 #[UsesClass(DatabaseConfigurationStore::class)]
 #[UsesClass(HybridConfigurationStore::class)]

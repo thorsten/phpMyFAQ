@@ -76,6 +76,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[UsesClass(\phpMyFAQ\News::class)]
 #[UsesClass(\phpMyFAQ\News\NewsRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(\phpMyFAQ\Strings::class)]
 #[UsesClass(\phpMyFAQ\Strings\Mbstring::class)]
 #[UsesClass(\phpMyFAQ\System::class)]

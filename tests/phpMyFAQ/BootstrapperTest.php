@@ -52,6 +52,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[UsesClass(Database\PdoSqlite::class)]
 #[UsesClass(Environment::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(System::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(PhpConfigurator::class)]

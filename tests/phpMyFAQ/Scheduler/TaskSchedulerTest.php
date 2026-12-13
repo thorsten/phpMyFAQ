@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(TaskScheduler::class)]
@@ -17,6 +18,9 @@ use RuntimeException;
 #[UsesClass(RegisterTasksEvent::class)]
 #[UsesClass(TaskResult::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
+#[UsesClass(\phpMyFAQ\Database::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginEvent::class)]
 class TaskSchedulerTest extends TestCase
 {
@@ -70,7 +74,9 @@ class TaskSchedulerTest extends TestCase
     private function scheduler(array $tasks, array $lastRuns, int $now = 100_000): array
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getPluginManager')->willReturn(new PluginManager());
+        $configuration->method('getPluginManager')->willReturn(
+            new PluginManager($this->createStub(Configuration::class), sys_get_temp_dir(), '4.3.0', new EventDispatcher()),
+        );
         $configuration->method('getLogger')->willReturn(new \Monolog\Logger('test'));
 
         $registry = new TaskRegistry($configuration);

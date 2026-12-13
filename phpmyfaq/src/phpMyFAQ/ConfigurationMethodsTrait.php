@@ -38,6 +38,7 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Event\DispatchesDomainEvents;
 use phpMyFAQ\Event\DomainEventDispatcher;
 use phpMyFAQ\Event\QueuedEvents;
+use phpMyFAQ\Plugin\ManifestPresenceCheck;
 use phpMyFAQ\Plugin\PluginConfigurationInterface;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginManager;
@@ -722,12 +723,20 @@ trait ConfigurationMethodsTrait
     }
 
     /**
+     * Only constructs the plugin manager. The active plugins are loaded on first use, so building
+     * a Configuration never reads the plugin table.
+     *
      * @throws PluginException
      */
     public function setPluginManager(): Configuration
     {
-        $this->pluginManager = new PluginManager();
-        $this->pluginManager->loadPlugins();
+        $this->pluginManager = new PluginManager(
+            $this,
+            PMF_CONTENT_DIR . '/plugins',
+            System::getVersion(),
+            $this->getEventDispatcher(),
+            new ManifestPresenceCheck(),
+        );
 
         $this->config['core.pluginManager'] = $this->pluginManager;
         return $this;
@@ -743,6 +752,9 @@ trait ConfigurationMethodsTrait
         $this->pluginManager->triggerEvent($eventName, $data);
     }
 
+    /**
+     * @deprecated since 4.3: plugins of API v2 declare settings with PluginRegistrar::addSetting()
+     */
     public function getPluginConfig(string $pluginName): ?PluginConfigurationInterface
     {
         return $this->pluginManager->getPluginConfig($pluginName);

@@ -110,7 +110,6 @@ final class SystemInformationController extends AbstractAdministrationController
             'systemInformation' => [
                 'phpMyFAQ Version' => $faqSystem->getVersion(),
                 'phpMyFAQ API Version' => $faqSystem->getApiVersion(),
-                'phpMyFAQ Plugin API Version' => $faqSystem->getPluginVersion(),
                 'phpMyFAQ MCP Server Version' => $faqSystem->getMcpServerVersion(),
                 'phpMyFAQ Installation Path' => dirname((string) $request->server->get('SCRIPT_FILENAME'), levels: 2),
                 'Web server software' => $request->server->get('SERVER_SOFTWARE'),

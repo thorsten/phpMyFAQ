@@ -21,7 +21,8 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
-use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginRegistryUnreadable;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,7 @@ use Twig\Error\LoaderError;
 final class PluginController extends AbstractAdministrationController
 {
     public function __construct(
-        private readonly PluginManager $pluginManager,
+        private readonly PluginCatalogue $pluginCatalogue,
     ) {
         parent::__construct();
     }
@@ -45,14 +46,19 @@ final class PluginController extends AbstractAdministrationController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
-        $pluginManager = $this->pluginManager;
-        $pluginManager->loadPlugins();
+        try {
+            $plugins = $this->pluginCatalogue->entries();
+            $registryUnreadable = false;
+        } catch (PluginRegistryUnreadable) {
+            $plugins = [];
+            $registryUnreadable = true;
+        }
 
         return $this->render('@admin/configuration/plugins.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),
-            'pluginList' => $pluginManager->getPlugins(),
-            'incompatiblePlugins' => $pluginManager->getIncompatiblePlugins(),
+            'plugins' => $plugins,
+            'registryUnreadable' => $registryUnreadable,
         ]);
     }
 }

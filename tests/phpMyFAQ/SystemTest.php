@@ -195,14 +195,6 @@ class SystemTest extends TestCase
         $this->assertNotEmpty($result);
     }
 
-    public function testGetPluginVersion(): void
-    {
-        $result = System::getPluginVersion();
-
-        $this->assertIsString($result);
-        $this->assertNotEmpty($result);
-    }
-
     public function testGetMcpServerVersion(): void
     {
         $result = System::getMcpServerVersion();

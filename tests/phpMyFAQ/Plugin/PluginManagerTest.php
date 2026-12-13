@@ -1,783 +1,607 @@
 <?php
 
+declare(strict_types=1);
+
 namespace phpMyFAQ\Plugin;
 
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Database\PdoSqlite;
+use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
-use ReflectionException;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Filesystem\Filesystem;
 
-require 'MockPlugin.php';
-require 'MockPluginEvent.php';
-
-#[AllowMockObjectsWithoutExpectations]
-class PluginManagerTest extends TestCase
+#[CoversClass(PluginManager::class)]
+#[CoversClass(ActivePluginCheck::class)]
+#[CoversClass(LoadRefusal::class)]
+#[CoversClass(PluginLoadFailures::class)]
+#[CoversClass(NonThrowingLogger::class)]
+#[UsesNamespace('phpMyFAQ')]
+final class PluginManagerTest extends TestCase
 {
-    private PluginManager $pluginManager;
+    use PluginFixtures;
+    use SqliteDatabaseType;
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
+
+    private PluginRepository $repository;
+
+    private TestHandler $log;
 
     protected function setUp(): void
     {
-        $this->pluginManager = new PluginManager();
+        parent::setUp();
+
+        $this->useConfiguration($this->createTestConfiguration());
     }
 
-    public function testRegisterPlugin(): void
+    private function useConfiguration(Configuration $configuration): void
     {
-        $this->pluginManager->registerPlugin(MockPlugin::class);
-        $this->assertArrayHasKey('mockPlugin', $this->pluginManager->getPlugins());
+        $this->configuration = $configuration;
+        $this->repository = new PluginRepository($this->configuration);
+        $this->log = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($this->log);
+    }
+
+    private function manager(string $phpMyFaqVersion = '4.3.0', ?PluginIntegrityCheck $integrity = null): PluginManager
+    {
+        return new PluginManager(
+            $this->configuration,
+            $this->pluginRoot,
+            $phpMyFaqVersion,
+            new EventDispatcher(),
+            $integrity ?? new ManifestPresenceCheck(),
+        );
     }
 
     /**
-     * @throws ReflectionException
+     * Records the plugin as the lifecycle manager would, without running any of its code.
      */
-    public function testAreDependenciesMet(): void
+    private function record(PluginManifest $manifest, PluginState $state): void
     {
-        $mockPlugin = new MockPlugin();
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('areDependenciesMet');
-        $result = $method->invokeArgs($this->pluginManager, [$mockPlugin]);
-
-        $this->assertTrue($result);
+        $this->repository->add($manifest->name, $manifest->version, $manifest->hash());
+        $this->repository->changeState($manifest->name, $state);
     }
 
     /**
-     * @throws ReflectionException
+     * Whether the plugin autoloader serves the namespace of the plugin. A class it loaded once stays
+     * declared, so class_exists() cannot tell.
      */
-    public function testRegisterPluginStylesheets(): void
+    private function isAutoloadable(PluginManifest $manifest): bool
     {
-        // Create a temporary plugin directory with CSS files
-        $pluginDir = sys_get_temp_dir() . '/phpmyfaq_test_plugin_' . uniqid();
-        $assetsDir = $pluginDir . '/assets';
-        mkdir($assetsDir, 0777, true);
+        /** @var array<string, mixed> $plugins */
+        $plugins = new \ReflectionProperty(PluginLoader::class, 'plugins')->getValue();
 
-        file_put_contents($assetsDir . '/style.css', '/* test css */');
-        file_put_contents($assetsDir . '/admin.css', '/* admin css */');
+        return array_key_exists($manifest->namespacePrefix(), $plugins);
+    }
 
-        // Mock PMF_ROOT_DIR for testing
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
+    private function hasLogged(Level $level, string $message): bool
+    {
+        foreach ($this->log->getRecords() as $record) {
+            if ($record->level === $level && str_contains($record->message, $message)) {
+                return true;
+            }
         }
-        $testPluginDir = PMF_ROOT_DIR . '/content/plugins/TestPlugin';
-        mkdir($testPluginDir . '/assets', 0777, true);
-        file_put_contents($testPluginDir . '/assets/style.css', '/* test css */');
 
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginStylesheets');
-
-        $method->invokeArgs($this->pluginManager, ['TestPlugin', ['assets/style.css']]);
-
-        $getAllMethod = $reflection->getMethod('getAllPluginStylesheets');
-        $stylesheets = $getAllMethod->invoke($this->pluginManager);
-
-        $this->assertContains('content/plugins/TestPlugin/assets/style.css', $stylesheets);
-
-        // Cleanup
-        unlink($testPluginDir . '/assets/style.css');
-        rmdir($testPluginDir . '/assets');
-        rmdir($testPluginDir);
-        unlink($assetsDir . '/style.css');
-        unlink($assetsDir . '/admin.css');
-        rmdir($assetsDir);
-        rmdir($pluginDir);
+        return false;
     }
 
     /**
-     * @throws ReflectionException
+     * PdoSqlite throws on a failed statement, as every driver but Sqlite3 does.
      */
-    public function testRegisterPluginStylesheetsWithInvalidPath(): void
+    private function useThrowingDriver(): void
     {
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginStylesheets');
-
-        // Try to register with a path traversal attempt
-        $method->invokeArgs($this->pluginManager, ['TestPlugin', ['../../../etc/passwd']]);
-
-        $getAllMethod = $reflection->getMethod('getAllPluginStylesheets');
-        $stylesheets = $getAllMethod->invoke($this->pluginManager);
-
-        $this->assertEmpty($stylesheets, 'Should not register stylesheets with invalid/traversal paths');
-    }
-
-    public function testGetAllPluginStylesheetsReturnsEmpty(): void
-    {
-        $stylesheets = $this->pluginManager->getAllPluginStylesheets();
-        $this->assertIsArray($stylesheets);
-        $this->assertEmpty($stylesheets);
+        $configuration = new Configuration($this->connectToTestDatabaseCopy(new PdoSqlite()));
+        $configuration->getAll();
+        $this->useConfiguration($configuration);
     }
 
     /**
-     * @throws ReflectionException
+     * Makes the given statements on faqplugins fail, as a broken database would.
      */
-    public function testGetPluginStylesheetsForSpecificPlugin(): void
+    private function blockWrites(string $event, string $when = ''): void
     {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
+        $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                "CREATE TRIGGER block_faqplugins_%s BEFORE %s ON faqplugins %s BEGIN SELECT RAISE(ABORT, 'blocked by the test'); END",
+                bin2hex(random_bytes(4)),
+                $event,
+                $when,
+            ));
+    }
+
+    public function testNothingIsLoadedWithoutActivePlugins(): void
+    {
+        $this->assertSame([], $this->manager()->registrations());
+    }
+
+    public function testAnActivePluginIsLoadedWithItsRegistrations(): void
+    {
+        $manifest = $this->writeStandardPlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+
+        $registrations = $this->manager()->registrations();
+
+        $this->assertSame([$manifest->name], array_keys($registrations));
+        $this->assertSame(
+            'plugin.' . $manifest->slug() . '.manage',
+            $registrations[$manifest->name]->permissions[0]->rightName(),
+        );
+    }
+
+    public function testCodeOfPluginsThatAreNotActiveIsNeverIncluded(): void
+    {
+        $unregistered = $this->writePlugin($this->uniquePluginName('Unregistered'));
+        $installed = $this->writePlugin($this->uniquePluginName('Installed'));
+        $deactivated = $this->writePlugin($this->uniquePluginName('Deactivated'));
+        $this->record($installed, PluginState::Installed);
+        $this->record($deactivated, PluginState::Deactivated);
+
+        $manager = $this->manager();
+        $manager->loadPlugins();
+
+        $this->assertSame([], $manager->registrations());
+        foreach ([$unregistered, $installed, $deactivated] as $manifest) {
+            $this->assertFalse(class_exists($manifest->entry, false), $manifest->name . ' was included.');
         }
-        $testPluginDir = PMF_ROOT_DIR . '/content/plugins/SpecificPlugin';
-        mkdir($testPluginDir . '/assets', 0777, true);
-        file_put_contents($testPluginDir . '/assets/custom.css', '/* custom css */');
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginStylesheets');
-        $method->invokeArgs($this->pluginManager, ['SpecificPlugin', ['assets/custom.css']]);
-
-        $stylesheets = $this->pluginManager->getPluginStylesheets('SpecificPlugin');
-
-        $this->assertIsArray($stylesheets);
-        $this->assertContains('content/plugins/SpecificPlugin/assets/custom.css', $stylesheets);
-
-        // Cleanup
-        unlink($testPluginDir . '/assets/custom.css');
-        rmdir($testPluginDir . '/assets');
-        rmdir($testPluginDir);
     }
 
-    public function testGetPluginStylesheetsForNonExistentPlugin(): void
+    public function testPluginsAreLoadedOnFirstUseAndOnlyOnce(): void
     {
-        $stylesheets = $this->pluginManager->getPluginStylesheets('NonExistentPlugin');
-        $this->assertIsArray($stylesheets);
-        $this->assertEmpty($stylesheets);
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+
+        $manager = $this->manager();
+        $this->assertFalse(class_exists($manifest->entry, false), 'Constructing the manager loaded the plugin.');
+
+        $manager->loadPlugins();
+        $this->assertTrue(class_exists($manifest->entry, false));
+
+        // A second call must not read the table again: the plugin is gone from it, yet stays loaded
+        $this->repository->remove($manifest->name);
+        $manager->loadPlugins();
+        $this->assertSame([$manifest->name], array_keys($manager->registrations()));
     }
 
     /**
-     * @throws ReflectionException
+     * Review Focus 5: an active plugin whose directory was deleted by hand.
      */
-    public function testRegisterPluginScripts(): void
+    public function testAnActivePluginWithoutItsDirectoryIsSkippedAndDeactivatedAfterThreeRequests(): void
     {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-        $testPluginDir = PMF_ROOT_DIR . '/content/plugins/ScriptTestPlugin';
-        mkdir($testPluginDir . '/assets', 0777, true);
-        file_put_contents($testPluginDir . '/assets/script.js', '/* test js */');
+        $missing = $this->writePlugin($this->uniquePluginName('Missing'));
+        $healthy = $this->writePlugin($this->uniquePluginName('Healthy'));
+        $this->record($missing, PluginState::Active);
+        $this->record($healthy, PluginState::Active);
+        new Filesystem()->remove($missing->directory);
 
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginScripts');
+        $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
+        $this->assertSame(1, $this->repository->find($missing->name)?->loadFailures);
+        $this->assertSame(PluginState::Active, $this->repository->find($missing->name)?->state);
 
-        $method->invokeArgs($this->pluginManager, ['ScriptTestPlugin', ['assets/script.js']]);
+        $this->manager()->loadPlugins();
+        $this->manager()->loadPlugins();
 
-        $getAllMethod = $reflection->getMethod('getAllPluginScripts');
-        $scripts = $getAllMethod->invoke($this->pluginManager);
-
-        $this->assertContains('content/plugins/ScriptTestPlugin/assets/script.js', $scripts);
-
-        // Cleanup
-        unlink($testPluginDir . '/assets/script.js');
-        rmdir($testPluginDir . '/assets');
-        rmdir($testPluginDir);
+        $installed = $this->repository->find($missing->name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('3 times in a row', (string) $installed?->deactivationReason);
+        $this->assertStringContainsString('not found', (string) $installed?->deactivationReason);
     }
 
     /**
-     * @throws ReflectionException
+     * Review Focus 1: register() ends in a TypeError, which is no Exception. The plugin stores no
+     * registration and the others still load.
      */
-    public function testRegisterPluginScriptsWithInvalidPath(): void
+    public function testAPluginWhoseRegisterThrowsATypeErrorDoesNotStopTheOthers(): void
     {
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginScripts');
+        $faulty = $this->writePlugin($this->uniquePluginName('Faulty'), register: 'strlen([]);');
+        $healthy = $this->writePlugin($this->uniquePluginName('Healthy'));
+        $this->record($faulty, PluginState::Active);
+        $this->record($healthy, PluginState::Active);
 
-        // Try to register with a path traversal attempt
-        $method->invokeArgs($this->pluginManager, ['ScriptTestPlugin', ['../../../etc/passwd']]);
+        $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
+        $this->assertSame(1, $this->repository->find($faulty->name)?->loadFailures);
 
-        $getAllMethod = $reflection->getMethod('getAllPluginScripts');
-        $scripts = $getAllMethod->invoke($this->pluginManager);
+        $this->manager()->loadPlugins();
+        $this->manager()->loadPlugins();
 
-        $this->assertEmpty($scripts, 'Should not register scripts with invalid/traversal paths');
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($faulty->name)?->state);
+        $this->assertSame(PluginState::Active, $this->repository->find($healthy->name)?->state);
+        $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
     }
 
-    public function testGetAllPluginScriptsReturnsEmpty(): void
+    public function testASuccessfulLoadResetsTheFailureCounter(): void
     {
-        $scripts = $this->pluginManager->getAllPluginScripts();
-        $this->assertIsArray($scripts);
-        $this->assertEmpty($scripts);
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $this->repository->recordLoadFailure($manifest->name);
+        $this->repository->recordLoadFailure($manifest->name);
+
+        $this->manager()->loadPlugins();
+
+        $this->assertSame(0, $this->repository->find($manifest->name)?->loadFailures);
     }
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetPluginScriptsForSpecificPlugin(): void
+    public function testAPluginThatDoesNotSupportThisVersionIsDeactivatedWithoutRunningItsCode(): void
     {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-        $testPluginDir = PMF_ROOT_DIR . '/content/plugins/SpecificScriptPlugin';
-        mkdir($testPluginDir . '/assets', 0777, true);
-        file_put_contents($testPluginDir . '/assets/custom.js', '/* custom js */');
+        $manifest = $this->writePlugin($this->uniquePluginName(), ['phpmyfaq' => '>=4.3 <4.4']);
+        $this->record($manifest, PluginState::Active);
 
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginScripts');
-        $method->invokeArgs($this->pluginManager, ['SpecificScriptPlugin', ['assets/custom.js']]);
+        $this->assertSame([], $this->manager('4.4.0')->registrations());
 
-        $scripts = $this->pluginManager->getPluginScripts('SpecificScriptPlugin');
-
-        $this->assertIsArray($scripts);
-        $this->assertContains('content/plugins/SpecificScriptPlugin/assets/custom.js', $scripts);
-
-        // Cleanup
-        unlink($testPluginDir . '/assets/custom.js');
-        rmdir($testPluginDir . '/assets');
-        rmdir($testPluginDir);
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('>=4.3 <4.4', (string) $installed?->deactivationReason);
+        $this->assertStringContainsString('4.4.0', (string) $installed?->deactivationReason);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
-    public function testGetPluginScriptsForNonExistentPlugin(): void
+    public function testAPluginWhoseManifestOrEntryFileChangedIsDeactivatedWithoutRunningItsCode(): void
     {
-        $scripts = $this->pluginManager->getPluginScripts('NonExistentPlugin');
-        $this->assertIsArray($scripts);
-        $this->assertEmpty($scripts);
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        file_put_contents($manifest->entryFile(), "\n// appended by somebody else\n", FILE_APPEND);
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('changed', (string) $installed?->deactivationReason);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
-    public function testGetIncompatiblePluginsReturnsEmpty(): void
+    public function testARowWithAnInvalidNameNeverReachesTheFileSystem(): void
     {
-        $incompatiblePlugins = $this->pluginManager->getIncompatiblePlugins();
-        $this->assertIsArray($incompatiblePlugins);
-        $this->assertEmpty($incompatiblePlugins);
+        $this->repository->add('../../etc', '1.0.0', str_repeat('a', 64));
+        $this->repository->changeState('../../etc', PluginState::Active);
+
+        $this->assertSame([], $this->manager()->registrations());
+        $this->assertSame(1, $this->repository->find('../../etc')?->loadFailures);
     }
 
-    public function testIncompatiblePluginIsTracked(): void
+    public function testADatabaseWithoutThePluginTableLoadsNothing(): void
     {
-        // Create a mock plugin class that is incompatible
-        $incompatiblePluginClass = new class() implements PluginInterface {
-            public function getName(): string
-            {
-                return 'IncompatiblePlugin';
-            }
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
 
-            public function getVersion(): string
-            {
-                return '0.0.1'; // Very old version, likely incompatible
-            }
+        $manager = $this->manager();
+        $manager->loadPlugins();
 
-            public function getDescription(): string
-            {
-                return 'An incompatible test plugin';
-            }
+        $this->assertSame([], $manager->registrations());
+        $this->assertSame('', $manager->triggerEvent('content.footer'));
+    }
 
-            public function getAuthor(): string
-            {
-                return 'Test Author';
-            }
+    public function testATemplateEventReturnsWhatItsListenersAppend(): void
+    {
+        $manager = $this->manager();
+        $manager->eventDispatcher()->addListener('content.footer', static function (PluginEvent $event): void {
+            $event->setOutput('<p>' . (string) $event->getData() . '</p>');
+        });
 
-            public function getDependencies(): array
-            {
-                return [];
-            }
+        $this->assertSame('<p>Hello</p>', $manager->triggerEvent('content.footer', 'Hello'));
+        $this->assertSame('', $manager->triggerEvent('content.header'));
+    }
 
-            public function getConfig(): ?PluginConfigurationInterface
-            {
-                return null;
-            }
+    public function testTheManagerOfAConfigurationSharesItsDispatcher(): void
+    {
+        $this->assertSame(
+            $this->configuration->getEventDispatcher(),
+            $this->configuration->getPluginManager()->eventDispatcher(),
+        );
+    }
 
-            public function registerEvents(\Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher): void
-            {
-                unset($dispatcher);
-            }
+    public function testItUsesTheDispatcherItIsGiven(): void
+    {
+        $dispatcher = new EventDispatcher();
 
-            public function getStylesheets(): array
-            {
-                return [];
-            }
+        $manager = new PluginManager($this->configuration, $this->pluginRoot, '4.3.0', $dispatcher);
 
-            public function getTranslationsPath(): ?string
-            {
-                return null;
-            }
+        $this->assertSame($dispatcher, $manager->eventDispatcher());
+    }
 
-            public function getScripts(): array
+    public function testAssetsAndTheOldPluginConfigurationAreEmpty(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $manager = $this->manager();
+
+        $this->assertSame([], $manager->getAllPluginStylesheets());
+        $this->assertTrue(class_exists($manifest->entry, false), 'An asset getter must load the plugins first.');
+        $this->assertSame([], $manager->getPluginStylesheets($manifest->name));
+        $this->assertSame([], $manager->getAllPluginScripts());
+        $this->assertSame([], $manager->getPluginScripts($manifest->name));
+        $this->assertNull($manager->getPluginConfig($manifest->name));
+    }
+
+    // ---- lines the dispatch of Task 2.5 holds beyond the brief ---------------------------------
+
+    public function testAPluginWhoseFilesFailTheIntegrityCheckIsDeactivatedWithoutRunningItsCode(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $integrity = new class implements PluginIntegrityCheck {
+            public function verify(PluginManifest $manifest): IntegrityResult
             {
-                return [];
+                return IntegrityResult::violated('shell.php is not listed');
             }
         };
 
-        $className = $incompatiblePluginClass::class;
-        $this->pluginManager->registerPlugin($className);
+        $this->assertSame([], $this->manager(integrity: $integrity)->registrations());
 
-        // Plugin should not be in the regular plugins list
-        $plugins = $this->pluginManager->getPlugins();
-        $this->assertArrayNotHasKey('IncompatiblePlugin', $plugins);
-
-        // Plugin should be in the incompatible plugins list
-        $incompatiblePlugins = $this->pluginManager->getIncompatiblePlugins();
-        $this->assertArrayHasKey('IncompatiblePlugin', $incompatiblePlugins);
-        $this->assertArrayHasKey('plugin', $incompatiblePlugins['IncompatiblePlugin']);
-        $this->assertArrayHasKey('reason', $incompatiblePlugins['IncompatiblePlugin']);
-        $this->assertStringContainsString('not compatible', $incompatiblePlugins['IncompatiblePlugin']['reason']);
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('shell.php is not listed', (string) $installed?->deactivationReason);
+        $this->assertSame(0, $installed?->loadFailures);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
-    public function testTriggerEventReturnsOutput(): void
+    public function testAnIntegrityCheckThatThrowsCountsAsALoadFailure(): void
     {
-        $this->pluginManager->registerPlugin(MockPlugin::class);
-
-        // Manually register events on the internal EventDispatcher (loadPlugins does this normally)
-        $reflection = new ReflectionClass($this->pluginManager);
-        $dispatcherProp = $reflection->getProperty('eventDispatcher');
-        $dispatcher = $dispatcherProp->getValue($this->pluginManager);
-
-        $plugin = $this->pluginManager->getPlugins()['mockPlugin'];
-        $plugin->registerEvents($dispatcher);
-
-        $output = $this->pluginManager->triggerEvent('mock.event', ['key' => 'value']);
-
-        $this->assertSame('MockPlugin: Event triggered.', $output);
-    }
-
-    public function testTriggerEventWithNoListenersReturnsEmptyString(): void
-    {
-        $output = $this->pluginManager->triggerEvent('nonexistent.event', null);
-
-        $this->assertSame('', $output);
-    }
-
-    public function testTriggerEventWithNullData(): void
-    {
-        $this->pluginManager->registerPlugin(MockPlugin::class);
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $dispatcherProp = $reflection->getProperty('eventDispatcher');
-        $dispatcher = $dispatcherProp->getValue($this->pluginManager);
-
-        $plugin = $this->pluginManager->getPlugins()['mockPlugin'];
-        $plugin->registerEvents($dispatcher);
-
-        $output = $this->pluginManager->triggerEvent('mock.event');
-
-        $this->assertSame('MockPlugin: Event triggered.', $output);
-    }
-
-    public function testLoadPluginConfigAndGetPluginConfig(): void
-    {
-        $mockConfig = new class() implements PluginConfigurationInterface {};
-
-        $this->pluginManager->loadPluginConfig('testPlugin', $mockConfig);
-
-        $result = $this->pluginManager->getPluginConfig('testPlugin');
-        $this->assertSame($mockConfig, $result);
-    }
-
-    public function testGetPluginConfigReturnsNullForUnknownPlugin(): void
-    {
-        $result = $this->pluginManager->getPluginConfig('nonExistentPlugin');
-        $this->assertNull($result);
-    }
-
-    public function testGetPluginsReturnsEmptyArrayInitially(): void
-    {
-        $plugins = $this->pluginManager->getPlugins();
-        $this->assertIsArray($plugins);
-        $this->assertEmpty($plugins);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testAreDependenciesMetReturnsFalseForMissingDependency(): void
-    {
-        $pluginWithDeps = new class() implements PluginInterface {
-            public function getName(): string
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $integrity = new class implements PluginIntegrityCheck {
+            public function verify(PluginManifest $manifest): IntegrityResult
             {
-                return 'PluginWithDeps';
-            }
-
-            public function getVersion(): string
-            {
-                return '1.0.0';
-            }
-
-            public function getDescription(): string
-            {
-                return 'Plugin with dependencies';
-            }
-
-            public function getAuthor(): string
-            {
-                return 'Test';
-            }
-
-            public function getDependencies(): array
-            {
-                return ['nonExistentPlugin', 'anotherMissingPlugin'];
-            }
-
-            public function getConfig(): ?PluginConfigurationInterface
-            {
-                return null;
-            }
-
-            public function registerEvents(\Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher): void {}
-
-            public function getStylesheets(): array
-            {
-                return [];
-            }
-
-            public function getTranslationsPath(): ?string
-            {
-                return null;
-            }
-
-            public function getScripts(): array
-            {
-                return [];
+                throw new \ErrorException('hash_file(): read of 8192 bytes failed');
             }
         };
 
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('areDependenciesMet');
-        $result = $method->invokeArgs($this->pluginManager, [$pluginWithDeps]);
+        $this->assertSame([], $this->manager(integrity: $integrity)->registrations());
 
-        $this->assertFalse($result);
+        $this->assertSame(1, $this->repository->find($manifest->name)?->loadFailures);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetMissingDependenciesReturnsAllMissing(): void
+    public function testADirectoryWithoutAManifestIsNeverIncluded(): void
     {
-        $pluginWithDeps = new class() implements PluginInterface {
-            public function getName(): string
-            {
-                return 'PluginWithDeps';
-            }
+        $name = $this->uniquePluginName('Legacy');
+        mkdir($this->pluginRoot . '/' . $name);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/' . $name . 'Plugin.php',
+            "<?php\n\nexit('v1 plugin code must never be included');\n",
+        );
+        $this->repository->add($name, '1.0.0', str_repeat('a', 64));
+        $this->repository->changeState($name, PluginState::Active);
 
-            public function getVersion(): string
-            {
-                return '1.0.0';
-            }
-
-            public function getDescription(): string
-            {
-                return 'Plugin with dependencies';
-            }
-
-            public function getAuthor(): string
-            {
-                return 'Test';
-            }
-
-            public function getDependencies(): array
-            {
-                return ['missingDep1', 'missingDep2'];
-            }
-
-            public function getConfig(): ?PluginConfigurationInterface
-            {
-                return null;
-            }
-
-            public function registerEvents(\Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher): void {}
-
-            public function getStylesheets(): array
-            {
-                return [];
-            }
-
-            public function getTranslationsPath(): ?string
-            {
-                return null;
-            }
-
-            public function getScripts(): array
-            {
-                return [];
-            }
-        };
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('getMissingDependencies');
-        $result = $method->invokeArgs($this->pluginManager, [$pluginWithDeps]);
-
-        $this->assertCount(2, $result);
-        $this->assertContains('missingDep1', $result);
-        $this->assertContains('missingDep2', $result);
+        $this->assertSame([], $this->manager()->registrations());
+        $this->assertSame(1, $this->repository->find($name)?->loadFailures);
     }
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetAllPluginStylesheetsFromMultiplePlugins(): void
+    public function testAMissingPluginDirectoryLoadsNothingAndCountsNothing(): void
     {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
 
-        $pluginDir1 = PMF_ROOT_DIR . '/content/plugins/PluginA';
-        $pluginDir2 = PMF_ROOT_DIR . '/content/plugins/PluginB';
-        mkdir($pluginDir1 . '/assets', 0777, true);
-        mkdir($pluginDir2 . '/assets', 0777, true);
-        file_put_contents($pluginDir1 . '/assets/a.css', '/* a */');
-        file_put_contents($pluginDir2 . '/assets/b.css', '/* b */');
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginStylesheets');
-        $method->invokeArgs($this->pluginManager, ['PluginA', ['assets/a.css']]);
-        $method->invokeArgs($this->pluginManager, ['PluginB', ['assets/b.css']]);
-
-        $allStylesheets = $this->pluginManager->getAllPluginStylesheets();
-
-        $this->assertCount(2, $allStylesheets);
-        $this->assertContains('content/plugins/PluginA/assets/a.css', $allStylesheets);
-        $this->assertContains('content/plugins/PluginB/assets/b.css', $allStylesheets);
-
-        // Cleanup
-        unlink($pluginDir1 . '/assets/a.css');
-        rmdir($pluginDir1 . '/assets');
-        rmdir($pluginDir1);
-        unlink($pluginDir2 . '/assets/b.css');
-        rmdir($pluginDir2 . '/assets');
-        rmdir($pluginDir2);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetAllPluginScriptsFromMultiplePlugins(): void
-    {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-
-        $pluginDir1 = PMF_ROOT_DIR . '/content/plugins/ScriptPluginA';
-        $pluginDir2 = PMF_ROOT_DIR . '/content/plugins/ScriptPluginB';
-        mkdir($pluginDir1 . '/assets', 0777, true);
-        mkdir($pluginDir2 . '/assets', 0777, true);
-        file_put_contents($pluginDir1 . '/assets/a.js', '/* a */');
-        file_put_contents($pluginDir2 . '/assets/b.js', '/* b */');
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginScripts');
-        $method->invokeArgs($this->pluginManager, ['ScriptPluginA', ['assets/a.js']]);
-        $method->invokeArgs($this->pluginManager, ['ScriptPluginB', ['assets/b.js']]);
-
-        $allScripts = $this->pluginManager->getAllPluginScripts();
-
-        $this->assertCount(2, $allScripts);
-        $this->assertContains('content/plugins/ScriptPluginA/assets/a.js', $allScripts);
-        $this->assertContains('content/plugins/ScriptPluginB/assets/b.js', $allScripts);
-
-        // Cleanup
-        unlink($pluginDir1 . '/assets/a.js');
-        rmdir($pluginDir1 . '/assets');
-        rmdir($pluginDir1);
-        unlink($pluginDir2 . '/assets/b.js');
-        rmdir($pluginDir2 . '/assets');
-        rmdir($pluginDir2);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterPluginStylesheetsSkipsNonExistentFile(): void
-    {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-
-        $pluginDir = PMF_ROOT_DIR . '/content/plugins/NoFilePlugin';
-        mkdir($pluginDir, 0777, true);
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginStylesheets');
-        $method->invokeArgs($this->pluginManager, ['NoFilePlugin', ['assets/nonexistent.css']]);
-
-        $stylesheets = $this->pluginManager->getPluginStylesheets('NoFilePlugin');
-        $this->assertEmpty($stylesheets);
-
-        // Cleanup
-        rmdir($pluginDir);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterPluginScriptsSkipsNonExistentFile(): void
-    {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-
-        $pluginDir = PMF_ROOT_DIR . '/content/plugins/NoScriptPlugin';
-        mkdir($pluginDir, 0777, true);
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('registerPluginScripts');
-        $method->invokeArgs($this->pluginManager, ['NoScriptPlugin', ['assets/nonexistent.js']]);
-
-        $scripts = $this->pluginManager->getPluginScripts('NoScriptPlugin');
-        $this->assertEmpty($scripts);
-
-        // Cleanup
-        rmdir($pluginDir);
-    }
-
-    public function testMultiplePluginsRegistered(): void
-    {
-        $this->pluginManager->registerPlugin(MockPlugin::class);
-
-        $plugins = $this->pluginManager->getPlugins();
-        $this->assertCount(1, $plugins);
-        $this->assertArrayHasKey('mockPlugin', $plugins);
-        $this->assertInstanceOf(PluginInterface::class, $plugins['mockPlugin']);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetPluginDirectory(): void
-    {
-        if (!defined('PMF_ROOT_DIR')) {
-            define('PMF_ROOT_DIR', sys_get_temp_dir() . '/phpmyfaq_root_' . uniqid());
-        }
-
-        $reflection = new ReflectionClass($this->pluginManager);
-        $method = $reflection->getMethod('getPluginDirectory');
-        $result = $method->invokeArgs($this->pluginManager, ['MyPlugin']);
-
-        $this->assertSame(PMF_ROOT_DIR . '/content/plugins/MyPlugin', $result);
-    }
-
-    public function testRegisterPluginIgnoresUnknownClass(): void
-    {
-        $this->pluginManager->registerPlugin('phpMyFAQ\\Plugin\\DoesNotExistPlugin');
-
-        $this->assertSame([], $this->pluginManager->getPlugins());
-        $this->assertSame([], $this->pluginManager->getIncompatiblePlugins());
-    }
-
-    /**
-     * @throws PluginException
-     */
-    public function testLoadPluginsRegistersDiscoveredPluginsAndRejectsUnmetDependencies(): void
-    {
-        $dependentPlugin = $this->createPluginWithDependencies('dependentPlugin', ['nonExistentPlugin']);
-
-        $pluginsProperty = new ReflectionClass(PluginManager::class)->getProperty('plugins');
-        $pluginsProperty->setValue($this->pluginManager, ['dependentPlugin' => $dependentPlugin]);
-
-        $this->pluginManager->loadPlugins();
-
-        $plugins = $this->pluginManager->getPlugins();
-        $this->assertArrayNotHasKey('dependentPlugin', $plugins);
-        $this->assertNotEmpty($plugins);
-
-        $incompatible = $this->pluginManager->getIncompatiblePlugins();
-        $this->assertArrayHasKey('dependentPlugin', $incompatible);
-        $this->assertSame($dependentPlugin, $incompatible['dependentPlugin']['plugin']);
-        $this->assertSame('Missing dependencies: nonExistentPlugin', $incompatible['dependentPlugin']['reason']);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testLoadPluginsAcceptsADependencyThatIsDiscoveredLater(): void
-    {
-        $alpha = $this->createPluginWithDependencies('Alpha', ['Zeta']);
-        $zeta = $this->createPluginWithDependencies('Zeta', []);
-        $orphan = $this->createPluginWithDependencies('Orphan', ['Missing']);
-        $transitive = $this->createPluginWithDependencies('Transitive', ['Orphan']);
-
-        $pluginsProperty = new ReflectionClass(PluginManager::class)->getProperty('plugins');
-        $pluginsProperty->setValue($this->pluginManager, [
-            'Alpha' => $alpha,
-            'Transitive' => $transitive,
-            'Orphan' => $orphan,
-            'Zeta' => $zeta,
-        ]);
-
-        $this->pluginManager->loadPlugins();
-
-        $plugins = $this->pluginManager->getPlugins();
-        $this->assertArrayHasKey('Alpha', $plugins);
-        $this->assertArrayHasKey('Zeta', $plugins);
-
-        $incompatible = $this->pluginManager->getIncompatiblePlugins();
-        $this->assertArrayNotHasKey('Alpha', $incompatible);
-        $this->assertSame('Missing dependencies: Missing', $incompatible['Orphan']['reason']);
-        $this->assertSame('Missing dependencies: Orphan', $incompatible['Transitive']['reason']);
-    }
-
-    /**
-     * @throws ReflectionException
-     */
-    public function testDependencyChecksUseTheRegisteredPlugins(): void
-    {
-        $reflection = new ReflectionClass(PluginManager::class);
-        $reflection->getProperty('plugins')->setValue(
-            $this->pluginManager,
-            ['mockPlugin' => $this->createPluginWithDependencies('mockPlugin', [])],
+        $manager = new PluginManager(
+            $this->configuration,
+            $this->pluginRoot . '/does-not-exist',
+            '4.3.0',
+            new EventDispatcher(),
         );
 
-        $areDependenciesMet = $reflection->getMethod('areDependenciesMet');
-        $getMissingDependencies = $reflection->getMethod('getMissingDependencies');
+        $this->assertSame([], $manager->registrations());
+        $this->assertSame(0, $this->repository->find($manifest->name)?->loadFailures);
+        $this->assertSame(PluginState::Active, $this->repository->find($manifest->name)?->state);
+        $this->assertCount(1, $this->log->getRecords());
+    }
 
-        $satisfied = $this->createPluginWithDependencies('satisfied', ['mockPlugin']);
-        $this->assertTrue($areDependenciesMet->invoke($this->pluginManager, $satisfied));
-        $this->assertSame([], $getMissingDependencies->invoke($this->pluginManager, $satisfied));
+    public function testAPluginIsLoadedAfterThePluginsItRequires(): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $base = $this->writePlugin('Zbase' . $suffix, ['version' => '2.1.0']);
+        $dependant = $this->writePlugin('Adependant' . $suffix, ['requires' => [$base->name => '>=2.0']]);
+        $this->record($base, PluginState::Active);
+        $this->record($dependant, PluginState::Active);
 
-        $partiallyMet = $this->createPluginWithDependencies('partial', ['mockPlugin', 'missingPlugin']);
-        $this->assertFalse($areDependenciesMet->invoke($this->pluginManager, $partiallyMet));
-        $this->assertSame(['missingPlugin'], $getMissingDependencies->invoke($this->pluginManager, $partiallyMet));
+        $this->assertSame([$base->name, $dependant->name], array_keys($this->manager()->registrations()));
+    }
+
+    public function testAPluginWhoseRequiredPluginIsNotLoadedIsSkippedButStaysActive(): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $missing = $this->writePlugin('Amissing' . $suffix, ['requires' => ['Inactive' . $suffix => '>=1.0']]);
+        $broken = $this->writePlugin('Bbroken' . $suffix, register: 'strlen([]);');
+        $needsBroken = $this->writePlugin('Cneeds' . $suffix, ['requires' => [$broken->name => '>=1.0']]);
+        $tooOld = $this->writePlugin('Dtooold' . $suffix, ['requires' => ['Ebase' . $suffix => '>=2.0']]);
+        $base = $this->writePlugin('Ebase' . $suffix);
+        foreach ([$missing, $broken, $needsBroken, $tooOld, $base] as $manifest) {
+            $this->record($manifest, PluginState::Active);
+        }
+
+        $this->assertSame([$base->name], array_keys($this->manager()->registrations()));
+
+        foreach ([$missing, $needsBroken, $tooOld] as $manifest) {
+            $installed = $this->repository->find($manifest->name);
+            $this->assertSame(PluginState::Active, $installed?->state, $manifest->name);
+            $this->assertSame(0, $installed?->loadFailures, $manifest->name);
+            $this->assertFalse(class_exists($manifest->entry, false), $manifest->name . ' was included.');
+        }
+
+        $this->assertTrue($this->hasLogged(Level::Warning, 'requires a plugin that is not loaded'));
+    }
+
+    public function testPluginsThatRequireEachOtherAreSkipped(): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $first = $this->writePlugin('Afirst' . $suffix, ['requires' => ['Bsecond' . $suffix => '>=1.0']]);
+        $second = $this->writePlugin('Bsecond' . $suffix, ['requires' => [$first->name => '>=1.0']]);
+        $this->record($first, PluginState::Active);
+        $this->record($second, PluginState::Active);
+
+        $this->assertSame([], $this->manager()->registrations());
+        $this->assertFalse(class_exists($first->entry, false));
+        $this->assertFalse(class_exists($second->entry, false));
     }
 
     /**
-     * @param string[] $dependencies
+     * In FrankenPHP worker mode an old version of the code stays declared until the worker
+     * restarts; the next requests must neither count that as a failure nor deactivate the plugin.
      */
-    private function createPluginWithDependencies(string $name, array $dependencies): PluginInterface
+    public function testCodeOfAnotherVersionInThisProcessIsSkippedWithoutCountingAFailure(): void
     {
-        return new class($name, $dependencies) implements PluginInterface {
-            /**
-             * @param string[] $dependencies
-             */
-            public function __construct(
-                private readonly string $name,
-                private readonly array $dependencies,
-            ) {
-            }
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $this->manager()->loadPlugins();
+        $this->assertTrue($this->isAutoloadable($manifest));
 
-            public function getName(): string
+        // A new version was activated while the old one is still declared in this process
+        file_put_contents($manifest->entryFile(), "\n// version 1.1.0\n", FILE_APPEND);
+        $this->repository->changeVersion($manifest->name, '1.1.0', $manifest->hash());
+
+        foreach ([1, 2, 3] as $request) {
+            $this->assertSame([], $this->manager()->registrations(), 'request ' . $request);
+        }
+
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Active, $installed?->state);
+        $this->assertSame(0, $installed?->loadFailures);
+        $this->assertTrue($this->hasLogged(Level::Error, 'restart'));
+        $this->assertFalse($this->isAutoloadable($manifest));
+    }
+
+    public function testAPluginThatIsSkippedIsNoLongerAutoloadable(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $this->manager()->loadPlugins();
+        file_put_contents($manifest->entryFile(), "\n// changed\n", FILE_APPEND);
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $this->assertFalse($this->isAutoloadable($manifest));
+    }
+
+    /**
+     * WorkerState::reset() empties the plugin autoloader before every request of a FrankenPHP
+     * worker; each request builds a new Configuration and with it a new manager.
+     */
+    public function testAfterAWorkerResetOnlyThePluginsThatAreStillActiveAreLoadedAgain(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $this->manager()->loadPlugins();
+
+        PluginLoader::reset();
+        $this->assertFalse($this->isAutoloadable($manifest));
+        $this->assertSame([$manifest->name], array_keys($this->manager()->registrations()));
+        $this->assertTrue($this->isAutoloadable($manifest));
+
+        $this->repository->changeState($manifest->name, PluginState::Deactivated);
+        PluginLoader::reset();
+        $this->assertSame([], $this->manager()->registrations());
+        $this->assertFalse($this->isAutoloadable($manifest));
+    }
+
+    public function testOutputAndADestructorThatThrowsDoNotLeaveTheManager(): void
+    {
+        $name = $this->uniquePluginName('Noisy');
+        $manifest = $this->writePlugin($name);
+        file_put_contents($manifest->entryFile(), <<<PHP
+            <?php
+
+            declare(strict_types=1);
+
+            namespace phpMyFAQ\\Plugin\\{$name};
+
+            use phpMyFAQ\\Plugin\\Plugin;
+            use phpMyFAQ\\Plugin\\PluginRegistrar;
+
+            final class {$name}Plugin implements Plugin
             {
-                return $this->name;
-            }
+                public function register(PluginRegistrar \$registrar): void
+                {
+                    echo 'noise from register';
+                }
 
-            public function getVersion(): string
-            {
-                return '1.0.0';
+                public function __destruct()
+                {
+                    echo 'noise from the destructor';
+                    throw new \\RuntimeException('destructor failed');
+                }
             }
+            PHP);
+        $manifest = PluginManifest::fromFile($manifest->directory . '/plugin.json');
+        $healthy = $this->writePlugin($this->uniquePluginName('Quiet'));
+        $this->record($manifest, PluginState::Active);
+        $this->record($healthy, PluginState::Active);
 
-            public function getDescription(): string
-            {
-                return 'Plugin with dependencies';
-            }
+        ob_start();
+        $registrations = $this->manager()->registrations();
+        $output = (string) ob_get_clean();
 
-            public function getAuthor(): string
-            {
-                return 'Test';
-            }
+        $this->assertSame('', $output);
+        $this->assertSame([$healthy->name], array_keys($registrations));
+        $this->assertSame(1, $this->repository->find($name)?->loadFailures);
+    }
 
-            public function getDependencies(): array
-            {
-                return $this->dependencies;
-            }
+    public function testALoggerThatThrowsDoesNotLeaveTheManager(): void
+    {
+        $this->configuration
+            ->getLogger()
+            ->pushHandler(new class extends \Monolog\Handler\AbstractProcessingHandler {
+                protected function write(\Monolog\LogRecord $record): void
+                {
+                    throw new \UnexpectedValueException('The log file cannot be opened.');
+                }
+            });
+        $missing = $this->writePlugin($this->uniquePluginName('Missing'));
+        $healthy = $this->writePlugin($this->uniquePluginName('Healthy'));
+        $this->record($missing, PluginState::Active);
+        $this->record($healthy, PluginState::Active);
+        new Filesystem()->remove($missing->directory);
 
-            public function getConfig(): ?PluginConfigurationInterface
-            {
-                return null;
-            }
+        $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
+        $this->assertSame(1, $this->repository->find($missing->name)?->loadFailures);
+    }
 
-            public function registerEvents(\Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher): void {}
+    // ---- throwing database driver --------------------------------------------------------------
 
-            public function getStylesheets(): array
-            {
-                return [];
-            }
+    public function testAFailureThatCannotBeRecordedOnAThrowingDriverNeitherThrowsNorDeactivates(): void
+    {
+        $this->useThrowingDriver();
+        $missing = $this->writePlugin($this->uniquePluginName('Missing'));
+        $healthy = $this->writePlugin($this->uniquePluginName('Healthy'));
+        $this->record($missing, PluginState::Active);
+        $this->record($healthy, PluginState::Active);
+        new Filesystem()->remove($missing->directory);
+        $this->blockWrites('UPDATE OF load_failures');
 
-            public function getTranslationsPath(): ?string
-            {
-                return null;
-            }
+        foreach ([1, 2, 3, 4] as $request) {
+            $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()), 'request ' . $request);
+        }
 
-            public function getScripts(): array
-            {
-                return [];
-            }
-        };
+        $installed = $this->repository->find($missing->name);
+        $this->assertSame(PluginState::Active, $installed?->state);
+        $this->assertSame(0, $installed?->loadFailures);
+        $this->assertTrue($this->hasLogged(Level::Warning, 'could not be recorded'));
+    }
+
+    public function testADeactivationThatCannotBeWrittenOnAThrowingDriverDoesNotThrow(): void
+    {
+        $this->useThrowingDriver();
+        $manifest = $this->writePlugin($this->uniquePluginName(), ['phpmyfaq' => '>=4.3 <4.4']);
+        $this->record($manifest, PluginState::Active);
+        $this->blockWrites('UPDATE OF state');
+
+        $this->assertSame([], $this->manager('4.4.0')->registrations());
+
+        $this->assertSame(PluginState::Active, $this->repository->find($manifest->name)?->state);
+        $this->assertFalse(class_exists($manifest->entry, false));
+        $this->assertTrue($this->hasLogged(Level::Error, 'could not be deactivated'));
+    }
+
+    public function testAMissingPluginTableOnAThrowingDriverLoadsNothing(): void
+    {
+        $this->useThrowingDriver();
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
+
+        $manager = $this->manager();
+
+        $this->assertSame([], $manager->registrations());
+        $this->assertSame('', $manager->triggerEvent('content.footer'));
     }
 }

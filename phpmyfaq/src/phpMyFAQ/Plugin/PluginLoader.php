@@ -62,9 +62,9 @@ final class PluginLoader
     }
 
     /**
+     * @throws StalePluginCode when code of another version of the plugin is already loaded
      * @throws PluginException when the plugin directory or the entry file may not be included, the
-     *     entry class is missing, declared elsewhere or no Plugin, or code of another version of the
-     *     plugin is already loaded; and whatever the plugin throws
+     *     entry class is missing, declared elsewhere or no Plugin; and whatever the plugin throws
      */
     public function load(PluginManifest $manifest): LoadedPlugin
     {
@@ -222,9 +222,9 @@ final class PluginLoader
         }
     }
 
-    private static function alreadyLoaded(PluginManifest $manifest, string $file): PluginException
+    private static function alreadyLoaded(PluginManifest $manifest, string $file): StalePluginCode
     {
-        return new PluginException(sprintf(
+        return new StalePluginCode(sprintf(
             'Code of plugin "%s" from another version is already loaded in this PHP process ("%s" was included before it changed, or not by the plugin loader). Restart the PHP process (in FrankenPHP worker mode: restart the worker); with PHP-FPM or CGI, repeating the operation in a new request is enough.',
             $manifest->name,
             $file,

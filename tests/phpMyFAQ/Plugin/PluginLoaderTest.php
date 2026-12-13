@@ -416,7 +416,7 @@ final class PluginLoaderTest extends TestCase
         file_put_contents($manifest->entryFile(), "\n// version 1.1.0\n", FILE_APPEND);
         $this->writeManifest($name, ['version' => '1.1.0']);
 
-        $this->expectException(PluginException::class);
+        $this->expectException(StalePluginCode::class);
         $this->expectExceptionMessage('already loaded');
 
         $this->loader()->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
@@ -429,7 +429,7 @@ final class PluginLoaderTest extends TestCase
         $this->loader()->load($manifest);
         file_put_contents($manifest->directory . '/CreateTable.php', "\n// changed\n", FILE_APPEND);
 
-        $this->expectException(PluginException::class);
+        $this->expectException(StalePluginCode::class);
         $this->expectExceptionMessage('CreateTable.php');
 
         $this->loader()->load($manifest);
@@ -441,7 +441,7 @@ final class PluginLoaderTest extends TestCase
         $manifest = $this->writePlugin($name);
         require $manifest->entryFile();
 
-        $this->expectException(PluginException::class);
+        $this->expectException(StalePluginCode::class);
         $this->expectExceptionMessage('already loaded');
 
         $this->loader()->load($manifest);
@@ -538,7 +538,7 @@ final class PluginLoaderTest extends TestCase
         try {
             $this->loader()->load($manifest);
             $this->fail('The plugin was loaded.');
-        } catch (PluginException $pluginException) {
+        } catch (StalePluginCode $pluginException) {
             $this->assertStringContainsString('restart the worker', $pluginException->getMessage());
             $this->assertStringContainsString('with PHP-FPM or CGI', $pluginException->getMessage());
         }

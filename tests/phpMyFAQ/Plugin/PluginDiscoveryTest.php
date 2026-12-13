@@ -1,157 +1,117 @@
 <?php
 
+declare(strict_types=1);
+
 namespace phpMyFAQ\Plugin;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 
-class PluginDiscoveryTest extends TestCase
+#[CoversClass(PluginDiscovery::class)]
+#[UsesNamespace('phpMyFAQ')]
+final class PluginDiscoveryTest extends TestCase
 {
-    private string $pluginDir;
+    use PluginFixtures;
 
-    private string $cacheFile;
-
-    protected function setUp(): void
+    public function testItReadsTheManifestOfEveryPluginDirectoryByName(): void
     {
-        $base = sys_get_temp_dir() . '/pmf-plugin-discovery-' . bin2hex(random_bytes(8));
-        $this->pluginDir = $base . '/plugins';
-        $this->cacheFile = $base . '/cache/plugins.php';
+        $second = $this->uniquePluginName('Zeta');
+        $first = $this->uniquePluginName('Alpha');
+        $this->writePlugin($second);
+        $this->writePlugin($first, ['version' => '2.3.4']);
 
-        mkdir($this->pluginDir . '/Demo', 0o777, true);
+        $manifests = new PluginDiscovery($this->pluginRoot . '/')->manifests();
+
+        $this->assertSame([$first, $second], array_keys($manifests));
+        $this->assertInstanceOf(PluginManifest::class, $manifests[$first]);
+        $this->assertSame('2.3.4', $manifests[$first]->version);
+    }
+
+    public function testADirectoryWithoutAManifestNeedsMigration(): void
+    {
+        mkdir($this->pluginRoot . '/HelloWorld');
         file_put_contents(
-            $this->pluginDir . '/Demo/DemoPlugin.php',
-            "<?php\n\nnamespace Demo;\n\nclass DemoPlugin\n{\n}\n",
-        );
-    }
-
-    protected function tearDown(): void
-    {
-        $base = dirname($this->pluginDir);
-        exec('rm -rf ' . escapeshellarg($base));
-    }
-
-    public function testDiscoversPluginClassesWithoutCache(): void
-    {
-        $discovery = new PluginDiscovery($this->pluginDir);
-
-        $classMap = $discovery->getClassMap();
-
-        $this->assertSame([$this->pluginDir . '/Demo/DemoPlugin.php' => 'Demo\\DemoPlugin'], $classMap);
-    }
-
-    public function testWritesManifestOnFirstDiscovery(): void
-    {
-        $discovery = new PluginDiscovery($this->pluginDir, $this->cacheFile);
-
-        $discovery->getClassMap();
-
-        $this->assertFileExists($this->cacheFile);
-    }
-
-    public function testReadsFromManifestWhileSignatureIsUnchanged(): void
-    {
-        $discovery = new PluginDiscovery($this->pluginDir, $this->cacheFile);
-        $discovery->getClassMap();
-
-        // Replace the cached class map with a sentinel; a cache hit must
-        // return the sentinel instead of re-scanning the filesystem.
-        $manifest = include $this->cacheFile;
-        $manifest['classMap'] = ['sentinel.php' => 'Sentinel\\SentinelPlugin'];
-        file_put_contents($this->cacheFile, "<?php\n\nreturn " . var_export($manifest, true) . ";\n");
-
-        $classMap = new PluginDiscovery($this->pluginDir, $this->cacheFile)->getClassMap();
-
-        $this->assertSame(['sentinel.php' => 'Sentinel\\SentinelPlugin'], $classMap);
-    }
-
-    public function testRebuildsManifestWhenPluginIsAdded(): void
-    {
-        $discovery = new PluginDiscovery($this->pluginDir, $this->cacheFile);
-        $discovery->getClassMap();
-
-        mkdir($this->pluginDir . '/Extra', 0o777, true);
-        file_put_contents(
-            $this->pluginDir . '/Extra/ExtraPlugin.php',
-            "<?php\n\nnamespace Extra;\n\nclass ExtraPlugin\n{\n}\n",
-        );
-        // mtime granularity is one second — force a visibly newer directory mtime
-        touch($this->pluginDir, time() + 10);
-
-        $classMap = new PluginDiscovery($this->pluginDir, $this->cacheFile)->getClassMap();
-
-        $this->assertArrayHasKey($this->pluginDir . '/Extra/ExtraPlugin.php', $classMap);
-        $this->assertSame('Extra\\ExtraPlugin', $classMap[$this->pluginDir . '/Extra/ExtraPlugin.php']);
-    }
-
-    public function testRebuildsManifestWhenPluginIsRemoved(): void
-    {
-        mkdir($this->pluginDir . '/Extra', 0o777, true);
-        file_put_contents(
-            $this->pluginDir . '/Extra/ExtraPlugin.php',
-            "<?php\n\nnamespace Extra;\n\nclass ExtraPlugin\n{\n}\n",
+            $this->pluginRoot . '/HelloWorld/HelloWorldPlugin.php',
+            "<?php\n\nexit('v1 plugin code must never be included');\n",
         );
 
-        $discovery = new PluginDiscovery($this->pluginDir, $this->cacheFile);
-        $this->assertCount(2, $discovery->getClassMap());
-
-        unlink($this->pluginDir . '/Extra/ExtraPlugin.php');
-        rmdir($this->pluginDir . '/Extra');
-        touch($this->pluginDir, time() + 10);
-
-        $classMap = new PluginDiscovery($this->pluginDir, $this->cacheFile)->getClassMap();
-
-        $this->assertArrayNotHasKey($this->pluginDir . '/Extra/ExtraPlugin.php', $classMap);
-        $this->assertCount(1, $classMap);
+        $this->assertSame(['HelloWorld' => null], new PluginDiscovery($this->pluginRoot)->manifests());
     }
 
-    public function testMapsPluginWithoutNamespaceToGlobalClassName(): void
+    public function testAnInvalidManifestIsReportedInsteadOfThrown(): void
     {
-        mkdir($this->pluginDir . '/Legacy', 0o777, true);
-        file_put_contents($this->pluginDir . '/Legacy/LegacyPlugin.php', "<?php\n\nclass LegacyPlugin\n{\n}\n");
+        mkdir($this->pluginRoot . '/Broken');
+        file_put_contents($this->pluginRoot . '/Broken/plugin.json', '{"name": "SomethingElse"}');
 
-        $classMap = new PluginDiscovery($this->pluginDir)->getClassMap();
+        $manifests = new PluginDiscovery($this->pluginRoot)->manifests();
 
-        $this->assertSame('\\LegacyPlugin', $classMap[$this->pluginDir . '/Legacy/LegacyPlugin.php']);
+        $this->assertInstanceOf(InvalidManifest::class, $manifests['Broken']);
+        $this->assertStringContainsString('SomethingElse', $manifests['Broken']->getMessage());
     }
 
-    public function testReturnsEmptyMapForMissingDirectory(): void
+    public function testFilesInThePluginRootAreIgnored(): void
     {
-        $discovery = new PluginDiscovery($this->pluginDir . '/does-not-exist');
+        file_put_contents($this->pluginRoot . '/README.md', 'Plugins live here.');
+        file_put_contents($this->pluginRoot . '/plugin.json', '{}');
 
-        $this->assertSame([], $discovery->getClassMap());
+        $this->assertSame([], new PluginDiscovery($this->pluginRoot)->manifests());
     }
 
-    public function testWritesAnEmptyManifestForMissingDirectory(): void
+    public function testAMissingPluginRootHasNoPlugins(): void
     {
-        $discovery = new PluginDiscovery($this->pluginDir . '/does-not-exist', $this->cacheFile);
-
-        $this->assertSame([], $discovery->getClassMap());
-        $this->assertFileExists($this->cacheFile);
-        $this->assertSame([], (include $this->cacheFile)['classMap']);
+        $this->assertSame([], new PluginDiscovery($this->pluginRoot . '/does-not-exist')->manifests());
     }
 
-    public function testRebuildsManifestWhenItHasAnUnexpectedShape(): void
+    public function testNoPluginCodeIsIncluded(): void
     {
-        mkdir(dirname($this->cacheFile), 0o777, true);
-        file_put_contents($this->cacheFile, "<?php\n\nreturn 'not a manifest';\n");
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name);
 
-        $classMap = new PluginDiscovery($this->pluginDir, $this->cacheFile)->getClassMap();
+        new PluginDiscovery($this->pluginRoot)->manifests();
 
-        $this->assertSame([$this->pluginDir . '/Demo/DemoPlugin.php' => 'Demo\\DemoPlugin'], $classMap);
-        $this->assertSame($classMap, (include $this->cacheFile)['classMap']);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
-    public function testRebuildsManifestWhenAClassMapEntryIsNotAString(): void
+    /**
+     * Ruling of Task 2.1: two names with the same slug would share settings, rights and routes, so
+     * neither of them is offered.
+     */
+    public function testPluginsWhoseNamesShareASlugAreBothInvalid(): void
     {
-        mkdir(dirname($this->cacheFile), 0o777, true);
-        $manifest = [
-            'signature' => 'irrelevant',
-            'classMap' => [$this->pluginDir . '/Demo/DemoPlugin.php' => 42],
-        ];
-        file_put_contents($this->cacheFile, "<?php\n\nreturn " . var_export($manifest, true) . ";\n");
+        $suffix = bin2hex(random_bytes(4));
+        $upper = 'ABc' . $suffix;
+        $lower = 'Abc' . $suffix;
+        $other = $this->uniquePluginName('Other');
+        $this->writePlugin($upper);
+        $this->writePlugin($lower);
+        $this->writePlugin($other);
 
-        $classMap = new PluginDiscovery($this->pluginDir, $this->cacheFile)->getClassMap();
+        $manifests = new PluginDiscovery($this->pluginRoot)->manifests();
 
-        $this->assertSame([$this->pluginDir . '/Demo/DemoPlugin.php' => 'Demo\\DemoPlugin'], $classMap);
-        $this->assertSame($classMap, (include $this->cacheFile)['classMap']);
+        $this->assertInstanceOf(PluginManifest::class, $manifests[$other]);
+        foreach ([$upper, $lower] as $name) {
+            $this->assertInstanceOf(InvalidManifest::class, $manifests[$name]);
+            $this->assertStringContainsString(PluginManifest::slugOf($name), $manifests[$name]->getMessage());
+        }
+    }
+
+    public function testASymbolicLinkInThePluginRootIsInvalid(): void
+    {
+        $target = $this->uniquePluginName('Target');
+        $manifest = $this->writePlugin($target);
+        $outside = sys_get_temp_dir() . '/pmf-plugin-outside-' . bin2hex(random_bytes(6));
+        rename($manifest->directory, $outside);
+        symlink($outside, $this->pluginRoot . '/' . $target);
+
+        try {
+            $manifests = new PluginDiscovery($this->pluginRoot)->manifests();
+        } finally {
+            unlink($this->pluginRoot . '/' . $target);
+            new \Symfony\Component\Filesystem\Filesystem()->remove($outside);
+        }
+
+        $this->assertInstanceOf(InvalidManifest::class, $manifests[$target]);
+        $this->assertStringContainsString('symbolic link', $manifests[$target]->getMessage());
     }
 }

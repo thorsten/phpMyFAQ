@@ -56,6 +56,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Environment::class)]
 #[UsesClass(PluginDiscovery::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(System::class)]
 #[UsesClass(Translation::class)]
 final class DatabaseRestorerTest extends TestCase

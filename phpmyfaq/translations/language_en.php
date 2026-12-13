@@ -1532,6 +1532,15 @@ $PMF_LANG['msgPluginDescription'] = 'Description';
 $PMF_LANG['msgPluginReason'] = 'Reason';
 $PMF_LANG['msgIncompatiblePlugins'] = 'Incompatible Plugins';
 $PMF_LANG['msgIncompatiblePluginsInfo'] = 'The following plugins could not be loaded due to compatibility issues.';
+$PMF_LANG['msgPluginStatus'] = 'Status';
+$PMF_LANG['msgPluginStatusAvailable'] = 'Available';
+$PMF_LANG['msgPluginStatusNeedsMigration'] = 'Needs migration to plugin API v2';
+$PMF_LANG['msgPluginStatusInvalid'] = 'Invalid plugin.json';
+$PMF_LANG['msgPluginStatusInstalled'] = 'Installed';
+$PMF_LANG['msgPluginStatusActive'] = 'Active';
+$PMF_LANG['msgPluginStatusDeactivated'] = 'Deactivated';
+$PMF_LANG['msgPluginStatusMissingFiles'] = 'Files missing';
+$PMF_LANG['msgPluginRegistryUnreadable'] = 'The list of installed plugins could not be read (table faqplugins). If phpMyFAQ was just updated, run the database update; otherwise check the error log.';
 
 // added v4.1.0-alpha.2 - 2025-02-23 by Thorsten
 $PMF_LANG['msgReportABug'] = 'Report a bug';

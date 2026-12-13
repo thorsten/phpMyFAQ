@@ -73,6 +73,7 @@ use phpMyFAQ\User\UserSession;
 #[UsesClass(LanguageCodes::class)]
 #[UsesClass(LanguageDetector::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(System::class)]
 #[UsesClass(Strings::class)]
 #[UsesClass(AbstractString::class)]

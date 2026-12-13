@@ -63,11 +63,6 @@ class System
     private const string VERSION_API = '4.0';
 
     /**
-     * Plugin version.
-     */
-    private const string PLUGIN_VERSION = '0.2.0';
-
-    /**
      * MCP Server version
      */
     private const string MCP_SERVER_VERSION = '0.1.0';
@@ -261,14 +256,6 @@ class System
     public static function getApiVersion(): string
     {
         return self::VERSION_API;
-    }
-
-    /**
-     * Returns the current plugin version of phpMyFAQ
-     */
-    public static function getPluginVersion(): string
-    {
-        return self::PLUGIN_VERSION;
     }
 
     /**

@@ -195,7 +195,10 @@ use phpMyFAQ\Ldap;
 use phpMyFAQ\Mail;
 use phpMyFAQ\News;
 use phpMyFAQ\Notification;
+use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Push\PushSubscriptionRepository;
 use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
@@ -844,7 +847,22 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.push.web-push-service'),
     ]);
 
-    $services->set('phpmyfaq.plugin.plugin-manager', PluginManager::class);
+    // The instance Configuration owns: a second manager would load the plugins a second time.
+    $services->set('phpmyfaq.plugin.plugin-manager', PluginManager::class)->factory([
+        service('phpmyfaq.configuration'),
+        'getPluginManager',
+    ]);
+    $services->set('phpmyfaq.plugin.repository', PluginRepository::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.logger'),
+    ]);
+    $services->set('phpmyfaq.plugin.discovery', PluginDiscovery::class)->args([
+        PMF_CONTENT_DIR . '/plugins',
+    ]);
+    $services->set('phpmyfaq.plugin.catalogue', PluginCatalogue::class)->args([
+        service('phpmyfaq.plugin.discovery'),
+        service('phpmyfaq.plugin.repository'),
+    ]);
 
     $services->set('phpmyfaq.question', Question::class)->args([
         service('phpmyfaq.configuration'),
@@ -1422,7 +1440,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.auth'),
     ]);
     $services->set(AdminPluginController::class, AdminPluginController::class)->args([
-        service('phpmyfaq.plugin.plugin-manager'),
+        service('phpmyfaq.plugin.catalogue'),
     ]);
     $services->set(AdminRatingController::class, AdminRatingController::class)->args([
         service('phpmyfaq.admin.rating-statistics'),

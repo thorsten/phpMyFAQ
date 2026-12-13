@@ -87,6 +87,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(MediumPermission::class)]
 #[UsesClass(MediumPermissionRepository::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(System::class)]
 #[UsesClass(TenantContext::class)]
 #[UsesClass(TenantContextResolver::class)]

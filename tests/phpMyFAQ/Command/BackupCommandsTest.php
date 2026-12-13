@@ -101,6 +101,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesClass(Environment::class)]
 #[UsesClass(PluginDiscovery::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(System::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(ManifestSigner::class)]

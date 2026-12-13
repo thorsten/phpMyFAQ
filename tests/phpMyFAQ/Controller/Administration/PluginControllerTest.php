@@ -12,7 +12,10 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
-use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginDiscovery;
+use phpMyFAQ\Plugin\PluginRepository;
+use phpMyFAQ\Plugin\PluginState;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -99,40 +102,75 @@ final class PluginControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testIndexRendersPluginLists(): void
+    public function testIndexListsEveryPluginWithItsStatus(): void
     {
-        $pluginManager = $this->createMock(PluginManager::class);
-        $pluginManager->expects($this->once())->method('loadPlugins');
-        $pluginManager
-            ->method('getPlugins')
-            ->willReturn([
-                [
-                    'name' => 'Example Plugin',
-                    'version' => '1.0.0',
-                    'author' => 'Team',
-                    'description' => 'Active plugin',
-                ],
-            ]);
-        $pluginManager
-            ->method('getIncompatiblePlugins')
-            ->willReturn([
-                'broken' => [
-                    'plugin' => ['name' => 'Broken Plugin', 'version' => '0.1.0', 'author' => 'Legacy'],
-                    'reason' => 'Requires older API',
-                ],
-            ]);
+        $pluginRoot = sys_get_temp_dir() . '/pmf-plugin-controller-' . bin2hex(random_bytes(6));
+        mkdir($pluginRoot . '/ExamplePlugin', 0o777, true);
+        mkdir($pluginRoot . '/HelloWorld', 0o777, true);
+        file_put_contents($pluginRoot . '/ExamplePlugin/plugin.json', json_encode([
+            'name' => 'ExamplePlugin',
+            'version' => '1.4.0',
+            'description' => 'Shows <b>examples</b>',
+            'author' => 'Example Team',
+            'phpmyfaq' => '>=4.3',
+            'entry' => 'phpMyFAQ\\Plugin\\ExamplePlugin\\ExamplePlugin',
+        ], JSON_THROW_ON_ERROR));
+        $repository = new PluginRepository($this->configuration);
+        $repository->add('ExamplePlugin', '1.4.0', str_repeat('a', 64));
+        $repository->changeState('ExamplePlugin', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
 
-        $controller = new PluginController($pluginManager);
-        $controller->setContainer($this->createControllerContainer());
+        try {
+            $controller = new PluginController(new PluginCatalogue(new PluginDiscovery($pluginRoot), $repository));
+            $controller->setContainer($this->createControllerContainer());
 
-        $request = Request::create('https://localhost/admin/plugins');
-        $request->attributes->set('_route', 'admin.configuration.plugins');
-        $response = $controller->index($request);
+            $request = Request::create('https://localhost/admin/plugins');
+            $request->attributes->set('_route', 'admin.configuration.plugins');
+            $response = $controller->index($request);
+        } finally {
+            new \Symfony\Component\Filesystem\Filesystem()->remove($pluginRoot);
+        }
 
+        $content = (string) $response->getContent();
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertStringContainsString('Example Plugin', (string) $response->getContent());
-        self::assertStringContainsString('Broken Plugin', (string) $response->getContent());
-        self::assertStringContainsString('Requires older API', (string) $response->getContent());
+        self::assertStringContainsString('ExamplePlugin', $content);
+        self::assertStringContainsString('1.4.0', $content);
+        self::assertStringContainsString('Example Team', $content);
+        self::assertStringContainsString('Shows &lt;b&gt;examples&lt;/b&gt;', $content);
+        self::assertStringContainsString('Deactivated', $content);
+        self::assertStringContainsString('Requires phpMyFAQ &gt;=9.0', $content);
+        self::assertStringContainsString('HelloWorld', $content);
+        self::assertStringContainsString('Needs migration to plugin API v2', $content);
+    }
+
+    /**
+     * A registry that cannot be read is reported on the page, not as an error page.
+     *
+     * @throws \Exception
+     */
+    public function testIndexReportsAPluginRegistryThatCannotBeRead(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
+        $pluginRoot = sys_get_temp_dir() . '/pmf-plugin-controller-' . bin2hex(random_bytes(6));
+        mkdir($pluginRoot . '/HelloWorld', 0o777, true);
+
+        try {
+            $controller = new PluginController(new PluginCatalogue(
+                new PluginDiscovery($pluginRoot),
+                new PluginRepository($this->configuration),
+            ));
+            $controller->setContainer($this->createControllerContainer());
+
+            $request = Request::create('https://localhost/admin/plugins');
+            $request->attributes->set('_route', 'admin.configuration.plugins');
+            $response = $controller->index($request);
+        } finally {
+            new \Symfony\Component\Filesystem\Filesystem()->remove($pluginRoot);
+        }
+
+        $content = (string) $response->getContent();
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('The list of installed plugins could not be read', $content);
+        self::assertStringNotContainsString('HelloWorld', $content);
     }
 
     private function createControllerContainer(): ContainerInterface

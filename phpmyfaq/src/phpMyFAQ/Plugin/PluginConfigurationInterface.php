@@ -19,4 +19,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+/**
+ * @deprecated since 4.3: plugin API v1 is no longer loaded. Implement phpMyFAQ\Plugin\Plugin and
+ *             ship a plugin.json; see "Migrating a plugin from API v1" in docs/plugins.md.
+ */
 interface PluginConfigurationInterface {}

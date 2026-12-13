@@ -10,11 +10,15 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[CoversClass(TaskRegistry::class)]
 #[CoversClass(RegisterTasksEvent::class)]
 #[UsesClass(TaskResult::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
+#[UsesClass(\phpMyFAQ\Database::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
 #[UsesClass(PluginEvent::class)]
 class TaskRegistryTest extends TestCase
 {
@@ -44,10 +48,23 @@ class TaskRegistryTest extends TestCase
         };
     }
 
+    /**
+     * A manager without plugins: the stubbed configuration answers no active plugin.
+     */
+    private function pluginManager(): PluginManager
+    {
+        return new PluginManager(
+            $this->createStub(Configuration::class),
+            sys_get_temp_dir(),
+            '4.3.0',
+            new EventDispatcher(),
+        );
+    }
+
     private function registry(?PluginManager $pluginManager = null): TaskRegistry
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getPluginManager')->willReturn($pluginManager ?? new PluginManager());
+        $configuration->method('getPluginManager')->willReturn($pluginManager ?? $this->pluginManager());
 
         return new TaskRegistry($configuration);
     }
@@ -96,7 +113,7 @@ class TaskRegistryTest extends TestCase
     public function testPluginsAddTasksThroughTheRegisterEvent(): void
     {
         $pluginTask = $this->task('plugin.sync');
-        $pluginManager = new PluginManager();
+        $pluginManager = $this->pluginManager();
         $dispatcher = new \ReflectionProperty(PluginManager::class, 'eventDispatcher')->getValue($pluginManager);
         $dispatcher->addListener('scheduler.register_tasks', static function (PluginEvent $event) use (
             $pluginTask,
@@ -112,7 +129,7 @@ class TaskRegistryTest extends TestCase
 
     public function testAnInvalidPluginTaskIsSkippedAndCoreTasksStay(): void
     {
-        $pluginManager = new PluginManager();
+        $pluginManager = $this->pluginManager();
         $dispatcher = new \ReflectionProperty(PluginManager::class, 'eventDispatcher')->getValue($pluginManager);
         $broken = $this->task('backup');
         $dispatcher->addListener('scheduler.register_tasks', static function (PluginEvent $event) use ($broken): void {
@@ -132,7 +149,7 @@ class TaskRegistryTest extends TestCase
 
     public function testAThrowingPluginListenerDoesNotAbortTheRun(): void
     {
-        $pluginManager = new PluginManager();
+        $pluginManager = $this->pluginManager();
         $dispatcher = new \ReflectionProperty(PluginManager::class, 'eventDispatcher')->getValue($pluginManager);
         $dispatcher->addListener('scheduler.register_tasks', static function (): void {
             throw new \RuntimeException('plugin exploded');

@@ -46,6 +46,7 @@ use ReflectionClass;
 #[UsesClass(\phpMyFAQ\Permission\MediumPermissionRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginDiscovery::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(\phpMyFAQ\System::class)]
 #[UsesClass(\phpMyFAQ\Translation::class)]
 #[UsesClass(\phpMyFAQ\User::class)]

@@ -90,6 +90,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(MediumPermission::class)]
 #[UsesClass(MediumPermissionRepository::class)]
 #[UsesClass(PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(SessionWrapper::class)]
 #[UsesClass(Strings::class)]
 #[UsesClass(AbstractString::class)]
