@@ -20,30 +20,84 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 /**
- * Refusals, integrity violations and invalid manifests name files with their absolute path. A
- * page shows "content/plugins/<Name>/..." instead, which tells an administrator the same without
- * the layout of the server. The text is not escaped here; the template escapes it.
+ * Refusals, integrity violations, invalid manifests and errors raised in plugin code name files with
+ * their absolute path ("called in /srv/www/faq/src/... on line 12"). A page shows them relative to
+ * the installation instead ("content/plugins/<Name>/...", "src/..."), which tells an administrator
+ * the same without the layout of the server. Only whole directory names are replaced: a sibling
+ * such as ".../plugins2" stays as it is. The text is not escaped here; the template escapes it.
  */
 final readonly class PluginRootPath
 {
-    private const string SHOWN_AS = 'content/plugins';
+    private string $installationRoot;
 
+    private string $contentDirectory;
+
+    /**
+     * @param string|null $installationRoot PMF_ROOT_DIR when null
+     * @param string|null $contentDirectory PMF_CONTENT_DIR when null
+     */
     public function __construct(
         private string $pluginDirectory,
+        ?string $installationRoot = null,
+        ?string $contentDirectory = null,
     ) {
+        $this->installationRoot = $installationRoot ?? (string) PMF_ROOT_DIR;
+        $this->contentDirectory = $contentDirectory ?? PMF_CONTENT_DIR;
     }
 
     public function shorten(string $text): string
     {
-        $directories = [rtrim($this->pluginDirectory, characters: '/' . DIRECTORY_SEPARATOR)];
-        $realPath = realpath($this->pluginDirectory);
-        if ($realPath !== false) {
-            $directories[] = $realPath;
+        $replacements = $this->replacements();
+        if ($replacements === []) {
+            return $text;
         }
 
-        // The longer path first, so that a path containing the other one is replaced whole
-        usort($directories, static fn(string $first, string $second): int => strlen($second) <=> strlen($first));
+        // The longest path first, so that the plugin directory wins over the installation root
+        $paths = array_keys($replacements);
+        usort($paths, static fn(string $first, string $second): int => strlen($second) <=> strlen($first));
+        $pattern = sprintf('~(%s)(?:([/\\\\])|(?=[^A-Za-z0-9_.-]|$))~', implode('|', array_map(
+            static fn(string $path): string => preg_quote($path, delimiter: '~'),
+            $paths,
+        )));
 
-        return str_replace(array_unique($directories), self::SHOWN_AS, $text);
+        return (string) preg_replace_callback(
+            $pattern,
+            static fn(array $match): string => self::shown($replacements[$match[1]] ?? $match[1], $match[2] ?? ''),
+            $text,
+        );
+    }
+
+    /**
+     * "src/x.php" rather than "./src/x.php" for a file below the installation root.
+     */
+    private static function shown(string $shownAs, string $separator): string
+    {
+        if ($separator === '') {
+            return $shownAs;
+        }
+
+        return $shownAs === '.' ? '' : $shownAs . '/';
+    }
+
+    /**
+     * @return array<string, string> absolute path (as given and real) => how it is shown
+     */
+    private function replacements(): array
+    {
+        $replacements = [];
+        foreach ([
+            [$this->installationRoot, '.'],
+            [$this->contentDirectory, 'content'],
+            [$this->pluginDirectory, 'content/plugins'],
+        ] as [$directory, $shownAs]) {
+            foreach ([$directory, realpath($directory)] as $path) {
+                $path = is_string($path) ? rtrim($path, characters: '/' . DIRECTORY_SEPARATOR) : '';
+                if ($path !== '') {
+                    $replacements[$path] = $shownAs;
+                }
+            }
+        }
+
+        return $replacements;
     }
 }
