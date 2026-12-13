@@ -60,6 +60,7 @@ final class CategoryVoterTest extends TestCase
 
         self::assertTrue($voter->supports(CategoryAction::Edit, new WholeCategoryTree()));
         self::assertFalse($voter->supports(FaqAction::Edit, new WholeCategoryTree()));
+        self::assertFalse($voter->supports(CategoryAction::Delete, new WholeCategoryTree()));
     }
 
     public function testTheWholeCategoryTreeNeedsARightWithoutCategoryRestriction(): void
