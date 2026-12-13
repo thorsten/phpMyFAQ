@@ -90,7 +90,11 @@ final class GroupController extends AbstractAdministrationApiController
 
         $users = [];
         foreach ($currentUser->getAllUsers(true, false) as $singleUser) {
-            $currentUser->getUserById($singleUser, true);
+            // An account that does not load would otherwise be listed as the account loaded before it.
+            if (!$currentUser->getUserById($singleUser, true)) {
+                continue;
+            }
+
             if (!$this->userRights()->mayTouchAccount($delegator, $currentUser)->isAllowed()) {
                 continue;
             }
