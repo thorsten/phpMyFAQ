@@ -1124,6 +1124,8 @@ class MediumPermissionTest extends TestCase
         $repository = $this->createStub(MediumPermissionRepository::class);
         $repository->method('getGroupId')->willReturn(0);
         $repository->method('nextGroupId')->willReturn(7);
+        $repository->method('deleteGroupRights')->willReturn(true);
+        $repository->method('deleteGroupMemberships')->willReturn(true);
         $repository->method('addGroup')->willReturn(false);
         $this->injectMediumRepository($repository);
 

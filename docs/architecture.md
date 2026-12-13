@@ -295,7 +295,11 @@ failure instead of rolling back. The following work waits for transactions:
 - replacing the rights of an account or a group atomically
   (`UserRightsDelegation::replaceUserRights()`, `GroupRightsDelegation::replaceGroupRights()`),
 - deleting a group with a rollback (`MediumPermission::deleteGroup()` deletes the rights first and
-  the group row last instead),
+  the group row last instead; if the membership sweep after the row fails, `addGroup()` removes the
+  leftovers before it hands the id out again),
+- allocating a group id that a concurrent deletion cannot still be sweeping (`addGroup()` takes the
+  highest id plus one, so a group created between the deletion of the row and that sweep can lose
+  the members it was given in that moment),
 - judging and writing a member change or a group deletion against a member list that cannot change
   in between (`GroupRightsDelegation::replaceGroupMembers()`, `::deleteGroup()`),
 - closing the gap between the check and the insert in `MediumPermission::addToGroup()`, through
