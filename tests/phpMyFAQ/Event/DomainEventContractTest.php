@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Event;
 
+use phpMyFAQ\Event\Question\QuestionSubmitted;
 use PHPUnit\Framework\Attributes\CoversNamespace;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -92,6 +93,17 @@ final class DomainEventContractTest extends TestCase
         $this->expectExceptionMessage('"' . $key . '"');
 
         EventSamples::all()[0]::fromArray($payload);
+    }
+
+    public function testABooleanThatIsNotABooleanIsRejected(): void
+    {
+        $payload = new QuestionSubmitted(5, 'en', 3, true, EventSamples::at())->toArray();
+        $payload['visible'] = 'yes';
+
+        $this->expectException(InvalidEventPayload::class);
+        $this->expectExceptionMessage('"visible"');
+
+        QuestionSubmitted::fromArray($payload);
     }
 
     public function testTheMessageNamesTheEvent(): void

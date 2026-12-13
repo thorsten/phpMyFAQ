@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use phpMyFAQ\Entity\QuestionEntity;
+use phpMyFAQ\Question\QuestionEvents;
 use phpMyFAQ\Question\QuestionRepository;
 
 /**
@@ -45,7 +46,10 @@ readonly class Question
      */
     public function add(QuestionEntity $questionEntity): int
     {
-        return $this->questionRepository->add($questionEntity);
+        $questionId = $this->questionRepository->add($questionEntity);
+        new QuestionEvents($this->configuration)->submitted($questionId, $questionEntity);
+
+        return $questionId;
     }
 
     /**
@@ -53,7 +57,11 @@ readonly class Question
      */
     public function delete(int $questionId): bool
     {
-        return $this->questionRepository->delete($questionId, $this->configuration->getLanguage()->getLanguage());
+        $language = $this->configuration->getLanguage()->getLanguage();
+        $deleted = $this->questionRepository->delete($questionId, $language);
+        new QuestionEvents($this->configuration)->deleted($deleted, $questionId, $language);
+
+        return $deleted;
     }
 
     /**
@@ -142,12 +150,11 @@ readonly class Question
      */
     public function updateQuestionAnswer(int $openQuestionId, int $faqId, int $categoryId): bool
     {
-        return $this->questionRepository->updateQuestionAnswer(
-            $openQuestionId,
-            $faqId,
-            $categoryId,
-            $this->configuration->getLanguage()->getLanguage(),
-        );
+        $language = $this->configuration->getLanguage()->getLanguage();
+        $answered = $this->questionRepository->updateQuestionAnswer($openQuestionId, $faqId, $categoryId, $language);
+        new QuestionEvents($this->configuration)->answered($answered, $openQuestionId, $language, $faqId, $categoryId);
+
+        return $answered;
     }
 
     /**

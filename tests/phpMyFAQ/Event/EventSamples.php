@@ -13,6 +13,9 @@ use phpMyFAQ\Event\Faq\FaqCreated;
 use phpMyFAQ\Event\Faq\FaqDeleted;
 use phpMyFAQ\Event\Faq\FaqPublished;
 use phpMyFAQ\Event\Faq\FaqUpdated;
+use phpMyFAQ\Event\Question\QuestionAnswered;
+use phpMyFAQ\Event\Question\QuestionDeleted;
+use phpMyFAQ\Event\Question\QuestionSubmitted;
 use phpMyFAQ\Event\Workflow\WorkflowTransitioned;
 
 /**
@@ -41,6 +44,9 @@ final class EventSamples
             new CategoryUpdated(3, 'en', 'Invoices', $at),
             new CategoryDeleted(3, 'en', $at),
             new WorkflowTransitioned(7, 'en', FaqStatus::Draft, FaqStatus::Review, 42, $at),
+            new QuestionSubmitted(5, 'en', 3, true, $at),
+            new QuestionAnswered(5, 'en', 7, 3, $at),
+            new QuestionDeleted(5, 'en', $at),
         ];
     }
 }

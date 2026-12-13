@@ -75,6 +75,19 @@ trait RecordsOccurrence
     }
 
     /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
+     */
+    private static function boolFrom(array $payload, string $key): bool
+    {
+        self::requireKey($payload, $key);
+
+        return is_bool($payload[$key])
+            ? $payload[$key]
+            : throw InvalidEventPayload::wrongType(self::eventName(), $key, 'bool');
+    }
+
+    /**
      * @template T of BackedEnum
      * @param array<string, mixed> $payload
      * @param list<T> $cases the cases of the enum, e.g. FaqStatus::cases()
