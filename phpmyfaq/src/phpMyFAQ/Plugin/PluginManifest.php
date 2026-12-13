@@ -38,7 +38,7 @@ final readonly class PluginManifest
     /** A real plugin.json is a few hundred bytes; anything above this is not read. */
     public const int MAX_FILE_BYTES = 262_144;
 
-    private const string VERSION_PATTERN = '/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/D';
+    private const string VERSION_PATTERN = '/^(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})(?:-[0-9A-Za-z.-]+)?$/D';
 
     private const string HASH_PATTERN = '/^sha256:[0-9a-f]{64}$/D';
 
@@ -70,8 +70,19 @@ final readonly class PluginManifest
      */
     public static function fromFile(string $manifestFile): self
     {
+        if (basename($manifestFile) !== self::FILE_NAME) {
+            throw new InvalidManifest(sprintf(
+                'Plugin manifest "%s" must be named "%s".',
+                $manifestFile,
+                self::FILE_NAME,
+            ));
+        }
+
         if (!is_file($manifestFile)) {
-            throw new InvalidManifest(sprintf('Plugin manifest "%s" not found.', $manifestFile));
+            throw new InvalidManifest(sprintf(
+                'Plugin manifest "%s" not found (or not a regular file).',
+                $manifestFile,
+            ));
         }
 
         $size = filesize($manifestFile);
@@ -83,9 +94,18 @@ final readonly class PluginManifest
             ));
         }
 
-        $contents = file_get_contents($manifestFile);
-        if ($contents === false) {
+        $contents = self::read($manifestFile, self::MAX_FILE_BYTES + 1);
+        if ($contents === null) {
             throw new InvalidManifest(sprintf('Plugin manifest "%s" cannot be read.', $manifestFile));
+        }
+
+        // the file may have grown since filesize()
+        if (strlen($contents) > self::MAX_FILE_BYTES) {
+            throw new InvalidManifest(sprintf(
+                'Plugin manifest "%s" is too large: it may hold at most %d bytes.',
+                $manifestFile,
+                self::MAX_FILE_BYTES,
+            ));
         }
 
         try {
@@ -123,7 +143,7 @@ final readonly class PluginManifest
             ));
         }
 
-        $range = self::text($data, 'phpmyfaq', $name);
+        $supportedVersions = self::constraint(self::text($data, 'phpmyfaq', $name), 'phpmyfaq', $name);
         $version = self::version($data['version'] ?? null, $name);
 
         $recordKey = 'plugin.' . self::slugOf($name) . '.' . $version;
@@ -142,13 +162,13 @@ final readonly class PluginManifest
             version: $version,
             description: self::text($data, 'description', $name, optional: true),
             author: self::text($data, 'author', $name, optional: true),
-            phpMyFaqRange: $range,
+            phpMyFaqRange: $supportedVersions->expression,
             entry: self::entry($data['entry'] ?? null, $name),
             directory: $directory,
             requires: self::requires($data['requires'] ?? [], $name),
             capabilities: self::capabilities($data['capabilities'] ?? [], $name),
             files: self::files($data['files'] ?? [], $name),
-            supportedVersions: self::constraint($range, 'phpmyfaq', $name),
+            supportedVersions: $supportedVersions,
         );
     }
 
@@ -196,13 +216,39 @@ final readonly class PluginManifest
 
     private static function contentsOf(string $file): string
     {
-        if (!is_file($file)) {
-            return '';
+        return self::read($file) ?? '';
+    }
+
+    /**
+     * Core\Error::errorHandler turns every warning into an ErrorException, so a read that may fail
+     * runs under a handler that swallows the warning; the caller gets null instead.
+     */
+    private static function read(string $file, ?int $length = null): ?string
+    {
+        if (!is_file($file) || !is_readable($file)) {
+            return null;
         }
 
-        $contents = file_get_contents($file);
+        set_error_handler(static fn(): bool => true);
 
-        return $contents === false ? '' : $contents;
+        try {
+            $contents = file_get_contents($file, use_include_path: false, context: null, offset: 0, length: $length);
+        } finally {
+            restore_error_handler();
+        }
+
+        return $contents === false ? null : $contents;
+    }
+
+    /**
+     * A manifest is only ever built by fromArray(), so a serialized one cannot be trusted.
+     *
+     * @param array<mixed> $data
+     * @throws InvalidManifest
+     */
+    public function __unserialize(array $data): never
+    {
+        throw new InvalidManifest('A plugin manifest cannot be unserialized; read it from its plugin.json.');
     }
 
     /**
@@ -306,8 +352,7 @@ final readonly class PluginManifest
                 ));
             }
 
-            self::constraint($constraint, 'requires', $name);
-            $checked[$requiredName] = $constraint;
+            $checked[$requiredName] = self::constraint($constraint, 'requires', $name)->expression;
         }
 
         return $checked;
@@ -358,10 +403,14 @@ final readonly class PluginManifest
         /** @var mixed $hash */
         foreach ($files as $path => $hash) {
             if (!is_string($path) || !self::isPathInsidePlugin($path)) {
+                $printable = is_string($path) && preg_match('/[\x00-\x1F\x7F]/', $path) !== 1;
                 throw new InvalidManifest(sprintf(
-                    'Plugin "%s": "files" may only name files inside the plugin directory, with forward slashes; "%s" is refused.',
+                    'Plugin "%s": "files" may only name files inside the plugin directory, with forward slashes, no control characters and not %s; %s is refused.',
                     $name,
-                    is_string($path) ? $path : (string) $path,
+                    self::FILE_NAME,
+                    $printable
+                        ? sprintf('"%s"', $path)
+                        : 'a name that is not printable (a control character, or a number)',
                 ));
             }
 
@@ -381,7 +430,11 @@ final readonly class PluginManifest
 
     private static function isPathInsidePlugin(string $path): bool
     {
-        if ($path === '' || $path === self::FILE_NAME || str_contains($path, '\\') || str_contains($path, "\0")) {
+        if (
+            $path === ''
+            || strcasecmp($path, self::FILE_NAME) === 0
+            || preg_match('/[\x00-\x1F\x7F\\\\]/', $path) === 1
+        ) {
             return false;
         }
 

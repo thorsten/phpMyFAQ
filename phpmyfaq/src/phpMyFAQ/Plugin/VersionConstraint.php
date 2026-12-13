@@ -22,9 +22,21 @@ namespace phpMyFAQ\Plugin;
 use InvalidArgumentException;
 
 /**
- * One or more comparisons that all have to hold, separated by blanks: ">=4.3 <5.0".
- * Supported per comparison: >=, >, <=, <, =, a bare version (exact), ^ and ~.
- * Only the numeric part of a version counts: "4.3.0-dev" is compared as "4.3.0".
+ * One or more comparisons that all have to hold, separated by blanks (space, tab, CR, LF; any run of
+ * them is one blank and is stored as a single space): ">=4.3 <5.0". A comparison is an operator and a
+ * version of one to three numeric segments of one to nine digits, "4", "4.3" or "4.3.0"; missing
+ * segments count as 0. Operators:
+ *
+ * - ">=", ">", "<=", "<", "=" compare as written; a bare version is "=".
+ * - "^1.2.3" means >=1.2.3 <2.0.0 (the next major). With a major of 0 the next minor is the bound:
+ *   "^0.2" means >=0.2.0 <0.3.0, and "^0.0.3" means >=0.0.3 <0.1.0, so it accepts 0.0.9
+ *   (Composer would pin it to 0.0.3).
+ * - "~1.2.3" and "~1.2" both mean the version up to the next minor: >=1.2.x <1.3.0, so "~1.2" refuses
+ *   1.5.0 (Composer would accept up to 2.0.0).
+ *
+ * Only the numeric part of the version that is checked counts: "4.3.0-dev" is compared as "4.3.0".
+ * A version that has no numeric part, or a numeric segment of more than nine digits, satisfies
+ * nothing (false); it is never truncated. There is no "||", no wildcard and no blank after an operator.
  */
 final readonly class VersionConstraint
 {
@@ -67,7 +79,11 @@ final readonly class VersionConstraint
     public function isSatisfiedBy(string $version): bool
     {
         $matches = [];
-        if (preg_match('/^\d{1,9}(?:\.\d{1,9}){0,2}/', $version, $matches) !== 1) {
+        if (preg_match('/^\d+(?:\.\d+){0,2}/', $version, $matches) !== 1) {
+            return false;
+        }
+
+        if (array_any(explode('.', $matches[0]), static fn(string $segment): bool => strlen($segment) > 9)) {
             return false;
         }
 

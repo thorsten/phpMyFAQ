@@ -63,6 +63,26 @@ final class VersionConstraintTest extends TestCase
         $this->assertTrue($constraint->isSatisfiedBy('4.5.0'));
     }
 
+    public function testALongerSegmentIsNotTruncatedIntoAMatch(): void
+    {
+        $this->assertFalse(VersionConstraint::fromString('=1.123456789')->isSatisfiedBy('1.1234567890.0'));
+        $this->assertFalse(VersionConstraint::fromString('=1.0')->isSatisfiedBy('1.0123456789'));
+        $this->assertFalse(VersionConstraint::fromString('>=1.0')->isSatisfiedBy('12345678901.0.0'));
+        $this->assertTrue(VersionConstraint::fromString('=1.123456789')->isSatisfiedBy('1.123456789.0'));
+    }
+
+    public function testTheRulesDifferFromComposerWhereTheDocblockSaysSo(): void
+    {
+        $this->assertTrue(VersionConstraint::fromString('^0.0.3')->isSatisfiedBy('0.0.9'));
+        $this->assertFalse(VersionConstraint::fromString('~1.2')->isSatisfiedBy('1.5.0'));
+        $this->assertTrue(VersionConstraint::fromString('~1.2')->isSatisfiedBy('1.2.7'));
+    }
+
+    public function testANewlineBetweenComparisonsIsNormalisedToABlank(): void
+    {
+        $this->assertSame('>=4.3 <5.0', VersionConstraint::fromString(">=4.3\n<5.0")->expression);
+    }
+
     public function testTheExpressionIsKept(): void
     {
         $this->assertSame('>=4.3 <5.0', VersionConstraint::fromString('  >=4.3   <5.0 ')->expression);

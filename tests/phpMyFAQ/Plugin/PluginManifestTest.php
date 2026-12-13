@@ -130,6 +130,16 @@ final class PluginManifestTest extends TestCase
     {
         yield 'name with a path' => [['name' => '../x'], 'name'];
         yield 'name in lower case' => [['name' => 'readingtime'], 'name'];
+        yield 'version with a leading zero' => [['version' => '01.0.0'], 'version'];
+        yield 'version segment with a leading zero' => [['version' => '1.00.0'], 'version'];
+        yield 'version segment of ten digits' => [['version' => '1.0.1234567890'], 'version'];
+        yield 'file with a newline in its name' => [['files' => ["a\nb.php" => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a control character in its name' => [
+            ['files' => ["a\x1bb.php" => 'sha256:' . str_repeat('a', 64)]],
+            'files',
+        ];
+        yield 'file with a DEL in its name' => [['files' => ["a\x7fb.php" => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'the manifest listed in other case' => [['files' => ['PLUGIN.JSON' => 'sha256:' . str_repeat('a', 64)]], 'files'];
         yield 'name that is empty' => [['name' => ''], 'name'];
         yield 'name with a slash' => [['name' => 'Reading/Time'], 'name'];
         yield 'name with a dot' => [['name' => 'Reading.Time'], 'name'];
@@ -223,8 +233,25 @@ final class PluginManifestTest extends TestCase
             PluginManifest::fromArray(self::data($overrides), $this->directory());
             $this->fail('The manifest was accepted.');
         } catch (InvalidManifest $invalidManifest) {
-            $this->assertStringContainsString($namedKey, $invalidManifest->getMessage());
+            $message = $invalidManifest->getMessage();
+            if (in_array($namedKey, self::FIELDS, strict: true)) {
+                // the first manifest key a message quotes is the offending one
+                $this->assertSame($namedKey, self::firstFieldIn($message), $message);
+            } else {
+                $this->assertStringContainsString($namedKey, $message);
+            }
         }
+    }
+
+    private const array FIELDS = [
+        'name', 'version', 'description', 'author', 'phpmyfaq', 'entry', 'requires', 'capabilities', 'files',
+    ];
+
+    private static function firstFieldIn(string $message): ?string
+    {
+        $matches = [];
+
+        return preg_match('/"(' . implode('|', self::FIELDS) . ')"/', $message, $matches) === 1 ? $matches[1] : null;
     }
 
     public function testNameAndVersionMayFillAMigrationRecordExactly(): void
@@ -285,6 +312,147 @@ final class PluginManifestTest extends TestCase
         $this->expectExceptionMessage('directory');
 
         PluginManifest::fromFile($this->root . '/Other/plugin.json');
+    }
+
+    public function testTheRangesAreStoredNormalised(): void
+    {
+        $manifest = PluginManifest::fromArray(
+            self::data(['phpmyfaq' => ">=4.3\n<5.0 ", 'requires' => ['OtherPlugin' => "  ^1.2\t"]]),
+            $this->directory(),
+        );
+
+        $this->assertSame('>=4.3 <5.0', $manifest->phpMyFaqRange);
+        $this->assertSame(['OtherPlugin' => '^1.2'], $manifest->requires);
+    }
+
+    public function testARefusalDoesNotEchoControlCharacters(): void
+    {
+        try {
+            PluginManifest::fromArray(
+                self::data(['files' => ["a\nb\x1b[31m.php" => 'sha256:' . str_repeat('a', 64)]]),
+                $this->directory(),
+            );
+            $this->fail('The manifest was accepted.');
+        } catch (InvalidManifest $invalidManifest) {
+            $this->assertStringContainsString('"files"', $invalidManifest->getMessage());
+            $this->assertStringContainsString('control character', $invalidManifest->getMessage());
+            $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0a-\x1f\x7f]/', $invalidManifest->getMessage());
+        }
+    }
+
+    public function testAFileThatIsNotNamedPluginJsonIsRefused(): void
+    {
+        file_put_contents($this->directory() . '/evil.txt', json_encode(self::data(), JSON_THROW_ON_ERROR));
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage('plugin.json');
+
+        PluginManifest::fromFile($this->directory() . '/evil.txt');
+    }
+
+    public function testASerializedManifestCannotBeRevivedWithTamperedValues(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory());
+        $tampered = str_replace('s:11:"ReadingTime"', 's:4:"../x"', serialize($manifest));
+        $this->assertStringContainsString('../x', $tampered);
+
+        $this->expectException(InvalidManifest::class);
+        unserialize($tampered);
+    }
+
+    public function testAnUntamperedSerializedManifestIsRefusedToo(): void
+    {
+        $this->expectException(InvalidManifest::class);
+        unserialize(serialize(PluginManifest::fromArray(self::data(), $this->directory())));
+    }
+
+    /**
+     * Core\Error::errorHandler turns every warning into an ErrorException, so the read must not warn.
+     *
+     * @param callable(): void $body
+     */
+    private function withThrowingErrorHandler(callable $body): void
+    {
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+            throw new \ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        try {
+            $body();
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    private function skipWhenRoot(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+    }
+
+    public function testAnUnreadableManifestFileIsRefusedWithoutAWarning(): void
+    {
+        $this->skipWhenRoot();
+        $file = $this->directory() . '/plugin.json';
+        file_put_contents($file, json_encode(self::data(), JSON_THROW_ON_ERROR));
+        chmod($file, 0);
+
+        try {
+            $this->withThrowingErrorHandler(function () use ($file): void {
+                try {
+                    PluginManifest::fromFile($file);
+                    $this->fail('The manifest was accepted.');
+                } catch (InvalidManifest $invalidManifest) {
+                    $this->assertStringContainsString('cannot be read', $invalidManifest->getMessage());
+                }
+            });
+        } finally {
+            chmod($file, 0o644);
+        }
+    }
+
+    public function testADirectoryInPlaceOfTheManifestFileIsRefusedWithoutAWarning(): void
+    {
+        mkdir($this->directory() . '/plugin.json');
+
+        $this->withThrowingErrorHandler(function (): void {
+            $this->expectException(InvalidManifest::class);
+            PluginManifest::fromFile($this->directory() . '/plugin.json');
+        });
+    }
+
+    public function testAMissingFileIsRefusedWithoutAWarning(): void
+    {
+        $this->withThrowingErrorHandler(function (): void {
+            $this->expectException(InvalidManifest::class);
+            PluginManifest::fromFile($this->directory() . '/plugin.json');
+        });
+    }
+
+    public function testTheHashOfAnUnreadableEntryFileRaisesNoWarning(): void
+    {
+        $this->skipWhenRoot();
+        file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
+        $entry = $this->directory() . '/ReadingTimePlugin.php';
+        file_put_contents($entry, '<?php // one');
+        $manifest = PluginManifest::fromFile($this->directory() . '/plugin.json');
+        chmod($entry, 0);
+
+        try {
+            $this->withThrowingErrorHandler(function () use ($manifest, $entry): void {
+                $hash = $manifest->hash();
+                chmod($entry, 0o644);
+                unlink($entry);
+
+                // an unreadable file counts as empty, like a missing one
+                $this->assertSame($manifest->hash(), $hash);
+            });
+        } finally {
+            if (is_file($entry)) {
+                chmod($entry, 0o644);
+            }
+        }
     }
 
     public function testAMissingFileIsRefused(): void
