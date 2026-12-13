@@ -482,6 +482,7 @@ final class UpdateRunner
             if ($result) {
                 $this->configuration->set(key: 'main.maintenanceMode', value: 'false');
                 $this->displayMigrationResults($symfonyStyle, $update->migrationResults);
+                $this->displayDeactivatedPlugins($symfonyStyle, $update->getDeactivatedPlugins());
                 $symfonyStyle->success(message: 'Database successfully updated.');
                 return Command::SUCCESS;
             }
@@ -497,6 +498,21 @@ final class UpdateRunner
             $symfonyStyle->error(message: 'Update database failed: ' . $exception->getMessage());
             return Command::FAILURE;
         }
+    }
+
+    /**
+     * @param list<string> $plugins
+     */
+    private function displayDeactivatedPlugins(SymfonyStyle $symfonyStyle, array $plugins): void
+    {
+        if ($plugins === []) {
+            return;
+        }
+
+        $symfonyStyle->warning(sprintf(
+            Translation::getString(key: 'msgPluginsDeactivatedByUpdate'),
+            implode(', ', $plugins),
+        ));
     }
 
     /**

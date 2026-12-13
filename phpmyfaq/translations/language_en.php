@@ -1541,6 +1541,7 @@ $PMF_LANG['msgPluginStatusActive'] = 'Active';
 $PMF_LANG['msgPluginStatusDeactivated'] = 'Deactivated';
 $PMF_LANG['msgPluginStatusMissingFiles'] = 'Files missing';
 $PMF_LANG['msgPluginRegistryUnreadable'] = 'The list of installed plugins could not be read (table faqplugins). If phpMyFAQ was just updated, run the database update; otherwise check the error log.';
+$PMF_LANG['msgPluginsDeactivatedByUpdate'] = 'These plugins do not support this phpMyFAQ version and were deactivated: %s. Update them, then activate them again.';
 
 // added v4.1.0-alpha.2 - 2025-02-23 by Thorsten
 $PMF_LANG['msgReportABug'] = 'Report a bug';

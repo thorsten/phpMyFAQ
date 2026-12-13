@@ -6,6 +6,8 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Plugin\PluginRepository;
+use phpMyFAQ\Plugin\PluginState;
 use phpMyFAQ\Setup\Migration\MigrationRegistry;
 use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\Setup\Migration\Versions\Migration420Beta3;
@@ -14,6 +16,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Random\RandomException;
 use ReflectionClass;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 
 #[AllowMockObjectsWithoutExpectations]
@@ -150,6 +153,105 @@ class UpdateTest extends TestCase
         ));
 
         $this->assertNotEmpty($queries, 'Amended migration must be re-run for installations that already applied it');
+    }
+
+    /**
+     * @param array<string, string> $ranges plugin name => supported phpMyFAQ versions
+     */
+    private function writePluginDirectory(array $ranges): string
+    {
+        $pluginDirectory = sys_get_temp_dir() . '/pmf-update-plugins-' . bin2hex(random_bytes(6));
+        foreach ($ranges as $name => $range) {
+            mkdir($pluginDirectory . '/' . $name, 0o777, true);
+            file_put_contents($pluginDirectory . '/' . $name . '/plugin.json', json_encode([
+                'name' => $name,
+                'version' => '1.0.0',
+                'phpmyfaq' => $range,
+                'entry' => 'phpMyFAQ\\Plugin\\' . $name . '\\' . $name . 'Plugin',
+            ], JSON_THROW_ON_ERROR));
+        }
+
+        return $pluginDirectory;
+    }
+
+    public function testApplyUpdatesDeactivatesActivePluginsThatDoNotSupportTheInstalledCode(): void
+    {
+        $pluginDirectory = $this->writePluginDirectory(['Outdated' => '<4.0', 'Current' => '>=4.0']);
+
+        $configuration = new Configuration($this->dbHandle);
+        $configuration->set('main.currentVersion', '4.2.0-RC.1');
+        $repository = new PluginRepository($configuration);
+        foreach (['Outdated', 'Current'] as $name) {
+            $this->assertTrue($repository->add($name, '1.0.0', str_repeat('a', 64)));
+            $repository->changeState($name, PluginState::Active);
+        }
+
+        // Records what the plugin looks like at the moment the new version number is stored
+        $this->dbHandle->query('CREATE TABLE pmf_probe (state TEXT)');
+        $this->dbHandle->query(
+            "CREATE TRIGGER pmf_probe_version AFTER UPDATE ON faqconfig WHEN new.config_name = 'main.currentVersion' "
+            . "BEGIN INSERT INTO pmf_probe SELECT state FROM faqplugins WHERE name = 'Outdated'; END",
+        );
+
+        $update = new Update(new System(), $configuration);
+        $update->version = '4.2.0-RC.1';
+        $update->pluginDirectory = $pluginDirectory;
+
+        try {
+            $this->assertSame([], $update->getDeactivatedPlugins());
+            $this->assertTrue($update->applyUpdates());
+        } finally {
+            new Filesystem()->remove($pluginDirectory);
+        }
+
+        $this->assertSame(['Outdated'], $update->getDeactivatedPlugins());
+        $this->assertSame(PluginState::Deactivated, $repository->find('Outdated')?->state);
+        $this->assertStringContainsString('<4.0', (string) $repository->find('Outdated')?->deactivationReason);
+        $this->assertSame(PluginState::Active, $repository->find('Current')?->state);
+
+        $result = $this->dbHandle->query('SELECT state FROM pmf_probe');
+        $states = [];
+        while ($row = $this->dbHandle->fetchObject($result)) {
+            $states[] = $row->state;
+        }
+        $this->assertNotSame([], $states);
+        $this->assertSame([PluginState::Deactivated->value], array_values(array_unique($states)));
+    }
+
+    public function testApplyUpdatesSucceedsWhenAPluginDirectoryIsUnreadable(): void
+    {
+        $configuration = new Configuration($this->dbHandle);
+        $repository = new PluginRepository($configuration);
+        $this->assertTrue($repository->add('Away', '1.0.0', str_repeat('a', 64)));
+        $repository->changeState('Away', PluginState::Active);
+
+        $update = new Update(new System(), $configuration);
+        $update->version = '4.2.0-RC.1';
+        $update->pluginDirectory = sys_get_temp_dir() . '/pmf-update-plugins-missing';
+
+        $this->assertTrue($update->applyUpdates());
+        $this->assertSame([], $update->getDeactivatedPlugins());
+        $this->assertSame(PluginState::Active, $repository->find('Away')?->state);
+    }
+
+    public function testApplyUpdatesWithoutPluginsLeavesThePluginDirectoryAlone(): void
+    {
+        $this->update->version = '4.2.0-RC.1';
+        $this->update->pluginDirectory = sys_get_temp_dir() . '/pmf-update-plugins-none';
+
+        $this->assertTrue($this->update->applyUpdates());
+        $this->assertSame([], $this->update->getDeactivatedPlugins());
+        $this->assertDirectoryDoesNotExist($this->update->pluginDirectory);
+    }
+
+    public function testADryRunDeactivatesNoPlugin(): void
+    {
+        $this->update->version = '4.2.0-RC.1';
+        $this->update->dryRun = true;
+        $this->update->pluginDirectory = sys_get_temp_dir() . '/pmf-update-plugins-none';
+
+        $this->assertTrue($this->update->applyUpdates());
+        $this->assertSame([], $this->update->getDeactivatedPlugins());
     }
 
     public function testApplyUpdatesAddsColumnsTheSchemaDefinesButNoMigrationWillRun(): void

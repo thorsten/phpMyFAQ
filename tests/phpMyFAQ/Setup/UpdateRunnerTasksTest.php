@@ -10,6 +10,7 @@ use phpMyFAQ\Setup\Migration\AbstractMigration;
 use phpMyFAQ\Setup\Migration\MigrationRegistry;
 use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\System;
+use phpMyFAQ\Translation;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -333,6 +334,35 @@ final class UpdateRunnerTasksTest extends TestCase
         $this->assertStringContainsString('No migrations were applied.', $rendered);
         $this->assertStringContainsString('Database successfully updated.', $rendered);
         $this->assertFalse($this->configuration->get('main.maintenanceMode'));
+    }
+
+    public function testTheDeactivatedPluginsAreNamedInTheConsoleOutput(): void
+    {
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage('en')
+            ->setCurrentLanguage('en')
+            ->setMultiByteLanguage();
+        new ReflectionMethod(UpdateRunner::class, 'displayDeactivatedPlugins')->invoke(
+            $this->runner(),
+            $this->style(),
+            ['Alpha', 'Beta'],
+        );
+
+        $rendered = $this->output->fetch();
+        $this->assertStringContainsString('Alpha, Beta', $rendered);
+        $this->assertStringNotContainsString('msgPluginsDeactivatedByUpdate', $rendered);
+    }
+
+    public function testNothingIsShownWhenNoPluginWasDeactivated(): void
+    {
+        new ReflectionMethod(UpdateRunner::class, 'displayDeactivatedPlugins')->invoke(
+            $this->runner(),
+            $this->style(),
+            [],
+        );
+
+        $this->assertSame('', $this->output->fetch());
     }
 
     public function testCleanupRemovesTheExtractedPackageAndTheArchives(): void

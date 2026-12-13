@@ -27,6 +27,7 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filesystem\Filesystem;
 use phpMyFAQ\Forms;
+use phpMyFAQ\Plugin\PluginCompatibilityCheck;
 use phpMyFAQ\Setup\Installation\DefaultDataSeeder;
 use phpMyFAQ\Setup\Installation\SchemaInstaller;
 use phpMyFAQ\Setup\Migration\AbstractMigration;
@@ -75,6 +76,12 @@ class Update extends AbstractSetup
 
     private MigrationExecutor $migrationExecutor;
 
+    /** The directory the plugins live in; a test points it somewhere else. */
+    public string $pluginDirectory;
+
+    /** @var list<string> */
+    private array $deactivatedPlugins = [];
+
     public function __construct(
         protected System $system,
         private readonly Configuration $configuration,
@@ -88,6 +95,7 @@ class Update extends AbstractSetup
             $this->migrationTracker,
             new Filesystem((string) PMF_ROOT_DIR),
         );
+        $this->pluginDirectory = PMF_CONTENT_DIR . '/plugins';
     }
 
     /**
@@ -252,6 +260,7 @@ class Update extends AbstractSetup
         $this->runPostMigrationTasks();
         $this->createMissingTables();
         $this->executeQueries();
+        $this->deactivateIncompatiblePlugins();
         $this->updateVersion();
 
         return true;
@@ -471,12 +480,41 @@ class Update extends AbstractSetup
      */
     private function updateVersion(): void
     {
-        $installedCode = new SystemFileVersion((string) new \ReflectionClass(System::class)->getFileName());
+        $installedCode = $this->installedCode();
 
         $this->configuration->update([
             'main.currentApiVersion' => $installedCode->apiVersion() ?? System::getApiVersion(),
         ]);
         $this->configuration->update(['main.currentVersion' => $installedCode->version() ?? System::getVersion()]);
+    }
+
+    private function installedCode(): SystemFileVersion
+    {
+        return new SystemFileVersion((string) new \ReflectionClass(System::class)->getFileName());
+    }
+
+    /**
+     * Runs after the migrations created the plugin table and before the new version is stored, so no
+     * request of the new version loads a plugin that does not support it. None of its code runs and
+     * nothing here can fail the update.
+     */
+    private function deactivateIncompatiblePlugins(): void
+    {
+        $this->deactivatedPlugins = PluginCompatibilityCheck::afterUpdate(
+            $this->configuration,
+            $this->pluginDirectory,
+            $this->installedCode()->version() ?? System::getVersion(),
+        );
+    }
+
+    /**
+     * The plugins the last applyUpdates() deactivated because they do not support the new version.
+     *
+     * @return list<string>
+     */
+    public function getDeactivatedPlugins(): array
+    {
+        return $this->deactivatedPlugins;
     }
 
     /**
