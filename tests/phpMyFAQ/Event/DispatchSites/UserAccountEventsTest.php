@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Event\DispatchSites;
 
+use phpMyFAQ\Auth\AuthException;
 use phpMyFAQ\Event\User\UserDeleted;
 use phpMyFAQ\Event\User\UserRegistered;
 use phpMyFAQ\Event\User\UserUpdated;
@@ -13,7 +14,6 @@ use phpMyFAQ\User\UserData;
 use phpMyFAQ\User\UserEvents;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
-use Throwable;
 
 #[CoversClass(User::class)]
 #[CoversClass(UserData::class)]
@@ -48,16 +48,26 @@ final class UserAccountEventsTest extends DispatchSiteTestCase
     public function testAnAccountThatCouldNotBeStoredDispatchesNoUserRegistered(): void
     {
         $user = new User($this->configuration);
-        // The INSERT into faquser fails; the later statements of createUser() still run.
+        // The INSERT into faquser fails, the later statements of createUser() still run.
         $this->breakColumn('faquser', 'member_since');
 
+        $this->assertFalse($user->createUser(self::LOGIN, self::PASSWORD));
+        $this->assertSame([], $this->events->of(UserRegistered::class));
+    }
+
+    public function testACreateThatFailsHalfwayDispatchesNothing(): void
+    {
+        $user = new User($this->configuration);
+        // The rows in faquser and faquserdata are written, the login row in faquserlogin cannot be.
+        $this->breakColumn('faquserlogin', 'pass');
+
         try {
-            $created = $user->createUser(self::LOGIN, self::PASSWORD);
-        } catch (Throwable) {
-            $created = false;
+            $user->createUser(self::LOGIN, self::PASSWORD);
+            $this->fail('createUser() must refuse an account whose login row cannot be written.');
+        } catch (AuthException $exception) {
+            $this->assertStringContainsString('pass', $exception->getMessage());
         }
 
-        $this->assertFalse($created);
         $this->assertSame([], $this->events->of(UserRegistered::class));
     }
 
