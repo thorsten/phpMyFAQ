@@ -39,7 +39,6 @@ use phpMyFAQ\EventListener\WebExceptionListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Plugin\NonThrowingLogger;
-use phpMyFAQ\Plugin\PluginRegistrations;
 use phpMyFAQ\Plugin\PluginRoutes;
 use phpMyFAQ\Plugin\RouteContext;
 use phpMyFAQ\Routing\AttributeRouteLoader;
@@ -208,7 +207,7 @@ class Kernel implements HttpKernelInterface
         $cacheDir = (string) Environment::get('ROUTING_CACHE_DIR', (string) PMF_ROOT_DIR . '/cache/routes');
 
         $configuration = $this->installedConfiguration();
-        $registrations = $this->pluginRegistrations($configuration);
+        $registrations = $configuration instanceof Configuration ? PluginRoutes::registrationsOf($configuration) : [];
         $build = function () use ($configuration, $registrations): RouteCollection {
             $context = RouteContext::tryFrom($this->routingContext);
             $pluginRoutes =
@@ -243,21 +242,6 @@ class Kernel implements HttpKernelInterface
         }
 
         return $configuration instanceof Configuration ? $configuration : null;
-    }
-
-    /**
-     * What the active plugins registered; loads them. Without an active plugin it is one query
-     * and the core routes are built exactly as before.
-     *
-     * @return array<string, PluginRegistrations>
-     */
-    private function pluginRegistrations(?Configuration $configuration): array
-    {
-        try {
-            return $configuration?->getPluginManager()->registrations() ?? [];
-        } catch (\Throwable) {
-            return [];
-        }
     }
 
     private function createHttpKernel(ContainerInterface $container, RouteCollection $routes): HttpKernel

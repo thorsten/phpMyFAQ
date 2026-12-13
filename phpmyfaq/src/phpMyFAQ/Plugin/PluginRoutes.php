@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Routing\AttributeRouteLoader;
 use phpMyFAQ\Security\AccessRequirement;
 use Psr\Log\LoggerInterface;
@@ -67,6 +68,26 @@ final readonly class PluginRoutes
         }
 
         return $routes;
+    }
+
+    /**
+     * What the active plugins registered; loads them. Never throws: a plugin manager that fails
+     * is logged and leaves the core routes only. Without an active plugin it is one query.
+     *
+     * @return array<string, PluginRegistrations>
+     */
+    public static function registrationsOf(Configuration $configuration): array
+    {
+        try {
+            return $configuration->getPluginManager()->registrations();
+        } catch (Throwable $throwable) {
+            new NonThrowingLogger($configuration->getLogger())->error(
+                sprintf('The routes of the active plugins were not loaded: %s', $throwable->getMessage()),
+                ['exception' => $throwable],
+            );
+
+            return [];
+        }
     }
 
     public static function pathPrefix(string $slug, RouteContext $context): string

@@ -36,9 +36,10 @@ use Throwable;
  * skipped, and so are the directories the plugin registered for other contexts.
  *
  * No file is included here. The class name follows from the path of the file (PSR-4 below
- * phpMyFAQ\Plugin\<Name>\), and the class is loaded through the autoloaders, so only the plugin
- * autoloader of PluginLoader can include it, with its checks. A class counts only when it was
- * declared in exactly the file it was derived from.
+ * phpMyFAQ\Plugin\<Name>\). A file is handed to the autoloaders only when its text shows a plain
+ * class file (PluginClassFile): a view or helper script with top-level code is never included.
+ * Only the plugin autoloader of PluginLoader can then include it, with its checks. A class counts
+ * only when it was declared in exactly the file it was derived from.
  */
 final readonly class PluginControllerClasses
 {
@@ -192,12 +193,17 @@ final readonly class PluginControllerClasses
             return null;
         }
 
+        $violation = $this->classFileViolation($file, $class);
+        if ($violation !== null) {
+            $this->warn(sprintf('the file "%s" was not loaded: %s', $file, $violation));
+
+            return null;
+        }
+
         try {
-            $declared = PluginOutput::discard(
-                $this->manifest->name,
-                $this->logger,
-                static fn(): bool => class_exists($class) || interface_exists($class) || trait_exists($class),
-            );
+            $declared = PluginOutput::discard($this->manifest->name, $this->logger, static fn(): bool => class_exists(
+                $class,
+            ));
         } catch (Throwable $throwable) {
             $this->warn(sprintf('loading the class "%s" failed: %s', $class, $throwable->getMessage()));
 
@@ -217,6 +223,32 @@ final readonly class PluginControllerClasses
         }
 
         return $reflection->isInstantiable() ? $reflection : null;
+    }
+
+    /**
+     * Why the file may not be included, judged from its text alone (PluginClassFile): only a file
+     * that declares nothing but the class is handed to the autoloader.
+     */
+    private function classFileViolation(string $file, string $class): ?string
+    {
+        $code = self::probe(static fn(): string|false => file_get_contents(
+            $file,
+            use_include_path: false,
+            context: null,
+            offset: 0,
+            length: PluginClassFile::MAX_BYTES + 1,
+        ));
+        if (!is_string($code)) {
+            return 'it cannot be read';
+        }
+
+        $separator = strrpos($class, needle: '\\');
+
+        return PluginClassFile::violation(
+            $code,
+            substr($class, offset: 0, length: (int) $separator),
+            substr($class, offset: (int) $separator + 1),
+        );
     }
 
     /**

@@ -298,6 +298,146 @@ class RouteCacheManagerTest extends TestCase
         $this->cacheManager->getRoutes('admin', static fn(): RouteCollection => new RouteCollection(), "abc\n");
     }
 
+    /**
+     * Runs the call the way the application does: Core\Error turns every PHP warning into an
+     * ErrorException, so a warning of the cache manager would fail the request.
+     */
+    private function withWarningsAsExceptions(callable $call): mixed
+    {
+        set_error_handler(static function (int $level, string $message, string $file, int $line): never {
+            throw new \ErrorException($message, 0, $level, $file, $line);
+        });
+
+        try {
+            return $call();
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    private static function oneRoute(): RouteCollection
+    {
+        $routes = new RouteCollection();
+        $routes->add('test.route', new Route('/test'));
+
+        return $routes;
+    }
+
+    public function testAnOtherVariantThatCannotBeRemovedDoesNotFailTheRequest(): void
+    {
+        // A directory where a variant file was (or a file another request removed a moment ago)
+        mkdir($this->cacheDir . '/routes_admin_aaaaaaaaaaaa.php');
+
+        $routes = $this->withWarningsAsExceptions(fn(): RouteCollection => $this->cacheManager->getRoutes(
+            'admin',
+            self::oneRoute(...),
+            'bbbbbbbbbbbb',
+        ));
+
+        $this->assertNotNull($routes->get('test.route'));
+        $this->assertFileExists($this->cacheDir . '/routes_admin_bbbbbbbbbbbb.php');
+    }
+
+    public function testAVariantFileRemovedBetweenTwoWritersDoesNotFailTheSecond(): void
+    {
+        $other = new RouteCacheManager($this->cacheDir, false);
+        $this->cacheManager->getRoutes('admin', self::oneRoute(...), 'aaaaaaaaaaaa');
+        // The first writer removes the variant the second one is about to remove as well
+        $other->getRoutes('admin', self::oneRoute(...), 'bbbbbbbbbbbb');
+
+        $routes = $this->withWarningsAsExceptions(fn(): RouteCollection => $this->cacheManager->getRoutes(
+            'admin',
+            self::oneRoute(...),
+            'cccccccccccc',
+        ));
+
+        $this->assertNotNull($routes->get('test.route'));
+        $this->assertSame(
+            [$this->cacheDir . '/routes_admin_cccccccccccc.php'],
+            glob($this->cacheDir . '/routes_admin*'),
+        );
+    }
+
+    public function testACacheFileThatCannotBeReadOrReplacedMeansBuildingTheRoutes(): void
+    {
+        mkdir($this->cacheDir . '/routes_admin.php');
+        $calls = 0;
+
+        $loader = static function () use (&$calls): RouteCollection {
+            $calls++;
+
+            return self::oneRoute();
+        };
+
+        $routes = $this->withWarningsAsExceptions(fn(): RouteCollection => $this->cacheManager->getRoutes(
+            'admin',
+            $loader,
+        ));
+
+        $this->assertSame(1, $calls);
+        $this->assertNotNull($routes->get('test.route'));
+        $this->assertSame([$this->cacheDir . '/routes_admin.php'], glob($this->cacheDir . '/*'));
+        $this->assertSame([], glob($this->cacheDir . '/*.tmp'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function brokenCacheFiles(): iterable
+    {
+        yield 'syntax error' => ['<?php this is not { php'];
+        yield 'torn file' => ["<?php\n\nuse Symfony\\Component\\Routing\\Route;\n\$routes = new Symfony\\Component\\Routing\\RouteCollection();\n\$routes->add('x', new Route("];
+        yield 'wrong structure' => ['<?php return [\'test.route\' => \'/test\'];'];
+        yield 'object of another class' => ['<?php return new \\stdClass();'];
+        yield 'throws' => ['<?php throw new \\RuntimeException(\'broken cache\');'];
+        yield 'empty file' => [''];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('brokenCacheFiles')]
+    public function testABrokenCacheFileMeansBuildingTheRoutesAndReplacingIt(string $contents): void
+    {
+        file_put_contents($this->cacheDir . '/routes_admin.php', $contents);
+        $calls = 0;
+
+        $loader = static function () use (&$calls): RouteCollection {
+            $calls++;
+
+            return self::oneRoute();
+        };
+
+        $routes = $this->withWarningsAsExceptions(fn(): RouteCollection => $this->cacheManager->getRoutes(
+            'admin',
+            $loader,
+        ));
+
+        $this->assertSame(1, $calls);
+        $this->assertNotNull($routes->get('test.route'));
+        $this->assertNotNull(new RouteCacheManager($this->cacheDir, false)->getRoutes(
+            'admin',
+            static fn(): RouteCollection => new RouteCollection(),
+        )->get('test.route'));
+    }
+
+    public function testTheCacheIsWrittenAtomicallyWithoutLeavingTemporaryFiles(): void
+    {
+        $this->cacheManager->getRoutes('admin', self::oneRoute(...), 'aaaaaaaaaaaa');
+
+        $this->assertSame([$this->cacheDir . '/routes_admin_aaaaaaaaaaaa.php'], glob($this->cacheDir . '/*'));
+    }
+
+    public function testACacheDirectoryThatCannotBeCreatedMeansNoCache(): void
+    {
+        $blocker = $this->cacheDir . '/blocker';
+        file_put_contents($blocker, '');
+
+        $routes = $this->withWarningsAsExceptions(static fn(): RouteCollection => new RouteCacheManager(
+            $blocker . '/routes',
+            false,
+        )->getRoutes('admin', self::oneRoute(...)));
+
+        $this->assertNotNull($routes->get('test.route'));
+    }
+
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {

@@ -21,12 +21,20 @@ namespace phpMyFAQ\Routing;
 
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
+use Throwable;
 
 /**
  * Class RouteCacheManager
  *
  * Manages route caching for improved performance in production.
  * Caches compiled RouteCollection to a PHP file and handles cache invalidation.
+ *
+ * The cache never fails a request: a cache file that is missing, unreadable, torn, does not parse
+ * or holds no route collection is a cache miss, and a cache file that cannot be written or removed
+ * leaves the routes uncached. Concurrent requests race on these files, and Core\Error turns every
+ * PHP warning into an exception, so every filesystem call runs under a handler that swallows
+ * warnings. A cache file is written to a temporary file and renamed over the target, so a reader
+ * never sees half of it.
  */
 class RouteCacheManager
 {
@@ -38,10 +46,12 @@ class RouteCacheManager
     ) {
         $this->cacheDir = rtrim(string: $cacheDir, characters: '/');
 
-        // Create a cache directory if it doesn't exist
-        if (!is_dir($this->cacheDir)) {
-            mkdir(directory: $this->cacheDir, permissions: 0o755, recursive: true);
-        }
+        // Create a cache directory if it doesn't exist; without one the routes stay uncached
+        self::quietly(
+            fn(): bool => (
+                is_dir($this->cacheDir) || mkdir(directory: $this->cacheDir, permissions: 0o755, recursive: true)
+            ),
+        );
     }
 
     /**
@@ -60,7 +70,7 @@ class RouteCacheManager
 
         // In debug mode always reload; otherwise use the cache when it holds
         // a valid collection - a corrupted cache file falls through to reload.
-        if (!$this->debug && file_exists($cacheFile)) {
+        if (!$this->debug && self::quietly(static fn(): bool => file_exists($cacheFile))) {
             $cachedRoutes = $this->readCache($cacheFile);
             if ($cachedRoutes instanceof RouteCollection) {
                 return $cachedRoutes;
@@ -89,17 +99,11 @@ class RouteCacheManager
      */
     public function clear(): void
     {
-        $pattern = $this->cacheDir . '/routes_*.php';
-        $cacheFiles = glob($pattern);
+        $cacheFiles = self::quietly(fn(): array|false => glob($this->cacheDir . '/routes_*.php'));
 
-        if ($cacheFiles !== false) {
-            foreach ($cacheFiles as $file) {
-                if (!file_exists($file)) {
-                    continue;
-                }
-
-                unlink($file);
-            }
+        foreach (is_array($cacheFiles) ? $cacheFiles : [] as $file) {
+            // A broken symbolic link is left alone, as before
+            self::quietly(static fn(): bool => !file_exists($file) || unlink($file));
         }
     }
 
@@ -150,14 +154,15 @@ class RouteCacheManager
      */
     private function removeOtherVariants(string $context, string $currentCacheFile): void
     {
-        $candidates = glob($this->cacheDir . '/routes_' . $context . '_*.php');
+        $candidates = self::quietly(fn(): array|false => glob($this->cacheDir . '/routes_' . $context . '_*.php'));
 
-        foreach ([$this->getCacheFile($context), ...($candidates === false ? [] : $candidates)] as $file) {
-            if ($file === $currentCacheFile || !is_file($file)) {
+        foreach ([$this->getCacheFile($context), ...(is_array($candidates) ? $candidates : [])] as $file) {
+            if ($file === $currentCacheFile) {
                 continue;
             }
 
-            unlink($file);
+            // Another request may have removed it already; a file that stays is overwritten or ignored
+            self::quietly(static fn(): bool => unlink($file));
         }
     }
 
@@ -184,7 +189,25 @@ class RouteCacheManager
 
         $content .= PHP_EOL . 'return $routes;' . PHP_EOL;
 
-        file_put_contents($cacheFile, $content);
+        $temporaryFile = $cacheFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        $written = self::quietly(
+            static fn(): bool => (
+                file_put_contents($temporaryFile, $content) === strlen($content)
+                && rename($temporaryFile, $cacheFile)
+            ),
+        );
+
+        if ($written === true) {
+            self::quietly(
+                static fn(): bool => (
+                    !function_exists('opcache_invalidate') || opcache_invalidate($cacheFile, force: true)
+                ),
+            );
+
+            return;
+        }
+
+        self::quietly(static fn(): bool => !file_exists($temporaryFile) || unlink($temporaryFile));
     }
 
     /**
@@ -223,12 +246,33 @@ class RouteCacheManager
      * Read route collection from a cache file.
      *
      * @param string $cacheFile The cache file path
-     * @return RouteCollection|null The cached routes, or null if the file is corrupted
+     * @return RouteCollection|null The cached routes, or null if the file is gone or corrupted
      */
     private function readCache(string $cacheFile): ?RouteCollection
     {
-        $routes = include $cacheFile;
+        $routes = self::quietly(static fn(): mixed => include $cacheFile);
 
         return $routes instanceof RouteCollection ? $routes : null;
+    }
+
+    /**
+     * Runs a filesystem step that may lose a race or fail: warnings are swallowed, and anything
+     * thrown (including a ParseError of a broken cache file) yields null.
+     *
+     * @template T
+     * @param callable(): T $step
+     * @return T|null
+     */
+    private static function quietly(callable $step): mixed
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return $step();
+        } catch (Throwable) {
+            return null;
+        } finally {
+            restore_error_handler();
+        }
     }
 }
