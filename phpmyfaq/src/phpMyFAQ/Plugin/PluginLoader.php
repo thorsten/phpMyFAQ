@@ -29,11 +29,13 @@ use Throwable;
  * The only place that includes plugin code. Callers decide whether a plugin may be loaded at all
  * (state, integrity, compatibility) and catch whatever the plugin throws.
  *
- * A file is included only when it is a regular file (no symbolic link) inside the plugin directory,
- * the plugin directory itself is no symbolic link, and, when plugin.json lists its files, the file
- * is one of them. Core\Error turns every PHP warning into an ErrorException, so these checks run
- * under an error handler that swallows warnings; the handler is restored before any plugin code runs.
- * Output of plugin code is discarded (PluginOutput).
+ * A file is included only when the plugin directory is no symbolic link and IncludablePluginFile
+ * found the file listed in the "files" of plugin.json with the hash it has right before the
+ * include. An entry file that fails this check is refused with PluginFileRefused; a class file the
+ * autoloader finds failing it is not included, and the violation is logged. Core\Error turns every
+ * PHP warning into an ErrorException, so these checks run under an error handler that swallows
+ * warnings; the handler is restored before any plugin code runs. Output of plugin code is
+ * discarded (PluginOutput).
  *
  * A plugin stays autoloadable only after a successful load() and until forget() or reset(); a failed
  * load() puts the registry back as it was before the call. PHP cannot undeclare a class: classes a
@@ -41,7 +43,8 @@ use Throwable;
  * SHA-256 of every plugin file it included and refuses to load a plugin again once one of those
  * files changed on disk, because the old code would run under the new manifest. Such a plugin needs
  * a new PHP process: with PHP-FPM or CGI the next request is one, a FrankenPHP worker has to be
- * restarted. forget() and reset() keep that record.
+ * restarted. forget() and reset() keep that record; IncludablePluginFile::currentHash() hashes each
+ * recorded file again only when its file state changed.
  */
 final class PluginLoader
 {
@@ -50,7 +53,7 @@ final class PluginLoader
     /** @var array<string, array{PluginManifest, string, LoggerInterface}> namespace prefix => manifest, real directory, logger */
     private static array $plugins = [];
 
-    /** @var array<string, array<string, string>> namespace prefix => real path of an included file => its SHA-256 */
+    /** @var array<string, array<string, string>> namespace prefix => real path of an included file => "sha256:<hex>" */
     private static array $included = [];
 
     private static ?Closure $autoloader = null;
@@ -63,8 +66,9 @@ final class PluginLoader
 
     /**
      * @throws StalePluginCode when code of another version of the plugin is already loaded
-     * @throws PluginException when the plugin directory or the entry file may not be included, the
-     *     entry class is missing, declared elsewhere or no Plugin; and whatever the plugin throws
+     * @throws PluginFileRefused when the entry file is not listed in plugin.json with its current hash
+     * @throws PluginException when the plugin directory may not be included, the entry class is
+     *     missing, declared elsewhere or no Plugin; and whatever the plugin throws
      */
     public function load(PluginManifest $manifest): LoadedPlugin
     {
@@ -116,15 +120,18 @@ final class PluginLoader
     private function instantiate(PluginManifest $manifest, string $realDirectory): LoadedPlugin
     {
         $entry = $manifest->entry;
-        $entryFile = self::includableFile($manifest, $realDirectory, basename($manifest->entryFile()));
+        $entryFile = IncludablePluginFile::resolve($manifest, $realDirectory, basename($manifest->entryFile()));
         if (!is_string($entryFile)) {
-            throw new PluginException(sprintf(
-                'The entry class "%s" of plugin "%s" was not loaded: the file "%s" %s.',
-                $entry,
-                $manifest->name,
-                $manifest->entryFile(),
-                $entryFile->reason,
-            ));
+            throw new PluginFileRefused(
+                sprintf(
+                    'The entry class "%s" of plugin "%s" was not loaded: the file "%s" %s.',
+                    $entry,
+                    $manifest->name,
+                    $manifest->entryFile(),
+                    $entryFile->reason,
+                ),
+                $entryFile->kind ?? IntegrityViolationKind::Unavailable,
+            );
         }
 
         $declaredBefore = class_exists($entry, autoload: false);
@@ -216,7 +223,7 @@ final class PluginLoader
     private static function refuseChangedCode(PluginManifest $manifest): void
     {
         foreach (self::$included[$manifest->namespacePrefix()] ?? [] as $file => $hash) {
-            if (!hash_equals($hash, self::hashOf($file))) {
+            if (!hash_equals($hash, IncludablePluginFile::currentHash($file))) {
                 throw self::alreadyLoaded($manifest, $file);
             }
         }
@@ -229,51 +236,6 @@ final class PluginLoader
             $manifest->name,
             $file,
         ));
-    }
-
-    private static function hashOf(string $file): string
-    {
-        set_error_handler(static fn(): bool => true);
-
-        try {
-            $hash = is_file($file) && is_readable($file) ? hash_file('sha256', $file) : false;
-        } finally {
-            restore_error_handler();
-        }
-
-        return $hash === false ? '' : $hash;
-    }
-
-    /**
-     * The real path of a file the loader may include, or why it may not.
-     */
-    private static function includableFile(
-        PluginManifest $manifest,
-        string $realDirectory,
-        string $relativePath,
-    ): string|ExcludedFile {
-        if ($manifest->files !== [] && !array_key_exists($relativePath, $manifest->files)) {
-            return new ExcludedFile('is not listed in the "files" of plugin.json');
-        }
-
-        $file = $manifest->directory . '/' . $relativePath;
-        set_error_handler(static fn(): bool => true);
-
-        try {
-            $realFile = match (true) {
-                is_link($file) => new ExcludedFile('is a symbolic link'),
-                !is_file($file) => new ExcludedFile('does not exist or is not a regular file'),
-                default => realpath($file),
-            };
-        } finally {
-            restore_error_handler();
-        }
-
-        if (is_string($realFile) && str_starts_with($realFile, $realDirectory . DIRECTORY_SEPARATOR)) {
-            return $realFile;
-        }
-
-        return $realFile instanceof ExcludedFile ? $realFile : new ExcludedFile('lies outside the plugin directory');
     }
 
     /**
@@ -313,12 +275,43 @@ final class PluginLoader
             }
 
             $relativePath = str_replace('\\', replace: '/', subject: $relativeClass) . '.php';
-            $file = self::includableFile($manifest, $realDirectory, $relativePath);
+            $file = IncludablePluginFile::resolve($manifest, $realDirectory, $relativePath);
             if (is_string($file)) {
                 PluginOutput::discard($manifest->name, $logger, static fn() => self::includeFile($prefix, $file));
+
+                return;
+            }
+
+            if ($file->isViolation()) {
+                self::reportExcluded($logger, $manifest, $relativePath, $class, $file);
             }
 
             return;
+        }
+    }
+
+    /**
+     * The autoloader runs inside class_exists() and "new" of any caller: a logger that fails must
+     * not turn a declined class into an exception there.
+     */
+    private static function reportExcluded(
+        LoggerInterface $logger,
+        PluginManifest $manifest,
+        string $relativePath,
+        string $class,
+        ExcludedFile $excluded,
+    ): void {
+        $message = sprintf(
+            'A file of plugin "%s" was not included: "%s" %s.',
+            $manifest->name,
+            $relativePath,
+            $excluded->reason,
+        );
+
+        try {
+            $logger->error($message, ['plugin' => $manifest->name, 'file' => $relativePath, 'class' => $class]);
+        } catch (Throwable) {
+            error_log('phpMyFAQ: ' . $message);
         }
     }
 
@@ -327,7 +320,7 @@ final class PluginLoader
      */
     private static function includeFile(string $prefix, string $file): void
     {
-        self::$included[$prefix][$file] = self::hashOf($file);
+        self::$included[$prefix][$file] = IncludablePluginFile::currentHash($file);
 
         (static function (string $file): void {
             require_once $file;

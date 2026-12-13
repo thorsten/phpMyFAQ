@@ -352,6 +352,27 @@ final class PluginManagerTest extends TestCase
         $this->assertFalse(class_exists($manifest->entry, false));
     }
 
+    /**
+     * The stored hash vouches for plugin.json and the entry file; the loader still includes the
+     * entry file only when plugin.json lists it with its hash.
+     */
+    public function testAnEntryFileThatPluginJsonDoesNotListDeactivatesThePluginWithoutRunningItsCode(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePlugin($name, files: ['Other.txt' => 'other']);
+        $this->writeManifest($name, ['files' => $this->fileHashes($name, ['Other.txt'])]);
+        $manifest = PluginManifest::fromFile($this->pluginRoot . '/' . $name . '/plugin.json');
+        $this->record($manifest, PluginState::Active);
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $installed = $this->repository->find($name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('not listed', (string) $installed?->deactivationReason);
+        $this->assertFalse(class_exists($manifest->entry, false));
+        $this->assertFalse($this->isAutoloadable($manifest));
+    }
+
     public function testARowWithAnInvalidNameNeverReachesTheFileSystem(): void
     {
         $this->repository->add('../../etc', '1.0.0', str_repeat('a', 64));
@@ -547,6 +568,7 @@ final class PluginManagerTest extends TestCase
 
         // A new version was activated while the old one is still declared in this process
         file_put_contents($manifest->entryFile(), "\n// version 1.1.0\n", FILE_APPEND);
+        $manifest = $this->relistFiles($manifest->name);
         $this->repository->changeVersion($manifest->name, '1.1.0', $manifest->hash());
 
         foreach ([1, 2, 3] as $request) {
@@ -621,7 +643,7 @@ final class PluginManagerTest extends TestCase
                 }
             }
             PHP);
-        $manifest = PluginManifest::fromFile($manifest->directory . '/plugin.json');
+        $manifest = $this->relistFiles($name);
         $healthy = $this->writePlugin($this->uniquePluginName('Quiet'));
         $this->record($manifest, PluginState::Active);
         $this->record($healthy, PluginState::Active);

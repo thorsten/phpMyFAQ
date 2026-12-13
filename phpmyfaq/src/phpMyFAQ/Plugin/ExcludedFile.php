@@ -20,12 +20,37 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 /**
- * @internal used by PluginLoader only
+ * A file that is not there and not listed is no violation: the autoloader is asked for classes
+ * that do not exist. Everything else is unavailable (missing, unreadable, not a regular file) or
+ * tampered with (not listed, a symbolic link, outside the plugin directory, another hash).
+ *
+ * @internal used by PluginLoader, IncludablePluginFile and PluginLanguageFiles only
  */
 final readonly class ExcludedFile
 {
-    public function __construct(
+    private function __construct(
         public string $reason,
+        public ?IntegrityViolationKind $kind,
     ) {
+    }
+
+    public static function absent(): self
+    {
+        return new self('does not exist and is not listed in the "files" of plugin.json', kind: null);
+    }
+
+    public static function unavailable(string $reason): self
+    {
+        return new self($reason, IntegrityViolationKind::Unavailable);
+    }
+
+    public static function tampered(string $reason): self
+    {
+        return new self($reason, IntegrityViolationKind::Tampered);
+    }
+
+    public function isViolation(): bool
+    {
+        return $this->kind !== null;
     }
 }

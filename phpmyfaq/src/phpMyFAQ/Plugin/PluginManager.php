@@ -340,6 +340,17 @@ class PluginManager
             ]);
 
             return;
+        } catch (PluginFileRefused $pluginFileRefused) {
+            // The entry file does not match plugin.json: as if the stored hash had not matched
+            PluginLoader::forget($installed->name);
+            $failures->refused(
+                $installed,
+                $pluginFileRefused->kind === IntegrityViolationKind::Tampered
+                    ? LoadRefusal::deactivation($pluginFileRefused->getMessage())
+                    : LoadRefusal::failure($pluginFileRefused->getMessage()),
+            );
+
+            return;
         } catch (Throwable $throwable) {
             PluginLoader::forget($installed->name);
             $failures->failed($installed->name, $throwable->getMessage());

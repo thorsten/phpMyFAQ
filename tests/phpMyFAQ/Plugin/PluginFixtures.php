@@ -43,7 +43,9 @@ trait PluginFixtures
         unlink($probe);
 
         if ($caseInsensitive) {
-            $this->markTestSkipped('The temporary directory is case-insensitive: two plugin directories whose names differ only in case cannot exist.');
+            $this->markTestSkipped(
+                'The temporary directory is case-insensitive: two plugin directories whose names differ only in case cannot exist.',
+            );
         }
     }
 
@@ -56,11 +58,17 @@ trait PluginFixtures
     }
 
     /**
+     * Unless the given keys contain "files", plugin.json lists the hash of every file in the plugin
+     * directory at this moment, as "phpmyfaq:plugin:hash" writes it: the loader includes no file
+     * that is not listed with its hash. A file written later has to be listed by calling this again.
+     *
      * @param array<string, mixed> $manifest keys that replace the defaults of plugin.json
      */
     private function writeManifest(string $name, array $manifest = []): void
     {
-        file_put_contents($this->pluginRoot . '/' . $name . '/plugin.json', json_encode([
+        $directory = $this->pluginRoot . '/' . $name;
+        file_put_contents($directory . '/plugin.json', json_encode([
+            'files' => array_key_exists('files', $manifest) ? [] : $this->hashesOfAllFiles($directory),
             'name' => $name,
             'version' => '1.0.0',
             'description' => 'A test plugin.',
@@ -70,6 +78,52 @@ trait PluginFixtures
             'capabilities' => ['migrations', 'permissions', 'settings'],
             ...$manifest,
         ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * Lists the files of the plugin in its plugin.json again, after a test changed or added files,
+     * as the plugin author would by running "phpmyfaq:plugin:hash". Every other key stays.
+     */
+    private function relistFiles(string $name): PluginManifest
+    {
+        $manifestFile = $this->pluginRoot . '/' . $name . '/plugin.json';
+        /** @var array<string, mixed> $manifest */
+        $manifest = json_decode((string) file_get_contents($manifestFile), true, 512, JSON_THROW_ON_ERROR);
+        $manifest['files'] = $this->hashesOfAllFiles($this->pluginRoot . '/' . $name);
+        file_put_contents($manifestFile, json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
+
+        return PluginManifest::fromFile($manifestFile);
+    }
+
+    /**
+     * The hashes of every regular file below the directory except plugin.json, as
+     * PluginFileHashes::compute() lists them. Unlike compute() it does not refuse a symbolic link a
+     * test put there before: the link is left out of the list, as is anything not a regular file.
+     *
+     * @return array<string, string>
+     */
+    private function hashesOfAllFiles(string $directory): array
+    {
+        $root = (string) realpath($directory);
+        $hashes = [];
+        $entries = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(
+            $root,
+            \FilesystemIterator::SKIP_DOTS,
+        ));
+        foreach ($entries as $entry) {
+            if (!$entry instanceof \SplFileInfo || $entry->isLink() || !$entry->isFile()) {
+                continue;
+            }
+
+            $relativePath = str_replace(DIRECTORY_SEPARATOR, '/', substr($entry->getPathname(), strlen($root) + 1));
+            if ($relativePath !== PluginManifest::FILE_NAME) {
+                $hashes[$relativePath] = 'sha256:' . hash_file('sha256', $entry->getPathname());
+            }
+        }
+
+        ksort($hashes, SORT_STRING);
+
+        return $hashes;
     }
 
     /**

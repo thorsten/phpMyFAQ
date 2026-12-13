@@ -23,6 +23,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(PluginOutput::class)]
 #[UsesClass(RegistrationRefusal::class)]
 #[UsesClass(NonThrowingLogger::class)]
+#[UsesClass(PluginFileHashes::class)]
+#[UsesClass(IncludablePluginFile::class)]
+#[UsesClass(ExcludedFile::class)]
 final class PluginTranslationsTest extends TestCase
 {
     use PluginRegistrationsTestTrait;
@@ -61,9 +64,28 @@ final class PluginTranslationsTest extends TestCase
         }
 
         return new PluginRegistrations(
-            manifest: $manifest,
+            manifest: $this->listingItsFiles($manifest),
             translationDirectories: [$manifest->directory . '/translations'],
         );
+    }
+
+    /**
+     * The manifest with the "files" block of its directory as it is now: a language file is plugin
+     * code and included only when plugin.json lists it with its hash.
+     */
+    private function listingItsFiles(PluginManifest $manifest): PluginManifest
+    {
+        return PluginManifest::fromArray([
+            'name' => $manifest->name,
+            'version' => $manifest->version,
+            'phpmyfaq' => $manifest->phpMyFaqRange,
+            'entry' => $manifest->entry,
+            'capabilities' => array_map(
+                static fn(PluginCapability $capability): string => $capability->value,
+                $manifest->capabilities,
+            ),
+            'files' => PluginFileHashes::compute($manifest->directory),
+        ], $manifest->directory);
     }
 
     /**
@@ -231,5 +253,35 @@ final class PluginTranslationsTest extends TestCase
         Translation::create()->setTranslationsDir(PMF_TRANSLATION_DIR)->setDefaultLanguage('en')->setCurrentLanguage('en');
 
         self::assertNull(Translation::get('plugin.worker.menu'));
+    }
+
+    public function testALanguageFileThatChangedSinceItWasListedIsSkippedAndLogged(): void
+    {
+        $plugin = $this->plugin('Changed', ['language_en.php' => "<?php\n\$PMF_LANG['menu'] = 'listed';\n"]);
+        file_put_contents(
+            $plugin->translationDirectories[0] . '/language_en.php',
+            "<?php\n\$PMF_LANG['menu'] = 'replaced';\n",
+        );
+
+        $this->register(['Changed' => $plugin]);
+
+        self::assertNull(Translation::get('plugin.changed.menu'));
+        self::assertTrue($this->log->hasWarningThatContains('does not match its hash'));
+    }
+
+    public function testALanguageFileThatIsNotListedIsSkippedAndLogged(): void
+    {
+        $plugin = $this->plugin('Dropped', ['language_en.php' => "<?php\n\$PMF_LANG['menu'] = 'listed';\n"]);
+        file_put_contents(
+            $plugin->translationDirectories[0] . '/language_de.php',
+            "<?php\n\$PMF_LANG['menu'] = 'dropped';\n",
+        );
+
+        $this->register(['Dropped' => $plugin]);
+
+        self::assertSame('listed', Translation::get('plugin.dropped.menu'));
+        self::assertTrue($this->log->hasWarningThatContains('not listed'));
+        Translation::getInstance()->setCurrentLanguage('de');
+        self::assertNotSame('dropped', Translation::get('plugin.dropped.menu'));
     }
 }

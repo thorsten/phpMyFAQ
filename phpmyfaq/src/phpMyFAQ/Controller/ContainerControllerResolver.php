@@ -28,6 +28,7 @@ use phpMyFAQ\Plugin\PluginServices;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ControllerResolver;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 class ContainerControllerResolver extends ControllerResolver
@@ -47,6 +48,15 @@ class ContainerControllerResolver extends ControllerResolver
         // resolve it from the container BEFORE the parent tries to instantiate with `new`.
         if (is_string($controllerAttr) && str_contains($controllerAttr, '::')) {
             [$class, $method] = explode('::', $controllerAttr, limit: 2);
+            if (!class_exists($class) && str_starts_with($class, 'phpMyFAQ\\Plugin\\')) {
+                // A cached route of a plugin whose controller file the plugin autoloader declined
+                // (not listed in plugin.json with its hash); the autoloader logged why
+                throw new NotFoundHttpException(sprintf(
+                    'The controller of the plugin route "%s" cannot be loaded.',
+                    $request->getPathInfo(),
+                ));
+            }
+
             if (class_exists($class)) {
                 $instance = $this->container->has($class)
                     ? $this->container->get($class)

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 use ErrorException;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use ParseError;
 use phpMyFAQ\Configuration;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -117,6 +119,7 @@ final class PluginLoaderTest extends TestCase
             $this->pluginRoot . '/' . $name . '/' . $name . 'Plugin.php',
             sprintf("<?php\n\nnamespace phpMyFAQ\\Plugin\\%s;\n\nfinal class %sPlugin\n{\n}\n", $name, $name),
         );
+        $manifest = $this->relistFiles($name);
 
         $this->expectException(PluginException::class);
         $this->expectExceptionMessage('does not implement');
@@ -129,6 +132,7 @@ final class PluginLoaderTest extends TestCase
         $name = $this->uniquePluginName();
         $manifest = $this->writePlugin($name);
         file_put_contents($this->pluginRoot . '/' . $name . '/' . $name . 'Plugin.php', "<?php\n");
+        $manifest = $this->relistFiles($name);
 
         $this->expectException(PluginException::class);
         $this->expectExceptionMessage('was not found');
@@ -149,6 +153,7 @@ final class PluginLoaderTest extends TestCase
         rename($entryFile, $foreignFile);
         require $foreignFile;
         file_put_contents($entryFile, "<?php\nthrow new \\RuntimeException('The entry file was included.');\n");
+        $manifest = $this->relistFiles($name);
 
         $this->expectException(PluginException::class);
         $this->expectExceptionMessage('is not declared in its entry file');
@@ -287,6 +292,7 @@ final class PluginLoaderTest extends TestCase
         $name = $this->uniquePluginName();
         $manifest = $this->writePlugin($name);
         file_put_contents($this->pluginRoot . '/' . $name . '/' . $name . 'Plugin.php', "<?php\nfinal class {\n");
+        $manifest = $this->relistFiles($name);
 
         $this->expectException(ParseError::class);
 
@@ -307,6 +313,7 @@ final class PluginLoaderTest extends TestCase
                 $name,
             ),
         );
+        $manifest = $this->relistFiles($name);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('constructor failed');
@@ -459,6 +466,7 @@ final class PluginLoaderTest extends TestCase
                 (string) file_get_contents($manifest->entryFile()),
             ),
         );
+        $this->relistFiles($name);
         $handler = new \Monolog\Handler\TestHandler();
         $level = ob_get_level();
 
@@ -541,6 +549,135 @@ final class PluginLoaderTest extends TestCase
         } catch (StalePluginCode $pluginException) {
             $this->assertStringContainsString('restart the worker', $pluginException->getMessage());
             $this->assertStringContainsString('with PHP-FPM or CGI', $pluginException->getMessage());
+        }
+    }
+
+    // ---- every file is hashed against plugin.json right before it is included -----------------
+
+    private function loaderLoggingTo(TestHandler $log): PluginLoader
+    {
+        return new PluginLoader($this->createStub(Configuration::class), new Logger('test', [$log]));
+    }
+
+    /**
+     * @return array{PluginManifest, string} the manifest and the name of the class in Helper.php
+     */
+    private function writePluginWithHelper(string $name, string $relativePath = 'Helper.php'): array
+    {
+        $namespace = 'phpMyFAQ\\Plugin\\' . $name . (dirname($relativePath) === '.' ? '' : '\\' . dirname($relativePath));
+        $this->writePlugin($name);
+        mkdir(dirname($this->pluginRoot . '/' . $name . '/' . $relativePath), 0o777, true);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/' . $relativePath,
+            sprintf("<?php\nnamespace %s;\nfinal class Helper {}\n", $namespace),
+        );
+
+        return [$this->relistFiles($name), $namespace . '\\Helper'];
+    }
+
+    public function testAnAutoloadedFileThatChangedSinceItWasListedIsNotIncludedAndLogged(): void
+    {
+        $log = new TestHandler();
+        [$manifest, $helper] = $this->writePluginWithHelper($this->uniquePluginName());
+        $this->loaderLoggingTo($log)->load($manifest);
+        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+
+        $this->assertFalse(class_exists($helper));
+        $this->assertTrue($log->hasErrorThatContains('does not match its hash'));
+        $record = $log->getRecords()[0];
+        $this->assertSame($manifest->name, $record->context['plugin'] ?? null);
+        $this->assertSame('Helper.php', $record->context['file'] ?? null);
+    }
+
+    public function testAnAutoloadedFileThatIsNotListedIsNotIncludedAndLogged(): void
+    {
+        $log = new TestHandler();
+        [$manifest, $helper] = $this->writePluginWithHelper($this->uniquePluginName());
+        $this->writeManifest($manifest->name, ['files' => $this->fileHashes($manifest->name, [
+            $manifest->name . 'Plugin.php',
+        ])]);
+        $manifest = PluginManifest::fromFile($manifest->directory . '/plugin.json');
+        $this->loaderLoggingTo($log)->load($manifest);
+
+        $this->assertFalse(class_exists($helper));
+        $this->assertTrue($log->hasErrorThatContains('not listed'));
+    }
+
+    public function testAClassWithoutFileIsNeitherIncludedNorLogged(): void
+    {
+        $log = new TestHandler();
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->loaderLoggingTo($log)->load($manifest);
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $manifest->name . '\\Nothing'));
+        $this->assertSame([], $log->getRecords());
+    }
+
+    public function testAClassBehindALinkedSubdirectoryInsideThePluginIsNotIncludedEvenWhenItsHashIsListed(): void
+    {
+        $log = new TestHandler();
+        $name = $this->uniquePluginName();
+        [$manifest] = $this->writePluginWithHelper($name, 'Lib/Helper.php');
+        file_put_contents($manifest->directory . '/Lib/Helper.php', sprintf(
+            "<?php\nnamespace phpMyFAQ\\Plugin\\%s\\Alias;\nfinal class Helper {}\n",
+            $name,
+        ));
+        symlink($manifest->directory . '/Lib', $manifest->directory . '/Alias');
+        $this->writeManifest($name, ['files' => [
+            ...$this->fileHashes($name, [$name . 'Plugin.php']),
+            'Alias/Helper.php' => 'sha256:' . hash_file('sha256', $manifest->directory . '/Lib/Helper.php'),
+        ]]);
+        $this->loaderLoggingTo($log)->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Alias\\Helper'));
+        $this->assertTrue($log->hasErrorThatContains('symbolic link'));
+    }
+
+    public function testAnEntryFileThatChangedSinceItWasListedIsRefusedAsTampered(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        file_put_contents($manifest->entryFile(), "\n// changed\n", FILE_APPEND);
+
+        try {
+            $this->loadUnderThrowingErrorHandler($manifest);
+            $this->fail('The plugin was loaded.');
+        } catch (PluginFileRefused $refused) {
+            $this->assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+            $this->assertStringContainsString('does not match its hash', $refused->getMessage());
+        }
+
+        $this->assertFalse(class_exists($manifest->entry, false), 'The entry file was included.');
+    }
+
+    public function testAManifestWithoutFilesMakesNoFileIncludable(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePlugin($name);
+        $this->writeManifest($name, ['files' => []]);
+        $manifest = PluginManifest::fromFile($this->pluginRoot . '/' . $name . '/plugin.json');
+
+        $this->expectException(PluginFileRefused::class);
+        $this->expectExceptionMessage('not listed');
+
+        $this->loader()->load($manifest);
+    }
+
+    public function testAnEntryFileThatCannotBeReadIsOnlyUnavailable(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        chmod($manifest->entryFile(), 0);
+
+        try {
+            $this->loadUnderThrowingErrorHandler($manifest);
+            $this->fail('The plugin was loaded.');
+        } catch (PluginFileRefused $refused) {
+            $this->assertSame(IntegrityViolationKind::Unavailable, $refused->kind);
+        } finally {
+            chmod($manifest->entryFile(), 0o644);
         }
     }
 }

@@ -22,6 +22,7 @@ namespace phpMyFAQ;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Plugin\PluginLanguageFiles;
+use phpMyFAQ\Plugin\PluginManifest;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -318,18 +319,26 @@ class Translation
      *
      * @param string $pluginName The key of the plugin store (the plugin slug)
      * @param string $translationsDir Absolute path to plugin's translations directory
+     * @param PluginManifest|null $manifest when given, only the files plugin.json lists with their
+     *     current hash are included
      */
     public function registerPluginTranslations(
         string $pluginName,
         string $translationsDir,
         ?LoggerInterface $logger = null,
+        ?PluginManifest $manifest = null,
     ): void {
         $logger ??= new NullLogger();
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $pluginName) !== 1) {
             return;
         }
 
-        foreach (PluginLanguageFiles::load($pluginName, $translationsDir, $logger) as $langCode => $messages) {
+        foreach (PluginLanguageFiles::load(
+            $pluginName,
+            $translationsDir,
+            $logger,
+            $manifest,
+        ) as $langCode => $messages) {
             $this->pluginTranslations[$pluginName][$langCode] = [
                 ...($this->pluginTranslations[$pluginName][$langCode] ?? []),
                 ...$messages,

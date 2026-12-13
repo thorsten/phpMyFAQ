@@ -27,17 +27,34 @@ use Throwable;
  * language_<code>.php with a whitelisted language code are included, each in a scope of its own
  * with its output discarded; a file that throws, has a syntax error or raises a warning is
  * skipped and logged. Only string keys with a string or a list of strings as value are kept.
- * It cannot guard against a file that ends the process (exit) or never returns.
+ * With the manifest of the plugin, a file is included only when plugin.json lists it with the hash
+ * it has now (IncludablePluginFile); every v2 plugin passes it. It cannot guard against a file that
+ * ends the process (exit) or never returns.
  */
 final class PluginLanguageFiles
 {
     /**
      * @return array<string, array<string, string|list<string>>> language code => messages
      */
-    public static function load(string $plugin, string $directory, LoggerInterface $logger): array
-    {
+    public static function load(
+        string $plugin,
+        string $directory,
+        LoggerInterface $logger,
+        ?PluginManifest $manifest = null,
+    ): array {
         $languages = [];
         foreach (self::files($directory) as $langCode => $languageFile) {
+            $languageFile = $manifest instanceof PluginManifest
+                ? self::listed($manifest, $languageFile)
+                : $languageFile;
+            if ($languageFile instanceof ExcludedFile) {
+                $logger->warning(
+                    sprintf('A translation file of plugin "%s" was skipped: it %s.', $plugin, $languageFile->reason),
+                    ['plugin' => $plugin],
+                );
+                continue;
+            }
+
             try {
                 $messages = PluginOutput::discard($plugin, $logger, static fn(): array => self::includeFile(
                     $languageFile,
@@ -87,6 +104,32 @@ final class PluginLanguageFiles
         } finally {
             restore_error_handler();
         }
+    }
+
+    /**
+     * The real path of the language file when plugin.json lists it with its current hash.
+     */
+    private static function listed(PluginManifest $manifest, string $languageFile): string|ExcludedFile
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            $realDirectory = realpath($manifest->directory);
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($realDirectory === false || !str_starts_with($languageFile, $realDirectory . DIRECTORY_SEPARATOR)) {
+            return ExcludedFile::tampered('lies outside the plugin directory');
+        }
+
+        $relativePath = substr($languageFile, strlen($realDirectory) + 1);
+
+        return IncludablePluginFile::resolve(
+            $manifest,
+            $realDirectory,
+            str_replace(DIRECTORY_SEPARATOR, replace: '/', subject: $relativePath),
+        );
     }
 
     /**

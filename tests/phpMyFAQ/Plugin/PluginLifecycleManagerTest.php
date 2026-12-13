@@ -177,6 +177,7 @@ final class PluginLifecycleManagerTest extends TestCase
                 $name,
             ),
         );
+        $this->relistFiles($name);
         $manager = $this->manager();
 
         $this->assertDone($manager->install($name));
@@ -760,6 +761,7 @@ final class PluginLifecycleManagerTest extends TestCase
         $name = $this->uniquePluginName();
         $this->writePlugin($name);
         file_put_contents($this->pluginRoot . '/' . $name . '/' . $name . 'Plugin.php', "<?php\nfinal class {\n");
+        $this->relistFiles($name);
 
         $this->assertRefused(LifecycleStep::Hook, $this->manager()->install($name), 'syntax error');
         $this->assertNull($this->repository->find($name));
@@ -770,6 +772,7 @@ final class PluginLifecycleManagerTest extends TestCase
         $name = $this->uniquePluginName();
         $this->writeStandardPlugin($name);
         file_put_contents($this->pluginRoot . '/' . $name . '/CreateTable.php', "<?php\nnamespace {\n");
+        $this->relistFiles($name);
 
         $this->assertRefused(LifecycleStep::Hook, $this->manager()->install($name), 'register()');
         $this->assertNull($this->repository->find($name));
@@ -789,6 +792,7 @@ final class PluginLifecycleManagerTest extends TestCase
                 $name,
             ),
         );
+        $this->relistFiles($name);
 
         $this->assertRefused(LifecycleStep::Hook, $this->manager()->install($name));
         $this->assertNull($this->repository->find($name));
@@ -817,6 +821,7 @@ final class PluginLifecycleManagerTest extends TestCase
                 $this->migrationSource($name, 'CreateTable', '1.0.0', $this->table($name)),
             ),
         );
+        $this->relistFiles($name);
 
         $this->assertRefused(LifecycleStep::Migrations, $this->manager()->install($name), 'broken migration');
         $this->assertNull($this->repository->find($name));
@@ -984,7 +989,7 @@ final class PluginLifecycleManagerTest extends TestCase
             sprintf("<?php\nnamespace phpMyFAQ\\Plugin\\%s;\nfinal class Other {}\n", $name),
         );
 
-        return PluginManifest::fromFile($this->pluginRoot . '/' . $name . '/plugin.json');
+        return $this->relistFiles($name);
     }
 
     public function testOnlyAnActivePluginStaysAutoloadable(): void
@@ -1127,6 +1132,7 @@ final class PluginLifecycleManagerTest extends TestCase
             "    public function __destruct()\n    {\n        throw new \\RuntimeException('destructor failed');\n    }\n\n    public function register(",
             (string) file_get_contents($manifest->entryFile()),
         ));
+        $this->relistFiles($name);
 
         $outcome = $this->manager()->install($name);
 
@@ -1144,6 +1150,7 @@ final class PluginLifecycleManagerTest extends TestCase
             "if (!is_file(__DIR__ . '/fixed.flag')) { throw new \\RuntimeException('second migration broken'); } \$recorder->addSql('CREATE",
             $this->migrationSource($name, 'SecondTable', '1.1.0', $this->table($name) . '_two'),
         ));
+        $this->relistFiles($name);
         $this->assertDone($this->manager()->install($name));
         $this->assertDone($this->manager()->activate($name));
         touch($manifest->directory . '/second.flag');
@@ -1157,6 +1164,7 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertSame('1.0.0', $this->repository->find($name)?->version);
 
         touch($manifest->directory . '/fixed.flag');
+        $this->relistFiles($name);
 
         $this->assertDone($this->manager()->update($name));
         $this->assertDone($this->manager()->activate($name));
@@ -1445,6 +1453,7 @@ final class PluginLifecycleManagerTest extends TestCase
             "    public function __destruct()\n    {\n        throw new \\RuntimeException('destructor failed');\n    }\n\n    public function register(",
             (string) file_get_contents($manifest->entryFile()),
         ));
+        $this->relistFiles($name);
 
         $outcome = $this->manager()->install($name);
 

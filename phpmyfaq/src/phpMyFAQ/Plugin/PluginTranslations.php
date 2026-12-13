@@ -65,6 +65,7 @@ final readonly class PluginTranslations
                         $registration->manifest->slug(),
                         $directory,
                         $this->logger,
+                        $registration->manifest,
                     );
                 }
             }
