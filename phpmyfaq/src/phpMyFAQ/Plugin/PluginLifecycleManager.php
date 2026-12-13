@@ -43,6 +43,8 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     private PluginRemoval $removal;
 
+    private TransitionGuard $guard;
+
     /* @mago-expect lint:excessive-parameter-list - the constructor shared with services.php and later tasks; each collaborator is one lifecycle concern */
     public function __construct(
         private Configuration $configuration,
@@ -58,6 +60,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
     ) {
         $this->directory = new PluginDirectory($pluginDirectory, $filesystem);
         $this->requirements = new PluginRequirements($repository, $integrity, $this->directory, $phpMyFaqVersion);
+        $this->guard = new TransitionGuard($repository, $logger);
         $this->removal = new PluginRemoval(
             $configuration,
             $repository,
@@ -70,7 +73,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function install(string $name): LifecycleOutcome
     {
-        return $this->guarded('installation', $name, fn(TransitionProgress $progress) => $this->installPlugin(
+        return $this->guard->run('installation', $name, fn(TransitionProgress $progress) => $this->installPlugin(
             $name,
             $progress,
         ));
@@ -78,7 +81,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function activate(string $name): LifecycleOutcome
     {
-        return $this->guarded('activation', $name, fn(TransitionProgress $progress) => $this->activatePlugin(
+        return $this->guard->run('activation', $name, fn(TransitionProgress $progress) => $this->activatePlugin(
             $name,
             $progress,
         ));
@@ -86,7 +89,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function deactivate(string $name, string $reason = ''): LifecycleOutcome
     {
-        return $this->guarded('deactivation', $name, fn(TransitionProgress $progress) => $this->deactivatePlugin(
+        return $this->guard->run('deactivation', $name, fn(TransitionProgress $progress) => $this->deactivatePlugin(
             $name,
             $reason,
             $progress,
@@ -95,7 +98,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function update(string $name): LifecycleOutcome
     {
-        return $this->guarded('update', $name, fn(TransitionProgress $progress) => $this->updatePlugin(
+        return $this->guard->run('update', $name, fn(TransitionProgress $progress) => $this->updatePlugin(
             $name,
             $progress,
         ));
@@ -103,94 +106,10 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function uninstall(string $name): LifecycleOutcome
     {
-        return $this->guarded('uninstallation', $name, fn(TransitionProgress $progress) => $this->uninstallPlugin(
+        return $this->guard->run('uninstallation', $name, fn(TransitionProgress $progress) => $this->uninstallPlugin(
             $name,
             $progress,
         ));
-    }
-
-    /**
-     * Runs a transition so that nothing thrown by plugin code leaves the manager. The plugin
-     * objects of the transition are destroyed inside the try, so an exception from a destructor is
-     * caught as well; cycles are collected here for the same reason.
-     *
-     * @param callable(TransitionProgress): LifecycleOutcome $body
-     */
-    private function guarded(string $transition, string $name, callable $body): LifecycleOutcome
-    {
-        $progress = new TransitionProgress();
-
-        try {
-            $outcome = $body($progress);
-        } catch (Throwable $throwable) {
-            $outcome = $this->failedLate(LifecycleOutcome::done(), $transition, $name, $progress, $throwable);
-        }
-
-        try {
-            $progress->release();
-            gc_collect_cycles();
-        } catch (Throwable $throwable) {
-            $outcome = $this->failedLate($outcome, $transition, $name, $progress, $throwable);
-        }
-
-        $this->forgetUnlessActive($name);
-
-        return $outcome;
-    }
-
-    /**
-     * Plugin code threw outside the steps that turn its failures into refusals, for example from a
-     * destructor. An earlier refusal keeps its step and message; otherwise the message says what
-     * had already been stored.
-     */
-    private function failedLate(
-        LifecycleOutcome $outcome,
-        string $transition,
-        string $name,
-        TransitionProgress $progress,
-        Throwable $throwable,
-    ): LifecycleOutcome {
-        $this->logger->error('A plugin failed during a lifecycle transition.', [
-            'plugin' => $name,
-            'transition' => $transition,
-            'exception' => $throwable,
-        ]);
-
-        $refusal = $outcome->refusal();
-        if ($refusal instanceof Refusal) {
-            return LifecycleOutcome::refused(
-                $refusal->step,
-                sprintf('%s The plugin\'s code also failed afterwards: %s', $refusal->detail, $throwable->getMessage()),
-            );
-        }
-
-        $stored = $progress->whatWasStored();
-
-        return LifecycleOutcome::refused(
-            LifecycleStep::Hook,
-            $stored === null
-                ? sprintf('The %s of plugin "%s" failed: %s', $transition, $name, $throwable->getMessage())
-                : sprintf(
-                    'The %s of plugin "%s" was stored (%s), but the plugin\'s code failed afterwards: %s',
-                    $transition,
-                    $name,
-                    $stored,
-                    $throwable->getMessage(),
-                ),
-        );
-    }
-
-    private function forgetUnlessActive(string $name): void
-    {
-        try {
-            $active = $this->repository->find($name)?->state === PluginState::Active;
-        } catch (Throwable) {
-            $active = false;
-        }
-
-        if (!$active) {
-            PluginLoader::forget($name);
-        }
     }
 
     private function installPlugin(string $name, TransitionProgress $progress): LifecycleOutcome

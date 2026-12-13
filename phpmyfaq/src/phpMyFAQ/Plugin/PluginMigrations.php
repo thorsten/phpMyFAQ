@@ -30,6 +30,12 @@ use Throwable;
 /**
  * A migration is plugin code: whatever it throws, also from getVersion() or getDescription(), is
  * returned as an error message and never reaches the caller.
+ *
+ * Whether a migration is applied is decided from MigrationTracker::getAppliedVersions(), which reads
+ * its result to the end. MigrationTracker::isApplied() fetches one row of a COUNT and leaves the
+ * statement open; on PdoSqlite that open read cursor locks the database, so the DROP TABLE of the
+ * next migration fails with "database table is locked". The same holds for tableExists(), so it is
+ * always followed by getAppliedVersions() before any migration runs.
  */
 final readonly class PluginMigrations
 {
@@ -55,12 +61,13 @@ final readonly class PluginMigrations
 
         try {
             $this->tracker->ensureTableExists();
+            $applied = $this->tracker->getAppliedVersions();
         } catch (Throwable $throwable) {
-            return 'The migration table could not be created: ' . $throwable->getMessage();
+            return 'The migration table could not be created or read: ' . $throwable->getMessage();
         }
 
         foreach ($migrations as $migration) {
-            $error = $this->apply($manifest, $migration);
+            $error = $this->apply($manifest, $migration, $applied);
             if ($error !== null) {
                 return $error;
             }
@@ -98,6 +105,7 @@ final readonly class PluginMigrations
             return null;
         }
 
+        $applied = $this->tracker->getAppliedVersions();
         foreach (array_reverse($migrations) as $migration) {
             try {
                 $scoped = new ScopedPluginMigration($manifest->slug(), $migration);
@@ -108,7 +116,7 @@ final readonly class PluginMigrations
                 return sprintf('A migration of plugin "%s" failed: %s', $manifest->name, $throwable->getMessage());
             }
 
-            if (!$this->tracker->isApplied($scoped->getVersion())) {
+            if (!in_array($scoped->getVersion(), $applied, strict: true)) {
                 continue;
             }
 
@@ -118,7 +126,8 @@ final readonly class PluginMigrations
             }
 
             $this->tracker->removeMigration($scoped->getVersion());
-            if ($this->tracker->isApplied($scoped->getVersion())) {
+            $applied = $this->tracker->getAppliedVersions();
+            if (in_array($scoped->getVersion(), $applied, strict: true)) {
                 return sprintf(
                     'Migration "%s" was reverted, but its record could not be removed from faqmigrations.',
                     $scoped->getVersion(),
@@ -156,24 +165,22 @@ final readonly class PluginMigrations
         }
 
         $prefix = 'plugin.' . $slug . '.';
-        $forgotten = true;
-        foreach ($this->tracker->getAppliedVersions() as $version) {
-            if (!str_starts_with($version, $prefix)) {
-                continue;
-            }
-
+        $ofThePlugin = static fn(string $version): bool => str_starts_with($version, $prefix);
+        foreach (array_filter($this->tracker->getAppliedVersions(), $ofThePlugin) as $version) {
             $this->tracker->removeMigration($version);
-            $forgotten = !$this->tracker->isApplied($version) && $forgotten;
         }
 
-        return $forgotten;
+        return array_filter($this->tracker->getAppliedVersions(), $ofThePlugin) === [];
     }
 
-    private function apply(PluginManifest $manifest, MigrationInterface $migration): ?string
+    /**
+     * @param array<array-key, string> $applied the applied versions, read to the end once per run
+     */
+    private function apply(PluginManifest $manifest, MigrationInterface $migration, array &$applied): ?string
     {
         try {
             $scoped = new ScopedPluginMigration($manifest->slug(), $migration);
-            if ($this->tracker->isApplied($scoped->getVersion())) {
+            if (in_array($scoped->getVersion(), $applied, strict: true)) {
                 return null;
             }
 
@@ -183,6 +190,8 @@ final readonly class PluginMigrations
         }
 
         if ($result->isSuccess()) {
+            $applied[] = $scoped->getVersion();
+
             return null;
         }
 

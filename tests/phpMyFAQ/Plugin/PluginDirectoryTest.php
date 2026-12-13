@@ -85,4 +85,28 @@ final class PluginDirectoryTest extends TestCase
         $this->assertStringContainsString('cannot be read', $problem);
         $this->assertDirectoryExists($this->pluginRoot . '/locked/FaqTools');
     }
+
+    /**
+     * Behind a directory without search permission the root cannot be told apart from a missing
+     * one: that is a refusal, not "nothing to remove".
+     */
+    public function testAPluginRootBehindADirectoryThatCannotBeSearchedIsARefusal(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        mkdir($this->pluginRoot . '/closed/plugins/FaqTools', 0o777, true);
+        chmod($this->pluginRoot . '/closed', 0o600);
+
+        try {
+            $problem = new PluginDirectory($this->pluginRoot . '/closed/plugins', new Filesystem())->remove('FaqTools');
+        } finally {
+            chmod($this->pluginRoot . '/closed', 0o755);
+        }
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('cannot be checked', $problem);
+        $this->assertDirectoryExists($this->pluginRoot . '/closed/plugins/FaqTools');
+    }
 }

@@ -1346,8 +1346,7 @@ final class PluginLifecycleManagerTest extends TestCase
         $installed = $this->uniquePluginName();
         $active = $this->uniquePluginName();
         $refused = $this->uniquePluginName();
-        // Without migrations: dropping a table on PdoSqlite is not what this test is about
-        $this->writePlugin($installed);
+        $this->writeStandardPlugin($installed);
         $this->writeStandardPlugin($active);
         $this->writeStandardPlugin($refused);
         $this->assertDone($this->manager()->install($installed));
@@ -1449,5 +1448,131 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertRefused(LifecycleStep::Migrations, $outcome, $this->migrationKey($name, '1.0.0'));
         $this->assertStringContainsString('destructor failed', (string) $outcome->refusal()?->detail);
         $this->assertNull($this->repository->find($name));
+    }
+
+    // ---- unreadable registry and PdoSqlite DDL (fix round 3) -------------------------------
+
+    /**
+     * PdoSqlite whose SELECTs on faqplugins matching $failingReads throw, while writes work.
+     */
+    private function useDriverWhoseReadsCanFail(): object
+    {
+        $driver = new class extends \phpMyFAQ\Database\PdoSqlite {
+            public ?string $failingReads = null;
+
+            public function query(string $query, int $offset = 0, int $rowcount = 0): mixed
+            {
+                if ($this->failingReads !== null && preg_match($this->failingReads, $query) === 1) {
+                    throw new \phpMyFAQ\Core\Exception('SQLSTATE[HY000]: read failed by the test');
+                }
+
+                return parent::query($query, $offset, $rowcount);
+            }
+        };
+        $this->configuration = new Configuration($this->connectToTestDatabaseCopy($driver));
+        $this->configuration->getAll();
+        $this->repository = new PluginRepository($this->configuration);
+        $this->tracker = new MigrationTracker($this->configuration);
+
+        return $driver;
+    }
+
+    private const string EVERY_REGISTRY_READ = '/^\s*SELECT\b.*\bFROM\s+faqplugins\b/is';
+
+    private function assertUnreadable(LifecycleOutcome $outcome): void
+    {
+        $this->assertRefused(LifecycleStep::State, $outcome, 'could not be read');
+        $this->assertStringContainsString('nothing was changed', (string) $outcome->refusal()?->detail);
+    }
+
+    public function testInstallOfAnInstalledPluginIsRefusedWhenTheRegistryCannotBeRead(): void
+    {
+        $driver = $this->useDriverWhoseReadsCanFail();
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->assertDone($this->manager()->install($name));
+
+        $driver->failingReads = self::EVERY_REGISTRY_READ;
+        $this->assertUnreadable($this->manager()->install($name));
+        $driver->failingReads = null;
+
+        $this->assertSame('install,', $this->trace($manifest));
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
+    public function testEveryTransitionIsRefusedWhenTheRegistryCannotBeRead(): void
+    {
+        $driver = $this->useDriverWhoseReadsCanFail();
+        $installed = $this->uniquePluginName();
+        $active = $this->uniquePluginName();
+        $installedManifest = $this->writeStandardPlugin($installed);
+        $activeManifest = $this->writeStandardPlugin($active);
+        $this->assertDone($this->manager()->install($installed));
+        $this->assertDone($this->manager()->install($active));
+        $this->assertDone($this->manager()->activate($active));
+        $this->writeManifest($active, ['version' => '1.1.0']);
+
+        $driver->failingReads = self::EVERY_REGISTRY_READ;
+        $this->assertUnreadable($this->manager()->activate($installed));
+        $this->assertUnreadable($this->manager()->uninstall($installed));
+        $this->assertUnreadable($this->manager()->deactivate($active));
+        $this->assertUnreadable($this->manager()->update($active));
+        $driver->failingReads = null;
+
+        $this->assertSame(PluginState::Installed, $this->repository->find($installed)?->state);
+        $this->assertSame(PluginState::Active, $this->repository->find($active)?->state);
+        $this->assertSame('1.0.0', $this->repository->find($active)?->version);
+        $this->assertSame('install,', $this->trace($installedManifest));
+        $this->assertSame('install,activate,', $this->trace($activeManifest));
+        $this->assertTrue($this->tableExists($this->table($installed)));
+    }
+
+    public function testAPluginOthersRequireStaysWhenTheirListCannotBeRead(): void
+    {
+        $driver = $this->useDriverWhoseReadsCanFail();
+        $required = $this->uniquePluginName('Base');
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($required);
+        $this->writeStandardPlugin($name, ['requires' => [$required => '^1.0']]);
+        $this->assertDone($this->manager()->install($required));
+        $this->assertDone($this->manager()->activate($required));
+        $this->assertDone($this->manager()->install($name));
+
+        // find() still works, all() does not
+        $driver->failingReads = '/FROM\s+faqplugins\s+ORDER BY/i';
+        $this->assertUnreadable($this->manager()->deactivate($required));
+        $this->assertUnreadable($this->manager()->uninstall($required));
+        $driver->failingReads = null;
+
+        $this->assertSame(PluginState::Active, $this->repository->find($required)?->state);
+        $this->assertTrue($this->tableExists($this->table($required)));
+    }
+
+    public function testAPluginWithATableIsInstalledAndUninstalledOnPdoSqlite(): void
+    {
+        $this->useThrowingDriver();
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+
+        $this->assertDone($this->manager()->install($name));
+        $this->assertTrue($this->tableExists($this->table($name)));
+        $this->assertDone($this->manager()->uninstall($name));
+
+        $this->assertFalse($this->tableExists($this->table($name)));
+        $this->assertFalse($this->tracker->isApplied($this->migrationKey($name, '1.0.0')));
+        $this->assertNull($this->repository->find($name));
+    }
+
+    public function testAMigrationThatDropsATableRunsOnPdoSqlite(): void
+    {
+        $this->useThrowingDriver();
+        $name = $this->uniquePluginName();
+        $old = $this->table($name) . '_old';
+        $this->configuration->getDb()->query(sprintf('CREATE TABLE %s (id INTEGER)', $old));
+        $this->writeStandardPlugin($name, upSql: 'DROP TABLE ' . $old);
+
+        $this->assertDone($this->manager()->install($name));
+
+        $this->assertFalse($this->tableExists($old));
     }
 }

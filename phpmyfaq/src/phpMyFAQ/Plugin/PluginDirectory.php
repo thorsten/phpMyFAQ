@@ -70,12 +70,21 @@ final readonly class PluginDirectory
             // On a case-insensitive file system file_exists("Faqtools") is true for "FaqTools":
             // only an entry of exactly this name in the plugin root counts
             $rootExists = is_dir($this->pluginDirectory);
+            $rootUncheckable = !$rootExists && !$this->nearestDirectoryIsSearchable($this->pluginDirectory);
             $entries = $rootExists ? scandir($this->pluginDirectory) : [];
             $exists = is_array($entries) && in_array($name, $entries, strict: true);
             $realRoot = realpath($this->pluginDirectory);
             $realPath = $exists && !$isLink ? realpath($path) : false;
         } finally {
             restore_error_handler();
+        }
+
+        if ($rootUncheckable) {
+            return sprintf(
+                'Whether the plugin directory "%s" exists cannot be checked: a directory above it may not be searched. Remove "%s" by hand.',
+                $this->pluginDirectory,
+                $name,
+            );
         }
 
         if (!$rootExists) {
@@ -118,6 +127,21 @@ final readonly class PluginDirectory
         }
 
         return null;
+    }
+
+    /**
+     * is_dir() is false both for a missing path and for one behind a directory without search
+     * permission. Only when the nearest existing ancestor may be searched does false mean missing.
+     */
+    private function nearestDirectoryIsSearchable(string $path): bool
+    {
+        $ancestor = dirname($path);
+        while (!is_dir($ancestor) && dirname($ancestor) !== $ancestor) {
+            $ancestor = dirname($ancestor);
+        }
+
+        // Windows has no search permission bit; is_executable() is false for every directory there
+        return DIRECTORY_SEPARATOR === '\\' || is_executable($ancestor);
     }
 
     private function pathOf(string $name): string

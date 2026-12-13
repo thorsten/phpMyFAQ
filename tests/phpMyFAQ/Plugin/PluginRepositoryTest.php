@@ -137,14 +137,31 @@ final class PluginRepositoryTest extends TestCase
         $this->assertNull($this->repository->find('ReadingTime'));
     }
 
-    public function testAMissingTableReadsAsNoPlugins(): void
+    /**
+     * Contract change (Task 2.4, fix round 3): a lookup that cannot read the table throws instead of
+     * answering "no plugins", so a lifecycle transition never mistakes it for "not installed". Only
+     * active(), which the bootstrap calls before the 4.3 migration may have run, stays lenient.
+     */
+    public function testAMissingTableMakesLookupsThrowWhileActiveStaysLenient(): void
     {
         $this->configuration->getDb()->query('DROP TABLE faqplugins');
 
-        $this->assertSame([], $this->repository->all());
+        $this->assertReadFails(fn() => $this->repository->all());
+        $this->assertReadFails(fn() => $this->repository->find('ReadingTime'));
+        $this->assertReadFails(fn() => $this->repository->findBySlug('reading-time'));
         $this->assertSame([], $this->repository->active());
-        $this->assertNull($this->repository->find('ReadingTime'));
         $this->assertFalse($this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+        $this->assertSame(0, $this->repository->recordLoadFailure('ReadingTime'));
+    }
+
+    private function assertReadFails(callable $read): void
+    {
+        try {
+            $read();
+            $this->fail('The failed read was answered.');
+        } catch (PluginRegistryUnreadable $pluginRegistryUnreadable) {
+            $this->assertStringContainsString('faqplugins', $pluginRegistryUnreadable->getMessage());
+        }
     }
 
     public function testARowWithAnUnknownStateIsSkipped(): void
@@ -286,19 +303,24 @@ final class PluginRepositoryTest extends TestCase
     }
 
     /**
-     * Every driver but Sqlite3 throws on a failed statement; the repository keeps its documented
-     * failure values on all of them.
+     * Every driver but Sqlite3 throws on a failed statement. Lookups throw PluginRegistryUnreadable
+     * with the driver's exception as previous; active() and the writes keep their failure values.
      */
-    public function testEveryMethodKeepsItsFailureValueOnAThrowingDriver(): void
+    public function testLookupsThrowAndTheRestKeepsItsFailureValueOnAThrowingDriver(): void
     {
         $handler = new \Monolog\Handler\TestHandler();
         $repository = $this->throwingRepository($handler);
         $hash = str_repeat('c', 64);
 
-        $this->assertSame([], $repository->all());
+        $this->assertReadFails(fn() => $repository->all());
+        $this->assertReadFails(fn() => $repository->find('ReadingTime'));
+        $this->assertReadFails(fn() => $repository->findBySlug('reading-time'));
+        try {
+            $repository->find('ReadingTime');
+        } catch (PluginRegistryUnreadable $pluginRegistryUnreadable) {
+            $this->assertInstanceOf(\phpMyFAQ\Core\Exception::class, $pluginRegistryUnreadable->getPrevious());
+        }
         $this->assertSame([], $repository->active());
-        $this->assertNull($repository->find('ReadingTime'));
-        $this->assertNull($repository->findBySlug('reading-time'));
         $this->assertFalse($repository->add('ReadingTime', '2.0.0', $hash));
         $this->assertFalse($repository->changeState('ReadingTime', PluginState::Active));
         $this->assertFalse($repository->changeVersion('ReadingTime', '2.1.0', $hash));

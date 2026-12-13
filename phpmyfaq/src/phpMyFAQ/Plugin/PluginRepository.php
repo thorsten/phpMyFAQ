@@ -40,10 +40,11 @@ final readonly class PluginRepository
 
     /**
      * @return list<InstalledPlugin>
+     * @throws PluginRegistryUnreadable when the table cannot be read
      */
     public function all(): array
     {
-        return $this->fetch(sprintf(
+        return $this->lookUp('SELECT all', sprintf(
             'SELECT %s FROM %sfaqplugins ORDER BY name ASC',
             self::COLUMNS,
             Database::getTablePrefix(),
@@ -51,6 +52,10 @@ final readonly class PluginRepository
     }
 
     /**
+     * Lenient on purpose: the bootstrap calls this on every request, also on an installation whose
+     * update to 4.3 has not created the table yet. A failed query reads as no active plugin and is
+     * logged; it never breaks the request.
+     *
      * @return list<InstalledPlugin>
      */
     public function active(): array
@@ -63,9 +68,12 @@ final readonly class PluginRepository
         ));
     }
 
+    /**
+     * @throws PluginRegistryUnreadable when the table cannot be read
+     */
     public function find(string $name): ?InstalledPlugin
     {
-        $plugins = $this->fetch(sprintf(
+        $plugins = $this->lookUp('SELECT by name', sprintf(
             "SELECT %s FROM %sfaqplugins WHERE name = '%s'",
             self::COLUMNS,
             Database::getTablePrefix(),
@@ -77,6 +85,8 @@ final readonly class PluginRepository
 
     /**
      * The slug is derived from the name and not stored, so the lookup compares the slug of every readable row.
+     *
+     * @throws PluginRegistryUnreadable when the table cannot be read
      */
     public function findBySlug(string $slug): ?InstalledPlugin
     {
@@ -175,7 +185,11 @@ final readonly class PluginRepository
             $databaseDriver->escape($name),
         )));
 
-        return $this->find($name)->loadFailures ?? 0;
+        try {
+            return $this->find($name)->loadFailures ?? 0;
+        } catch (PluginRegistryUnreadable) {
+            return 0;
+        }
     }
 
     /**
@@ -237,31 +251,61 @@ final readonly class PluginRepository
     }
 
     /**
-     * A failing query (the table does not exist before the update to 4.3 ran) reads as no plugins. A row with an
-     * unknown state is skipped and logged, so a row edited by hand never becomes an active plugin.
+     * A failing query (the table does not exist before the update to 4.3 ran) reads as no plugins and is logged.
      *
      * @return list<InstalledPlugin>
      */
     private function fetch(string $query): array
     {
         try {
-            return $this->fetchRows($query);
+            return $this->fetchRows($query) ?? [];
         } catch (Throwable $throwable) {
-            $this->logFailure('SELECT', '', $throwable);
+            $this->logFailure('SELECT active', '', $throwable);
 
             return [];
         }
     }
 
     /**
+     * A lookup tells "no row" from "could not read": a failed query throws.
+     *
      * @return list<InstalledPlugin>
+     * @throws PluginRegistryUnreadable
      */
-    private function fetchRows(string $query): array
+    private function lookUp(string $kind, string $query): array
+    {
+        try {
+            $plugins = $this->fetchRows($query);
+        } catch (Throwable $throwable) {
+            $this->logFailure($kind, '', $throwable);
+
+            throw new PluginRegistryUnreadable(
+                sprintf('The plugin registry (table faqplugins) could not be read (%s).', $kind),
+                previous: $throwable,
+            );
+        }
+
+        if ($plugins === null) {
+            throw new PluginRegistryUnreadable(sprintf(
+                'The plugin registry (table faqplugins) could not be read (%s).',
+                $kind,
+            ));
+        }
+
+        return $plugins;
+    }
+
+    /**
+     * A row with an unknown state is skipped and logged, so a row edited by hand never becomes an active plugin.
+     *
+     * @return list<InstalledPlugin>|null null when the query failed without throwing (Sqlite3)
+     */
+    private function fetchRows(string $query): ?array
     {
         $databaseDriver = $this->configuration->getDb();
         $result = $databaseDriver->query($query);
         if ($result === false || $result === null) {
-            return [];
+            return null;
         }
 
         $plugins = [];
