@@ -1512,8 +1512,11 @@ final class UserControllerValidationTest extends ApiControllerTestCase
             ['secret', ''],
         ]);
         $currentUser->method('isTwoFactorLockedOut')->willReturn(false);
-        $currentUser->expects($this->once())->method('twoFactorFailure')->willReturn(true);
+        // A step-up check, not a login: it must not announce user.login_failed.
+        $currentUser->expects($this->once())->method('stepUpFailure')->willReturn(true);
+        $currentUser->expects($this->never())->method('twoFactorFailure');
         $currentUser->expects($this->never())->method('setSuccess');
+        $currentUser->expects($this->never())->method('stepUpSuccess');
         $currentUser->expects($this->never())->method('setUserData');
 
         $this->injectControllerState($controller, $currentUser, $session);
@@ -1547,8 +1550,11 @@ final class UserControllerValidationTest extends ApiControllerTestCase
             ['secret', $secret],
         ]);
         $currentUser->method('isTwoFactorLockedOut')->willReturn(false);
+        // A step-up check, not a login: it must not announce user.logged_in.
         $currentUser->expects($this->never())->method('twoFactorFailure');
-        $currentUser->expects($this->once())->method('setSuccess')->with(true)->willReturn(true);
+        $currentUser->expects($this->never())->method('setSuccess');
+        $currentUser->expects($this->never())->method('stepUpFailure');
+        $currentUser->expects($this->once())->method('stepUpSuccess')->willReturn(true);
         $currentUser->expects($this->once())->method('setUserData')->willReturn(true);
 
         $this->injectControllerState($controller, $currentUser, $session);

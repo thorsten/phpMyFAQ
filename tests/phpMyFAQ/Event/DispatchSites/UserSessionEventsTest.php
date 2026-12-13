@@ -115,6 +115,16 @@ final class UserSessionEventsTest extends DispatchSiteTestCase
         $this->assertSame([], $this->events->all());
     }
 
+    public function testABlockedAccountWithTheCorrectPasswordDispatchesNoLogin(): void
+    {
+        $this->currentUser->getUserByLogin('admin');
+        $this->assertTrue($this->currentUser->setStatus('blocked'));
+
+        $this->currentUser->login('admin', 'password');
+
+        $this->assertSame([], $this->events->of(UserLoggedIn::class));
+    }
+
     public function testALoginStateThatCouldNotBeStoredDispatchesNothing(): void
     {
         $this->currentUser->getUserByLogin('admin');

@@ -379,7 +379,7 @@ final class UserController extends AbstractController
 
             $code = trim(Filter::filterVar($data->code ?? null, FILTER_SANITIZE_SPECIAL_CHARS, ''));
             if (!$twoFactor->validateToken($code, $this->currentUser->getUserId())) {
-                $this->currentUser->twoFactorFailure();
+                $this->currentUser->stepUpFailure();
 
                 return $this->json([
                     'error' => Translation::get(key: 'msgTwofactorErrorToken'),
@@ -387,7 +387,7 @@ final class UserController extends AbstractController
             }
 
             // A proven factor releases the budget, exactly as a completed login-flow token does.
-            $this->currentUser->setSuccess(true);
+            $this->currentUser->stepUpSuccess();
         }
 
         $newSecret = $twoFactor->generateSecret();

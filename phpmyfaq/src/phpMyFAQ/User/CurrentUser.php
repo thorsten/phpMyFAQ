@@ -851,7 +851,9 @@ class CurrentUser extends User
     public function setSuccess(bool $success): bool
     {
         $stored = $this->storeLoginState($success);
-        new UserEvents($this->configuration)->loggedIn($stored && $success, $this->getUserId(), $this->getLogin());
+        // A blocked account never gets a session: UserAuthentication refuses it right after this.
+        $announce = $stored && $success && $this->getStatus() !== 'blocked';
+        new UserEvents($this->configuration)->loggedIn($announce, $this->getUserId(), $this->getLogin());
 
         return $stored;
     }
