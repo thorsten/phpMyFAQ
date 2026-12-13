@@ -421,6 +421,40 @@ final class GroupRightsDelegationTest extends TestCase
         }
     }
 
+    /**
+     * A member the save removes was listed by the member query, which joins the user table, so
+     * the account exists. If it does not load, its privilege cannot be proven: a user table that
+     * answers twice for the account stands in for a failed read.
+     */
+    public function testAMemberThatDoesNotLoadIsNotRemovedByANonSuperAdmin(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50);
+        $this->account(51);
+        $this->store->addToGroup(50, $groupId);
+        $this->store->addToGroup(51, $groupId);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+        $db = $this->configuration->getDb();
+        self::assertNotFalse($db->query('ALTER TABLE faquser RENAME TO faquser_stored'));
+        self::assertNotFalse($db->query(
+            'CREATE VIEW faquser AS SELECT * FROM faquser_stored UNION ALL SELECT * FROM faquser_stored WHERE user_id = 50',
+        ));
+
+        self::assertSame(
+            Refusal::TargetPrivileged,
+            $this->delegation()->replaceGroupMembers($delegator, $groupId, [51])->verdict()->refusal(),
+        );
+        self::assertSame(
+            Refusal::TargetPrivileged,
+            $this->delegation()->deleteGroup($delegator, $groupId)->verdict()->refusal(),
+        );
+        self::assertNotSame([], $this->store->getGroupData($groupId));
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+        self::assertNotFalse($db->query('DROP VIEW faquser'));
+        self::assertNotFalse($db->query('ALTER TABLE faquser_stored RENAME TO faquser'));
+        self::assertEqualsCanonicalizing([50, 51], $this->store->getGroupMembers($groupId));
+    }
+
     public function testALeftoverMembershipOfAVanishedAccountCanBeRemoved(): void
     {
         $groupId = $this->group([$this->add => []]);
