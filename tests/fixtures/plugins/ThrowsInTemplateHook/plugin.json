@@ -1,0 +1,14 @@
+{
+  "name": "ThrowsInTemplateHook",
+  "version": "1.0.0",
+  "description": "Fixture: a template extension point listener throws.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3",
+  "entry": "phpMyFAQ\\Plugin\\ThrowsInTemplateHook\\ThrowsInTemplateHookPlugin",
+  "requires": [],
+  "capabilities": ["subscribers"],
+  "files": {
+    "ThrowingHookSubscriber.php": "sha256:3989bd8ea726da7741742026964f275e61740b72b423c425113f65e67be7cb42",
+    "ThrowsInTemplateHookPlugin.php": "sha256:5ce8270f005f1cbe272e4fe32049af3511caed4df396f0fcc2721522b920b325"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ThrowsInListener",
+  "version": "1.0.0",
+  "description": "Fixture: a domain event listener throws.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3",
+  "entry": "phpMyFAQ\\Plugin\\ThrowsInListener\\ThrowsInListenerPlugin",
+  "requires": [],
+  "capabilities": ["subscribers"],
+  "files": {
+    "ThrowingSubscriber.php": "sha256:6f48743d6e27501a7857506c416aa493b7db9fc00c9ce9fdb4bd84ca473abc46",
+    "ThrowsInListenerPlugin.php": "sha256:3756a44e2b507b2aaac00816fa356f3bcf8c1d6e054daf657b6c921b97739a2b"
+  }
+}

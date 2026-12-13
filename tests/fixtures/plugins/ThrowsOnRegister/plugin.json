@@ -1,0 +1,13 @@
+{
+  "name": "ThrowsOnRegister",
+  "version": "1.0.0",
+  "description": "Fixture: register() throws a TypeError.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3",
+  "entry": "phpMyFAQ\\Plugin\\ThrowsOnRegister\\ThrowsOnRegisterPlugin",
+  "requires": [],
+  "capabilities": ["settings"],
+  "files": {
+    "ThrowsOnRegisterPlugin.php": "sha256:ffc0a45fce20639609b9ed550393924ab85df75a445b582c3a9b307c3f205a2a"
+  }
+}
