@@ -24,6 +24,7 @@ use Exception;
 use JsonException;
 use phpMyFAQ\Auth\AuthKeycloak;
 use phpMyFAQ\Auth\Keycloak\KeycloakProviderConfigFactory;
+use phpMyFAQ\Auth\LoginPseudonym;
 use phpMyFAQ\Auth\Oidc\OidcClient;
 use phpMyFAQ\Auth\Oidc\OidcDiscoveryService;
 use phpMyFAQ\Auth\Oidc\OidcIdTokenValidator;
@@ -395,14 +396,7 @@ final class KeycloakAuthenticationController extends AbstractFrontController
 
     private function maskLogin(string $login): string
     {
-        $login = trim($login);
-        if ($login === '') {
-            return '<empty>';
-        }
-
-        $secret = (string) $this->configuration->get('security.salt');
-
-        return 'hmac:' . substr(hash_hmac('sha256', $login, $secret), offset: 0, length: 12);
+        return new LoginPseudonym($this->configuration)->of($login);
     }
 
     /**

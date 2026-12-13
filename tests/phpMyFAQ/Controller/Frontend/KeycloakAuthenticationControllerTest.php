@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Frontend;
 
 use OpenSSLAsymmetricKey;
 use phpMyFAQ\Auth\Keycloak\KeycloakProviderConfigFactory;
+use phpMyFAQ\Auth\LoginPseudonym;
 use phpMyFAQ\Auth\Oidc\OidcClient;
 use phpMyFAQ\Auth\Oidc\OidcDiscoveryService;
 use phpMyFAQ\Auth\Oidc\OidcIdTokenValidator;
@@ -38,6 +39,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(KeycloakAuthenticationController::class)]
 #[UsesClass(OidcIdTokenValidator::class)]
+#[UsesClass(LoginPseudonym::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class KeycloakAuthenticationControllerTest extends TestCase
 {

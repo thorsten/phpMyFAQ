@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Frontend;
 
 use OpenSSLAsymmetricKey;
 use phpMyFAQ\Auth\Oidc\GenericOidcProviderConfigFactory;
+use phpMyFAQ\Auth\LoginPseudonym;
 use phpMyFAQ\Auth\Oidc\OidcClient;
 use phpMyFAQ\Auth\Oidc\OidcDiscoveryService;
 use phpMyFAQ\Auth\Oidc\OidcIdTokenValidator;
@@ -39,6 +40,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(OidcAuthenticationController::class)]
 #[UsesClass(OidcIdTokenValidator::class)]
+#[UsesClass(LoginPseudonym::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class OidcAuthenticationControllerTest extends TestCase
 {
