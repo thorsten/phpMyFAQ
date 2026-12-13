@@ -1,0 +1,14 @@
+{
+  "name": "TestingFixture",
+  "version": "1.0.0",
+  "description": "Fixture for the tests of PluginTestCase.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\TestingFixture\\TestingFixturePlugin",
+  "requires": {},
+  "capabilities": ["subscribers"],
+  "files": {
+    "HappenedSubscriber.php": "sha256:875a874d88689f8f2157f5d826fd089c65f8ce9b637913c43a4e09f9a2b5249c",
+    "TestingFixturePlugin.php": "sha256:71d3bad4f72b4618f8fd2c2e893b916e101579a680ee14ae3c348b53addec284"
+  }
+}
