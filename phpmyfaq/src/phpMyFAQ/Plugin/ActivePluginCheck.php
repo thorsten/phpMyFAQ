@@ -25,8 +25,12 @@ use Throwable;
  * The checks run in this order, each only when the one before passed: a valid name, a readable and
  * valid plugin.json, plugin.json and the entry file unchanged since the activation (the stored
  * hash), the integrity check, and the supported phpMyFAQ versions. Required plugins are checked
- * by the manager, which knows which of them were loaded. A check never throws: what goes wrong
- * while reading the files counts as a load failure.
+ * by the manager, which knows which of them were loaded.
+ *
+ * A check never throws. What goes wrong while reading the files (a file missing or unreadable for
+ * a moment, a deploy in progress) counts as a load failure. Only files that were read and differ,
+ * symbolic links, files outside the plugin directory and an unsupported version switch the plugin
+ * off at once.
  */
 final readonly class ActivePluginCheck
 {
@@ -65,7 +69,15 @@ final readonly class ActivePluginCheck
 
     private function refusalOf(InstalledPlugin $installed, PluginManifest $manifest): ?LoadRefusal
     {
-        if (!hash_equals($installed->manifestHash, $manifest->hash())) {
+        $hash = $manifest->hashOfReadableFiles();
+        if ($hash === null) {
+            return LoadRefusal::failure(sprintf(
+                'The entry file "%s" is missing or cannot be read.',
+                $manifest->entryFile(),
+            ));
+        }
+
+        if (!hash_equals($installed->manifestHash, $hash)) {
             return LoadRefusal::deactivation(
                 'plugin.json or the entry file changed since the plugin was activated. Check the files, then update or activate the plugin again.',
             );
@@ -73,10 +85,11 @@ final readonly class ActivePluginCheck
 
         $integrity = $this->integrityCheck->verify($manifest);
         if (!$integrity->passed()) {
-            return LoadRefusal::deactivation(sprintf('The files do not match plugin.json: %s.', implode(
-                '; ',
-                $integrity->violations(),
-            )));
+            $reason = sprintf('The files do not match plugin.json: %s.', implode('; ', $integrity->violations()));
+
+            return $integrity->onlyFilesUnavailable()
+                ? LoadRefusal::failure($reason)
+                : LoadRefusal::deactivation($reason);
         }
 
         if (!$manifest->supports($this->phpMyFaqVersion)) {

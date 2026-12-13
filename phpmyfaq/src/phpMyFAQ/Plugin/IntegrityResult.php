@@ -19,10 +19,15 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+/**
+ * Every violation refuses an install, an activation or an update. Only the loader of a request
+ * tells the kinds apart: a file that is merely unavailable counts as a load failure, a tampered
+ * one switches the plugin off at once.
+ */
 final readonly class IntegrityResult
 {
     /**
-     * @param list<string> $violations
+     * @param list<IntegrityViolation> $violations
      */
     private function __construct(
         private array $violations,
@@ -34,7 +39,15 @@ final readonly class IntegrityResult
         return new self([]);
     }
 
+    /**
+     * Violations without a kind count as tampering.
+     */
     public static function violated(string ...$violations): self
+    {
+        return new self(array_values(array_map(IntegrityViolation::tampered(...), $violations)));
+    }
+
+    public static function of(IntegrityViolation ...$violations): self
     {
         return new self(array_values($violations));
     }
@@ -49,6 +62,25 @@ final readonly class IntegrityResult
      */
     public function violations(): array
     {
-        return $this->violations;
+        return array_map(
+            static fn(IntegrityViolation $violation): string => $violation->description,
+            $this->violations,
+        );
+    }
+
+    /**
+     * True when the check failed only because files are missing or cannot be read.
+     */
+    public function onlyFilesUnavailable(): bool
+    {
+        return (
+            $this->violations !== []
+            && array_all(
+                $this->violations,
+                static fn(IntegrityViolation $violation): bool => (
+                    $violation->kind === IntegrityViolationKind::Unavailable
+                ),
+            )
+        );
     }
 }

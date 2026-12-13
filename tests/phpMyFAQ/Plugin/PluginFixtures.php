@@ -32,6 +32,22 @@ trait PluginFixtures
     }
 
     /**
+     * On a case-insensitive file system (default macOS APFS) two directories whose names differ
+     * only in case are one directory.
+     */
+    private function skipUnlessCaseSensitive(): void
+    {
+        $probe = $this->pluginRoot . '/case-probe';
+        file_put_contents($probe, '');
+        $caseInsensitive = file_exists($this->pluginRoot . '/CASE-PROBE');
+        unlink($probe);
+
+        if ($caseInsensitive) {
+            $this->markTestSkipped('The temporary directory is case-insensitive: two plugin directories whose names differ only in case cannot exist.');
+        }
+    }
+
+    /**
      * A plugin name no other test of this process uses: its classes can be declared once only.
      */
     private function uniquePluginName(string $base = 'Demo'): string

@@ -79,6 +79,7 @@ final class PluginDiscoveryTest extends TestCase
      */
     public function testPluginsWhoseNamesShareASlugAreBothInvalid(): void
     {
+        $this->skipUnlessCaseSensitive();
         $suffix = bin2hex(random_bytes(4));
         $upper = 'ABc' . $suffix;
         $lower = 'Abc' . $suffix;

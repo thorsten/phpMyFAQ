@@ -372,7 +372,9 @@ final class PluginLifecycleManagerTest extends TestCase
 
         $this->assertDone($this->manager()->activate($name));
 
-        $this->assertSame($manifest->hash(), $this->repository->find($name)?->manifestHash);
+        // The manifest as it is on disk now: a manifest object hashes the plugin.json it was parsed from
+        $current = PluginManifest::fromFile($manifest->directory . '/plugin.json');
+        $this->assertSame($current->hash(), $this->repository->find($name)?->manifestHash);
     }
 
     public function testActivateRefusesAPluginThatIsNotInstalledOrActiveAlready(): void
@@ -524,7 +526,8 @@ final class PluginLifecycleManagerTest extends TestCase
 
         $installed = $this->repository->find($name);
         $this->assertSame('1.1.0', $installed?->version);
-        $this->assertSame($manifest->hash(), $installed?->manifestHash);
+        $current = PluginManifest::fromFile($manifest->directory . '/plugin.json');
+        $this->assertSame($current->hash(), $installed?->manifestHash);
         $this->assertSame(PluginState::Active, $installed?->state);
         $this->assertTrue($this->tableExists($this->table($name) . '_two'));
         $this->assertTrue($this->tracker->isApplied($this->migrationKey($name, '1.1.0')));

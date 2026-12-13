@@ -496,7 +496,60 @@ final class PluginManifestTest extends TestCase
             $this->directory() . '/plugin.json',
             json_encode(self::data(['description' => 'changed']), JSON_THROW_ON_ERROR),
         );
-        $this->assertNotSame($afterEntryChange, $manifest->hash());
+        $this->assertNotSame(
+            $afterEntryChange,
+            PluginManifest::fromFile($this->directory() . '/plugin.json')->hash(),
+        );
+    }
+
+    /**
+     * Task 2.4 stored SHA-256 over the bytes of plugin.json, a NUL byte and the bytes of the entry
+     * file. A different value would deactivate every installed plugin.
+     */
+    public function testTheHashIsComposedAsTheStoredHashesAre(): void
+    {
+        $json = json_encode(self::data(), JSON_THROW_ON_ERROR);
+        file_put_contents($this->directory() . '/plugin.json', $json);
+        file_put_contents($this->directory() . '/ReadingTimePlugin.php', '<?php // one');
+        $expected = hash('sha256', $json . "\0" . '<?php // one');
+
+        $this->assertSame($expected, PluginManifest::fromFile($this->directory() . '/plugin.json')->hash());
+        $this->assertSame($expected, PluginManifest::fromArray(self::data(), $this->directory())->hash());
+        $this->assertSame(
+            $expected,
+            PluginManifest::fromFile($this->directory() . '/plugin.json')->hashOfReadableFiles(),
+        );
+    }
+
+    /**
+     * plugin.json swapped after it was parsed must not change the hash: the stored hash vouches for
+     * the "files" that were parsed, not for whatever lies on disk a moment later.
+     */
+    public function testTheHashCoversTheBytesOfPluginJsonThatWereParsed(): void
+    {
+        $json = json_encode(self::data(), JSON_THROW_ON_ERROR);
+        file_put_contents($this->directory() . '/plugin.json', $json);
+        file_put_contents($this->directory() . '/ReadingTimePlugin.php', '<?php // one');
+        $manifest = PluginManifest::fromFile($this->directory() . '/plugin.json');
+
+        file_put_contents(
+            $this->directory() . '/plugin.json',
+            json_encode(self::data(['description' => 'swapped']), JSON_THROW_ON_ERROR),
+        );
+
+        $this->assertSame(hash('sha256', $json . "\0" . '<?php // one'), $manifest->hash());
+        $this->assertSame(hash('sha256', $json . "\0" . '<?php // one'), $manifest->hashOfReadableFiles());
+    }
+
+    public function testThereIsNoHashOfReadableFilesWhileTheEntryFileCannotBeRead(): void
+    {
+        file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
+        $manifest = PluginManifest::fromFile($this->directory() . '/plugin.json');
+
+        $this->withThrowingErrorHandler(function () use ($manifest): void {
+            $this->assertNull($manifest->hashOfReadableFiles());
+            $this->assertNull(PluginManifest::fromArray(self::data(), $this->root . '/Gone/ReadingTime')->hashOfReadableFiles());
+        });
     }
 
     public function testTheHashOfAManifestWithoutFilesOnDiskIsStillAHash(): void

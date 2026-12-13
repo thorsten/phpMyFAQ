@@ -54,6 +54,8 @@ final readonly class PluginManifest
      * @param array<string, string> $requires plugin name => version constraint
      * @param list<PluginCapability> $capabilities
      * @param array<string, string> $files relative path => 'sha256:<hex>'
+     * @param string|null $parsedBytes the bytes of plugin.json this manifest was decoded from; null
+     *     when it was built from an array
      */
     /* @mago-expect lint:excessive-parameter-list - the validated manifest keys as one immutable value */
     private function __construct(
@@ -68,6 +70,7 @@ final readonly class PluginManifest
         public array $capabilities,
         public array $files,
         private VersionConstraint $supportedVersions,
+        private ?string $parsedBytes = null,
     ) {
     }
 
@@ -130,14 +133,25 @@ final readonly class PluginManifest
         }
 
         /** @var array<string, mixed> $data */
-        return self::fromArray($data, dirname($manifestFile));
+        return self::build($data, dirname($manifestFile), $contents);
+    }
+
+    /**
+     * A manifest built from an array has no parsed bytes: hash() reads plugin.json from its directory.
+     *
+     * @param array<string, mixed> $data
+     * @throws InvalidManifest
+     */
+    public static function fromArray(array $data, string $directory): self
+    {
+        return self::build($data, $directory, parsedBytes: null);
     }
 
     /**
      * @param array<string, mixed> $data
      * @throws InvalidManifest
      */
-    public static function fromArray(array $data, string $directory): self
+    private static function build(array $data, string $directory, ?string $parsedBytes): self
     {
         $directory = rtrim($directory, characters: '/' . DIRECTORY_SEPARATOR);
         $name = self::name($data['name'] ?? null);
@@ -175,6 +189,7 @@ final readonly class PluginManifest
             capabilities: self::capabilities($data['capabilities'] ?? [], $name),
             files: self::files($data['files'] ?? [], $name),
             supportedVersions: $supportedVersions,
+            parsedBytes: $parsedBytes,
         );
     }
 
@@ -209,15 +224,33 @@ final readonly class PluginManifest
     }
 
     /**
-     * SHA-256 over plugin.json and the entry file as they are on disk now. A missing file counts
-     * as empty, so the hash of a removed plugin never equals the stored one.
+     * SHA-256 over plugin.json, a NUL byte and the entry file. plugin.json counts with the bytes
+     * this manifest was decoded from, so a plugin.json swapped after fromFile() cannot vouch for
+     * other "files"; a manifest built by fromArray() reads plugin.json now. The entry file is read
+     * now. A missing file counts as empty, so the hash of a removed plugin never equals the stored one.
      */
     public function hash(): string
     {
         return hash(
             'sha256',
-            self::contentsOf($this->directory . '/' . self::FILE_NAME) . "\0" . self::contentsOf($this->entryFile()),
+            ($this->parsedBytes ?? self::contentsOf($this->directory . '/' . self::FILE_NAME)) . "\0"
+                . self::contentsOf($this->entryFile()),
         );
+    }
+
+    /**
+     * The same value as hash(), or null when plugin.json or the entry file cannot be read now: a
+     * caller can tell a file that is unavailable for a moment from one that changed.
+     */
+    public function hashOfReadableFiles(): ?string
+    {
+        $manifestBytes = $this->parsedBytes ?? self::read($this->directory . '/' . self::FILE_NAME);
+        $entryBytes = self::read($this->entryFile());
+        if ($manifestBytes === null || $entryBytes === null) {
+            return null;
+        }
+
+        return hash('sha256', $manifestBytes . "\0" . $entryBytes);
     }
 
     private static function contentsOf(string $file): string

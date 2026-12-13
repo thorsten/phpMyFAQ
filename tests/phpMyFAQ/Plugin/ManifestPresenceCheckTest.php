@@ -18,6 +18,8 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 #[CoversClass(ManifestPresenceCheck::class)]
 #[CoversClass(IntegrityResult::class)]
+#[CoversClass(IntegrityViolation::class)]
+#[CoversClass(IntegrityViolationKind::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class ManifestPresenceCheckTest extends TestCase
 {
@@ -176,6 +178,71 @@ final class ManifestPresenceCheckTest extends TestCase
         } finally {
             chmod($this->root . '/ReadingTime/Helper.php', 0o644);
         }
+    }
+
+    /**
+     * A file that cannot be read now may be readable in the next request (a deploy in progress, a
+     * network file system): a loader counts it as a failure instead of switching the plugin off.
+     */
+    public function testMissingAndUnreadableFilesAreOnlyUnavailable(): void
+    {
+        $missingFile = $this->manifest(['lib/Gone.php' => 'sha256:' . str_repeat('0', 64)]);
+        $missingDirectory = $this->manifest([], $this->root . '/gone/ReadingTime');
+        unlink($this->root . '/ReadingTime/ReadingTimePlugin.php');
+        $missingEntry = $this->manifest([]);
+
+        foreach ([$missingFile, $missingDirectory, $missingEntry] as $manifest) {
+            $result = new ManifestPresenceCheck()->verify($manifest);
+            $this->assertFalse($result->passed());
+            $this->assertTrue($result->onlyFilesUnavailable(), implode('; ', $result->violations()));
+        }
+    }
+
+    public function testAnUnreadableListedFileIsOnlyUnavailable(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        $manifest = $this->manifest([
+            'Helper.php' => $this->hashOf($this->root . '/ReadingTime/Helper.php'),
+        ]);
+        chmod($this->root . '/ReadingTime/Helper.php', 0);
+
+        try {
+            $this->assertTrue(new ManifestPresenceCheck()->verify($manifest)->onlyFilesUnavailable());
+        } finally {
+            chmod($this->root . '/ReadingTime/Helper.php', 0o644);
+        }
+    }
+
+    public function testModifiedLinkedOrForeignFilesAreMoreThanUnavailable(): void
+    {
+        $modified = $this->manifest([
+            'Helper.php' => 'sha256:' . str_repeat('0', 64),
+            'lib/Gone.php' => 'sha256:' . str_repeat('0', 64),
+        ]);
+        symlink($this->root . '/outside/Evil.php', $this->root . '/ReadingTime/Linked.php');
+        $linked = $this->manifest(['Linked.php' => $this->hashOf($this->root . '/outside/Evil.php')]);
+
+        foreach ([$modified, $linked] as $manifest) {
+            $result = new ManifestPresenceCheck()->verify($manifest);
+            $this->assertFalse($result->passed());
+            $this->assertFalse($result->onlyFilesUnavailable(), implode('; ', $result->violations()));
+        }
+    }
+
+    public function testAViolationWithoutAKindCountsAsTampering(): void
+    {
+        $this->assertFalse(IntegrityResult::violated('Entry.php was modified')->onlyFilesUnavailable());
+        $this->assertFalse(IntegrityResult::intact()->onlyFilesUnavailable());
+        $this->assertSame(
+            ['a.php is missing', 'b.php was modified'],
+            IntegrityResult::of(
+                IntegrityViolation::unavailable('a.php is missing'),
+                IntegrityViolation::tampered('b.php was modified'),
+            )->violations(),
+        );
     }
 
     public function testAListedDirectoryIsAViolation(): void

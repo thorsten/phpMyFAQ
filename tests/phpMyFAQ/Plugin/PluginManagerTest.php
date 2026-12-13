@@ -20,6 +20,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(LoadRefusal::class)]
 #[CoversClass(PluginLoadFailures::class)]
 #[CoversClass(NonThrowingLogger::class)]
+#[CoversClass(IntegrityResult::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class PluginManagerTest extends TestCase
 {
@@ -553,9 +554,99 @@ final class PluginManagerTest extends TestCase
         $this->record($missing, PluginState::Active);
         $this->record($healthy, PluginState::Active);
         new Filesystem()->remove($missing->directory);
+        $errorLog = tempnam(sys_get_temp_dir(), 'pmf-error-log-');
+        $previousErrorLog = ini_set('error_log', (string) $errorLog);
 
-        $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
+        try {
+            $this->assertSame([$healthy->name], array_keys($this->manager()->registrations()));
+        } finally {
+            ini_set('error_log', $previousErrorLog === false ? '' : $previousErrorLog);
+        }
+
         $this->assertSame(1, $this->repository->find($missing->name)?->loadFailures);
+        $this->assertStringContainsString(
+            'phpMyFAQ: a plugin message could not be logged: The log file cannot be opened.',
+            (string) file_get_contents((string) $errorLog),
+        );
+        unlink((string) $errorLog);
+    }
+
+    // ---- files that cannot be read now are a load failure, changed files deactivate -----------
+
+    /**
+     * Writes a plugin whose plugin.json lists Helper.php with its hash.
+     */
+    private function writePluginListingHelper(string $name): PluginManifest
+    {
+        $this->writePlugin($name, files: [
+            'Helper.php' => sprintf("<?php\n\nnamespace phpMyFAQ\\Plugin\\%s;\n\nfinal class Helper {}\n", $name),
+        ]);
+        $this->writeManifest($name, ['files' => $this->fileHashes($name, ['Helper.php', $name . 'Plugin.php'])]);
+
+        return PluginManifest::fromFile($this->pluginRoot . '/' . $name . '/plugin.json');
+    }
+
+    private function assertCountedButStillActive(PluginManifest $manifest): void
+    {
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Active, $installed?->state);
+        $this->assertSame(1, $installed?->loadFailures);
+        $this->assertFalse(class_exists($manifest->entry, false), $manifest->name . ' was included.');
+    }
+
+    public function testAnUnreadableEntryFileCountsAsALoadFailure(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        chmod($manifest->entryFile(), 0);
+
+        try {
+            $this->assertSame([], $this->manager()->registrations());
+        } finally {
+            chmod($manifest->entryFile(), 0o644);
+        }
+
+        $this->assertCountedButStillActive($manifest);
+    }
+
+    public function testAMissingEntryFileCountsAsALoadFailure(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        unlink($manifest->entryFile());
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $this->assertCountedButStillActive($manifest);
+    }
+
+    public function testAMissingListedFileCountsAsALoadFailure(): void
+    {
+        $manifest = $this->writePluginListingHelper($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        unlink($manifest->directory . '/Helper.php');
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $this->assertCountedButStillActive($manifest);
+    }
+
+    public function testAModifiedListedFileDeactivatesThePluginAtOnce(): void
+    {
+        $manifest = $this->writePluginListingHelper($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+
+        $this->assertSame([], $this->manager()->registrations());
+
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertStringContainsString('Helper.php was modified', (string) $installed?->deactivationReason);
+        $this->assertFalse(class_exists($manifest->entry, false));
     }
 
     // ---- throwing database driver --------------------------------------------------------------
