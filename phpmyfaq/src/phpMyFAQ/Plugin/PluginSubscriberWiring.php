@@ -54,8 +54,12 @@ final readonly class PluginSubscriberWiring
                 }
 
                 $this->guarded($slug, $subscriber, static function () use ($subscriber, $dispatcher, $slug): void {
-                    self::declaredListeners($subscriber, template: false);
-                    $dispatcher->addSubscriber($subscriber, $slug);
+                    // Read once: what is added is exactly what was validated
+                    $dispatcher->addListeners(
+                        $subscriber,
+                        self::declaredListeners($subscriber, template: false),
+                        $slug,
+                    );
                 });
             }
         }

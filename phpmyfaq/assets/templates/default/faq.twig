@@ -34,9 +34,7 @@
         <h1 class="h2 pmf-display-2 mb-0">{{ question | raw }}</h1>
       </header>
 
-      {{ phpMyFAQPlugin('template.faq.before_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}
-      <article class="pmf-faq-body pb-4 mb-4 border-bottom">{{ answer|raw }}</article>
-      {{ phpMyFAQPlugin('template.faq.after_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}
+      {{ phpMyFAQPlugin('template.faq.before_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}<article class="pmf-faq-body pb-4 mb-4 border-bottom">{{ answer|raw }}</article>{{ phpMyFAQPlugin('template.faq.after_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}
 
       {% if attachmentList is not empty %}
         <p>{{ 'msgAttachedFiles' | translate }}:</p>

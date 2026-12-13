@@ -58,8 +58,22 @@ subscriber that cannot be added (an unknown method, a priority that is not an in
 that throws) is logged with the name of the plugin and the class and skipped as a whole, and neither
 the other subscribers nor the other plugins are affected. A plugin subscriber listens to the event
 names it declares, and to nothing at a template extension point: subscribers of those implement
-`phpMyFAQ\Plugin\TemplateExtensionSubscriber` instead and are not domain event subscribers. Anything
-a plugin listener prints is discarded.
+`phpMyFAQ\Plugin\TemplateExtensionSubscriber` instead and are not domain event subscribers.
+
+What a plugin listener can rely on:
+
+- It receives domain events only. Other code dispatches other kinds of events under names a plugin
+  can declare too (for example the registration of scheduled tasks); a plugin listener is never
+  called for those. An event class of your own that implements `DomainEvent` and is dispatched with
+  `DispatchesDomainEvents` reaches it.
+- Whatever it prints is discarded, in a request and in a queue job alike. An exception of an
+  asynchronous listener still reaches the queue, so the retry policy applies.
+- Events dispatched while the plugins are being loaded, for example from a plugin's `register()`,
+  reach the core subscribers only: the subscribers of plugins are added after all plugins are loaded.
+- Every dispatch loads the active plugins first, also in the console, in the cron endpoint and
+  during an update.
+- A long-running queue worker keeps the set of plugins it started with. Restart it after you
+  activate, deactivate, update or uninstall a plugin.
 
 A subscriber that also implements the marker interface `phpMyFAQ\Event\AsynchronousSubscriber` is
 **asynchronous**: the request only puts one job per listener method on the phpMyFAQ queue, and the
@@ -83,7 +97,10 @@ payload tables below exist on it, and `fromArray()` is strict. It throws
 `phpMyFAQ\Event\InvalidEventPayload` for a missing key, a value of the wrong type, an unknown status
 or a missing or malformed `occurredAt`. It never fills in a default. A queued job that cannot be
 delivered, for example because the plugin that queued it is inactive now, fails with an
-`UndeliverableEvent` and the message names the subscriber class and method.
+`UndeliverableEvent` and the message names the subscriber class and method. The queue retries such a
+job as it retries any failed job: three attempts in total (`RetryPolicy::default()`, 60 seconds
+apart). After the last one the job stays in the list of failed jobs until the setting
+`queue.failedRetentionDays` (30 days by default) has passed and is then deleted.
 
 An asynchronous listener must be safe to run more than once, because a retried job calls it again.
 

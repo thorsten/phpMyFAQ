@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Event;
 
 use Closure;
+use phpMyFAQ\Plugin\NonThrowingLogger;
 use phpMyFAQ\Plugin\PluginOutput;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -36,14 +37,21 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
     /** @var array<int, string> spl_object_id() of a listener registered here => its origin */
     private array $origins = [];
 
-    /** @var array<string, array{subscriber: EventSubscriberInterface, methods: list<string>}> */
+    /** @var array<string, array{subscriber: EventSubscriberInterface, methods: list<string>, plugin: ?string}> */
     private array $asynchronousSubscribers = [];
 
+    private readonly LoggerInterface $logger;
+
+    /**
+     * Logging happens while a login or a write is in progress and while plugin output is cleaned up:
+     * a log handler that throws must never turn a successful listener into a failure.
+     */
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly LoggerInterface $logger,
+        LoggerInterface $logger,
         private readonly AsynchronousEventQueue $queue,
     ) {
+        $this->logger = new NonThrowingLogger($logger);
     }
 
     /**
@@ -61,42 +69,27 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
         }
 
         foreach ($listeners as $listener) {
-            $origin = $this->originOf($listener);
-
             try {
-                $this->call($listener, $event, $origin);
+                $listener($event, $event->name(), $this->eventDispatcher);
             } catch (Throwable $throwable) {
-                $this->logFailure($event, $origin, $throwable);
+                $this->logFailure($event, $this->originOf($listener), $throwable);
             }
         }
     }
 
     /**
-     * Whatever a plugin listener (a listener with the slug of a plugin as origin) prints is discarded:
-     * it would end up in the middle of the response.
-     */
-    private function call(callable $listener, DomainEvent $event, string $origin): void
-    {
-        if ($origin === self::CORE_ORIGIN || $origin === self::UNKNOWN_ORIGIN) {
-            $listener($event, $event->name(), $this->eventDispatcher);
-
-            return;
-        }
-
-        PluginOutput::discard($origin, $this->logger, fn() => $listener(
-            $event,
-            $event->name(),
-            $this->eventDispatcher,
-        ));
-    }
-
-    /**
-     * @param string $origin the plugin slug, or 'core'
+     * Adds the subscriber of the core. Plugins use addListeners().
+     *
+     * @param string $origin only used to name the listener in the log
      */
     public function addSubscriber(EventSubscriberInterface $subscriber, string $origin = self::CORE_ORIGIN): void
     {
         foreach ($subscriber::getSubscribedEvents() as $eventName => $subscription) {
             foreach (self::listenersOf($subscription) as [$method, $priority]) {
+                if ($subscriber instanceof AsynchronousSubscriber) {
+                    $this->rememberAsynchronous($subscriber, $method, null);
+                }
+
                 $listener = $subscriber instanceof AsynchronousSubscriber
                     ? $this->queueingListener($subscriber, $method)
                     : $this->methodListener($subscriber, $method);
@@ -105,6 +98,47 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
                 $this->eventDispatcher->addListener($eventName, $listener, $priority);
             }
         }
+    }
+
+    /**
+     * Adds listeners a plugin declared, exactly as validated by the caller; getSubscribedEvents() is
+     * not asked again. All of them are added or, when one cannot be built, none. A listener added
+     * here is called for domain events only, whatever name it listens to (other code dispatches
+     * other kinds of events under names a plugin can choose too), and what it prints is discarded.
+     *
+     * @param list<array{string, string, int}> $listeners event name, method, priority
+     * @param string $origin the plugin slug; only used to name the listener in the log
+     */
+    public function addListeners(EventSubscriberInterface $subscriber, array $listeners, string $origin): void
+    {
+        $prepared = [];
+        foreach ($listeners as [$eventName, $method, $priority]) {
+            $target = $subscriber instanceof AsynchronousSubscriber
+                ? $this->queueingListener($subscriber, $method)
+                : $this->methodListener($subscriber, $method);
+
+            $prepared[] = [$eventName, $method, $priority, $this->pluginListener($target, $origin)];
+        }
+
+        foreach ($prepared as [$eventName, $method, $priority, $listener]) {
+            if ($subscriber instanceof AsynchronousSubscriber) {
+                $this->rememberAsynchronous($subscriber, $method, $origin);
+            }
+
+            $this->origins[spl_object_id($listener)] = $origin;
+            $this->eventDispatcher->addListener($eventName, $listener, $priority);
+        }
+    }
+
+    private function pluginListener(Closure $target, string $origin): Closure
+    {
+        return function (object $event, mixed ...$arguments) use ($target, $origin): void {
+            if (!$event instanceof DomainEvent) {
+                return;
+            }
+
+            PluginOutput::discard($origin, $this->logger, static fn() => $target($event, ...$arguments));
+        };
     }
 
     /**
@@ -126,7 +160,16 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
         }
 
         $event = $this->rebuild($eventClass, $payload);
-        $this->methodListener($registration['subscriber'], $method)($event);
+        $listener = $this->methodListener($registration['subscriber'], $method);
+        $plugin = $registration['plugin'];
+        if ($plugin === null) {
+            $listener($event);
+
+            return;
+        }
+
+        // The worker and the cron endpoint have no output buffering of their own
+        PluginOutput::discard($plugin, $this->logger, static fn() => $listener($event));
     }
 
     /**
@@ -153,12 +196,22 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
         EventSubscriberInterface&AsynchronousSubscriber $subscriber,
         string $method,
     ): Closure {
-        $this->asynchronousSubscribers[$subscriber::class] ??= ['subscriber' => $subscriber, 'methods' => []];
-        $this->asynchronousSubscribers[$subscriber::class]['methods'][] = $method;
-
         return function (DomainEvent $event) use ($subscriber, $method): void {
             $this->queue->enqueue($event, $subscriber::class, $method);
         };
+    }
+
+    private function rememberAsynchronous(
+        EventSubscriberInterface&AsynchronousSubscriber $subscriber,
+        string $method,
+        ?string $plugin,
+    ): void {
+        $this->asynchronousSubscribers[$subscriber::class] ??= [
+            'subscriber' => $subscriber,
+            'methods' => [],
+            'plugin' => $plugin,
+        ];
+        $this->asynchronousSubscribers[$subscriber::class]['methods'][] = $method;
     }
 
     /**

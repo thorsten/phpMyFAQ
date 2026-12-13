@@ -13,8 +13,7 @@
         <a class="pmf-status-pill" href="./configuration">{{ 'msgOnlineMode' | translate }}</a>
       {% endif %}
     </div>
-  </div>
-  {{ phpMyFAQPlugin('template.admin.dashboard') | raw }}
+  </div>{{ phpMyFAQPlugin('template.admin.dashboard') | raw }}
 
   {% if isDebugMode %}
     <section class="row">

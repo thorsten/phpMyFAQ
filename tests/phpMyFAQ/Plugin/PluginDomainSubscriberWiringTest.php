@@ -368,4 +368,52 @@ final class PluginDomainSubscriberWiringTest extends TestCase
         $this->expectException(UndeliverableEvent::class);
         $dispatcher->deliverQueued(FaqCreated::class, $this->faqCreated()->toArray(), $trap::class, '__construct');
     }
+
+    public function testADomainSubscriberCannotReceiveEventsThatAreNotDomainEvents(): void
+    {
+        $subscriber = new class implements EventSubscriberInterface {
+            public static function getSubscribedEvents(): array
+            {
+                return ['scheduler.register_tasks' => 'onRegisterTasks'];
+            }
+
+            public function onRegisterTasks(object $event): void
+            {
+                $GLOBALS['pmf_wiring_probe']['scheduler'] = $event::class;
+            }
+        };
+        $this->usePluginManager($this->pluginManagerWith($this->registered($subscriber)));
+        $this->configuration->getDomainEventDispatcher();
+
+        // What TaskRegistry::all() does with the shared dispatcher
+        $this->configuration->getEventDispatcher()->dispatch(new PluginEvent(null), 'scheduler.register_tasks');
+
+        $this->assertArrayNotHasKey('scheduler', $GLOBALS['pmf_wiring_probe']);
+    }
+
+    public function testASubscriberIsAskedOnceAndOnlyTheValidatedAnswerIsWired(): void
+    {
+        $subscriber = new class implements EventSubscriberInterface {
+            public static int $asked = 0;
+
+            public static function getSubscribedEvents(): array
+            {
+                return ++self::$asked === 1
+                    ? [FaqCreated::NAME => 'onEvent']
+                    : ['template.page.footer' => 'onEvent', 'faq.updated' => 'onEvent'];
+            }
+
+            public function onEvent(object $event): void
+            {
+            }
+        };
+        $this->usePluginManager($this->pluginManagerWith($this->registered($subscriber)));
+
+        $this->configuration->getDomainEventDispatcher();
+
+        $this->assertSame(1, $subscriber::$asked);
+        $this->assertCount(1, $this->configuration->getEventDispatcher()->getListeners(FaqCreated::NAME));
+        $this->assertSame([], $this->configuration->getEventDispatcher()->getListeners('template.page.footer'));
+        $this->assertSame([], $this->configuration->getEventDispatcher()->getListeners('faq.updated'));
+    }
 }

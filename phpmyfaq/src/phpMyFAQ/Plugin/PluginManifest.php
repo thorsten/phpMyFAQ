@@ -48,11 +48,13 @@ final readonly class PluginManifest
      *
      * "Phpmyfaq" would give the plugin the console namespace "phpmyfaq:" of the core commands;
      * "Help", "List" and "Completion" are the names of Symfony Console built-in commands, which a
-     * plugin command "<slug>:..." must not resemble. Service ids, route names, translation keys
+     * plugin command "<slug>:..." must not resemble. "Core" and "Unknown" give slugs that are the
+     * origin names the domain event log uses for the core and for a listener of unknown origin.
+     * Service ids, route names, translation keys
      * and settings of a plugin all live under "plugin.<slug>.", so no other slug can collide with
      * a core identifier; nothing more is reserved on that account.
      */
-    private const array RESERVED_NAMES = ['Testing', 'Phpmyfaq', 'Help', 'List', 'Completion'];
+    private const array RESERVED_NAMES = ['Testing', 'Phpmyfaq', 'Help', 'List', 'Completion', 'Core', 'Unknown'];
 
     private const string CLASS_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/D';
 

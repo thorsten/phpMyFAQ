@@ -100,8 +100,14 @@ class PluginTwigExtensionTest extends TestCase
         $dispatcher->addListener('template.page.footer', $listener);
         $dispatcher->addListener('user.login', $listener);
 
-        $this->assertSame('<p>rendered</p>', PluginTwigExtension::triggerPluginEvent('template.page.footer'));
-        $this->assertSame('', PluginTwigExtension::triggerPluginEvent('user.login'));
-        $this->assertSame('', PluginTwigExtension::triggerPluginEvent(''));
+        try {
+            $this->assertSame('<p>rendered</p>', PluginTwigExtension::triggerPluginEvent('template.page.footer'));
+            $this->assertSame('', PluginTwigExtension::triggerPluginEvent('user.login'));
+            $this->assertSame('', PluginTwigExtension::triggerPluginEvent(''));
+        } finally {
+            // The Configuration is a singleton that later tests of this process share
+            $dispatcher->removeListener('template.page.footer', $listener);
+            $dispatcher->removeListener('user.login', $listener);
+        }
     }
 }

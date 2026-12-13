@@ -572,6 +572,10 @@ final class PluginManifestTest extends TestCase
     #[\PHPUnit\Framework\Attributes\TestWith(['LIST'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['Completion'])]
     #[\PHPUnit\Framework\Attributes\TestWith(['COMPLETION'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['Core'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['CORE'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['Unknown'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['UNKNOWN'])]
     public function testAReservedNameIsRefused(string $name): void
     {
         $this->expectException(InvalidManifest::class);
