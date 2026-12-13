@@ -8,6 +8,11 @@
   </h1>
 </div>
 
+{% if notesUnavailable %}
+<div class="alert alert-danger" role="alert" id="pmf-enhanced-example-unavailable">
+  {{ 'plugin.enhanced-example.notesUnavailable' | translate }}
+</div>
+{% else %}
 <p id="pmf-enhanced-example-total">
   {{ 'plugin.enhanced-example.notesTotal' | translate }}: {{ total }}
 </p>
@@ -33,4 +38,5 @@
     {% endfor %}
   </tbody>
 </table>
+{% endif %}
 {% endblock %}

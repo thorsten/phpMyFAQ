@@ -46,11 +46,14 @@ final readonly class FaqCreatedSubscriber implements EventSubscriberInterface
 
     public function onFaqCreated(DomainEvent $event): void
     {
+        $context = [];
+
         try {
             $stored = $this->noteRepository->add($event->name(), $event->occurredAt()->getTimestamp());
             $problem = $stored ? null : 'the database refused the statement';
         } catch (Throwable $throwable) {
             $problem = $throwable->getMessage();
+            $context = ['exception' => $throwable];
         }
 
         if ($problem === null) {
@@ -61,6 +64,6 @@ final readonly class FaqCreatedSubscriber implements EventSubscriberInterface
             'Enhanced Example could not store a note for "%s": %s',
             $event->name(),
             $problem,
-        ));
+        ), $context);
     }
 }

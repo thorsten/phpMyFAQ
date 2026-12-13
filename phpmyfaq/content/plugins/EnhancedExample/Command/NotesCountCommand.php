@@ -23,7 +23,9 @@ use phpMyFAQ\Plugin\EnhancedExample\NoteRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * Run it with "php bin/console enhanced-example:notes:count". A command name of a plugin starts
@@ -40,7 +42,16 @@ final class NotesCountCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln((string) $this->noteRepository->count());
+        try {
+            $count = $this->noteRepository->count();
+        } catch (Throwable $throwable) {
+            $errors = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+            $errors->writeln($throwable->getMessage());
+
+            return Command::FAILURE;
+        }
+
+        $output->writeln((string) $count);
 
         return Command::SUCCESS;
     }

@@ -22,6 +22,7 @@ namespace phpMyFAQ\Plugin\EnhancedExample\Migration;
 use phpMyFAQ\Plugin\EnhancedExample\NoteRepository;
 use phpMyFAQ\Setup\Migration\AbstractMigration;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
+use phpMyFAQ\Setup\Migration\QueryBuilder\DialectFactory;
 use Throwable;
 
 /**
@@ -53,7 +54,8 @@ final readonly class CreateNotesTable extends AbstractMigration
                 $this->table(NoteRepository::TABLE),
                 $this->integerType(),
                 $this->varcharType(NoteRepository::NOTE_MAX_LENGTH),
-                $this->integerType(),
+                // A Unix timestamp: 64 bits, so it does not overflow in 2038
+                DialectFactory::createForType($this->dbType)->bigInteger(),
                 $this->isMySql() ? ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB' : '',
             ),
             'Create ' . NoteRepository::TABLE,

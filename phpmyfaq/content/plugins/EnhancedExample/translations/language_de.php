@@ -29,3 +29,4 @@ $PMF_LANG['notesTotal'] = 'Gespeicherte Notizen';
 $PMF_LANG['notesColumnNote'] = 'Notiz';
 $PMF_LANG['notesColumnCreated'] = 'Erstellt';
 $PMF_LANG['notesEmpty'] = 'Noch keine Notizen. Legen Sie eine FAQ an, um eine zu sehen.';
+$PMF_LANG['notesUnavailable'] = 'Die Notizen können gerade nicht gelesen werden. Der Fehler wurde protokolliert.';

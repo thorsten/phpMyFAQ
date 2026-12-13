@@ -29,3 +29,4 @@ $PMF_LANG['notesTotal'] = 'Notes enregistrées';
 $PMF_LANG['notesColumnNote'] = 'Note';
 $PMF_LANG['notesColumnCreated'] = 'Créée';
 $PMF_LANG['notesEmpty'] = 'Aucune note pour le moment. Créez une FAQ pour en voir une.';
+$PMF_LANG['notesUnavailable'] = 'Les notes ne peuvent pas être lues pour le moment. L’erreur a été enregistrée dans le journal.';

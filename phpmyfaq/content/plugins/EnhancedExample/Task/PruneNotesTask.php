@@ -31,6 +31,9 @@ final readonly class PruneNotesTask implements ScheduledTaskInterface
 {
     public const int DEFAULT_RETENTION_DAYS = 30;
 
+    /** A hundred years: a longer retention would overflow the timestamp it is subtracted from. */
+    public const int MAX_RETENTION_DAYS = 36_500;
+
     private const int SECONDS_PER_DAY = 86_400;
 
     public function __construct(
@@ -60,11 +63,14 @@ final readonly class PruneNotesTask implements ScheduledTaskInterface
         return new TaskResult(true, ['retentionDays' => $days]);
     }
 
-    /** A setting that is missing, not a number or below one would delete every note: use the default. */
+    /**
+     * A setting that is missing, not a number or below one would delete every note: use the default.
+     * A larger setting than MAX_RETENTION_DAYS keeps the notes for MAX_RETENTION_DAYS.
+     */
     private function retentionDays(): int
     {
         $configured = (int) ($this->context->setting('retentionDays') ?? '');
 
-        return $configured > 0 ? $configured : self::DEFAULT_RETENTION_DAYS;
+        return $configured > 0 ? min($configured, self::MAX_RETENTION_DAYS) : self::DEFAULT_RETENTION_DAYS;
     }
 }

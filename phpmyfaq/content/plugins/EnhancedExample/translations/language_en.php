@@ -29,3 +29,4 @@ $PMF_LANG['notesTotal'] = 'Stored notes';
 $PMF_LANG['notesColumnNote'] = 'Note';
 $PMF_LANG['notesColumnCreated'] = 'Created';
 $PMF_LANG['notesEmpty'] = 'No notes yet. Create an FAQ to see one.';
+$PMF_LANG['notesUnavailable'] = 'The notes cannot be read at the moment. The error was written to the log.';

@@ -26,11 +26,13 @@ use phpMyFAQ\Security\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Throwable;
 
 /**
  * The plugin registers this controller as a service under its name, so phpMyFAQ can pass the
  * repository. The page only reads: a form that writes would post to a POST route and verify a
- * CSRF token with Token::getInstance($session)->verifyToken().
+ * CSRF token with Token::getInstance($session)->verifyToken(). When the notes cannot be read, the
+ * page says so instead of showing an empty list.
  */
 final class NotesController extends AbstractAdministrationController
 {
@@ -46,11 +48,29 @@ final class NotesController extends AbstractAdministrationController
     #[IsGranted(new PluginPermission('enhanced-example', 'manage_notes'))]
     public function index(Request $request): Response
     {
+        $page = [...$this->getHeader($request), ...$this->getFooter()];
+
+        try {
+            $notes = $this->noteRepository->latest(self::NOTES_SHOWN);
+            $total = $this->noteRepository->count();
+        } catch (Throwable $throwable) {
+            // The log gets the details; the page only says that the notes are unavailable
+            $this->configuration->getLogger()->error('Enhanced Example: the notes page could not read the notes.', [
+                'exception' => $throwable,
+            ]);
+
+            return $this->render(
+                '@plugin_enhanced-example/notes.twig',
+                [...$page, 'notesUnavailable' => true],
+                new Response(status: Response::HTTP_INTERNAL_SERVER_ERROR),
+            );
+        }
+
         return $this->render('@plugin_enhanced-example/notes.twig', [
-            ...$this->getHeader($request),
-            ...$this->getFooter(),
-            'notes' => $this->noteRepository->latest(self::NOTES_SHOWN),
-            'total' => $this->noteRepository->count(),
+            ...$page,
+            'notesUnavailable' => false,
+            'notes' => $notes,
+            'total' => $total,
         ]);
     }
 }

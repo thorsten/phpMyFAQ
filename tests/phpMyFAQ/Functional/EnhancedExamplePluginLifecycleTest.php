@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace phpMyFAQ\Functional;
 
 use DateTime;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Container\ContainerRegistry;
 use phpMyFAQ\Entity\FaqEntity;
@@ -29,6 +31,7 @@ use ReflectionProperty;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The bundled EnhancedExample plugin through the real path: a copy of its directory in the
@@ -58,6 +61,14 @@ final class EnhancedExamplePluginLifecycleTest extends ControllerWebTestCase
     private const string TASK = 'plugin.enhanced-example.prune_notes';
 
     private const string NOTES_PAGE = '/plugins/enhanced-example/notes';
+
+    /** The stylesheets and scripts, relative to the plugin directory. */
+    private const array ASSETS = [
+        'assets/style.css',
+        'assets/admin-style.css',
+        'assets/script.js',
+        'assets/admin-script.js',
+    ];
 
     protected function tearDown(): void
     {
@@ -110,10 +121,21 @@ final class EnhancedExamplePluginLifecycleTest extends ControllerWebTestCase
         self::assertStringContainsString('Notes of the Enhanced Example plugin', $content);
         self::assertMatchesRegularExpression('#id="pmf-enhanced-example-total">\s*Stored notes: 1\s*</p>#', $content);
         self::assertStringContainsString('<td>faq.created</td>', $content);
+        // The assets of the plugin, at the URLs PluginAssetController serves
+        foreach (self::ASSETS as $asset) {
+            self::assertStringContainsString('plugin/enhanced-example/assets/' . $asset, $content);
+        }
 
         $stranger = $this->createUser($configuration, 'enhanced-example-stranger', grant: false);
         $this->startNextRequest($configuration);
         self::assertResponseStatusCodeSame(403, $this->requestAdminAs($stranger, 'GET', self::NOTES_PAGE));
+
+        // A user without the right does not get the navigation entry of the plugin
+        $this->startNextRequest($configuration);
+        $dashboard = $this->requestAdminAs($stranger, 'GET', '/');
+        self::assertResponseStatusCodeSame(200, $dashboard);
+        self::assertStringNotContainsString('Enhanced Example notes', (string) $dashboard->getContent());
+        self::assertStringNotContainsString('plugins/enhanced-example/notes', (string) $dashboard->getContent());
 
         // The super admin holds every right and finds the page in the admin navigation
         $this->startNextRequest($configuration);
@@ -141,6 +163,50 @@ final class EnhancedExamplePluginLifecycleTest extends ControllerWebTestCase
         self::assertSame(['retentionDays' => 30], $result->details);
         self::assertSame(1, $this->countNotes($configuration));
         self::assertSame("1\n", $this->runCommand($configuration));
+
+        // An asset of the plugin, through the public entry point
+        $asset = $this->requestPublicAsset('assets/style.css');
+        self::assertResponseStatusCodeSame(200, $asset);
+        self::assertStringStartsWith('text/css', (string) $asset->headers->get('Content-Type'));
+        self::assertSame(
+            file_get_contents(PMF_ROOT_DIR . '/content/plugins/' . self::PLUGIN . '/assets/style.css'),
+            $asset->getContent(),
+        );
+    }
+
+    public function testAFailedReadIsAnErrorAndNotAnEmptyList(): void
+    {
+        $configuration = $this->activePlugin();
+        self::assertNotFalse($configuration->getDb()->query('DROP TABLE ' . self::TABLE));
+        $reader = $this->createUser($configuration, 'enhanced-example-reader', grant: true);
+
+        $this->startNextRequest($configuration);
+        $log = new TestHandler();
+        new ReflectionProperty(Configuration::class, 'logger')->setValue($configuration, new Logger('test', [$log]));
+        $response = $this->requestAdminAs($reader, 'GET', self::NOTES_PAGE);
+
+        self::assertResponseStatusCodeSame(500, $response);
+        $content = (string) $response->getContent();
+        self::assertStringContainsString('id="pmf-enhanced-example-unavailable"', $content);
+        self::assertStringContainsString('The notes cannot be read at the moment.', $content);
+        self::assertStringNotContainsString('No notes yet', $content);
+        self::assertStringNotContainsString('Stored notes', $content);
+        self::assertStringNotContainsString(self::TABLE, $content, 'The page shows what the database reported.');
+        self::assertTrue($log->hasErrorThatContains('the notes page could not read the notes'));
+
+        $application = new Application();
+        $application->setAutoExit(false);
+        PluginCommands::addTo($application, $configuration->getPluginManager()->registrations(), new NullLogger());
+        $tester = new ApplicationTester($application);
+
+        self::assertSame(1, $tester->run(
+            ['command' => 'enhanced-example:notes:count'],
+            ['capture_stderr_separately' => true],
+        ));
+        self::assertStringContainsString(
+            'Enhanced Example: the notes table "' . self::TABLE . '" could not be read.',
+            $tester->getErrorOutput(),
+        );
     }
 
     /**
@@ -246,6 +312,32 @@ final class EnhancedExamplePluginLifecycleTest extends ControllerWebTestCase
         }
 
         return $user->getUserId();
+    }
+
+    /**
+     * A request to the public entry point, on the same database: a Kernel of the public context
+     * next to the admin client of the test.
+     */
+    private function requestPublicAsset(string $path): Response
+    {
+        ContainerRegistry::reset();
+        $kernel = new PhpMyFaqTestKernel('public');
+        $kernel->boot();
+        $client = new HttpKernelBrowser($kernel);
+        $uri = '/plugin/enhanced-example/assets/' . $path;
+        $client->request('GET', $uri, [], [], [
+            'HTTP_HOST' => 'localhost',
+            'SERVER_NAME' => 'localhost',
+            'HTTPS' => 'on',
+            'SCRIPT_NAME' => '/index.php',
+            'SCRIPT_FILENAME' => PMF_ROOT_DIR . '/index.php',
+            'REQUEST_URI' => $uri,
+        ]);
+
+        $response = $client->getResponse();
+        self::assertInstanceOf(Response::class, $response);
+
+        return $response;
     }
 
     private function runCommand(Configuration $configuration): string

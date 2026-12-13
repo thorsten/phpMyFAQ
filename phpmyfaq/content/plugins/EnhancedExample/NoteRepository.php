@@ -26,6 +26,10 @@ use phpMyFAQ\Database;
  * The table is created by Migration\CreateNotesTable and dropped when the plugin is uninstalled.
  * Like every repository of phpMyFAQ it runs portable SQL through the database driver: the table
  * prefix in front of the name, strings through escape(), integers through %d.
+ *
+ * A failed statement is never reported as an empty result. The default SQLite3 driver returns
+ * false where the other drivers throw: a read turns false into NotesUnavailable, a write returns
+ * false. Every method may also pass on what the driver throws.
  */
 final readonly class NoteRepository
 {
@@ -39,6 +43,9 @@ final readonly class NoteRepository
     ) {
     }
 
+    /**
+     * @return bool false when the database refused the statement
+     */
     public function add(string $note, int $created): bool
     {
         $db = $this->configuration->getDb();
@@ -52,21 +59,24 @@ final readonly class NoteRepository
         ));
     }
 
+    /**
+     * @throws NotesUnavailable when the notes cannot be read
+     */
     public function count(): int
     {
         $db = $this->configuration->getDb();
         $result = $db->query(sprintf('SELECT COUNT(id) AS amount FROM %s', $this->table()));
-        if ($result === false) {
-            return 0;
+        $row = $result === false ? null : $db->fetchObject($result);
+        if (!is_object($row)) {
+            throw NotesUnavailable::table($this->table());
         }
 
-        $row = $db->fetchObject($result);
-
-        return is_object($row) ? (int) ($row->amount ?? 0) : 0;
+        return (int) ($row->amount ?? 0);
     }
 
     /**
      * @return list<array{note: string, created: int}> newest first
+     * @throws NotesUnavailable when the notes cannot be read
      */
     public function latest(int $limit): array
     {
@@ -77,7 +87,7 @@ final readonly class NoteRepository
             $limit,
         );
         if ($result === false) {
-            return [];
+            throw NotesUnavailable::table($this->table());
         }
 
         $notes = [];
@@ -88,6 +98,9 @@ final readonly class NoteRepository
         return $notes;
     }
 
+    /**
+     * @return bool false when the database refused the statement
+     */
     public function deleteOlderThan(int $timestamp): bool
     {
         return (bool) $this->configuration

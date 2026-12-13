@@ -21,21 +21,22 @@
     "scheduled-tasks"
   ],
   "files": {
-    "Command/NotesCountCommand.php": "sha256:d9678d7c8594acabd2714935e9b0ace98a0eebe947ee61f8cb73b2491e7b1883",
-    "Controller/NotesController.php": "sha256:b23b9a6fb2df6ce3be7846bea5aed2928501b7688ffbfc9dad9dcc0fc01fea57",
+    "Command/NotesCountCommand.php": "sha256:a94e5fe28c766d94cda94368643fc120c522444d50bbf7dcffd5b4b700d38402",
+    "Controller/NotesController.php": "sha256:8f564ca7b482f95f53a1ec8dd95e3afd0e80b46c4e1bc062f4443ba7b8f4f890",
     "EnhancedExamplePlugin.php": "sha256:dc8895dbcd37543680296b952f6c0bbc57a03f1560211839862fca8181930c67",
-    "Migration/CreateNotesTable.php": "sha256:870c43cab996683c51cc4a2b77d5082fd7a4a6f9b2e07fe333997277d92efc87",
-    "NoteRepository.php": "sha256:e595a119a5c6f222fdf5c1dac55cca0a6aac1c2a996fa4054880fdc4ee4994d3",
-    "Subscriber/FaqCreatedSubscriber.php": "sha256:788285283f3b3974ca2c90f9f142f3ccc5aed781f0003ad67ccc8925824cea86",
+    "Migration/CreateNotesTable.php": "sha256:4d91488745af4193e5b8b560213864ef1c7c024ce2d290b18b24ac493e673443",
+    "NoteRepository.php": "sha256:09d75fcdeb2f3fc12f5d2e187b3e098a66c7f6329b9801d4b754979596d154ab",
+    "NotesUnavailable.php": "sha256:faa519168693a13040ee8b369401ab10cd06068d4381692ae2e5e53741303f69",
+    "Subscriber/FaqCreatedSubscriber.php": "sha256:0e6f633dff2a215df52518b8ae5d1966509f48861a2fda43b50e420769e294c6",
     "Subscriber/GreetingSubscriber.php": "sha256:e094f11adf9952e48de7d219f4f2fbc34041070b78a469f8ffbcfad965d1f64b",
-    "Task/PruneNotesTask.php": "sha256:4de79dcc872943810259e3489bdb0376edd482e13d1f4ef7b22fd2c82a03e3c6",
+    "Task/PruneNotesTask.php": "sha256:4aae3210bb43c411a83a066a3dde17f780a393967ab0760ebf6b17788799bd9c",
     "assets/admin-script.js": "sha256:41b57e3b3dd23739d37d89fe879938694a9e1eb76dc73c9a799b0a32dad0b724",
     "assets/admin-style.css": "sha256:d50a861c58ddeae1c812abe1c6529483f5dec9f4b8a850c7e31485724667c994",
     "assets/script.js": "sha256:8f28e39f061d3d1c3382830a31a7b72f6ca589b1468492023c6f81921b00b228",
     "assets/style.css": "sha256:58954e375534b724e2577188e82417d638e4c240f3837dbb4ecf347627520973",
-    "templates/notes.twig": "sha256:947c8afbe854f276a853a6825a70919bcedd43416e8afa6a3211aedb50ae3963",
-    "translations/language_de.php": "sha256:8e14df421b45241a1dadbb7ea9360de98ecf6eaf90b204228a79117fdc6735c5",
-    "translations/language_en.php": "sha256:96866479044a6bb49da8458798ce996a7c5a2b8bc5c1ec241cf1cb74f58f2ba0",
-    "translations/language_fr.php": "sha256:4e01c69b984e61f3198d1ca4665cbe0cf56a5d4746946a91e179b338af624325"
+    "templates/notes.twig": "sha256:12f7f10d7e4f54fc87099c33e4f7a348cafbb27856934a55b930081301241259",
+    "translations/language_de.php": "sha256:a647f13c22eeb9cef3426c7cef584f4e920ce4e2d87aba7809ff147308505f38",
+    "translations/language_en.php": "sha256:dd55f15a79e8bedb12f6c5855f92f12d577b8d21cd4823a16dd70a5e07f4913b",
+    "translations/language_fr.php": "sha256:7d97b0f0bec0a52cefeda714a77e2142c9ebc911d037dd1cd23f2e16fb7e498b"
   }
 }

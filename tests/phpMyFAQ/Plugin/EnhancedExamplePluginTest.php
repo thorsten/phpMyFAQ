@@ -9,6 +9,7 @@ use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Event\DomainEvent;
@@ -16,6 +17,7 @@ use phpMyFAQ\Event\Faq\FaqCreated;
 use phpMyFAQ\Plugin\EnhancedExample\Command\NotesCountCommand;
 use phpMyFAQ\Plugin\EnhancedExample\Migration\CreateNotesTable;
 use phpMyFAQ\Plugin\EnhancedExample\NoteRepository;
+use phpMyFAQ\Plugin\EnhancedExample\NotesUnavailable;
 use phpMyFAQ\Plugin\EnhancedExample\Subscriber\FaqCreatedSubscriber;
 use phpMyFAQ\Plugin\EnhancedExample\Subscriber\GreetingSubscriber;
 use phpMyFAQ\Plugin\EnhancedExample\Task\PruneNotesTask;
@@ -25,8 +27,12 @@ use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
 use RuntimeException;
 use stdClass;
+use Throwable;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -166,6 +172,30 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         $this->assertSame(['DROP TABLE IF EXISTS faqplugin_enhanced_example_notes'], $down->getSqlQueries());
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function createdColumnTypes(): iterable
+    {
+        yield 'MySQL' => ['mysqli', 'created BIGINT NOT NULL'];
+        yield 'PostgreSQL' => ['pgsql', 'created BIGINT NOT NULL'];
+        yield 'SQL Server' => ['sqlsrv', 'created BIGINT NOT NULL'];
+        // An INTEGER column of SQLite holds 64 bits
+        yield 'SQLite' => ['sqlite3', 'created INTEGER NOT NULL'];
+    }
+
+    #[DataProvider('createdColumnTypes')]
+    public function testTheTimestampColumnHoldsSixtyFourBits(string $databaseType, string $column): void
+    {
+        $this->registrations();
+        new ReflectionProperty(Database::class, 'dbType')->setValue(null, $databaseType);
+        $recorder = new OperationRecorder(Configuration::getConfigurationInstance());
+
+        new CreateNotesTable(Configuration::getConfigurationInstance())->up($recorder);
+
+        $this->assertStringContainsString($column, $recorder->getSqlQueries()[0]);
+    }
+
     public function testTheMigrationIsSafeToRunTwice(): void
     {
         $configuration = Configuration::getConfigurationInstance();
@@ -183,7 +213,7 @@ final class EnhancedExamplePluginTest extends PluginTestCase
     public function testANoteIsStoredCountedAndPruned(): void
     {
         $this->createNotesTable();
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
 
         $this->assertSame(0, $repository->count());
         $this->assertSame([], $repository->latest(10));
@@ -200,7 +230,7 @@ final class EnhancedExamplePluginTest extends PluginTestCase
     public function testTheFaqCreatedSubscriberWritesANote(): void
     {
         $this->createNotesTable();
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
         $subscriber = new FaqCreatedSubscriber($repository, new Logger('test', [new TestHandler()]));
 
         $this->assertSame([FaqCreated::NAME => 'onFaqCreated'], $subscriber::getSubscribedEvents());
@@ -221,15 +251,15 @@ final class EnhancedExamplePluginTest extends PluginTestCase
             new FaqCreated(42, 'en', 1042, FaqStatus::Published, new DateTimeImmutable('2026-12-13T10:00:00+00:00')),
         );
 
-        $notes = new NoteRepository(Configuration::getConfigurationInstance())->latest(10);
+        $notes = $this->repository()->latest(10);
         $this->assertSame([['note' => 'faq.created', 'created' => 1_797_156_000]], $notes);
     }
 
     public function testAFailedWriteIsLoggedAndNeverThrownIntoTheCoreWrite(): void
     {
-        // No notes table: SQLite3 returns false
+        // No notes table
         $log = new TestHandler();
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
         new FaqCreatedSubscriber($repository, new Logger('test', [$log]))->onFaqCreated($this->faqCreated());
 
         $this->assertTrue($log->hasRecordThatContains('could not store a note', Level::Warning));
@@ -245,12 +275,15 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         );
 
         $this->assertTrue($throwing->hasRecordThatContains('connection lost', Level::Warning));
+        $exception = $throwing->getRecords()[0]->context['exception'] ?? null;
+        $this->assertInstanceOf(RuntimeException::class, $exception);
+        $this->assertSame('connection lost', $exception->getMessage());
     }
 
     public function testThePruneTaskUsesTheRetentionSetting(): void
     {
         $this->createNotesTable();
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
         $repository->add('old', time() - (10 * 86_400));
         $repository->add('fresh', time());
         $this->context()->saveSetting('retentionDays', '5');
@@ -268,7 +301,7 @@ final class EnhancedExamplePluginTest extends PluginTestCase
     public function testThePruneTaskFallsBackToTheDefaultForAnInvalidSetting(): void
     {
         $this->createNotesTable();
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
         $repository->add('older than the default', time() - (31 * 86_400));
         $repository->add('younger than the default', time() - (29 * 86_400));
         $this->context()->saveSetting('retentionDays', '0');
@@ -279,10 +312,38 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         $this->assertSame(['younger than the default'], array_column($repository->latest(10), 'note'));
     }
 
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function retentionSettings(): iterable
+    {
+        yield 'negative' => ['-5', 30];
+        yield 'not a number' => ['forever', 30];
+        yield 'empty' => ['', 30];
+        yield 'eighteen digits' => ['999999999999999999', 36_500];
+        yield 'one day over the limit' => ['36501', 36_500];
+        yield 'the limit' => ['36500', 36_500];
+    }
+
+    #[DataProvider('retentionSettings')]
+    public function testThePruneTaskKeepsTheRetentionWithinItsBounds(string $setting, int $days): void
+    {
+        $this->createNotesTable();
+        $repository = $this->repository();
+        $repository->add('fresh', time());
+        $this->context()->saveSetting('retentionDays', $setting);
+
+        $result = new PruneNotesTask($repository, $this->context())->run();
+
+        $this->assertTrue($result->success);
+        $this->assertSame($days, $result->details['retentionDays']);
+        $this->assertSame(1, $repository->count());
+    }
+
     public function testThePruneTaskReportsAFailedDelete(): void
     {
         // No notes table: SQLite3 returns false
-        $repository = new NoteRepository(Configuration::getConfigurationInstance());
+        $repository = $this->repository();
 
         $result = new PruneNotesTask($repository, $this->context())->run();
 
@@ -298,9 +359,56 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         $this->assertSame(0, $tester->execute([]));
         $this->assertSame("0\n", $tester->getDisplay());
 
-        new NoteRepository(Configuration::getConfigurationInstance())->add('one', time());
+        $this->repository()->add('one', time());
         $tester->execute([]);
         $this->assertSame("1\n", $tester->getDisplay());
+    }
+
+    public function testTheCommandFailsWhenTheNotesCannotBeRead(): void
+    {
+        // No notes table
+        $tester = new CommandTester($this->registrations()->commands[0]);
+
+        $this->assertSame(Command::FAILURE, $tester->execute([], ['capture_stderr_separately' => true]));
+        $this->assertSame('', $tester->getDisplay());
+        $this->assertStringContainsString(
+            'Enhanced Example: the notes table "faqplugin_enhanced_example_notes" could not be read.',
+            $tester->getErrorOutput(),
+        );
+    }
+
+    public function testAFailedReadThrowsInsteadOfLookingEmpty(): void
+    {
+        // No notes table: SQLite3 returns false
+        $repository = $this->repository();
+
+        foreach ([static fn() => $repository->count(), static fn() => $repository->latest(10)] as $read) {
+            try {
+                $read();
+                $this->fail('A failed read returned a result.');
+            } catch (NotesUnavailable $notesUnavailable) {
+                $this->assertSame(
+                    'Enhanced Example: the notes table "faqplugin_enhanced_example_notes" could not be read.',
+                    $notesUnavailable->getMessage(),
+                );
+            }
+        }
+    }
+
+    public function testAFailedWriteIsReportedAsFailed(): void
+    {
+        // No notes table: depending on the driver and the statement, the write returns false or throws
+        $repository = $this->repository();
+        $succeeded = static function (callable $write): bool {
+            try {
+                return $write();
+            } catch (Throwable) {
+                return false;
+            }
+        };
+
+        $this->assertFalse($succeeded(static fn(): bool => $repository->add('lost', time())));
+        $this->assertFalse($succeeded(static fn(): bool => $repository->deleteOlderThan(time())));
     }
 
     public function testOnlyTheGreetingSubscriberIsATemplateExtensionSubscriber(): void
@@ -370,6 +478,7 @@ final class EnhancedExamplePluginTest extends PluginTestCase
                 'EnhancedExamplePlugin.php',
                 'Migration/CreateNotesTable.php',
                 'NoteRepository.php',
+                'NotesUnavailable.php',
                 'Subscriber/FaqCreatedSubscriber.php',
                 'Subscriber/GreetingSubscriber.php',
                 'Task/PruneNotesTask.php',
@@ -394,6 +503,14 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         foreach ($recorder->getSqlQueries() as $query) {
             $this->assertNotFalse($configuration->getDb()->query($query));
         }
+    }
+
+    /** The plugin's classes are autoloaded once the plugin has registered. */
+    private function repository(): NoteRepository
+    {
+        $this->registrations();
+
+        return new NoteRepository(Configuration::getConfigurationInstance());
     }
 
     private function registerTranslations(): void
