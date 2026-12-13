@@ -30,6 +30,7 @@ use phpMyFAQ\Event\User\UserUpdated;
 use phpMyFAQ\Event\Question\QuestionAnswered;
 use phpMyFAQ\Event\Question\QuestionDeleted;
 use phpMyFAQ\Event\Question\QuestionSubmitted;
+use phpMyFAQ\Event\Search\SearchPerformed;
 use phpMyFAQ\Event\Workflow\WorkflowTransitioned;
 
 /**
@@ -75,6 +76,7 @@ final class EventSamples
             new UserLoggedIn(9, 'jane', $at),
             new UserLoggedOut(9, 'jane', $at),
             new UserLoginFailed(9, 'jane', true, $at),
+            new SearchPerformed('reset password', 'en', 3, null, $at),
         ];
     }
 }

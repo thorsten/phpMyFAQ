@@ -65,6 +65,21 @@ trait RecordsOccurrence
      * @param array<string, mixed> $payload
      * @throws InvalidEventPayload
      */
+    private static function intOrNullFrom(array $payload, string $key): ?int
+    {
+        self::requireKey($payload, $key);
+
+        return match (true) {
+            $payload[$key] === null => null,
+            is_int($payload[$key]) => $payload[$key],
+            default => throw InvalidEventPayload::wrongType(self::eventName(), $key, 'int or null'),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
+     */
     private static function stringFrom(array $payload, string $key): string
     {
         self::requireKey($payload, $key);

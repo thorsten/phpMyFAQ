@@ -28,6 +28,7 @@ use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\EditScope;
 use phpMyFAQ\Search\Search\Elasticsearch;
 use phpMyFAQ\Search\Search\OpenSearch;
+use phpMyFAQ\Search\SearchEvents;
 use phpMyFAQ\Search\SearchFactory;
 use stdClass;
 use Throwable;
@@ -589,7 +590,9 @@ class Search
             $categoryId === null || $categoryId < 1 ? 'NULL' : (string) $categoryId,
         );
 
-        $this->configuration->getDb()->query($query);
+        $stored = $this->configuration->getDb()->query($query) !== false;
+
+        new SearchEvents($this->configuration)->performed($stored, $searchTerm, $numberOfResults, $categoryId);
     }
 
     /**
