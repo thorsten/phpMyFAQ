@@ -7,6 +7,7 @@ export * from './instance';
 export * from './ldap';
 export * from './oauth2';
 export * from './opensearch';
+export * from './plugins';
 export * from './stopwords';
 export * from './upgrade';
 export * from './webpush';

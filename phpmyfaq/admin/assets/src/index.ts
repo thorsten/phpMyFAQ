@@ -47,6 +47,7 @@ import {
   handleFormEdit,
   handleFormTranslations,
   handleOpenSearch,
+  handlePlugins,
 } from './configuration';
 import {
   handleAttachmentUploads,
@@ -235,6 +236,9 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
 
   // Configuration → Instance
   handleInstances();
+
+  // Configuration → Plugins
+  handlePlugins();
 
   // Configuration → Stop Words
   handleStopWords();

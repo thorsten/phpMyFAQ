@@ -19,6 +19,7 @@ export * from './oauth2';
 export * from './opensearch';
 export * from './push';
 export * from './page';
+export * from './plugin';
 export * from './question';
 export * from './statistics';
 export * from './stop-words';

@@ -10,6 +10,7 @@ export * from './instance';
 export * from './mediaBrowserApiResponse';
 export * from './Member';
 export * from './oauth2';
+export * from './pluginResponse';
 export * from './responseData';
 export * from './stopWord';
 export * from './tagResponse';
