@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Event;
+
+use PHPUnit\Framework\Attributes\CoversNamespace;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesNamespace;
+use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+
+#[CoversNamespace('phpMyFAQ\Event')]
+#[UsesNamespace('phpMyFAQ')]
+final class DomainEventContractTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{DomainEvent}>
+     */
+    public static function events(): iterable
+    {
+        foreach (EventSamples::all() as $event) {
+            yield $event::class => [$event];
+        }
+    }
+
+    public function testEveryEventClassHasASample(): void
+    {
+        $sampled = array_map(static fn(DomainEvent $event): string => $event::class, EventSamples::all());
+        sort($sampled);
+
+        $this->assertSame(EventCatalogue::classes(), $sampled);
+    }
+
+    public function testEventNamesAreUnique(): void
+    {
+        $names = array_map(static fn(DomainEvent $event): string => $event->name(), EventSamples::all());
+
+        $this->assertSame($names, array_values(array_unique($names)));
+    }
+
+    #[DataProvider('events')]
+    public function testTheNameFollowsTheConventionAndEqualsTheConstant(DomainEvent $event): void
+    {
+        $this->assertMatchesRegularExpression('/^[a-z]+\.[a-z]+(_[a-z]+)*(\.v[0-9]+)?$/', $event->name());
+        $this->assertSame(constant($event::class . '::NAME'), $event->name());
+    }
+
+    #[DataProvider('events')]
+    public function testTheClassIsFinalAndReadonly(DomainEvent $event): void
+    {
+        $class = new ReflectionClass($event);
+
+        $this->assertTrue($class->isFinal());
+        $this->assertTrue($class->isReadOnly());
+    }
+
+    #[DataProvider('events')]
+    public function testTheEventSurvivesTheRoundTripThroughAnArray(DomainEvent $event): void
+    {
+        $payload = $event->toArray();
+
+        $this->assertSame(EventSamples::at()->format(DATE_ATOM), $payload['occurredAt']);
+        $this->assertSame($payload, json_decode(json_encode($payload, JSON_THROW_ON_ERROR), true));
+        $this->assertEquals($event, $event::fromArray($payload));
+        $this->assertSame($payload, $event::fromArray($payload)->toArray());
+    }
+
+    #[DataProvider('events')]
+    public function testAnEventWithoutAGivenTimeOccurredNow(DomainEvent $event): void
+    {
+        $payload = $event->toArray();
+        unset($payload['occurredAt']);
+
+        $before = time();
+        $restored = $event::fromArray($payload);
+
+        $this->assertGreaterThanOrEqual($before, $restored->occurredAt()->getTimestamp());
+    }
+}
