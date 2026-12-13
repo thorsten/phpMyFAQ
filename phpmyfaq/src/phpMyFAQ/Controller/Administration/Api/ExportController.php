@@ -32,6 +32,7 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,8 +53,20 @@ final class ExportController extends AbstractController
         $inlineDisposition = Filter::filterVar($request->request->get('disposition'), FILTER_SANITIZE_SPECIAL_CHARS);
         $type = Filter::filterVar($request->request->get('export-type'), FILTER_SANITIZE_SPECIAL_CHARS, 'none');
 
+        // The export right allows producing an export, it does not lift the read restrictions of the
+        // exported FAQs: only super admins get every FAQ, everybody else gets the FAQs they may read.
+        [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        $isSuperAdmin = $this->currentUser->isSuperAdmin();
+
         $faq = $this->container->get(id: 'phpmyfaq.faq');
+        $faq->setUser($currentUser)->setGroups($currentGroups)->setUnrestrictedRead($isSuperAdmin);
+
         $category = new Category($this->configuration, [], false);
+        if (!$isSuperAdmin) {
+            $category->setUser($currentUser);
+            $category->setGroups($currentGroups);
+        }
+
         $category->buildCategoryTree($categoryId);
 
         try {
@@ -137,8 +150,16 @@ final class ExportController extends AbstractController
             $text[0][] = Translation::get(key: 'ad_stat_report_visits');
         }
 
+        // Only super admins get every FAQ, everybody else gets the FAQs they may read. Unpublished FAQs are
+        // limited to requesters who may approve FAQs.
+        [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        $isSuperAdmin = $this->currentUser->isSuperAdmin();
+        $withUnpublished =
+            $isSuperAdmin || $this->currentUser->perm->hasPermission($currentUser, PermissionType::FAQ_APPROVE->value);
+
         $report = new Report($this->configuration);
-        foreach ($report->getReportingData() as $reportData) {
+        $reportingData = $report->getReportingData($currentUser, $currentGroups, $isSuperAdmin, $withUnpublished);
+        foreach ($reportingData as $reportData) {
             $i = $reportData['faq_id'];
             if (isset($data->category, $reportData['category_name'])) {
                 $text[$i][] = Report::sanitize($report->convertEncoding($reportData['category_name']));

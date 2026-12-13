@@ -105,7 +105,15 @@ class QueryHelperTest extends TestCase
         $faqId = 0;
 
         // Call the method under test
-        $result = $queryHelper->getQuery($queryType, $categoryId, $bDownwards, $lang, $date, $faqId);
+        $result = $queryHelper->getQuery(
+            $queryType,
+            $categoryId,
+            $bDownwards,
+            $lang,
+            $date,
+            $faqId,
+            unrestricted: true,
+        );
 
         // Define the expected SQL query string
         $expectedQuery =
@@ -149,6 +157,77 @@ ORDER BY fcr.category_id, fd.id";
 
         // Perform the assertion
         $this->assertSame($expectedQuery, $result);
+    }
+
+    public function testGetQueryRestrictsExportToReadableFaqsByDefault(): void
+    {
+        $queryHelper = new QueryHelper(-1, [-1]);
+        $prefix = Database::getTablePrefix();
+
+        foreach (['faq_export_json', 'faq_export_pdf', 'faq_default'] as $queryType) {
+            $result = $queryHelper->getQuery($queryType, 0, true, 'en', '');
+
+            $this->assertMatchesRegularExpression(
+                "/fd\\.active = 'yes' AND fd\\.date_start <= '\\d{14}' AND fd\\.date_end >= '\\d{14}' AND EXISTS/",
+                $result,
+            );
+            $this->assertStringContainsString(
+                'AND EXISTS (SELECT 1 FROM '
+                . $prefix
+                . 'faqdata_user fdu WHERE fdu.record_id = fd.id AND fdu.user_id IN (-1))'
+                . ' AND EXISTS (SELECT 1 FROM '
+                . $prefix
+                . 'faqcategory_user fcu WHERE fcu.category_id = fcr.category_id AND fcu.user_id IN (-1))'
+                . "\nORDER BY",
+                $result,
+            );
+            $this->assertStringNotContainsString('faqdata_group', $result);
+        }
+    }
+
+    public function testGetQueryOnlyLiftsPublicationWindowForUnrestrictedRequesters(): void
+    {
+        $queryHelper = new QueryHelper(42, [-1]);
+
+        $unrestricted = $queryHelper->getQuery('faq_export_pdf', 0, true, 'en', '', unrestricted: true);
+
+        $this->assertStringContainsString("fd.active = 'yes'", $unrestricted);
+        $this->assertStringNotContainsString('date_start', $unrestricted);
+        $this->assertStringNotContainsString('EXISTS', $unrestricted);
+    }
+
+    public function testGetQueryWithGroupSupportRequiresUserAndGroupDimension(): void
+    {
+        $queryHelper = new QueryHelper(42, [3, 5]);
+        $prefix = Database::getTablePrefix();
+
+        $result = $queryHelper->getQuery('faq_export_json', 0, true, 'en', '', hasGroupSupport: true);
+
+        $this->assertStringContainsString(
+            'AND EXISTS (SELECT 1 FROM '
+            . $prefix
+            . 'faqdata_user fdu WHERE fdu.record_id = fd.id AND fdu.user_id IN (-1, 42))'
+            . ' AND EXISTS (SELECT 1 FROM '
+            . $prefix
+            . 'faqcategory_user fcu WHERE fcu.category_id = fcr.category_id AND fcu.user_id IN (-1, 42))'
+            . ' AND EXISTS (SELECT 1 FROM '
+            . $prefix
+            . 'faqdata_group fdg WHERE fdg.record_id = fd.id AND fdg.group_id IN (3, 5))'
+            . ' AND EXISTS (SELECT 1 FROM '
+            . $prefix
+            . 'faqcategory_group fcg WHERE fcg.category_id = fcr.category_id AND fcg.group_id IN (3, 5))',
+            $result,
+        );
+    }
+
+    public function testQueryPermissionExistsNormalizesGroupIds(): void
+    {
+        $queryHelper = new QueryHelper(-1, ['1) OR 1=1 -- ', '2']);
+
+        $clause = $queryHelper->queryPermissionExists(true);
+
+        $this->assertStringContainsString('fdg.group_id IN (1, 2)', $clause);
+        $this->assertStringNotContainsString('OR 1=1', $clause);
     }
 
     public function testQueryPermissionNormalizesGroupIds(): void

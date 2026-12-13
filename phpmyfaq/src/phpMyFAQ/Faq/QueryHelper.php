@@ -101,7 +101,66 @@ readonly class QueryHelper
     }
 
     /**
+     * Returns the SQL condition that restricts FAQs to those the requester may read, written as correlated
+     * EXISTS subqueries so it can be appended to queries that do not join the permission tables. Other than
+     * queryPermission(), it also covers the permissions of the category the FAQ is listed in.
+     *
+     * The semantics match queryPermission(): the user restriction has to be "all users" (-1) or the requester
+     * AND, with group support, the group restriction has to match one of the requester's groups.
+     *
+     * @param string $faqAlias      Alias of the faqdata table in the query
+     * @param string $relationAlias Alias of the faqcategoryrelations table in the query
+     */
+    public function queryPermissionExists(
+        bool $hasGroupSupport = false,
+        string $faqAlias = 'fd',
+        string $relationAlias = 'fcr',
+    ): string {
+        $prefix = Database::getTablePrefix();
+        $userList = -1 === $this->user ? '-1' : sprintf('-1, %d', $this->user);
+        $groupList = $this->normalizeIdList($this->groups);
+
+        $conditions = [
+            sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqdata_user fdu WHERE fdu.record_id = %s.id AND fdu.user_id IN (%s))',
+                $prefix,
+                $faqAlias,
+                $userList,
+            ),
+            sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqcategory_user fcu WHERE fcu.category_id = %s.category_id'
+                . ' AND fcu.user_id IN (%s))',
+                $prefix,
+                $relationAlias,
+                $userList,
+            ),
+        ];
+
+        if ($hasGroupSupport) {
+            $conditions[] = sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqdata_group fdg WHERE fdg.record_id = %s.id AND fdg.group_id IN (%s))',
+                $prefix,
+                $faqAlias,
+                $groupList,
+            );
+            $conditions[] = sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqcategory_group fcg WHERE fcg.category_id = %s.category_id'
+                . ' AND fcg.group_id IN (%s))',
+                $prefix,
+                $relationAlias,
+                $groupList,
+            );
+        }
+
+        return 'AND ' . implode(' AND ', $conditions);
+    }
+
+    /**
      * Build the SQL query for retrieving FAQ records according to the constraints provided.
+     *
+     * The result is limited to the FAQs the requester may read and that are inside their publication
+     * window, unless $unrestricted is set. Only pass $unrestricted for requesters who may read every FAQ,
+     * e.g. super admins.
      */
     public function getQuery(
         string $queryType,
@@ -110,6 +169,8 @@ readonly class QueryHelper
         string $lang,
         string $date,
         int $faqId = 0,
+        bool $hasGroupSupport = false,
+        bool $unrestricted = false,
     ): string {
         $query = sprintf(
             '
@@ -182,9 +243,15 @@ readonly class QueryHelper
             case self::FAQ_QUERY_TYPE_EXPORT_PDF:
             case self::FAQ_QUERY_TYPE_EXPORT_JSON:
             default:
-                $query .= ' AND';
-                $query .= " fd.active = '" . self::FAQ_SQL_ACTIVE_YES . "'";
+                // Scheduled and expired FAQs are not readable yet or anymore, so only requesters who may
+                // read every FAQ get them.
+                $query .= ' AND ';
+                $query .= $unrestricted ? "fd.active = '" . self::FAQ_SQL_ACTIVE_YES . "'" : self::queryPublished();
                 break;
+        }
+
+        if (!$unrestricted) {
+            $query .= ' ' . $this->queryPermissionExists($hasGroupSupport);
         }
 
         match ($queryType) {

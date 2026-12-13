@@ -667,6 +667,116 @@ class FaqTest extends TestCase
         $this->assertNotContains($expired->getId(), $ids);
     }
 
+    public function testGetForExportOnlyReturnsFaqsTheRequesterMayRead(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (9901, -1)');
+        $db->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (9902, 42)');
+
+        $public = $this->createFaqForExport(categoryId: 9901, userId: -1);
+        $userRestricted = $this->createFaqForExport(categoryId: 9901, userId: 42);
+        $categoryRestricted = $this->createFaqForExport(categoryId: 9902, userId: -1);
+
+        $export = fn(Faq $faq): array => array_map(
+            intval(...),
+            array_column($faq->get(queryType: 'faq_export_json', categoryId: 0, downwards: true, lang: 'en'), 'id'),
+        );
+
+        $unbound = $export(new Faq($this->configuration));
+        $otherUser = $export((new Faq($this->configuration))->setUser(7));
+        $owner = $export((new Faq($this->configuration))->setUser(42));
+        $unrestricted = $export(
+            (new Faq($this->configuration))
+                ->setUser(7)
+                ->setUnrestrictedRead(true),
+        );
+
+        foreach ([$public, $userRestricted, $categoryRestricted] as $faqEntity) {
+            $db->query(sprintf('DELETE FROM faqvisits WHERE id = %d', $faqEntity->getId()));
+            $db->query(sprintf('DELETE FROM faqdata_user WHERE record_id = %d', $faqEntity->getId()));
+            $db->query(sprintf('DELETE FROM faqcategoryrelations WHERE record_id = %d', $faqEntity->getId()));
+        }
+
+        $db->query('DELETE FROM faqcategory_user WHERE category_id IN (9901, 9902)');
+
+        foreach ([$unbound, $otherUser] as $ids) {
+            $this->assertContains($public->getId(), $ids);
+            $this->assertNotContains($userRestricted->getId(), $ids);
+            $this->assertNotContains($categoryRestricted->getId(), $ids);
+        }
+
+        foreach ([$owner, $unrestricted] as $ids) {
+            $this->assertContains($public->getId(), $ids);
+            $this->assertContains($userRestricted->getId(), $ids);
+            $this->assertContains($categoryRestricted->getId(), $ids);
+        }
+    }
+
+    public function testGetForExportHidesScheduledAndExpiredFaqs(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (9901, -1)');
+
+        $visible = $this->createFaqForExport(categoryId: 9901, userId: -1);
+        $scheduled = $this->createFaqForExport(categoryId: 9901, userId: -1);
+        $expired = $this->createFaqForExport(categoryId: 9901, userId: -1);
+        $this->setPublicationWindow($visible, '00000000000000', '99991231235959');
+        $this->setPublicationWindow($scheduled, '99990101000000', '99991231235959');
+        $this->setPublicationWindow($expired, '00000000000000', '20200101000000');
+
+        $export = fn(Faq $faq, string $queryType): array => array_map(
+            intval(...),
+            array_column($faq->get(queryType: $queryType, categoryId: 0, downwards: true, lang: 'en'), 'id'),
+        );
+
+        $restricted = [
+            $export((new Faq($this->configuration))->setUser(7), 'faq_export_json'),
+            $export((new Faq($this->configuration))->setUser(7), 'faq_export_pdf'),
+        ];
+        $unrestricted = $export(
+            (new Faq($this->configuration))
+                ->setUser(7)
+                ->setUnrestrictedRead(true),
+            'faq_export_json',
+        );
+
+        foreach ([$visible, $scheduled, $expired] as $faqEntity) {
+            $db->query(sprintf('DELETE FROM faqvisits WHERE id = %d', $faqEntity->getId()));
+            $db->query(sprintf('DELETE FROM faqdata_user WHERE record_id = %d', $faqEntity->getId()));
+            $db->query(sprintf('DELETE FROM faqcategoryrelations WHERE record_id = %d', $faqEntity->getId()));
+        }
+
+        $db->query('DELETE FROM faqcategory_user WHERE category_id = 9901');
+
+        foreach ($restricted as $ids) {
+            $this->assertContains($visible->getId(), $ids);
+            $this->assertNotContains($scheduled->getId(), $ids);
+            $this->assertNotContains($expired->getId(), $ids);
+        }
+
+        $this->assertContains($visible->getId(), $unrestricted);
+        $this->assertContains($scheduled->getId(), $unrestricted);
+        $this->assertContains($expired->getId(), $unrestricted);
+    }
+
+    private function createFaqForExport(int $categoryId, int $userId): FaqEntity
+    {
+        $faqEntity = $this->getFaqEntity();
+        $faqEntity->setId($this->createTrackedFaq($faqEntity)->getId());
+        $this->addCategoryRelation($faqEntity, $categoryId);
+        $this->grantUserAccess($faqEntity, $userId);
+
+        $db = $this->configuration->getDb();
+        $db->query(sprintf('DELETE FROM faqvisits WHERE id = %d', $faqEntity->getId()));
+        $db->query(sprintf(
+            "INSERT INTO faqvisits (id, lang, visits, last_visit) VALUES (%d, 'en', 1, %d)",
+            $faqEntity->getId(),
+            time(),
+        ));
+
+        return $faqEntity;
+    }
+
     private function createPublicFaqWithWindow(string $dateStart, string $dateEnd): FaqEntity
     {
         $faqEntity = $this->getFaqEntity();

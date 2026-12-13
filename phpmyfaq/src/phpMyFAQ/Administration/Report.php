@@ -44,12 +44,20 @@ readonly class Report
     /**
      * Generates a huge array for the report.
      *
+     * The report is limited to the FAQs the requester may read, unless $unrestricted is set, and to
+     * published FAQs inside their publication window, unless $withUnpublished is set.
+     *
+     * @param int[] $groups
      * @return array<int, array>
      */
-    public function getReportingData(): array
-    {
+    public function getReportingData(
+        int $userId = -1,
+        array $groups = [-1],
+        bool $unrestricted = false,
+        bool $withUnpublished = false,
+    ): array {
         $report = [];
-        $rows = $this->repository->fetchAllReportData();
+        $rows = $this->repository->fetchAllReportData($userId, $groups, $unrestricted, $withUnpublished);
 
         $lastId = 0;
         foreach ($rows as $row) {

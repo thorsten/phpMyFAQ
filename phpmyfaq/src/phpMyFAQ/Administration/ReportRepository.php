@@ -21,6 +21,7 @@ namespace phpMyFAQ\Administration;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Faq\QueryHelper;
 
 readonly class ReportRepository
 {
@@ -30,12 +31,30 @@ readonly class ReportRepository
     }
 
     /**
-     * Fetches all FAQ data with related information for reporting.
+     * Fetches the FAQ data with related information for reporting.
      *
+     * The result is limited to the FAQs the requester may read, unless $unrestricted is set, and to
+     * published FAQs inside their publication window, unless $withUnpublished is set.
+     *
+     * @param int[] $groups
      * @return array<int, object>
      */
-    public function fetchAllReportData(): array
-    {
+    public function fetchAllReportData(
+        int $userId = -1,
+        array $groups = [-1],
+        bool $unrestricted = false,
+        bool $withUnpublished = false,
+    ): array {
+        $conditions = '1 = 1';
+        if (!$withUnpublished) {
+            $conditions .= ' AND ' . QueryHelper::queryPublished();
+        }
+
+        if (!$unrestricted) {
+            $hasGroupSupport = $this->configuration->get(item: 'security.permLevel') !== 'basic';
+            $conditions .= ' ' . (new QueryHelper($userId, $groups))->queryPermissionExists($hasGroupSupport);
+        }
+
         $query = sprintf(
             '
             SELECT
@@ -72,6 +91,8 @@ readonly class ReportRepository
                 %sfaqcategories as c
             ON
                 (c.id = fcr.category_id AND c.lang = fcr.record_lang)
+            WHERE
+                %s
             ORDER BY
                 fd.id
             ASC',
@@ -81,6 +102,7 @@ readonly class ReportRepository
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
+            $conditions,
         );
 
         $result = $this->configuration->getDb()->query($query);

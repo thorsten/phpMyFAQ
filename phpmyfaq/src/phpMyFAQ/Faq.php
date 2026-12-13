@@ -91,6 +91,11 @@ class Faq
     private bool $groupSupport = false;
 
     /**
+     * Flag for skipping the permission checks in get().
+     */
+    private bool $unrestrictedRead = false;
+
+    /**
      * Constructor.
      */
     public function __construct(
@@ -115,6 +120,16 @@ class Faq
     public function setGroups(array $groups): Faq
     {
         $this->groups = $groups;
+        return $this;
+    }
+
+    /**
+     * Lifts the record and category permission checks of get() for requesters who may read every FAQ,
+     * e.g. super admins.
+     */
+    public function setUnrestrictedRead(bool $unrestrictedRead): Faq
+    {
+        $this->unrestrictedRead = $unrestrictedRead;
         return $this;
     }
 
@@ -1740,7 +1755,15 @@ class Faq
         $faqs = [];
 
         $queryHelper = new QueryHelper($this->user, $this->groups);
-        $query = $queryHelper->getQuery($queryType, $categoryId, $downwards, $lang, $date);
+        $query = $queryHelper->getQuery(
+            $queryType,
+            $categoryId,
+            $downwards,
+            $lang,
+            $date,
+            hasGroupSupport: $this->groupSupport,
+            unrestricted: $this->unrestrictedRead,
+        );
         $result = $this->configuration->getDb()->query($query);
 
         if ($this->configuration->getDb()->numRows($result) > 0) {

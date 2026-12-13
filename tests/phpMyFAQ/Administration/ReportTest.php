@@ -133,6 +133,62 @@ class ReportTest extends TestCase
         $this->assertEmpty($result);
     }
 
+    public function testGetReportingDataIsRestrictedToReadablePublishedFaqsByDefault(): void
+    {
+        $this->mockDb
+            ->expects($this->once())
+            ->method('query')
+            ->with($this->callback(static function (string $query): bool {
+                return (
+                    str_contains($query, "fd.active = 'yes' AND fd.date_start <= '")
+                    && str_contains($query, "AND fd.date_end >= '")
+                    && str_contains($query, 'faqdata_user fdu WHERE fdu.record_id = fd.id AND fdu.user_id IN (-1))')
+                    && str_contains($query, 'fcu.category_id = fcr.category_id AND fcu.user_id IN (-1))')
+                    && str_contains($query, 'fdg.group_id IN (-1)')
+                );
+            }))
+            ->willReturn(true);
+        $this->mockDb->method('fetchObject')->willReturn(false);
+
+        $this->assertEmpty($this->report->getReportingData());
+    }
+
+    public function testGetReportingDataBindsTheRequester(): void
+    {
+        $this->mockDb
+            ->expects($this->once())
+            ->method('query')
+            ->with($this->callback(static function (string $query): bool {
+                return (
+                    !str_contains($query, 'fd.active')
+                    && str_contains($query, 'fdu.user_id IN (-1, 42)')
+                    && str_contains($query, 'fdg.group_id IN (3, 5)')
+                );
+            }))
+            ->willReturn(true);
+        $this->mockDb->method('fetchObject')->willReturn(false);
+
+        $this->assertEmpty($this->report->getReportingData(42, [3, 5], withUnpublished: true));
+    }
+
+    public function testGetReportingDataIsUnrestrictedOnlyOnRequest(): void
+    {
+        $this->mockDb
+            ->expects($this->once())
+            ->method('query')
+            ->with($this->callback(static function (string $query): bool {
+                return (
+                    !str_contains($query, 'EXISTS')
+                    && !str_contains($query, 'fd.active')
+                    && !str_contains($query, 'date_start')
+                );
+            }))
+            ->willReturn(true);
+        $this->mockDb->method('fetchObject')->willReturn(false);
+
+        $this->assertEmpty($this->report->getReportingData(unrestricted: true, withUnpublished: true));
+    }
+
     public function testGetReportingDataReturnsSingleFaq(): void
     {
         // Mock database result
