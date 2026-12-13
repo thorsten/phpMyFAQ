@@ -20,6 +20,10 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Setup\Migration\MigrationExecutor;
+use phpMyFAQ\Setup\Migration\MigrationTracker;
+use phpMyFAQ\System;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
@@ -68,6 +72,31 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             $rights,
             $this->directory,
             $logger,
+        );
+    }
+
+    /**
+     * The manager of an installation: the plugins in the given directory, the database of the
+     * given configuration and the running phpMyFAQ version.
+     */
+    public static function forConfiguration(
+        Configuration $configuration,
+        PluginIntegrityCheck $integrityCheck,
+        string $pluginDirectory,
+    ): self {
+        $tracker = new MigrationTracker($configuration);
+
+        return new self(
+            $configuration,
+            new PluginRepository($configuration),
+            $integrityCheck,
+            new PluginLoader($configuration, $configuration->getLogger()),
+            new PluginMigrations($configuration, $tracker, new MigrationExecutor($configuration, $tracker)),
+            new DatabasePluginRights(new BasicPermission($configuration)),
+            new Filesystem(),
+            $configuration->getLogger(),
+            $pluginDirectory,
+            System::getVersion(),
         );
     }
 

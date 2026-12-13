@@ -28,8 +28,14 @@ use phpMyFAQ\Command\BackupRestoreCommand;
 use phpMyFAQ\Command\CreateHashesCommand;
 use phpMyFAQ\Command\InstallCommand;
 use phpMyFAQ\Command\McpServerCommand;
+use phpMyFAQ\Command\PluginListCommand;
+use phpMyFAQ\Command\PluginTransitionCommand;
 use phpMyFAQ\Command\SeedTestDataCommand;
 use phpMyFAQ\Command\UpdateCommand;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginLifecycleActions;
+use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use Symfony\Component\Config\FileLocator;
@@ -86,6 +92,23 @@ if ($isInstalled) {
     $application->addCommand(new BackupListCommand($backupService));
     $application->addCommand(new BackupRestoreCommand($backupService));
     $application->addCommand(new BackupPruneCommand($backupService));
+
+    // Resolved when a plugin command runs, like the backup service above. Building the
+    // application loads no plugin: the console is the way back when a plugin breaks the web.
+    $pluginLifecycleActions = static fn(): PluginLifecycleActions => $container->get(
+        'phpmyfaq.plugin.lifecycle-manager',
+    );
+    $pluginConfiguration = static fn(): Configuration => $container->get('phpmyfaq.configuration');
+    $application->addCommand(new PluginListCommand(
+        static fn(): PluginCatalogue => $container->get('phpmyfaq.plugin.catalogue'),
+    ));
+    foreach (PluginTransition::cases() as $pluginTransition) {
+        $application->addCommand(new PluginTransitionCommand(
+            $pluginTransition,
+            $pluginLifecycleActions,
+            $pluginConfiguration,
+        ));
+    }
 }
 
 $application->run();
