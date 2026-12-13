@@ -6,6 +6,9 @@ namespace phpMyFAQ\Security\Delegation;
 
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\MediumPermission;
+use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -163,6 +166,57 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertTrue($outcome->isDone());
         self::assertSame([$this->add], $this->store->getGroupRights($groupId));
         self::assertSame([1], $this->store->getCategoryRestrictions($groupId, $this->add));
+    }
+
+    /**
+     * The hand-out grant and its verdict come from one read of the acting user's scope: a scope
+     * that changes between reads ends in the grant of the first read, never in an exception.
+     */
+    public function testAHandOutReadsTheActingUsersScopeOncePerRight(): void
+    {
+        $groupId = $this->group([]);
+        $this->delegatorHolding(60, [$this->add => [], $this->edit => []]);
+        $acting = $this->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['getScopeForRight'])
+            ->getMock();
+        $reads = [];
+        $acting
+            ->expects($this->exactly(2))
+            ->method('getScopeForRight')
+            ->willReturnCallback(static function (int $userId, mixed $right) use (&$reads): RightScope {
+                $reads[(int) $right] = ($reads[(int) $right] ?? 0) + 1;
+
+                return $reads[(int) $right] === 1
+                    ? RightScope::ofGrants(new RightGrant(null, ['de']))
+                    : RightScope::ofGrants(new RightGrant(null, ['de']), new RightGrant([1], null));
+            });
+
+        $outcome = $this->delegation()->replaceGroupRights(
+            Delegator::acting(60, false, $acting),
+            $groupId,
+            [$this->add, $this->edit],
+        );
+
+        self::assertTrue($outcome->isDone());
+        self::assertSame([$this->add => 1, $this->edit => 1], $reads);
+        self::assertSame(['de'], $this->store->getLanguageRestrictions($groupId, $this->edit));
+    }
+
+    public function testAHandOutFromSeparateGrantsIsARefusalNotAnException(): void
+    {
+        $groupId = $this->group([]);
+        $acting = $this->createMock(PermissionInterface::class);
+        $acting->method('hasPermission')->willReturn(true);
+        $acting
+            ->expects($this->once())
+            ->method('getScopeForRight')
+            ->willReturn(RightScope::ofGrants(new RightGrant(null, ['de']), new RightGrant([1], null)));
+
+        $outcome = $this->delegation()->replaceGroupRights(Delegator::acting(60, false, $acting), $groupId, [$this->add]);
+
+        self::assertSame(Refusal::SeparateGrants, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getGroupRights($groupId));
     }
 
     /** Advisory 2026-07-13. */

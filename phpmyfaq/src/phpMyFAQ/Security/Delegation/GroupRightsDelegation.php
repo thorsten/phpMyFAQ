@@ -58,12 +58,12 @@ final class GroupRightsDelegation
         // itself derive from the group being changed.
         $handOut = [];
         foreach (array_diff($rightIds, $heldRightIds) as $rightId) {
-            $verdict = $this->rule->mayHandOutAsOneGrant($delegator, $rightId);
-            if (!$verdict->isAllowed()) {
-                return DelegationOutcome::refused($verdict);
+            $grantHandOut = $this->rule->handOutAsOneGrant($delegator, $rightId);
+            if (!$grantHandOut->isAllowed()) {
+                return DelegationOutcome::refused($grantHandOut->verdict());
             }
 
-            $handOut[$rightId] = $this->rule->widestSingleGrant($delegator, $rightId);
+            $handOut[$rightId] = $grantHandOut->grant();
         }
 
         // The save revokes every right it does not list, so the rights the group holds count too.
