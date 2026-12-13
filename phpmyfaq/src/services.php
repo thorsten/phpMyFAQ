@@ -197,6 +197,7 @@ use phpMyFAQ\Ldap;
 use phpMyFAQ\Mail;
 use phpMyFAQ\News;
 use phpMyFAQ\Notification;
+use phpMyFAQ\Plugin\AdminLoggedPluginLifecycle;
 use phpMyFAQ\Plugin\PluginCatalogue;
 use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Plugin\PluginIntegrity;
@@ -1259,8 +1260,15 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.instance.elasticsearch'),
         service('phpmyfaq.instance.opensearch'),
     ]);
-    // The lifecycle operations the administration calls; Task 4.5 decorates them with the admin log.
-    $services->alias('phpmyfaq.plugin.lifecycle-actions', 'phpmyfaq.plugin.lifecycle-manager');
+    // The lifecycle operations the administration calls: every transition lands in the admin log.
+    // The console keeps phpmyfaq.plugin.lifecycle-manager, because a shell has no acting user.
+    $services->set('phpmyfaq.plugin.lifecycle-actions', AdminLoggedPluginLifecycle::class)->args([
+        service('phpmyfaq.plugin.lifecycle-manager'),
+        service('phpmyfaq.plugin.repository'),
+        service('phpmyfaq.admin.admin-log'),
+        service('phpmyfaq.user.current_user'),
+        service('phpmyfaq.logger'),
+    ]);
     $services->set(AdminApiPluginController::class, AdminApiPluginController::class)->args([
         service('phpmyfaq.plugin.lifecycle-actions'),
         service('phpmyfaq.plugin.plugin-manager'),

@@ -40,5 +40,7 @@ class AdminLogTypeTest extends TestCase
         $this->assertSame('auth-login-success', AdminLogType::AUTH_LOGIN_SUCCESS->value);
         $this->assertSame('security-csrf-violation', AdminLogType::SECURITY_CSRF_VIOLATION->value);
         $this->assertSame('system-update-completed', AdminLogType::SYSTEM_UPDATE_COMPLETED->value);
+        $this->assertSame('plugin-install', AdminLogType::PLUGIN_INSTALL->value);
+        $this->assertSame('plugin-uninstall', AdminLogType::PLUGIN_UNINSTALL->value);
     }
 }

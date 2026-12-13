@@ -135,4 +135,11 @@ enum AdminLogType: string
     case SYSTEM_UPDATE_STARTED = 'system-update-started';
     case SYSTEM_UPDATE_COMPLETED = 'system-update-completed';
     case SYSTEM_UPDATE_FAILED = 'system-update-failed';
+
+    // Plugin lifecycle
+    case PLUGIN_INSTALL = 'plugin-install';
+    case PLUGIN_ACTIVATE = 'plugin-activate';
+    case PLUGIN_DEACTIVATE = 'plugin-deactivate';
+    case PLUGIN_UPDATE = 'plugin-update';
+    case PLUGIN_UNINSTALL = 'plugin-uninstall';
 }
