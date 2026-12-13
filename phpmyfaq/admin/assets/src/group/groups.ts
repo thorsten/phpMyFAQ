@@ -39,6 +39,7 @@ import {
   Group,
   LanguageItem,
   LanguageRestrictions,
+  Member,
   User,
 } from '../interfaces';
 
@@ -198,7 +199,7 @@ const loadMembers = async (groupId: string): Promise<void> => {
   memberList.textContent = '';
 
   const members = await fetchAllMembers(groupId);
-  members.forEach((member: User): void => {
+  members.forEach((member: Member): void => {
     memberList.appendChild(createMemberRow(member));
   });
   updateMemberCount();
@@ -214,7 +215,7 @@ const loadMembers = async (groupId: string): Promise<void> => {
   }
 };
 
-const createMemberRow = (user: User): HTMLLIElement => {
+const createMemberRow = (user: Member): HTMLLIElement => {
   const memberList = document.getElementById('pmf-member-list') as HTMLElement;
   const row = document.createElement('li');
   row.className = 'list-group-item d-flex justify-content-between align-items-center';
@@ -223,6 +224,11 @@ const createMemberRow = (user: User): HTMLLIElement => {
   const login = document.createElement('span');
   login.textContent = user.login;
   row.appendChild(login);
+
+  // A member the acting user may not take out gets no remove control; the row is still saved.
+  if (user.removable === false) {
+    return row;
+  }
 
   const removeButton = document.createElement('button');
   removeButton.type = 'button';

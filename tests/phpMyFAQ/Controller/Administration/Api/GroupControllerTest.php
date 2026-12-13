@@ -3308,6 +3308,57 @@ final class GroupControllerTest extends TestCase
     }
 
     /**
+     * The member list says which members the acting user may take out of the group, so the client
+     * offers no Remove control the save would refuse.
+     *
+     * @throws \Exception
+     */
+    public function testListMembersSaysWhichMembersANonSuperAdminMayRemove(): void
+    {
+        $this->seedScopedGroupAdministrator();
+        $this->seedMemberOfTestGroup(77, 'active', 1);
+        $this->seedMemberOfTestGroup(78, 'protected', 0);
+        $this->seedMemberOfTestGroup(79, 'active', 0);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createScopedContainer(
+            new Session(new MockArraySessionStorage()),
+            new MediumPermission($this->configuration),
+        ));
+
+        $response = $controller->listMembers(new Request([], [], ['groupId' => self::TEST_GROUP_ID]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([77 => false, 78 => false, 79 => true], array_column($payload, 'removable', 'user_id'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListMembersLetsASuperAdminRemoveEveryMember(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        $this->seedMemberOfTestGroup(77, 'active', 1);
+        $this->seedMemberOfTestGroup(78, 'protected', 0);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer());
+
+        $response = $controller->listMembers(new Request([], [], ['groupId' => self::TEST_GROUP_ID]));
+        $removable = array_column(
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+            'removable',
+            'user_id',
+        );
+        ksort($removable);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1 => true, 2 => true, 77 => true, 78 => true], $removable);
+    }
+
+    /**
      * A non-SuperAdmin cannot add a SuperAdmin or protected account to a group, so the list of
      * accounts offered as members leaves them out, whatever the case of the status.
      *
