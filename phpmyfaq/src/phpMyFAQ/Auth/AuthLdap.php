@@ -92,18 +92,20 @@ class AuthLdap extends Auth implements AuthDriverInterface
 
         $this->connect($this->activeServer);
 
-        if (!$result && in_array($user->getStatus(), ['blocked', 'protected'], strict: true)) {
+        // The status is compared in lower case, like everywhere else that judges an account.
+        $status = strtolower($user->getStatus());
+        if (!$result && in_array($status, ['blocked', 'protected'], strict: true)) {
             $this->configuration
                 ->getLogger()
                 ->warning(sprintf(
                     'LDAP login denied: local %s account "%s" cannot be activated via LDAP.',
-                    $user->getStatus(),
+                    $status,
                     $login,
                 ));
             throw new AuthException(sprintf(
                 'Local account "%s" is %s and cannot be activated via LDAP.',
                 $login,
-                $user->getStatus(),
+                $status,
             ));
         }
 

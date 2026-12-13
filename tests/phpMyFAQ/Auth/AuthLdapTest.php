@@ -463,6 +463,26 @@ class AuthLdapTest extends TestCase
     }
 
     /**
+     * A status stored in another letter case is the same status.
+     *
+     * @throws \phpMyFAQ\Core\Exception
+     */
+    public function testCreateDoesNotReactivateAProtectedLocalAccountStoredInAnotherLetterCase(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('createUser')->willThrowException(new \Exception('Login is not unique.'));
+        $user->method('getStatus')->willReturn('Protected');
+        $user->expects($this->never())->method('setStatus');
+
+        $auth = $this->createAuthLdap(fn(): User => $user);
+
+        $this->expectException(AuthException::class);
+        $this->expectExceptionMessage('Local account "protectedUser" is protected and cannot be activated via LDAP.');
+
+        $auth->create('protectedUser', 'irrelevant-password');
+    }
+
+    /**
      * @throws \ReflectionException
      * @throws \phpMyFAQ\Core\Exception
      */
