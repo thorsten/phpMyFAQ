@@ -23,7 +23,10 @@ use Exception;
 use phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Search;
+use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\User\CurrentUser;
 
 readonly class FaqSearchTool implements McpToolExecutorInterface
 {
@@ -111,8 +114,17 @@ readonly class FaqSearchTool implements McpToolExecutorInterface
                 return $this->createResult($this->formatResultsAsJson([]));
             }
 
+            // Search::search() only filters on status and publication window. The user and group
+            // restrictions of a FAQ are enforced by the result set review, here for the anonymous user.
+            $searchResultSet = new SearchResultSet(
+                new CurrentUser($this->configuration),
+                new Permission($this->configuration),
+                $this->configuration,
+            );
+            $searchResultSet->reviewResultSet($searchResults);
+
             $validResults = [];
-            foreach ($searchResults as $searchResult) {
+            foreach ($searchResultSet->getResultSet() as $searchResult) {
                 $validResults[] = [
                     'id' => $searchResult->id,
                     'language' => $searchResult->lang,
