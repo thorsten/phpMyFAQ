@@ -36,8 +36,20 @@ final class PluginDirectoryWebAccessTest extends TestCase
         // NC: on a case-insensitive file system /content/Plugins/ names the same directory
         yield 'Apache .htaccess' => ['phpmyfaq/.htaccess', 'RewriteRule ^content/plugins/ - [F,NC,L]', 1];
         yield 'Apache, directory of the plugins' => ['phpmyfaq/content/plugins/.htaccess', 'Require all denied', 1];
-        yield 'IIS' => ['phpmyfaq/web.config', '<match url="^content/plugins/" />', 1];
+        yield 'IIS' => ['phpmyfaq/web.config', '<match url="^content/+plugins(/|$)" ignoreCase="true" />', 1];
+        yield 'IIS, directory of the plugins' => [
+            'phpmyfaq/content/plugins/web.config',
+            '<add accessType="Deny" users="*" />',
+            1,
+        ];
+        yield 'IIS, directory of the plugins, no handlers' => ['phpmyfaq/content/plugins/web.config', '<handlers>', 1];
         yield 'nginx' => ['nginx.conf', 'location ^~ /content/plugins/ {', 1];
+        yield 'nginx, any case' => ['nginx.conf', 'location ~* ^/content/plugins(/|$) {', 1];
+        yield 'nginx, Docker, any case, both server blocks' => [
+            '.docker/nginx/default.conf',
+            'location ~* ^/content/plugins(/|$) {',
+            2,
+        ];
         yield 'nginx, Docker, both server blocks' => [
             '.docker/nginx/default.conf',
             'location ^~ /content/plugins/ {',
@@ -57,9 +69,32 @@ final class PluginDirectoryWebAccessTest extends TestCase
         ];
         yield 'smoke test, manifest' => [
             '.docker/production/smoke-test.sh',
-            'expect_status "/content/plugins/HelloWorld/plugin.json" 403',
+            'expect_status "/content/plugins/EnhancedExample/assets/style.css" 403',
             1,
         ];
+    }
+
+    /**
+     * nginx takes the first regular expression location that matches, in file order, and a ^~ prefix
+     * location is case-sensitive: /content/Plugins/x/shell.php on a case-insensitive file system
+     * would reach the PHP or the static asset locations. The case-insensitive rule therefore has to
+     * be the first regular expression location of every server block.
+     */
+    #[DataProvider('nginxProvider')]
+    public function testTheCaseInsensitivePluginRuleIsTheFirstRegularExpressionLocation(
+        string $file,
+        int $serverBlocks,
+    ): void {
+        $blocks = preg_split('/^server \{/m', (string) file_get_contents(dirname(PMF_ROOT_DIR) . '/' . $file));
+        self::assertIsArray($blocks);
+        $blocks = array_slice($blocks, 1);
+
+        self::assertCount($serverBlocks, $blocks);
+        foreach ($blocks as $block) {
+            self::assertSame(1, preg_match('/^\s*location ~\*? [^\n]*/m', $block, $first));
+            self::assertSame('location ~* ^/content/plugins(/|$) {', trim($first[0]));
+            self::assertStringContainsString('return 403;', substr($block, (int) strpos($block, $first[0]), 120));
+        }
     }
 
     /**
