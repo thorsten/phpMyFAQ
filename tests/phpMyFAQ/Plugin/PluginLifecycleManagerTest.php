@@ -357,6 +357,73 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
     }
 
+    /**
+     * A plugin whose plugin.json lists Helper.php, which register() never includes: only the full
+     * check of the lifecycle operations sees a change of it.
+     */
+    private function writePluginWithUnusedHelper(string $name): PluginManifest
+    {
+        $this->writeStandardPlugin($name);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/Helper.php',
+            sprintf("<?php\nnamespace phpMyFAQ\\Plugin\\%s;\nfinal class Helper {}\n", $name),
+        );
+
+        return $this->relistFiles($name);
+    }
+
+    public function testActivateAndUpdateAreRefusedForAChangedListedFileThePluginNeverIncludes(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePluginWithUnusedHelper($name);
+        $this->assertDone($this->manager()->install($name));
+        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->activate($name), '"Helper.php" does not match its hash');
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+
+        $this->writeManifest($name, ['version' => '1.1.0', 'files' => $manifest->files]);
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->update($name), '"Helper.php" does not match its hash');
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+    }
+
+    public function testActivateAndUpdateAreRefusedForAMissingListedFile(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePluginWithUnusedHelper($name);
+        $this->assertDone($this->manager()->install($name));
+        unlink($manifest->directory . '/Helper.php');
+
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->activate($name), '"Helper.php" is listed but missing');
+
+        $this->writeManifest($name, ['version' => '1.1.0', 'files' => $manifest->files]);
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->update($name), '"Helper.php" is listed but missing');
+    }
+
+    public function testInstallIsRefusedForAWrongHash(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePluginWithUnusedHelper($name);
+        $this->writeManifest($name, ['files' => [...$manifest->files, 'Helper.php' => 'sha256:' . str_repeat('0', 64)]]);
+
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->install($name), '"Helper.php" does not match its hash');
+        $this->assertNull($this->repository->find($name));
+    }
+
+    public function testAnUpdateWithACorrectNewFilesBlockSucceeds(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePluginWithUnusedHelper($name);
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        file_put_contents($manifest->directory . '/Helper.php', "\n// version 1.1.0\n", FILE_APPEND);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->assertDone($this->manager()->update($name));
+        $this->assertSame('1.1.0', $this->repository->find($name)?->version);
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+    }
+
     public function testAFailedInstallCanBeRepeated(): void
     {
         $name = $this->uniquePluginName();

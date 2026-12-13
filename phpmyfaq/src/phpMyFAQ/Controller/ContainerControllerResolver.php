@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller;
 
 use Override;
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Plugin\PluginServices;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,9 @@ class ContainerControllerResolver extends ControllerResolver
             [$class, $method] = explode('::', $controllerAttr, limit: 2);
             if (!class_exists($class) && str_starts_with($class, 'phpMyFAQ\\Plugin\\')) {
                 // A cached route of a plugin whose controller file the plugin autoloader declined
-                // (not listed in plugin.json with its hash); the autoloader logged why
+                // (not listed in plugin.json with its hash); the autoloader logged the file
+                $this->reportUnloadablePluginController($request, $class);
+
                 throw new NotFoundHttpException(sprintf(
                     'The controller of the plugin route "%s" cannot be loaded.',
                     $request->getPathInfo(),
@@ -70,6 +73,33 @@ class ContainerControllerResolver extends ControllerResolver
 
         // Fall back to default resolution for unregistered controllers
         return parent::getController($request);
+    }
+
+    private function reportUnloadablePluginController(Request $request, string $class): void
+    {
+        $matches = [];
+        $plugin = preg_match('/^phpMyFAQ\\\\Plugin\\\\([A-Za-z0-9]+)\\\\/', $class, $matches) === 1 ? $matches[1] : '';
+        $message = sprintf('The controller class "%s" of a plugin route cannot be loaded.', $class);
+        $context = [
+            'route' => $request->attributes->get('_route'),
+            'path' => $request->getPathInfo(),
+            'class' => $class,
+            'plugin' => $plugin,
+        ];
+
+        try {
+            $configuration = $this->container->get('phpmyfaq.configuration');
+            $logged = $configuration instanceof Configuration;
+            if ($logged) {
+                $configuration->getLogger()->error($message, $context);
+            }
+        } catch (Throwable) {
+            $logged = false;
+        }
+
+        if (!$logged) {
+            error_log('phpMyFAQ: ' . $message);
+        }
     }
 
     /**

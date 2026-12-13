@@ -78,103 +78,173 @@ final class PluginIntegrity implements PluginIntegrityCheck
         }
 
         try {
-            [$files, $violations] = $this->scan($root);
+            [$files, $directories, $violations] = $this->scan($root);
         } catch (PluginException $pluginException) {
             return [IntegrityViolation::tampered($pluginException->getMessage())];
         }
 
-        $violations += $this->compare($manifest->files, $files, $violations);
+        $violations += $this->unlisted($manifest->files, $files);
+        $violations += $this->missing($manifest->files, $files, $directories, $violations);
+        $violations += $this->changed($manifest->files, $files);
         ksort($violations, SORT_STRING);
 
         return array_values($violations);
     }
 
     /**
-     * @return array{array<string, SplFileInfo>, array<string, IntegrityViolation>} the regular
-     *     files but plugin.json, and the entries that may not be there at all
+     * @return array{array<string, SplFileInfo>, array<string, bool>, array<string, IntegrityViolation>}
+     *     the regular files but plugin.json; every directory (true when it could be entered); and the
+     *     entries that may not be there at all or could not be read
      * @throws PluginException after PluginFileHashes::MAX_ENTRIES entries
      */
     private function scan(string $root): array
     {
         $files = [];
+        $directories = [];
         $violations = [];
         foreach (PluginFileHashes::entries($root) as $relativePath => $entry) {
-            if ($entry->isLink()) {
-                $violations[$relativePath] = IntegrityViolation::tampered(sprintf(
-                    'The entry "%s" is a symbolic link.',
-                    $relativePath,
-                ));
+            $violation = $this->entryViolation($relativePath, $entry);
+            if ($violation instanceof IntegrityViolation) {
+                $violations[$relativePath] = $violation;
+            }
+
+            if ($entry->isLink() || $relativePath === PluginManifest::FILE_NAME) {
                 continue;
             }
 
-            if ($entry->isDir() || $relativePath === PluginManifest::FILE_NAME) {
+            if ($entry->isDir()) {
+                $directories[$relativePath] = $violation === null;
                 continue;
             }
 
-            if (!$entry->isFile()) {
-                $violations[$relativePath] = IntegrityViolation::tampered(sprintf(
-                    'The entry "%s" is not a regular file.',
-                    $relativePath,
-                ));
-                continue;
+            if ($violation === null) {
+                $files[$relativePath] = $entry;
             }
-
-            $files[$relativePath] = $entry;
         }
 
-        return [$files, $violations];
+        return [$files, $directories, $violations];
+    }
+
+    private function entryViolation(string $relativePath, SplFileInfo $entry): ?IntegrityViolation
+    {
+        return match (true) {
+            $entry->isLink() => IntegrityViolation::tampered(sprintf(
+                'The entry "%s" is a symbolic link.',
+                $relativePath,
+            )),
+            $entry->isDir() => PluginFileHashes::isSearchableDirectory($entry)
+                ? null
+                : IntegrityViolation::unavailable(sprintf('The directory "%s" cannot be read.', $relativePath)),
+            !$entry->isFile() => IntegrityViolation::tampered(sprintf(
+                'The entry "%s" is not a regular file.',
+                $relativePath,
+            )),
+            default => null,
+        };
     }
 
     /**
      * @param array<string, string> $listed relative path => "sha256:<hex>"
      * @param array<string, SplFileInfo> $files
-     * @param array<string, IntegrityViolation> $found the entries refused already
      * @return array<string, IntegrityViolation>
      */
-    private function compare(array $listed, array $files, array $found): array
+    private function unlisted(array $listed, array $files): array
     {
         $violations = [];
-        foreach (array_diff_key($files, $listed) as $relativePath => $entry) {
+        foreach (array_keys(array_diff_key($files, $listed)) as $relativePath) {
             $violations[$relativePath] = IntegrityViolation::tampered(sprintf(
                 'The file "%s" is not listed in plugin.json.',
                 $relativePath,
             ));
         }
 
-        $present = array_intersect_key($files, $listed);
-        foreach (array_diff_key($listed, $files, $found) as $relativePath => $hash) {
-            $violations[$relativePath] = IntegrityViolation::unavailable(sprintf(
-                'The file "%s" is listed but missing.',
+        return $violations;
+    }
+
+    /**
+     * A listed file the walk did not find is missing, unless a directory took its place (tampering)
+     * or it lies in a directory that could not be read (reported for the directory).
+     *
+     * @param array<string, string> $listed
+     * @param array<string, SplFileInfo> $files
+     * @param array<string, bool> $directories
+     * @param array<string, IntegrityViolation> $found the entries refused already
+     * @return array<string, IntegrityViolation>
+     */
+    private function missing(array $listed, array $files, array $directories, array $found): array
+    {
+        $unreadable = array_keys(array_filter($directories, static fn(bool $searchable): bool => !$searchable));
+        $violations = [];
+        foreach (array_keys(array_diff_key($listed, $files, $found)) as $relativePath) {
+            if (array_key_exists($relativePath, $directories)) {
+                $violations[$relativePath] = IntegrityViolation::tampered(sprintf(
+                    'The file "%s" is listed, but it is a directory.',
+                    $relativePath,
+                ));
+                continue;
+            }
+
+            $behindUnreadable = array_any($unreadable, static fn(string $directory): bool => str_starts_with(
                 $relativePath,
+                $directory . '/',
             ));
-        }
-
-        $bytes = array_sum(array_map(static fn(SplFileInfo $entry): int => (int) $entry->getSize(), $present));
-        if ($bytes > PluginFileHashes::MAX_BYTES) {
-            return [
-                ...$violations,
-                '' => IntegrityViolation::tampered(sprintf(
-                    'The files of the plugin hold more than %d bytes together.',
-                    PluginFileHashes::MAX_BYTES,
-                )),
-            ];
-        }
-
-        foreach ($present as $relativePath => $entry) {
-            $violation = $this->hashViolation($relativePath, $entry, $listed[$relativePath]);
-            if ($violation instanceof IntegrityViolation) {
-                $violations[$relativePath] = $violation;
+            if (!$behindUnreadable) {
+                $violations[$relativePath] = IntegrityViolation::unavailable(sprintf(
+                    'The file "%s" is listed but missing.',
+                    $relativePath,
+                ));
             }
         }
 
         return $violations;
     }
 
-    private function hashViolation(string $relativePath, SplFileInfo $entry, string $expectedHash): ?IntegrityViolation
+    /**
+     * Hashes the listed files that are there, each through a handle that follows no link, within
+     * what is left of PluginFileHashes::MAX_BYTES.
+     *
+     * @param array<string, string> $listed
+     * @param array<string, SplFileInfo> $files
+     * @return array<string, IntegrityViolation>
+     */
+    private function changed(array $listed, array $files): array
     {
-        $actualHash = PluginFileHashes::of($entry->getPathname());
-        if ($actualHash === null) {
-            return IntegrityViolation::unavailable(sprintf('The file "%s" cannot be read.', $relativePath));
+        $present = array_intersect_key($files, $listed);
+        $bytes = array_sum(array_map(static fn(SplFileInfo $entry): int => (int) $entry->getSize(), $present));
+        if ($bytes > PluginFileHashes::MAX_BYTES) {
+            return ['' => IntegrityViolation::tampered(sprintf(
+                'The files of the plugin hold more than %d bytes together.',
+                PluginFileHashes::MAX_BYTES,
+            ))];
+        }
+
+        $violations = [];
+        $left = PluginFileHashes::MAX_BYTES;
+        foreach ($present as $relativePath => $entry) {
+            $violation = $this->hashViolation($relativePath, $entry->getPathname(), $listed[$relativePath], $left);
+            if ($violation instanceof IntegrityViolation) {
+                $violations[$relativePath] = $violation;
+            }
+
+            $left -= (int) $entry->getSize();
+        }
+
+        return $violations;
+    }
+
+    private function hashViolation(
+        string $relativePath,
+        string $file,
+        string $expectedHash,
+        int $left,
+    ): ?IntegrityViolation {
+        $actualHash = PluginFileHashes::ofPlainFile($file, max(0, $left));
+        if ($actualHash instanceof ExcludedFile) {
+            $description = sprintf('The file "%s" %s.', $relativePath, $actualHash->reason);
+
+            return $actualHash->kind === IntegrityViolationKind::Tampered
+                ? IntegrityViolation::tampered($description)
+                : IntegrityViolation::unavailable($description);
         }
 
         return hash_equals($expectedHash, $actualHash)

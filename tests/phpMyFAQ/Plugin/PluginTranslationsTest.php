@@ -281,7 +281,8 @@ final class PluginTranslationsTest extends TestCase
 
         self::assertSame('listed', Translation::get('plugin.dropped.menu'));
         self::assertTrue($this->log->hasWarningThatContains('not listed'));
-        Translation::getInstance()->setCurrentLanguage('de');
-        self::assertNotSame('dropped', Translation::get('plugin.dropped.menu'));
+        $stored = new \ReflectionProperty(Translation::class, 'pluginTranslations')->getValue(Translation::getInstance());
+        self::assertIsArray($stored);
+        self::assertNull($stored['dropped']['de'] ?? null);
     }
 }

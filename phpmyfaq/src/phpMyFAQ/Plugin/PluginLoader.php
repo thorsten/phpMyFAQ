@@ -289,8 +289,11 @@ final class PluginLoader
                 return;
             }
 
-            if ($file->isViolation()) {
+            if ($file->isNoteworthy()) {
                 self::reportExcluded($logger, $manifest, $relativePath, $class, $file);
+            }
+
+            if ($file->isViolation()) {
                 self::$declined[$prefix] ??= new PluginFileRefused(
                     sprintf(
                         'The file "%s" of plugin "%s" was not included: it %s.',

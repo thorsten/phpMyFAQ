@@ -32,7 +32,8 @@ use Throwable;
  * currentHash() serves the loader's check for code that changed after it was included. It hashes a
  * file once per file state (device, inode, size, modification and change time) and process, so a
  * long-running worker does not hash every included file in every request. A changed file gets a
- * new change time, which the owner of the file cannot set back. The record outlives
+ * new change time, which the owner of the file cannot set back; a file changed in the last two
+ * seconds is not remembered at all, because stat() has whole seconds. The record outlives
  * PluginLoader::reset() like the loader's record of included files does.
  *
  * Core\Error turns every PHP warning into an ErrorException, so the checks run under an error
@@ -65,6 +66,29 @@ final class IncludablePluginFile
     }
 
     /**
+     * The real path of a listed file and its listed hash, after every check but the hash: listed,
+     * no symbolic link on the way, a regular file inside the plugin directory. A caller that reads
+     * the file compares the hash of the bytes it read (PluginTemplateLoader).
+     *
+     * @return array{string, string}|ExcludedFile [real path, "sha256:<hex>" as listed], or why not
+     */
+    public static function locate(
+        PluginManifest $manifest,
+        string $realDirectory,
+        string $relativePath,
+    ): array|ExcludedFile {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return self::listedFile($manifest, $realDirectory, $relativePath);
+        } catch (Throwable $throwable) {
+            return ExcludedFile::unavailable('cannot be checked: ' . $throwable->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
      * The hash of a file as it is now, "" when it cannot be read.
      */
     public static function currentHash(string $realFile): string
@@ -89,15 +113,38 @@ final class IncludablePluginFile
         string $realDirectory,
         string $relativePath,
     ): string|ExcludedFile {
+        $listed = self::listedFile($manifest, $realDirectory, $relativePath);
+        if ($listed instanceof ExcludedFile) {
+            return $listed;
+        }
+
+        [$realFile, $expectedHash] = $listed;
+        $actualHash = self::hashAndRemember($realFile, self::stateOf($realFile));
+
+        return match (true) {
+            $actualHash === null => ExcludedFile::unavailable('cannot be read'),
+            !hash_equals($expectedHash, $actualHash) => ExcludedFile::tampered(
+                'does not match its hash in plugin.json',
+            ),
+            default => $realFile,
+        };
+    }
+
+    /**
+     * @return array{string, string}|ExcludedFile
+     */
+    private static function listedFile(
+        PluginManifest $manifest,
+        string $realDirectory,
+        string $relativePath,
+    ): array|ExcludedFile {
         $file =
             $realDirectory
             . DIRECTORY_SEPARATOR
             . str_replace('/', replace: DIRECTORY_SEPARATOR, subject: $relativePath);
         $expectedHash = $manifest->files[$relativePath] ?? null;
         if ($expectedHash === null) {
-            return file_exists($file) || is_link($file)
-                ? ExcludedFile::tampered('is not listed in the "files" of plugin.json')
-                : ExcludedFile::absent();
+            return self::unlisted($manifest, $file, $relativePath);
         }
 
         $excluded = self::linkOnTheWay($realDirectory, $relativePath) ?? match (true) {
@@ -114,15 +161,32 @@ final class IncludablePluginFile
             return ExcludedFile::tampered('lies outside the plugin directory');
         }
 
-        $actualHash = self::hashAndRemember($realFile, self::stateOf($realFile));
+        return [$realFile, $expectedHash];
+    }
 
-        return match (true) {
-            $actualHash === null => ExcludedFile::unavailable('cannot be read'),
-            !hash_equals($expectedHash, $actualHash) => ExcludedFile::tampered(
-                'does not match its hash in plugin.json',
-            ),
-            default => $realFile,
-        };
+    /**
+     * Nothing there is no violation. A file there is tampering, unless plugin.json lists a path
+     * that differs only in case: on a case-insensitive file system that is the listed file under a
+     * misspelled class or template name, a mistake of the plugin and no attack. It is not loaded
+     * either way.
+     */
+    private static function unlisted(PluginManifest $manifest, string $file, string $relativePath): ExcludedFile
+    {
+        if (!file_exists($file) && !is_link($file)) {
+            return ExcludedFile::absent();
+        }
+
+        $listedSpelling = array_find(
+            array_keys($manifest->files),
+            static fn(string $listed): bool => strcasecmp($listed, $relativePath) === 0,
+        );
+
+        return $listedSpelling === null
+            ? ExcludedFile::tampered('is not listed in the "files" of plugin.json')
+            : ExcludedFile::misspelled(sprintf(
+                'is not listed in plugin.json, which lists "%s"; the spelling differs only in case',
+                $listedSpelling,
+            ));
     }
 
     /**
@@ -159,15 +223,19 @@ final class IncludablePluginFile
         return $hash;
     }
 
+    /**
+     * "" when the file cannot be stat'ed or changed in the last two seconds: stat() times have whole
+     * seconds, so a rewrite of the same size in the second of the hash would keep the state. A file
+     * whose change time is older can only get a newer one, which its owner cannot set back.
+     */
     private static function stateOf(string $file): string
     {
         clearstatcache(true, $file);
         $stat = stat($file);
+        if ($stat === false || $stat['ctime'] >= (time() - 1)) {
+            return '';
+        }
 
-        return (
-            $stat === false
-                ? ''
-                : implode(':', [$stat['dev'], $stat['ino'], $stat['size'], $stat['mtime'], $stat['ctime']])
-        );
+        return implode(':', [$stat['dev'], $stat['ino'], $stat['size'], $stat['mtime'], $stat['ctime']]);
     }
 }

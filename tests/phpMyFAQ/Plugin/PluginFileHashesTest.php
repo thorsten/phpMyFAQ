@@ -195,4 +195,54 @@ final class PluginFileHashesTest extends TestCase
         self::assertSame('sha256:' . hash('sha256', 'abc'), PluginFileHashes::of($directory . '/a.txt'));
         self::assertNull(PluginFileHashes::of($directory . '/missing.txt'));
     }
+
+    // ---- a file is hashed through the handle that was checked, never through a link --------------
+
+    public function testAFileIsHashedWithinTheGivenBudget(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['a.txt' => 'abcdef']);
+
+        self::assertSame('sha256:' . hash('sha256', 'abcdef'), PluginFileHashes::ofPlainFile($directory . '/a.txt', 6));
+
+        $refused = PluginFileHashes::ofPlainFile($directory . '/a.txt', 5);
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+    }
+
+    public function testALinkIsNeverHashed(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['a.txt' => 'abc']);
+        symlink($directory . '/a.txt', $directory . '/link.txt');
+
+        $refused = PluginFileHashes::ofPlainFile($directory . '/link.txt', 100);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+        self::assertStringContainsString('symbolic link', $refused->reason);
+    }
+
+    public function testAFifoIsNeverOpenedForHashing(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            $this->markTestSkipped('posix_mkfifo() is not available.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample');
+        posix_mkfifo($directory . '/pipe', 0o600);
+
+        $refused = PluginFileHashes::ofPlainFile($directory . '/pipe', 100);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+    }
+
+    public function testAMissingOrUnreadableFileIsOnlyUnavailable(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+
+        $refused = PluginFileHashes::ofPlainFile($directory . '/missing.txt', 100);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Unavailable, $refused->kind);
+    }
 }

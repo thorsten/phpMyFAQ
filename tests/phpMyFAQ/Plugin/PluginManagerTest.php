@@ -373,6 +373,21 @@ final class PluginManagerTest extends TestCase
         $this->assertFalse($this->isAutoloadable($manifest));
     }
 
+    /**
+     * Every request builds the manager of the configuration: it must only check presence, never
+     * walk and hash the whole plugin directory.
+     */
+    public function testTheManagerOfTheConfigurationChecksPresenceOnly(): void
+    {
+        $this->configuration->setPluginManager();
+        $integrityCheck = new ReflectionProperty(PluginManager::class, 'integrityCheck')->getValue(
+            $this->configuration->getPluginManager(),
+        );
+
+        $this->assertInstanceOf(PluginPresenceCheck::class, $integrityCheck);
+        $this->assertNotInstanceOf(PluginIntegrity::class, $integrityCheck);
+    }
+
     public function testARowWithAnInvalidNameNeverReachesTheFileSystem(): void
     {
         $this->repository->add('../../etc', '1.0.0', str_repeat('a', 64));
@@ -766,10 +781,19 @@ final class PluginManagerTest extends TestCase
     {
         $manifest = $this->writePluginListingHelper($this->uniquePluginName());
         $this->record($manifest, PluginState::Active);
-        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+        $marker = $manifest->directory . '/helper-ran';
+        file_put_contents(
+            $manifest->directory . '/Helper.php',
+            sprintf("\nfile_put_contents('%s', 'ran');\n", $marker),
+            FILE_APPEND,
+        );
 
         $this->assertSame([], $this->manager()->registrations());
 
+        // The contract: the verified entry file ran, the modified file was never included, and the
+        // plugin is switched off with the file as the reason
+        $this->assertTrue(class_exists($manifest->entry, false), 'The entry file did not run.');
+        $this->assertFileDoesNotExist($marker);
         $installed = $this->repository->find($manifest->name);
         $this->assertSame(PluginState::Deactivated, $installed?->state);
         $this->assertStringContainsString(

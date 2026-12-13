@@ -43,6 +43,16 @@ use Throwable;
 )]
 final class PluginHashCommand extends Command
 {
+    private const int JSON_FLAGS =
+        JSON_PRETTY_PRINT
+            | JSON_UNESCAPED_SLASHES
+            | JSON_UNESCAPED_UNICODE
+            | JSON_PRESERVE_ZERO_FRACTION
+            | JSON_THROW_ON_ERROR;
+
+    /** The temporary files replace() writes, and nothing else. */
+    private const string TEMPORARY_FILE_PATTERN = '/^\.plugin\.json\.[0-9a-f]{16}\.tmp$/D';
+
     protected function configure(): void
     {
         $this->addArgument(
@@ -65,10 +75,7 @@ final class PluginHashCommand extends Command
         try {
             $hashes = $this->hashes($directory);
             $manifest = $this->manifestWith($hashes, $directory, $manifestFile);
-            $json = json_encode(
-                $manifest,
-                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
-            );
+            $json = (string) json_encode($manifest, self::JSON_FLAGS);
             $this->replace($manifestFile, $json . "\n");
         } catch (PluginException|JsonException $exception) {
             $symfonyStyle->error($exception->getMessage());
@@ -78,10 +85,9 @@ final class PluginHashCommand extends Command
             restore_error_handler();
         }
 
-        $output->writeln(OutputFormatter::escape(json_encode(
-            ['files' => $hashes],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
-        )));
+        $output->writeln(OutputFormatter::escape((string) json_encode([
+            'files' => (object) $hashes,
+        ], self::JSON_FLAGS)));
         $symfonyStyle->success(sprintf('%d file hashes written to %s.', count($hashes), $manifestFile));
 
         return Command::SUCCESS;
@@ -97,21 +103,55 @@ final class PluginHashCommand extends Command
             throw new PluginException(sprintf('"%s" is not a directory.', $directory));
         }
 
+        $this->removeTemporaryFiles($directory);
+
         return PluginFileHashes::compute($directory);
     }
 
     /**
+     * A run that ended between writing and renaming leaves its temporary file behind. It is removed
+     * rather than left out of the listing, so the integrity check needs no exception for it.
+     *
+     * @throws PluginException
+     */
+    private function removeTemporaryFiles(string $directory): void
+    {
+        $entries = scandir($directory);
+        foreach ($entries === false ? [] : $entries as $entry) {
+            $path = $directory . '/' . $entry;
+            if (preg_match(self::TEMPORARY_FILE_PATTERN, $entry) !== 1 || !is_file($path) && !is_link($path)) {
+                continue;
+            }
+
+            if (!unlink($path)) {
+                throw new PluginException(sprintf('"%s" is left from an earlier run and cannot be removed.', $path));
+            }
+        }
+    }
+
+    /**
+     * plugin.json is decoded to objects for writing, so an empty object stays "{}", and to arrays
+     * for the validation of the manifest.
+     *
      * @param array<string, string> $hashes
-     * @return array<string, mixed> plugin.json with the given "files" block
+     * @return \stdClass plugin.json with the given "files" block
      * @throws PluginException|JsonException
      */
-    private function manifestWith(array $hashes, string $directory, string $manifestFile): array
+    private function manifestWith(array $hashes, string $directory, string $manifestFile): \stdClass
     {
-        $manifest = $this->read($manifestFile);
-        $manifest['files'] = $hashes;
+        $contents = $this->read($manifestFile);
+        /** @var array<string, mixed> $data */
+        $data = json_decode($contents, associative: true, depth: 16, flags: JSON_THROW_ON_ERROR);
+        /** @var mixed $manifest */
+        $manifest = json_decode($contents, associative: false, depth: 16, flags: JSON_THROW_ON_ERROR);
+        if (!$manifest instanceof \stdClass) {
+            throw new PluginException(sprintf('"%s" has to contain a JSON object.', $manifestFile));
+        }
+
+        $manifest->files = (object) $hashes;
 
         try {
-            PluginManifest::fromArray($manifest, $directory);
+            PluginManifest::fromArray([...$data, 'files' => $hashes], $directory);
         } catch (Throwable $throwable) {
             throw new PluginException(
                 sprintf('plugin.json was not changed: %s', $throwable->getMessage()),
@@ -123,10 +163,10 @@ final class PluginHashCommand extends Command
     }
 
     /**
-     * @return array<string, mixed>
+     * @return string the bytes of plugin.json, which hold a JSON object
      * @throws PluginException|JsonException
      */
-    private function read(string $manifestFile): array
+    private function read(string $manifestFile): string
     {
         if (is_link($manifestFile)) {
             throw new PluginException(sprintf('"%s" is a symbolic link. Replace it with a file.', $manifestFile));
@@ -151,8 +191,7 @@ final class PluginHashCommand extends Command
             throw new PluginException(sprintf('"%s" has to contain a JSON object.', $manifestFile));
         }
 
-        /** @var array<string, mixed> $manifest */
-        return $manifest;
+        return $contents;
     }
 
     /**

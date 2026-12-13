@@ -58,6 +58,25 @@ final class PluginManifestTest extends TestCase
         return $this->root . '/ReadingTime';
     }
 
+    /**
+     * plugin.json is read for every active plugin in every request: the case check must stay
+     * linear. Comparing every key with every earlier one takes seconds for the largest block.
+     */
+    public function testTheLargestFilesBlockIsCheckedInLinearTime(): void
+    {
+        $files = [];
+        for ($i = 0; $i < 20_000; ++$i) {
+            $files[sprintf('lib/dir%d/File%d.php', intdiv($i, 100), $i)] = 'sha256:' . str_repeat('a', 64);
+        }
+
+        $start = hrtime(true);
+        $manifest = PluginManifest::fromArray(self::data(['files' => $files]), $this->directory());
+        $seconds = (hrtime(true) - $start) / 1e9;
+
+        $this->assertCount(20_000, $manifest->files);
+        $this->assertLessThan(1.0, $seconds, 'The files block was not checked in linear time.');
+    }
+
     public function testAValidManifestIsRead(): void
     {
         $manifest = PluginManifest::fromArray(self::data(), $this->directory() . '/');

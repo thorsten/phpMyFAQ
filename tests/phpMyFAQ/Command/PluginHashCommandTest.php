@@ -150,4 +150,67 @@ final class PluginHashCommandTest extends TestCase
             array_values(array_diff(scandir($directory), ['.', '..'])),
         );
     }
+
+    public function testNumbersAndEmptyObjectsAreWrittenAsTheyWereRead(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        $manifest = json_decode((string) file_get_contents($directory . '/plugin.json'), false, 512, JSON_THROW_ON_ERROR);
+        $manifest->requires = new \stdClass();
+        $manifest->extra = (object) ['ratio' => 1.0, 'options' => new \stdClass(), 'list' => []];
+        file_put_contents($directory . '/plugin.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_PRESERVE_ZERO_FRACTION));
+
+        $tester = new CommandTester(new PluginHashCommand());
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['directory' => $directory]));
+        $written = (string) file_get_contents($directory . '/plugin.json');
+        self::assertStringContainsString('"requires": {}', $written);
+        self::assertStringContainsString('"ratio": 1.0', $written);
+        self::assertStringContainsString('"options": {}', $written);
+        self::assertStringContainsString('"list": []', $written);
+    }
+
+    public function testAnEmptyDirectoryGetsAnEmptyObjectAsFilesBlock(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        unlink($directory . '/SamplePlugin.php');
+
+        $tester = new CommandTester(new PluginHashCommand());
+        $tester->execute(['directory' => $directory]);
+
+        self::assertStringContainsString('"files": {}', (string) file_get_contents($directory . '/plugin.json'));
+    }
+
+    public function testATemporaryFileLeftByAnEarlierRunIsRemovedAndNotListed(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        file_put_contents($directory . '/.plugin.json.0123456789abcdef.tmp', '{}');
+
+        $tester = new CommandTester(new PluginHashCommand());
+
+        self::assertSame(Command::SUCCESS, $tester->execute(['directory' => $directory]));
+        self::assertFileDoesNotExist($directory . '/.plugin.json.0123456789abcdef.tmp');
+        self::assertSame(['SamplePlugin.php'], array_keys(PluginManifest::fromFile($directory . '/plugin.json')->files));
+    }
+
+    /**
+     * Only the exact name of this command's temporary files is cleaned up; anything else stays and
+     * is listed, so the integrity check has nothing to leave out.
+     */
+    public function testAFileThatOnlyResemblesATemporaryFileIsListed(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['.plugin.json.evil.tmp' => '<?php']);
+
+        $tester = new CommandTester(new PluginHashCommand());
+        $tester->execute(['directory' => $directory]);
+
+        self::assertArrayHasKey('.plugin.json.evil.tmp', PluginManifest::fromFile($directory . '/plugin.json')->files);
+    }
+
+    public function testPathsAreNotReadAsConsoleTags(): void
+    {
+        $tester = new CommandTester(new PluginHashCommand());
+
+        self::assertSame(Command::FAILURE, $tester->execute(['directory' => '/nonexistent/<fg=red>x']));
+        self::assertStringContainsString('<fg=red>x', $tester->getDisplay());
+    }
 }

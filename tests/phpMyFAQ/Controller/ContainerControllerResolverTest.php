@@ -17,6 +17,10 @@ namespace phpMyFAQ\Controller {
     use PHPUnit\Framework\Attributes\CoversClass;
     use PHPUnit\Framework\Attributes\UsesClass;
     use PHPUnit\Framework\TestCase;
+    use Monolog\Handler\TestHandler;
+    use Monolog\Logger;
+    use phpMyFAQ\Configuration;
+    use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
     use Symfony\Component\DependencyInjection\ContainerBuilder;
     use Symfony\Component\DependencyInjection\ContainerInterface;
     use Symfony\Component\HttpFoundation\Request;
@@ -222,6 +226,58 @@ namespace phpMyFAQ\Controller {
 
             $this->expectException(PluginException::class);
             $this->resolve($container, ResolverPluginController::class);
+        }
+
+        private function containerLoggingTo(TestHandler $log): ContainerBuilder
+        {
+            $configuration = $this->createStub(Configuration::class);
+            $configuration->method('getLogger')->willReturn(new Logger('test', [$log]));
+            $container = new ContainerBuilder();
+            $container->set('phpmyfaq.configuration', $configuration);
+
+            return $container;
+        }
+
+        /**
+         * A cached plugin route whose controller file the plugin autoloader declined.
+         */
+        public function testAPluginControllerThatCannotBeLoadedIsNotFoundAndLogged(): void
+        {
+            $log = new TestHandler();
+            $request = new Request();
+            $request->attributes->set('_route', 'plugin.gone.show');
+            $request->attributes->set('_controller', 'phpMyFAQ\\Plugin\\GonePlugin\\Pages\\ShowController::show');
+
+            try {
+                new ContainerControllerResolver($this->containerLoggingTo($log))->getController($request);
+                self::fail('The controller was resolved.');
+            } catch (NotFoundHttpException) {
+                $this->addToAssertionCount(1);
+            }
+
+            self::assertTrue($log->hasErrorThatContains('cannot be loaded'));
+            $context = $log->getRecords()[0]->context;
+            self::assertSame('plugin.gone.show', $context['route'] ?? null);
+            self::assertSame('phpMyFAQ\\Plugin\\GonePlugin\\Pages\\ShowController', $context['class'] ?? null);
+            self::assertSame('GonePlugin', $context['plugin'] ?? null);
+        }
+
+        public function testACoreControllerThatCannotBeLoadedNeverTakesThePluginBranch(): void
+        {
+            $log = new TestHandler();
+            $request = new Request();
+            $request->attributes->set('_controller', 'phpMyFAQ\\Controller\\NoSuchController::index');
+
+            try {
+                new ContainerControllerResolver($this->containerLoggingTo($log))->getController($request);
+                self::fail('The controller was resolved.');
+            } catch (NotFoundHttpException) {
+                self::fail('A core controller took the branch of the plugin controllers.');
+            } catch (\Throwable $throwable) {
+                self::assertStringContainsString('NoSuchController', $throwable->getMessage());
+            }
+
+            self::assertSame([], $log->getRecords());
         }
     }
 

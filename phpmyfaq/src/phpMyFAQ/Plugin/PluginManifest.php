@@ -455,6 +455,8 @@ final readonly class PluginManifest
         }
 
         $checked = [];
+        /** @var array<string, string> $lowerCased lower-cased path => path as listed */
+        $lowerCased = [];
         /** @var mixed $hash */
         foreach ($files as $path => $hash) {
             if (!is_string($path) || !self::isPathInsidePlugin($path)) {
@@ -478,10 +480,7 @@ final readonly class PluginManifest
             }
 
             // On a case-insensitive file system both name one file, whose hash cannot be both
-            $sameFile = array_find_key(
-                $checked,
-                static fn(string $_, string $other): bool => strcasecmp($other, $path) === 0,
-            );
+            $sameFile = $lowerCased[strtolower($path)] ?? null;
             if ($sameFile !== null) {
                 throw new InvalidManifest(sprintf(
                     'Plugin "%s": "files" lists "%s" and "%s", which differ only in case. List each file once.',
@@ -491,6 +490,7 @@ final readonly class PluginManifest
                 ));
             }
 
+            $lowerCased[strtolower($path)] = $path;
             $checked[$path] = $hash;
         }
 

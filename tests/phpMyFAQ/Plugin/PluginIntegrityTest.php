@@ -230,13 +230,32 @@ final class PluginIntegrityTest extends TestCase
         self::assertSame(['The entry "pipe" is not a regular file.'], $this->verify($directory)->violations());
     }
 
-    public function testAListedDirectoryIsRefused(): void
+    /**
+     * A listed file replaced by a directory did not vanish for a moment: somebody replaced it.
+     */
+    public function testAListedFileReplacedByADirectoryIsTampering(): void
     {
         $directory = $this->writeSealedPlugin('Sample', ['lib' => 'x']);
         unlink($directory . '/lib');
         mkdir($directory . '/lib');
 
-        self::assertSame(['The file "lib" is listed but missing.'], $this->verify($directory)->violations());
+        $result = $this->verify($directory);
+
+        self::assertSame(['The file "lib" is listed, but it is a directory.'], $result->violations());
+        self::assertFalse($result->onlyFilesUnavailable());
+    }
+
+    public function testAListedFileReplacedByAFifoIsTampering(): void
+    {
+        if (!function_exists('posix_mkfifo')) {
+            $this->markTestSkipped('posix_mkfifo() is not available.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample', ['pipe' => 'x']);
+        unlink($directory . '/pipe');
+        posix_mkfifo($directory . '/pipe', 0o600);
+
+        self::assertFalse($this->verify($directory)->onlyFilesUnavailable());
     }
 
     public function testMoreEntriesThanTheLimitAreRefused(): void
@@ -285,7 +304,7 @@ final class PluginIntegrityTest extends TestCase
         chmod($directory . '/Helper.php', 0);
 
         try {
-            $result = $this->verify($directory);
+            $result = $this->verifyUnderThrowingErrorHandler($directory);
         } finally {
             chmod($directory . '/Helper.php', 0o644);
         }
@@ -304,13 +323,39 @@ final class PluginIntegrityTest extends TestCase
         chmod($directory . '/closed', 0);
 
         try {
-            $result = $this->verify($directory);
+            $result = $this->verifyUnderThrowingErrorHandler($directory);
         } finally {
             chmod($directory . '/closed', 0o755);
         }
 
-        self::assertFalse($result->passed());
+        self::assertSame(['The directory "closed" cannot be read.'], $result->violations());
         self::assertTrue($result->onlyFilesUnavailable(), implode('; ', $result->violations()));
+    }
+
+    /**
+     * A directory that cannot be read must not hide tampering next to it.
+     */
+    public function testAnUnreadableSubdirectoryDoesNotHideAnUnlistedFile(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample', ['closed/Helper.php' => '<?php']);
+        file_put_contents($directory . '/shell.php', '<?php');
+        chmod($directory . '/closed', 0);
+
+        try {
+            $result = $this->verifyUnderThrowingErrorHandler($directory);
+        } finally {
+            chmod($directory . '/closed', 0o755);
+        }
+
+        self::assertSame(
+            ['The directory "closed" cannot be read.', 'The file "shell.php" is not listed in plugin.json.'],
+            $result->violations(),
+        );
+        self::assertFalse($result->onlyFilesUnavailable());
     }
 
     /**
@@ -449,6 +494,20 @@ final class PluginIntegrityTest extends TestCase
             ],
             $violations,
         );
+    }
+
+    private function verifyUnderThrowingErrorHandler(string $directory): IntegrityResult
+    {
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+            throw new ErrorException($message, 0, $severity, $file, $line);
+        });
+
+        try {
+            return new PluginIntegrity()->verify($manifest);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     private function verify(string $directory): IntegrityResult

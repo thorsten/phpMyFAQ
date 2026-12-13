@@ -680,4 +680,70 @@ final class PluginLoaderTest extends TestCase
             chmod($manifest->entryFile(), 0o644);
         }
     }
+
+    // ---- a file declined while the plugin loads is the reason of the failed load ----------------
+
+    public function testALoadThatFailsAfterAFileWasDeclinedReportsThatFile(): void
+    {
+        $name = $this->uniquePluginName();
+        [$manifest] = $this->writePluginWithHelper($name);
+        $this->writePlugin($name, register: sprintf('new \phpMyFAQ\Plugin\%s\Helper();', $name));
+        $this->relistFiles($name);
+        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+
+        try {
+            $this->loader()->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
+            $this->fail('The plugin was loaded.');
+        } catch (PluginFileRefused $refused) {
+            $this->assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+            $this->assertStringContainsString('"Helper.php"', $refused->getMessage());
+        }
+    }
+
+    public function testADeclinedFileThePluginCopesWithDoesNotFailTheLoadAndIsForgottenByTheNextLoad(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePluginWithHelper($name);
+        $this->writePlugin($name, register: sprintf(
+            'if (!class_exists(\'\phpMyFAQ\Plugin\%s\Helper\')) { echo "no helper"; }',
+            $name,
+        ));
+        $manifest = $this->relistFiles($name);
+        file_put_contents($manifest->directory . '/Helper.php', "\n// changed\n", FILE_APPEND);
+        $this->loader()->load($manifest);
+
+        // The next load of the same plugin fails for its own reason, not for the earlier decline
+        $this->writeManifest($name, ['files' => []]);
+        try {
+            $this->loader()->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
+            $this->fail('The plugin was loaded.');
+        } catch (PluginFileRefused $refused) {
+            $this->assertStringContainsString('entry class', $refused->getMessage());
+        }
+    }
+
+    public function testAClassNameThatDiffersOnlyInCaseIsDeclinedAndLoggedButIsNoTampering(): void
+    {
+        $log = new TestHandler();
+        $name = $this->uniquePluginName();
+        [$manifest] = $this->writePluginWithHelper($name, 'Lib/Helper.php');
+        $this->writePlugin($name, register: sprintf('new \phpMyFAQ\Plugin\%s\lib\helper();', $name));
+        $this->relistFiles($name);
+        if (!file_exists($manifest->directory . '/lib/helper.php')) {
+            // A case-sensitive file system: a second file of that spelling stands in for the first
+            mkdir($manifest->directory . '/lib');
+            file_put_contents($manifest->directory . '/lib/helper.php', '<?php');
+        }
+
+        try {
+            $this->loaderLoggingTo($log)->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
+            $this->fail('The plugin was loaded.');
+        } catch (PluginFileRefused) {
+            $this->fail('A misspelled class name was treated as tampering.');
+        } catch (\Error $error) {
+            $this->assertStringContainsString('not found', $error->getMessage());
+        }
+
+        $this->assertTrue($log->hasErrorThatContains('differs only in case'));
+    }
 }
