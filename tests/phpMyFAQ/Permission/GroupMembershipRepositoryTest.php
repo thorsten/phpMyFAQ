@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace phpMyFAQ\Permission;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -89,5 +91,58 @@ final class GroupMembershipRepositoryTest extends TestCase
         self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group RENAME TO faquser_group_stored'));
         self::assertNull($this->repository->listGroupMembers($groupId));
         self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group_stored RENAME TO faquser_group'));
+    }
+
+    public function testAThrowingQueryIsAFailedMemberRead(): void
+    {
+        $database = $this->createStub(DatabaseDriver::class);
+        $database->method('query')->willThrowException(new Exception('query failed'));
+
+        self::assertNull($this->repositoryOn($database)->listGroupMembers(1));
+    }
+
+    public function testAThrowingFetchIsAFailedMemberRead(): void
+    {
+        $database = $this->createStub(DatabaseDriver::class);
+        $database->method('query')->willReturn(true);
+        $database->method('fetchArray')->willReturnOnConsecutiveCalls(
+            ['user_id' => 1],
+            self::throwException(new Exception('fetch failed')),
+        );
+
+        self::assertNull($this->repositoryOn($database)->listGroupMembers(1));
+    }
+
+    public function testASuccessfulEmptyReadIsAnEmptyList(): void
+    {
+        $database = $this->createStub(DatabaseDriver::class);
+        $database->method('query')->willReturn(true);
+        $database->method('fetchArray')->willReturn(null);
+
+        self::assertSame([], $this->repositoryOn($database)->listGroupMembers(1));
+    }
+
+    public function testAThrowingDeleteIsAFailedCleanup(): void
+    {
+        $database = $this->createStub(DatabaseDriver::class);
+        $database->method('query')->willThrowException(new Exception('delete failed'));
+
+        self::assertFalse($this->repositoryOn($database)->removeMembershipsOfVanishedAccounts(1));
+    }
+
+    public function testAFalseDeleteResultIsAFailedCleanup(): void
+    {
+        $database = $this->createStub(DatabaseDriver::class);
+        $database->method('query')->willReturn(false);
+
+        self::assertFalse($this->repositoryOn($database)->removeMembershipsOfVanishedAccounts(1));
+    }
+
+    private function repositoryOn(DatabaseDriver $database): GroupMembershipRepository
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($database);
+
+        return new GroupMembershipRepository($configuration);
     }
 }
