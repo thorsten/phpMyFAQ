@@ -5,32 +5,61 @@ It is built using HTML5, CSS, TypeScript, and PHP and supports various databases
 
 ## Folder Structure
 
+- `/bin`: Contains the developer and CI scripts (`dev`, `e2e`, `run-checks`, `phpunit-ci`, `console`).
 - `/docs`: Contains documentation for the project, including API specifications and user guides.
-- `/phpmyfaq/`: Contains the source code for the frontend.
-- `/phpmyfaq/admin`: Contains the source code for the admin.
+- `/phpmyfaq/`: The web root: the four entry points (see Routing System), the assets and the PHP source.
+- `/phpmyfaq/admin`: Contains the admin entry point and the admin frontend.
 - `/phpmyfaq/admin/assets`: Contains the TypeScript and SCSS source files for the admin frontend. The tests are located in the same directory as the source files to ensure they are always updated together.
 - `/phpmyfaq/assets`: Contains the TypeScript and SCSS source files for the frontend. The tests are located in the same directory as the source files to ensure they are always updated together.
 - `/phpmyfaq/src/phpMyFAQ`: Contains the source code for the PHP backend.
+- `/phpmyfaq/src/libs`: Composer's vendor directory (not `vendor/`). Never edit it. CLI tools live in
+  `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector`, etc.).
+- `/phpmyfaq/translations`: Contains the translation files, one `language_<code>.php` per language.
 - `/tests`: Contains PHPUnit v13 based unit and integration tests.
 - `/tests/e2e`: Contains the Playwright based end-to-end tests.
+- `/.docker`: Contains the Docker files for the development stacks and the production image.
+
+## Agent Workflow
+
+When implementing changes:
+
+1. Read existing code before modifying it.
+2. Run `composer check` / `pnpm oxlint` after PHP/TypeScript changes — `composer lint` alone does not run the static analysis that CI enforces.
+3. Run `composer test` / `pnpm test` — all tests must pass before finishing.
+4. Never commit with `--no-verify`.
+5. Clear route cache (`rm -rf phpmyfaq/cache/routes`) after adding or modifying routes.
+6. After editing anything under `.github/workflows/`, run `actionlint` (CI runs it too) — a broken
+   workflow file otherwise only fails once it runs. Install it with `brew install actionlint` or the
+   download script pinned in `.github/workflows/actionlint.yml`.
+7. After changing the `OA\` attributes of an API controller, regenerate the specification with
+   `composer openapi:json` and `composer openapi:yaml` and commit `docs/openapi.json` / `docs/openapi.yaml`.
+8. After changing the version in `phpMyFAQ\System`, run `composer version:sync`; the build fails
+   `composer version:check` when `package.json` disagrees.
+
+## Do Not
+
+- Do not write SQL in controllers, services or templates. SQL belongs in a `*Repository` class and runs
+  through the `DatabaseDriver` from `$configuration->getDb()`: prefix tables with
+  `Database::getTablePrefix()`, pass strings through `$databaseDriver->escape()` and integers through
+  `%d`, and keep the statement portable across all supported databases
+  (see `phpmyfaq/src/phpMyFAQ/Glossary/GlossaryRepository.php`).
+- Do not add database transactions, locks or revision columns before phpMyFAQ 5.0: `DatabaseDriver`
+  has none until the native drivers are removed. Order the statements of a multi-statement write so
+  that every partial state is the safer one, and report the failure instead of rolling back
+  (see "Planned for phpMyFAQ 5.0: transactions" in `docs/architecture.md`).
+- Do not hard-code strings — use the translation system.
+- Do not bypass CSRF protection on form handlers. A template renders the token with
+  `Token::getInstance($session)->getTokenInput('page-name')` (or `getTokenString()` for a data
+  attribute), and the handler rejects the request unless
+  `Token::getInstance($this->session)->verifyToken('page-name', $csrfToken)` passes
+  (see `Controller/Administration/Api/GlossaryController.php`).
+- Do not add new npm/composer dependencies without checking for existing alternatives.
 
 ## Development Setup
 
-### Download Composer and install PHP dependencies
-
-    curl -s https://getcomposer.org/installer | php
-    php composer.phar install
-
-### Install PNPM and install TypeScript dependencies
-
-    curl -fsSL https://get.pnpm.io/install.sh | sh -
+    composer install
     pnpm install
     pnpm build
-
-### Tool locations
-
-Composer installs dependencies to `phpmyfaq/src/libs` (not `vendor/`).
-CLI tools therefore live in `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector`, etc.).
 
 ## Tech stack, libraries, and frameworks
 
@@ -39,19 +68,16 @@ CLI tools therefore live in `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector
 - MySQL, MariaDB, PostgreSQL, SQLite3, and MS SQL for data storage. This option is configurable.
 - Elasticsearch and OpenSearch for search functionality. This option is configurable.
 - Apache, Nginx, IIS, and FrankenPHP as supported web servers. This option is configurable.
-- It uses PNPM as the package manager for JavaScript/TypeScript dependencies.
-- It uses Composer as the package manager for PHP dependencies.
+- Composer for PHP dependencies, PNPM for JavaScript/TypeScript dependencies.
 - Twig as the templating engine.
 - PHPUnit v13 for PHP-based unit testing, vitest for TypeScript-based unit testing.
-- Docker for containerization.
-- GitHub Actions for CI/CD.
 - Mago for code quality and static analysis.
 
 ## Testing
 
 - Always write tests for new features and bug fixes.
 - Always run tests before committing code. All tests must pass. CI must stay green: do not introduce new warnings or errors.
-- Linting and code formatting issues must be fixed before committing code.
+- Linting, formatting and TypeScript errors must be fixed before committing code.
 - PHP code: composer test (ParaTest, one worker per CPU core)
 - PHP code sequentially in one process (to tell a parallel-only failure from a real one): composer test:sequential
 - PHP single test file (much faster than the full suite): composer test -- tests/phpMyFAQ/Path/SomeTest.php
@@ -76,8 +102,10 @@ CLI tools therefore live in `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector
 - SCSS linting: pnpm stylelint
 - SCSS lint auto-fix: pnpm stylelint:fix
 - End-to-end tests (Playwright, fully automated setup via bin/e2e): pnpm e2e:local (SQLite + built-in PHP server) or pnpm e2e:docker (MariaDB container)
-- TypeScript errors have to be fixed before committing code.
 - PHP code exactly as CI runs it, with coverage: composer test:ci (wraps `bin/phpunit-ci`)
+- PHP per-class coverage floor (every class covers at least 80 % of its own methods; not part of the
+  hooks or CI): composer test:coverage-clover, then composer coverage:gate (composer coverage:classes
+  only lists the classes below the floor)
 - PHPUnit is strict about coverage metadata (`beStrictAboutCoverageMetadata` + `failOnRisky`): a test
   that executes a class it does not declare via `#[CoversClass]` or `#[UsesClass]` is risky and fails
   the run, but only while coverage is collected. `composer test` skips coverage and cannot catch this.
@@ -119,6 +147,14 @@ it locally with:
 (see `docs/deployment.md`); keep the volume paths in sync with the writable directories the
 entrypoint creates.
 
+## Console
+
+`php bin/console list` shows the commands. Only `phpmyfaq:install` and `phpmyfaq:hashes:create` exist
+before installation; the others are registered once a database configuration is found:
+`phpmyfaq:update`, `phpmyfaq:seed-testdata`, `phpmyfaq:mcp:server` and
+`phpmyfaq:backup:create|list|restore|prune`. Commands live in `phpmyfaq/src/phpMyFAQ/Command/` and
+are registered in `bin/console`.
+
 ## Git Hooks and Commit Messages
 
 - Commit messages must follow Conventional Commits (`fix:`, `feat:`, `test:`, `chore:`, `docs:`, `refactor:`, ...);
@@ -142,12 +178,12 @@ test and CI changes, dependency bumps and minor fixes are recorded by their comm
 ## Coding Standards
 
 - Use PER Coding Style 3.0 for PHP code.
-- Use TypeScript coding standards for TypeScript code in strict mode.
-- Use HTML5 and CSS3 standards for frontend code.
 - Use semicolons at the end of each statement.
 - Use single quotes for strings.
 - Use arrow functions for callbacks.
-- Always add the copyright header to new files, but not to test files.
+- Always add the copyright header to new PHP, TypeScript and SCSS files, but not to test files: the
+  MPL 2.0 docblock as in `phpmyfaq/src/phpMyFAQ/Glossary.php`, with a one-line description of the
+  file, `@copyright <current year> phpMyFAQ Team` and `@since <today's date>`.
 
 ## Coding Patterns
 
@@ -162,7 +198,10 @@ test and CI changes, dependency bumps and minor fixes are recorded by their comm
 - Before writing new code, check whether an existing class or helper already does the job
 - Duplication is acceptable until a real third use case appears; don't build abstractions from two examples
 - Never fix a failing test by deleting, skipping, or loosening it — fix the code, or state explicitly why the test's expectation is wrong
-- Any change to the database schema must ship with a corresponding upgrade step in `phpMyFAQ\Setup\Update`
+- Any change to the database schema must ship in both places: the fresh-install schema in
+  `phpMyFAQ\Setup\Installation\DatabaseSchema` and an upgrade step in the migration of the current
+  version under `phpmyfaq/src/phpMyFAQ/Setup/Migration/Versions/` (a new migration class also has to be
+  registered in `MigrationRegistry`). Guard each step (e.g. `columnExists()`) so the migration stays safe to re-run
 - Keep unrelated refactoring, reformatting, and renaming out of a change — separate commits for separate concerns
 - When in doubt, mirror the patterns, naming, and structure of the surrounding code rather than introducing a new style
 
@@ -175,18 +214,6 @@ test and CI changes, dependency bumps and minor fixes are recorded by their comm
 - Prefer required, typed, non-nullable constructor arguments over nullable properties with setters; if a value is optional, model that explicitly rather than leaning on `null`
 - Replace pervasive `null` checks with a Null Object or a typed result/option where it removes branching
 - Mark classes `final` by default; open them for extension only when you mean to
-
-## Agent Workflow
-
-When implementing changes:
-
-1. Read existing code before modifying it.
-2. Run `composer check` / `pnpm oxlint` after PHP/TypeScript changes — `composer lint` alone does not run the static analysis that CI enforces.
-3. Run `composer test` / `pnpm test` — all tests must pass before finishing.
-4. Never commit with `--no-verify`.
-5. Clear route cache (`rm -rf phpmyfaq/cache/routes`) after adding or modifying routes.
-6. After editing anything under `.github/workflows/`, run `actionlint` (CI runs it too) — a broken
-   workflow file otherwise only fails once it runs.
 
 ## Dependency Updates
 
@@ -230,13 +257,6 @@ Add new services there when creating classes that need constructor injection.
 - Fatal error templates: `phpmyfaq/assets/templates/error/`
 - All templates use Twig syntax. Never use raw PHP for HTML output.
 
-## Do Not
-
-- Do not add inline SQL — use the existing DB abstraction layer.
-- Do not hard-code strings — use the translation system.
-- Do not bypass CSRF protection on form handlers.
-- Do not add new npm/composer dependencies without checking for existing alternatives.
-
 ## Routing System
 
 The application uses Symfony Router with PHP 8+ Route attributes for modern, controller-based routing.
@@ -265,7 +285,8 @@ To add a new route:
    - Admin routes: `phpmyfaq/src/phpMyFAQ/Controller/Administration/`
    - API routes: `phpmyfaq/src/phpMyFAQ/Controller/Api/`
    - Admin API routes: `phpmyfaq/src/phpMyFAQ/Controller/Administration/Api/`
-2. Add the #[Route] attribute to your controller method
+2. Add the #[Route] attribute to your controller method. Path parameters in curly braces
+   (`/faq/{categoryId}/{faqId}`) are injected as typed method arguments (`int $categoryId, int $faqId`).
 3. Declare who may call it with exactly one attribute from `phpMyFAQ\Security\Attribute`:
    `#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
    `#[PublicAccess]`. A route without one is refused with 403 and fails
@@ -275,28 +296,27 @@ To add a new route:
    in the method body; the only access checks that belong there are the object check of step 4
    and `userMay()` for single data elements.
 4. If the route acts on an FAQ, a category or an attachment, ask in the method body whether the
-   user may do that with exactly this object:
-   `$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language))`,
-   or `$this->isGranted(...)` where a refusal only hides a control or drops a row. Actions and
-   subjects live in `phpMyFAQ\Security\ObjectAccess`. A stored object is `new StoredFaq($faqId)`
-   (all translations), `new StoredFaqInLanguage($faqId, $language)` (one translation, as on the
-   edit page and the translate route) or `new StoredAttachment($attachmentId)`. A category, and
-   the place new content goes to, is a `Placement`: `Placement::in($categoryIds, $language)` when both are
-   known, `Placement::inAnyLanguage($categoryIds)` when no language is involved,
-   `Placement::inLanguage($language)` when no category is known yet. Both calls check the
-   action's right first and then its category and language scope. Declare the action with
-   `#[ChecksObject(...)]` when every successful request asks, or `#[MayCheckObject(...)]` when only
-   some requests ask (or the route asks once per row). A route in an object controller, or a
-   non-public route with `{faqId}`, `{categoryId}` or `{attachmentId}` in its path, that declares
-   neither and is not listed in `tests/phpMyFAQ/Security/no-object-routes.txt` fails
-   `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php`. Outside the object controllers the
-   test recognises an object route only by those path parameters and cannot see an id taken from
-   the body or the query, so add a new controller that acts on a single FAQ, category or
-   attachment to `OBJECT_CONTROLLERS` in that test. `no-object-routes.txt` holds the routes of
-   the object controllers that name no single object and public read routes that follow the
-   visibility rules of the model. A route that persists the whole category tree asks with
-   `new WholeCategoryTree()`, which only a right without any category or language restriction
-   covers. Do not read a right's scope in a controller to authorize an action.
+   user may do that with exactly this object
+   (full description: `docs/development.md`, section 12.6.13 "Object access"):
+   - The call is `$this->denyUnlessGranted(FaqAction::Edit, new StoredFaqInLanguage($faqId, $language))`,
+     or `$this->isGranted(...)` where a refusal only hides a control or drops a row. Actions and
+     subjects live in `phpMyFAQ\Security\ObjectAccess`.
+   - A stored object is `new StoredFaq($faqId)` (all translations),
+     `new StoredFaqInLanguage($faqId, $language)` (one translation) or
+     `new StoredAttachment($attachmentId)`.
+   - A category, and the place new content goes to, is a `Placement`:
+     `Placement::in($categoryIds, $language)` when both are known,
+     `Placement::inAnyLanguage($categoryIds)` when no language is involved,
+     `Placement::inLanguage($language)` when no category is known yet. A route that persists the
+     whole category tree asks with `new WholeCategoryTree()`.
+   - Declare the action with `#[ChecksObject(...)]` when every successful request asks, or
+     `#[MayCheckObject(...)]` when only some requests ask (or the route asks once per row).
+     `tests/phpMyFAQ/Security/ObjectAccessDeclarationTest.php` fails for a route in an object
+     controller, or a non-public route with `{faqId}`, `{categoryId}` or `{attachmentId}` in its
+     path, that declares neither and is not listed in `no-object-routes.txt` next to the test.
+   - The test cannot see an id taken from the body or the query, so add a new controller that acts
+     on a single FAQ, category or attachment to `OBJECT_CONTROLLERS` in that test.
+   - Do not read a right's scope in a controller to authorize an action.
 5. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
 
 Example:
@@ -326,69 +346,22 @@ final class MyController extends AbstractController
 - **API routes**: `api.{resource}.{action}` (e.g., `api.search`, `api.faqs.list`)
 - **Admin API routes**: `admin.api.{resource}.{action}` (e.g., `admin.api.faq.create`)
 
-### Route Parameters
-
-Use curly braces `{param}` for route parameters:
-
-```php
-#[Route(path: '/faq/{categoryId}/{faqId}', name: 'public.faq.show', methods: ['GET'])]
-#[PublicAccess]
-public function show(Request $request, int $categoryId, int $faqId): Response
-{
-    // {categoryId} and {faqId} are injected as typed method arguments
-    // ...
-}
-```
-
 ### Route Caching
 
-Route caching improves performance by caching the compiled route collection, eliminating the need to scan controllers and use reflection on every request.
+Compiled routes are cached in `phpmyfaq/cache/routes` when `ROUTING_CACHE_ENABLED=true` (see
+`phpmyfaq/.env.example`); debug mode disables the cache. Clear it after adding or modifying routes:
 
-**Configuration via Environment Variables:**
-
-Create a `.env` file in `phpmyfaq/` directory (copy from `.env.example`):
-
-```env
-# Enable route caching in production for ~98% performance improvement
-ROUTING_CACHE_ENABLED=true
-
-# Cache directory is automatically set to {PMF_ROOT_DIR}/cache/routes
-# Only override if you need a custom location (must be an absolute path)
-# ROUTING_CACHE_DIR=/custom/path/to/cache
-```
-
-**Behavior:**
-- **Production**: Routes are cached to PHP files, loaded instantly on subsequent requests
-- **Development/Debug Mode**: Cache is automatically disabled (DEBUG=true) for immediate route changes
-- **Performance**: ~98% faster route loading (21ms → 0.45ms for 39 routes)
-
-**Cache Management:**
-
-The cache is automatically cleared when:
-- Debug mode is enabled
-- The environment variable `ROUTING_CACHE_ENABLED` is set to `false`
-
-To manually clear the route cache, delete the cache directory:
-```bash
-rm -rf phpmyfaq/cache/routes
-```
+    rm -rf phpmyfaq/cache/routes
 
 ## UI guidelines
 
-- Application should have a modern and clean design.
-- Use Bootstrap components and utilities for layout and styling.
-- Ensure the application is responsive and works well on different screen sizes.
-- Follow accessibility best practices to ensure the application is usable by all users.
-- Use consistent colors, fonts, and spacing throughout the application.
-- Use meaningful icons and images to enhance the user experience.
-- Provide clear and concise error messages and feedback to users.
+- Use Bootstrap components and utilities for layout and styling; do not write custom CSS for what
+  Bootstrap already covers.
+- Pages must be responsive and accessible (labels, ARIA attributes, keyboard operation).
 
 ## Translation and Localization
 
-- Use the built-in translation features to support multiple languages.
-- Store translation files in ./phpmyfaq/translations/ directory.
-- Use UTF-8 encoding for all translation files to support special characters.
-- English is the default language.
-- Follow best practices for localization, such as using placeholders for dynamic content and avoiding hard-coded strings.
-- Test the application in different languages to ensure proper rendering and functionality.
-- Encourage community contributions for translations.
+- Translation files are `phpmyfaq/translations/language_<code>.php`, UTF-8 only.
+- Add a new string as `$PMF_LANG['yourKey'] = 'Your text';` to `language_en.php` first: English is
+  the fallback for every language that lacks the key. Other languages are optional.
+- Use placeholders for dynamic content instead of concatenating translated fragments.
