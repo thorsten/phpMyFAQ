@@ -461,12 +461,89 @@ final class GroupRightsDelegationTest extends TestCase
         $this->account(50);
         $this->store->addToGroup(50, $groupId);
         $this->store->addToGroup(987654, $groupId);
+        self::assertTrue($this->hasMembershipRow(987654, $groupId));
 
         $outcome = $this->delegation()->replaceGroupMembers($this->delegatorHolding(60, [$this->add => []]), $groupId, [
             50,
         ]);
 
         self::assertTrue($outcome->isDone());
+        self::assertFalse($this->hasMembershipRow(987654, $groupId));
         self::assertSame([50], $this->store->getGroupMembers($groupId));
+    }
+
+    /**
+     * A member save writes only what changes: a kept member's row is never touched, so it
+     * survives when adding another member fails.
+     */
+    public function testAKeptMemberSurvivesWhenAddingAnotherMemberFails(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50);
+        $this->account(51);
+        $this->account(52);
+        $this->store->addToGroup(50, $groupId);
+        $this->store->addToGroup(52, $groupId);
+        $store = $this->storeWith(['addToGroup']);
+        $store->expects($this->once())->method('addToGroup')->with(51, $groupId)->willReturn(false);
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupMembers(
+            $this->superAdmin(),
+            $groupId,
+            [50, 51],
+        );
+
+        self::assertTrue($outcome->isFailed());
+        self::assertTrue($this->hasMembershipRow(50, $groupId));
+        // The removal is tried although the addition failed.
+        self::assertSame([50], $this->store->getGroupMembers($groupId));
+    }
+
+    public function testAPrivilegedKeptMemberIsNeverRemovedAndAddedAgain(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50, 'active', true);
+        $this->account(51);
+        $this->account(52);
+        $this->store->addToGroup(50, $groupId);
+        $this->store->addToGroup(51, $groupId);
+        $store = $this->storeWith(['removeFromGroup', 'addToGroup', 'removeAllUsersFromGroup']);
+        $store->expects($this->once())->method('removeFromGroup')->with(51, $groupId)->willReturn(true);
+        $store->expects($this->once())->method('addToGroup')->with(52, $groupId)->willReturn(true);
+        $store->expects($this->never())->method('removeAllUsersFromGroup');
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupMembers(
+            $this->delegatorHolding(60, [$this->add => []]),
+            $groupId,
+            [50, 52],
+        );
+
+        self::assertTrue($outcome->isDone());
+        self::assertTrue($this->hasMembershipRow(50, $groupId));
+    }
+
+    /**
+     * @param list<non-empty-string> $methods
+     */
+    private function storeWith(array $methods): MediumPermission&\PHPUnit\Framework\MockObject\MockObject
+    {
+        return $this->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods($methods)
+            ->getMock();
+    }
+
+    private function hasMembershipRow(int $userId, int $groupId): bool
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query(sprintf(
+            'SELECT user_id FROM %sfaquser_group WHERE user_id = %d AND group_id = %d',
+            \phpMyFAQ\Database::getTablePrefix(),
+            $userId,
+            $groupId,
+        ));
+        self::assertNotFalse($result);
+
+        return $db->numRows($result) === 1;
     }
 }

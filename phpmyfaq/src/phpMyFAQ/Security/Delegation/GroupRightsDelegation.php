@@ -254,20 +254,25 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused($verdict);
         }
 
-        if (!$this->store->removeAllUsersFromGroup($groupId)) {
-            return DelegationOutcome::failed();
-        }
+        // Only what changes is written: a kept member's row is never touched, so it cannot be lost
+        // when another write fails. Every write is tried, even after one fails.
+        $store = $this->store;
+        $currentMemberIds = $store->getGroupMembers($groupId);
+        $written = [
+            ...array_map(static fn(int $memberId): bool => $store->removeFromGroup(
+                $memberId,
+                $groupId,
+            ), array_unique(array_diff($currentMemberIds, $memberIds))),
+            ...array_map(static fn(int $memberId): bool => $store->addToGroup(
+                $memberId,
+                $groupId,
+            ), array_unique(array_diff($memberIds, $currentMemberIds))),
+            // The member list never names a membership of an account that no longer exists, so no
+            // save removes it; it is cleaned up on its own.
+            $store->removeMembershipsOfVanishedAccounts($groupId),
+        ];
 
-        $failed = false;
-        foreach ($memberIds as $memberId) {
-            if ($this->store->addToGroup($memberId, $groupId)) {
-                continue;
-            }
-
-            $failed = true;
-        }
-
-        return $failed ? DelegationOutcome::failed() : DelegationOutcome::done();
+        return in_array(false, $written, strict: true) ? DelegationOutcome::failed() : DelegationOutcome::done();
     }
 
     /**

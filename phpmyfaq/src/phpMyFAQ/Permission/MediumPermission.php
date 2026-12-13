@@ -466,6 +466,17 @@ class MediumPermission extends BasicPermission implements PermissionInterface
     }
 
     /**
+     * Removes the memberships of the group $groupId that belong to no existing account.
+     * Returns true for success, otherwise false.
+     *
+     * @param int $groupId Group ID
+     */
+    public function removeMembershipsOfVanishedAccounts(int $groupId): bool
+    {
+        return new GroupMembershipRepository($this->configuration)->removeMembershipsOfVanishedAccounts($groupId);
+    }
+
+    /**
      * Finds or creates a group by name.
      * Returns the group ID on success, 0 on failure.
      *
