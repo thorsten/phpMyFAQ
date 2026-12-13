@@ -272,9 +272,13 @@ final class GroupRightsDelegation
 
     /**
      * A non-superadmin neither adds a superadmin or protected account to the group nor removes one
-     * from it. Members the save keeps are not judged; an unknown id is left to
-     * addsExistingAccountsOnly(). The current members are read like every other check, through the
-     * acting user's permission object.
+     * from it. Members the save keeps are not judged. The current members are read like every
+     * other check, through the acting user's permission object.
+     *
+     * Fails closed for a member the save removes: the member query joins the user table, so the
+     * account exists, and if it does not load, its privilege cannot be proven. A member the save
+     * adds that does not load is skipped here only because addsExistingAccountsOnly(), asked right
+     * after this method, refuses it; keep that order.
      *
      * @param array<int> $memberIds the members the group is to have
      */
@@ -290,13 +294,16 @@ final class GroupRightsDelegation
         }
 
         $currentMemberIds = $acting->getGroupMembers($groupId);
-        $changedMemberIds = [
-            ...array_diff($memberIds, $currentMemberIds),
-            ...array_diff($currentMemberIds, $memberIds),
-        ];
-        foreach ($changedMemberIds as $memberId) {
+        foreach (array_diff($currentMemberIds, $memberIds) as $removedMemberId) {
+            $verdict = $this->mayTouchMember($delegator, (int) $removedMemberId);
+            if (!$verdict->isAllowed()) {
+                return $verdict;
+            }
+        }
+
+        foreach (array_diff($memberIds, $currentMemberIds) as $addedMemberId) {
             $member = new User($this->configuration);
-            if (!$member->getUserById((int) $memberId, allowBlockedUsers: true)) {
+            if (!$member->getUserById((int) $addedMemberId, allowBlockedUsers: true)) {
                 continue;
             }
 
@@ -307,6 +314,20 @@ final class GroupRightsDelegation
         }
 
         return DelegationVerdict::allowed();
+    }
+
+    /**
+     * Whether the acting user may take an existing member out of the group. A member that does not
+     * load cannot be proven ordinary, so it counts as privileged.
+     */
+    private function mayTouchMember(Delegator $delegator, int $memberId): DelegationVerdict
+    {
+        $member = new User($this->configuration);
+        if (!$member->getUserById($memberId, allowBlockedUsers: true)) {
+            return DelegationVerdict::refused(Refusal::TargetPrivileged);
+        }
+
+        return $this->rule->mayTouchAccount($delegator, $member->isSuperAdmin(), $member->getStatus());
     }
 
     /**
