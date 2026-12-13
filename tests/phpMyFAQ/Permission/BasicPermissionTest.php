@@ -291,6 +291,18 @@ class BasicPermissionTest extends TestCase
         $this->dbHandle->query('UPDATE faquser SET is_superadmin = 1 WHERE user_id = 1');
     }
 
+    /**
+     * A blocked account still holds its rights: reporting an empty scope for it would let any
+     * scope comparison against that account pass.
+     */
+    public function testScopeOfABlockedUserStillReportsItsGrants(): void
+    {
+        $this->dbHandle->query("UPDATE faquser SET is_superadmin = 0, account_status = 'blocked' WHERE user_id = 1");
+
+        $this->assertNull($this->basicPermission->getScopeForRight(1, 1)->languagesInAnyCategory());
+        $this->assertTrue($this->basicPermission->getScopeForRight(1, 1)->allowsLanguageInAnyCategory('en'));
+    }
+
     public function testScopeLanguagesReturnsEmptyArrayWithoutRight(): void
     {
         $this->assertSame([], $this->basicPermission->getScopeForRight(0, 999)->languagesInAnyCategory());
@@ -382,8 +394,12 @@ class BasicPermissionTest extends TestCase
         $this->dbHandle->query('UPDATE faquser SET is_superadmin = 0 WHERE user_id = 1');
         $this->dbHandle->query("INSERT INTO faquser_right_language (user_id, right_id, language) VALUES (1, 1, 'de')");
 
-        $this->assertTrue($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'));
-        $this->assertFalse($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'));
+        $this->assertTrue(
+            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'),
+        );
+        $this->assertFalse(
+            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'),
+        );
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faquser_right_language WHERE user_id = 1 AND right_id = 1');

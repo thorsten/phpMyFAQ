@@ -1678,10 +1678,7 @@ final class UserControllerTest extends TestCase
             sprintf(Translation::get('ad_language_restrictions_kept'), $rightName, 'Deutsch'),
             $payload['error'],
         );
-        self::assertSame(
-            ['de'],
-            $managedUser->perm->getUserLanguageRestrictions($managedUserId, 3),
-        );
+        self::assertSame(['de'], $managedUser->perm->getUserLanguageRestrictions($managedUserId, 3));
     }
 
     /**
@@ -2781,13 +2778,14 @@ final class UserControllerTest extends TestCase
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         // Clearing a stored restriction is refused with a message that names what stays stored
-        $expectedError = $submittedLanguages === [] && $heldLanguages !== []
-            ? sprintf(
-                Translation::get('ad_language_restrictions_kept'),
-                Translation::get('permission::' . $permission->getRightData($faqAdd)['name']),
-                'Deutsch',
-            )
-            : Translation::get('ad_permission_scope_exceeded');
+        $expectedError =
+            $submittedLanguages === [] && $heldLanguages !== []
+                ? sprintf(
+                    Translation::get('ad_language_restrictions_kept'),
+                    Translation::get('permission::' . $permission->getRightData($faqAdd)['name']),
+                    'Deutsch',
+                )
+                : Translation::get('ad_permission_scope_exceeded');
 
         self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
         self::assertSame($expectedError, $payload['error']);
@@ -3273,6 +3271,72 @@ final class UserControllerTest extends TestCase
             $this->dbHandle->fetchArray($this->dbHandle->query('SELECT account_status FROM faquser WHERE user_id = '
             . $superAdminId))['account_status'],
         );
+    }
+
+    /**
+     * Activating a blocked account rotates its password and puts its rights back into
+     * circulation, so the "only rights you hold" rule applies as it does to edit and delete.
+     *
+     * @throws \Exception
+     */
+    public function testActivateCannotActivateUserHoldingRightsTheyLack(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser(login: 'privileged-activate-target', status: 'blocked');
+        $this->grantUserRight($managedUserId, 1);
+
+        $session = new Session(new MockArraySessionStorage());
+
+        // hasPermission() grants the string-keyed user permission gate but no integer right id,
+        // so the acting user holds none of the target's rights.
+        $permission = $this->createMock(PermissionInterface::class);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(static fn(int $userId, mixed $right): bool => is_string($right));
+
+        $actingUser = $this->createMock(CurrentUser::class);
+        $actingUser->perm = $permission;
+        $actingUser->method('isLoggedIn')->willReturn(true);
+        $actingUser->method('getUserId')->willReturn(5);
+        $actingUser->method('isSuperAdmin')->willReturn(false);
+
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'activate-user');
+
+        $response = $controller->activate($this->jsonRequest(['csrfToken' => $csrf, 'userId' => $managedUserId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
+        self::assertSame(
+            'blocked',
+            $this->dbHandle->fetchArray($this->dbHandle->query('SELECT account_status FROM faquser WHERE user_id = '
+            . $managedUserId))['account_status'],
+        );
+    }
+
+    /**
+     * Activation acts on the target's rights in their full scope, so the scope rule applies too.
+     *
+     * @throws \Exception
+     */
+    public function testActivateCannotActivateUserHoldingARightInAWiderLanguageScope(): void
+    {
+        $this->seedCurrentUserSession();
+        $faqAdd = $this->seedScopedUserAdministrator(['en']);
+        $this->grantUserRight(1, $this->rightId(PermissionType::USER_ADD));
+        $this->grantUserRight(1, $this->rightId(PermissionType::USER_DELETE));
+        $managedUserId = $this->seedManagedUser(login: 'wider-scope-activate-target', status: 'blocked');
+        $this->grantUserRight($managedUserId, $faqAdd);
+
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildScopedActingUser(new BasicPermission($this->configuration));
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'activate-user');
+
+        $response = $controller->activate($this->jsonRequest(['csrfToken' => $csrf, 'userId' => $managedUserId]));
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
     }
 
     /**

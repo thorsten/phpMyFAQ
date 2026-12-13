@@ -270,6 +270,14 @@ final class UserController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
+        // Activating a blocked account rotates its password and puts every right it holds back
+        // into circulation, so the "only rights you hold" rule applies here as it does to editing
+        // and deleting: a non-SuperAdmin must not reactivate a more privileged account, nor one
+        // holding a right in a wider category or language scope.
+        if (!$this->currentUser->isSuperAdmin() && !$this->actingUserHoldsAllRightsInScopeOf($currentUser)) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        }
+
         try {
             if ($currentUser->activateUser()) {
                 $this->adminLog->log($this->currentUser, AdminLogType::USER_EDIT->value . ' (activated):' . $userId);
