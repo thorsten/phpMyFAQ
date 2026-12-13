@@ -580,7 +580,13 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
+        // A failed save fails only after it started writing: the members changed all the same.
         if ($outcome->isFailed()) {
+            $this->adminLog?->log(
+                $this->currentUser,
+                AdminLogType::GROUP_EDIT->value . ' (members, incomplete):' . $groupId,
+            );
+
             return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
@@ -642,7 +648,13 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
+        // A failed save fails only after it started writing: the rights changed all the same.
         if ($outcome->isFailed()) {
+            $this->adminLog?->log(
+                $this->currentUser,
+                AdminLogType::GROUP_CHANGE_PERMISSIONS->value . ' (incomplete):' . $groupId,
+            );
+
             return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 

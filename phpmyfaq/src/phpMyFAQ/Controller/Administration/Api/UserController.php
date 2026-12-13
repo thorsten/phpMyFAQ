@@ -731,25 +731,14 @@ final class UserController extends AbstractAdministrationApiController
             return $this->refusalResponse($outcome->verdict());
         }
 
+        // A failed save fails only after it started writing: the rights changed all the same.
         if ($outcome->isFailed()) {
+            $this->rightsWereWritten($user, AdminLogType::USER_CHANGE_PERMISSIONS->value . ' (incomplete):' . $userId);
+
             return $this->json(['error' => Translation::get(key: 'ad_msg_mysqlerr')], Response::HTTP_BAD_REQUEST);
         }
 
-        $this->adminLog->log($this->currentUser, AdminLogType::USER_CHANGE_PERMISSIONS->value . ':' . $userId);
-
-        // Rights are re-read from the database on every request, so the acting admin's
-        // own session must stay alive - terminating it would log them out immediately.
-        if ($user->getUserId() !== $this->currentUser->getUserId()) {
-            try {
-                $user->terminateSessionId();
-            } catch (\Throwable $throwable) {
-                // The rights are already saved; a failed session invalidation must not
-                // turn the response into a raw exception page.
-                $this->configuration
-                    ->getLogger()
-                    ->error(sprintf('Terminating session of user %d failed: %s', $userId, $throwable->getMessage()));
-            }
-        }
+        $this->rightsWereWritten($user, AdminLogType::USER_CHANGE_PERMISSIONS->value . ':' . $userId);
 
         $success =
             Translation::getString(key: 'ad_msg_savedsuc_1')
@@ -759,6 +748,35 @@ final class UserController extends AbstractAdministrationApiController
             . Translation::getString(key: 'ad_msg_savedsuc_2');
 
         return $this->json(['success' => $success], Response::HTTP_OK);
+    }
+
+    /**
+     * What follows a write of an account's rights, complete or not: the change is logged and the
+     * account's session ends, so it picks up its new rights.
+     */
+    private function rightsWereWritten(User $user, string $logEntry): void
+    {
+        $this->adminLog->log($this->currentUser, $logEntry);
+
+        // Rights are re-read from the database on every request, so the acting admin's
+        // own session must stay alive - terminating it would log them out immediately.
+        if ($user->getUserId() === $this->currentUser->getUserId()) {
+            return;
+        }
+
+        try {
+            $user->terminateSessionId();
+        } catch (\Throwable $throwable) {
+            // The rights are already written; a failed session invalidation must not
+            // turn the response into a raw exception page.
+            $this->configuration
+                ->getLogger()
+                ->error(sprintf(
+                    'Terminating session of user %d failed: %s',
+                    $user->getUserId(),
+                    $throwable->getMessage(),
+                ));
+        }
     }
 
     /**
