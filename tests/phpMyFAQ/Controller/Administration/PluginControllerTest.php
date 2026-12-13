@@ -221,6 +221,10 @@ final class PluginControllerTest extends TestCase
         self::assertStringNotContainsString('data-pmf-plugin="Broken"', $content);
         self::assertMatchesRegularExpression('/data-pmf-csrf-token="[0-9a-f]{16,}"/', $content);
         self::assertStringContainsString('data-pmf-confirm="Uninstalling &quot;Stopped&quot; deletes', $content);
+        self::assertStringContainsString(
+            'data-pmf-reload-hint="The state of this plugin changed. Reload the page to see what you can do with it now."',
+            $content,
+        );
     }
 
     /**

@@ -29,7 +29,8 @@
     {% endfor %}
 
     <div class="table-responsive">
-      <table class="table table-striped align-middle" id="pmf-plugin-list">
+      <table class="table table-striped align-middle" id="pmf-plugin-list"
+             data-pmf-reload-hint="{{ 'msgPluginReloadHint' | translate }}">
         <thead>
           <tr>
             <th scope="col">{{ 'msgPluginName' | translate }}</th>

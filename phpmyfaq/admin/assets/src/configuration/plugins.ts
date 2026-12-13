@@ -25,6 +25,26 @@ const errorOf = (response: PluginResponse): string =>
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : 'Unknown error');
 
+/**
+ * A refusal that changed the stored state anyway leaves the row's buttons out of date: they are
+ * disabled and a hint asks to reload the page, so the message stays readable.
+ */
+const markRowAsOutdated = (button: HTMLButtonElement): void => {
+  const row = button.closest('tr') ?? button.parentElement;
+  row?.querySelectorAll<HTMLButtonElement>('.pmf-plugin-transition').forEach((action: HTMLButtonElement): void => {
+    action.disabled = true;
+  });
+  button.disabled = true;
+
+  const hint = document.createElement('div');
+  hint.className = 'small text-body-secondary mt-1';
+  hint.setAttribute('role', 'status');
+  hint.tabIndex = -1;
+  hint.textContent = document.getElementById('pmf-plugin-list')?.dataset.pmfReloadHint ?? '';
+  button.parentElement?.append(hint);
+  hint.focus();
+};
+
 const handleTransitionButton = (button: HTMLButtonElement): void => {
   button.addEventListener('click', async (event: Event): Promise<void> => {
     event.preventDefault();
@@ -51,6 +71,10 @@ const handleTransitionButton = (button: HTMLButtonElement): void => {
       }
 
       pushErrorNotification(errorOf(response));
+      if (typeof response.state === 'string') {
+        markRowAsOutdated(button);
+        return;
+      }
     } catch (error: unknown) {
       pushErrorNotification(messageOf(error));
     }
@@ -74,6 +98,12 @@ const handleSettingsForm = (form: HTMLFormElement): void => {
   form.addEventListener('submit', async (event: Event): Promise<void> => {
     event.preventDefault();
 
+    // A second submit must not save the same values twice.
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit) {
+      submit.disabled = true;
+    }
+
     try {
       const response = await savePluginSettings(
         form.dataset.pmfPlugin as string,
@@ -88,6 +118,10 @@ const handleSettingsForm = (form: HTMLFormElement): void => {
       pushErrorNotification(errorOf(response));
     } catch (error: unknown) {
       pushErrorNotification(messageOf(error));
+    } finally {
+      if (submit) {
+        submit.disabled = false;
+      }
     }
   });
 };

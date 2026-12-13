@@ -1589,6 +1589,7 @@ $PMF_LANG['msgPluginUninstalledFilesLeft'] = 'The plugin is uninstalled, but its
 $PMF_LANG['msgPluginStateNow'] = 'The plugin is now: %s';
 $PMF_LANG['msgPluginTransitionFailed'] = 'The plugin could not be handled. The error log has the details.';
 $PMF_LANG['msgPluginInvalidRequest'] = 'The request is not valid.';
+$PMF_LANG['msgPluginReloadHint'] = 'The state of this plugin changed. Reload the page to see what you can do with it now.';
 $PMF_LANG['msgPluginRegistryUnreadable'] = 'The list of installed plugins could not be read (table faqplugins). If phpMyFAQ was just updated, run the database update; otherwise check the error log.';
 $PMF_LANG['msgPluginsDeactivatedByUpdate'] = 'These plugins do not support this phpMyFAQ version and were deactivated: %s. Update them, then activate them again.';
 
