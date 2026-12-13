@@ -33,7 +33,10 @@ use Throwable;
  * file once per file state (device, inode, size, modification and change time) and process, so a
  * long-running worker does not hash every included file in every request. A changed file gets a
  * new change time, which the owner of the file cannot set back; a file changed in the last two
- * seconds is not remembered at all, because stat() has whole seconds. The record outlives
+ * seconds is not remembered at all, because stat() has whole seconds. Residue: on Windows stat()
+ * reports no inode, and with clock skew between a file server and this host the two-second rule
+ * may not hold; there the stale-code check can miss a change (an include always hashes anew). The
+ * record outlives
  * PluginLoader::reset() like the loader's record of included files does.
  *
  * Core\Error turns every PHP warning into an ErrorException, so the checks run under an error

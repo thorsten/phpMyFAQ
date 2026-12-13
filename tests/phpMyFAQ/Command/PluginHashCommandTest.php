@@ -213,4 +213,21 @@ final class PluginHashCommandTest extends TestCase
         self::assertSame(Command::FAILURE, $tester->execute(['directory' => '/nonexistent/<fg=red>x']));
         self::assertStringContainsString('<fg=red>x', $tester->getDisplay());
     }
+
+    public function testALinkedDirectoryIsRefusedBeforeAnythingInItsTargetIsTouched(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        $temporary = $directory . '/.plugin.json.0123456789abcdef.tmp';
+        file_put_contents($temporary, '{}');
+        $before = file_get_contents($directory . '/plugin.json');
+        mkdir($this->pluginRoot . '/linked');
+        symlink($directory, $this->pluginRoot . '/linked/Sample');
+
+        $tester = new CommandTester(new PluginHashCommand());
+
+        self::assertSame(Command::FAILURE, $tester->execute(['directory' => $this->pluginRoot . '/linked/Sample/']));
+        self::assertStringContainsString('symbolic link', $tester->getDisplay());
+        self::assertFileExists($temporary);
+        self::assertSame($before, file_get_contents($directory . '/plugin.json'));
+    }
 }

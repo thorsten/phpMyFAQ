@@ -14,6 +14,7 @@ use phpMyFAQ\EventListener\LanguageListener;
 use phpMyFAQ\EventListener\ObjectCheckListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
+use phpMyFAQ\EventListener\PluginTemplateNotFoundListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\ContentSecurityPolicyNonce;
@@ -81,6 +82,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(ControllerContainerListener::class)]
 #[UsesClass(LanguageListener::class)]
 #[UsesClass(ObjectCheckListener::class)]
+#[UsesClass(PluginTemplateNotFoundListener::class)]
 #[UsesClass(RouterListener::class)]
 #[UsesClass(SecurityHeadersListener::class)]
 #[UsesClass(Strings::class)]
@@ -658,10 +660,13 @@ class KernelTest extends TestCase
 
         // RouterListener and LanguageListener
         $this->assertCount(2, $requestListeners);
-        // ObjectCheckListener (priority 10), ApiExceptionListener and WebExceptionListener
-        $this->assertCount(3, $exceptionListeners);
-        $this->assertInstanceOf(ObjectCheckListener::class, $exceptionListeners[0][0]);
-        $this->assertSame(10, $dispatcher->getListenerPriority('kernel.exception', $exceptionListeners[0]));
+        // PluginTemplateNotFoundListener (priority 20), ObjectCheckListener (priority 10),
+        // ApiExceptionListener and WebExceptionListener
+        $this->assertCount(4, $exceptionListeners);
+        $this->assertInstanceOf(PluginTemplateNotFoundListener::class, $exceptionListeners[0][0]);
+        $this->assertSame(20, $dispatcher->getListenerPriority('kernel.exception', $exceptionListeners[0]));
+        $this->assertInstanceOf(ObjectCheckListener::class, $exceptionListeners[1][0]);
+        $this->assertSame(10, $dispatcher->getListenerPriority('kernel.exception', $exceptionListeners[1]));
         // ControllerContainerListener, AccessControlListener and ObjectCheckListener
         $this->assertCount(3, $controllerListeners);
         // ObjectCheckListener (priority 0), then SecurityHeadersListener (priority -100, runs last)
@@ -670,6 +675,27 @@ class KernelTest extends TestCase
         $this->assertSame(0, $dispatcher->getListenerPriority('kernel.response', $responseListeners[0]));
         $this->assertInstanceOf(SecurityHeadersListener::class, $responseListeners[1][0]);
         $this->assertSame(-100, $dispatcher->getListenerPriority('kernel.response', $responseListeners[1]));
+    }
+
+    /**
+     * A plugin template that is not served answers "not found" in every routing context.
+     */
+    public function testThePluginTemplateListenerIsRegisteredInEveryContext(): void
+    {
+        foreach (['public', 'admin', 'api', 'admin-api'] as $context) {
+            $container = $this->createMock(ContainerBuilder::class);
+            $container->method('get')->willReturn(null);
+            $container->method('has')->willReturn(false);
+            $kernel = new Kernel(routingContext: $context, debug: true);
+            $reflection = new ReflectionClass(Kernel::class);
+            $reflection->getProperty('container')->setValue($kernel, $container);
+            $dispatcher = new EventDispatcher();
+            $reflection->getMethod('registerEventListeners')->invoke($kernel, $dispatcher, $container, new RouteCollection());
+
+            $first = $dispatcher->getListeners('kernel.exception')[0] ?? null;
+            $this->assertIsArray($first, $context);
+            $this->assertInstanceOf(PluginTemplateNotFoundListener::class, $first[0], $context);
+        }
     }
 
     public function testRegisterEventListenersRequestListenerPriorities(): void
@@ -738,7 +764,8 @@ class KernelTest extends TestCase
         $requestListeners = $dispatcher->getListeners('kernel.request');
         $exceptionListeners = $dispatcher->getListeners('kernel.exception');
         $this->assertCount(3, $requestListeners);
-        $this->assertCount(3, $exceptionListeners);
+        // PluginTemplateNotFoundListener, ObjectCheckListener, ApiExceptionListener, WebExceptionListener
+        $this->assertCount(4, $exceptionListeners);
     }
 
     public function testRegisterEventListenersDoesNotAddApiRateLimiterForAdminApi(): void
@@ -800,7 +827,8 @@ class KernelTest extends TestCase
         $registerMethod->invoke($kernel, $dispatcher, $container, new RouteCollection());
 
         $exceptionListeners = $dispatcher->getListeners('kernel.exception');
-        $this->assertCount(3, $exceptionListeners);
+        // PluginTemplateNotFoundListener, ObjectCheckListener, ApiExceptionListener, WebExceptionListener
+        $this->assertCount(4, $exceptionListeners);
     }
 
     /**

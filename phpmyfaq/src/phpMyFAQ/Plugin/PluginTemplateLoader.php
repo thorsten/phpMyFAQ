@@ -19,9 +19,6 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
-use Psr\Log\LoggerInterface;
-use Throwable;
-use Twig\Error\LoaderError;
 use Twig\Loader\LoaderInterface;
 use Twig\Source;
 
@@ -31,17 +28,21 @@ use Twig\Source;
  * IncludablePluginFile finds it listed in plugin.json, a regular file inside the plugin directory
  * with no symbolic link on the way. Twig compiles the bytes this loader read through a handle that
  * follows no link, and only after their hash equalled the listed one, so no window opens between
- * the check and the compilation. Every other plugin template is "not found", and the refusal is
- * logged with the plugin and the relative path.
+ * the check and the compilation. Every other plugin template is "not found".
  *
  * Twig reaches every template of a plugin through this loader: render, include, extends, embed,
  * import, from and source() all ask the environment's loader. A name with an empty, "." or ".."
  * segment or a backslash is not found, so no name leaves the template directories of the plugin.
+ * Every name of its namespaces that is not served ends in PluginTemplateRefused, which carries the
+ * plugin and the relative path; the request that meets it logs it once and answers "not found".
+ * Twig must reach this loader without a ChainLoader in between, which would replace that exception
+ * by a plain LoaderError (TwigWrapper uses PluginAwareTemplateLoader).
  *
  * The cache key holds the listed hash: a template compiled from other bytes has another key and is
  * never served for this listing. isFresh() hashes the file again and answers false once the bytes
  * differ, so with auto_reload (TwigWrapper sets it) an edited file is compiled anew, which
- * getSourceContext() refuses. The core templates never reach this loader.
+ * getSourceContext() refuses. The core templates never reach this loader. Residue: a FIFO swapped
+ * in for a template between the check and the read blocks the request (PluginFileHashes).
  */
 final class PluginTemplateLoader implements LoaderInterface
 {
@@ -50,13 +51,8 @@ final class PluginTemplateLoader implements LoaderInterface
     /** @var array<string, list<array{PluginManifest, string, string}>> namespace => [manifest, real plugin directory, template directory relative to it] */
     private array $directories = [];
 
-    /** @var array<string, array{PluginManifest, string, string, string}|LoaderError> name => [manifest, real file, relative path, listed hash] */
+    /** @var array<string, array{PluginManifest, string, string, string}|PluginTemplateRefused> name => [manifest, real file, relative path, listed hash] */
     private array $located = [];
-
-    public function __construct(
-        private readonly LoggerInterface $logger,
-    ) {
-    }
 
     /**
      * @throws PluginException when the directory is not inside the plugin directory
@@ -99,16 +95,29 @@ final class PluginTemplateLoader implements LoaderInterface
         return $this->directories !== [];
     }
 
+    /**
+     * Whether the name lies in a namespace of a plugin added here, served or not.
+     */
+    public function handles(string $name): bool
+    {
+        $matches = [];
+
+        return (
+            preg_match(self::NAME_PATTERN, $name, $matches) === 1
+            && array_key_exists($matches[1], $this->directories)
+        );
+    }
+
     public function getSourceContext(string $name): Source
     {
         [$manifest, $realFile, $relativePath, $listedHash] = $this->locate($name);
         $code = PluginFileHashes::readPlainFile($realFile, PluginFileHashes::MAX_BYTES);
         if ($code instanceof ExcludedFile) {
-            throw $this->refuse($name, $manifest, $relativePath, $code);
+            throw self::refuse($name, $manifest, $relativePath, $code);
         }
 
         if (!hash_equals($listedHash, PluginFileHashes::PREFIX . hash('sha256', $code))) {
-            throw $this->refuse(
+            throw self::refuse(
                 $name,
                 $manifest,
                 $relativePath,
@@ -144,14 +153,14 @@ final class PluginTemplateLoader implements LoaderInterface
             $this->locate($name);
 
             return true;
-        } catch (LoaderError) {
+        } catch (PluginTemplateRefused) {
             return false;
         }
     }
 
     /**
      * @return array{PluginManifest, string, string, string}
-     * @throws LoaderError
+     * @throws PluginTemplateRefused
      */
     private function locate(string $name): array
     {
@@ -160,7 +169,7 @@ final class PluginTemplateLoader implements LoaderInterface
         }
 
         $located = $this->located[$name];
-        if ($located instanceof LoaderError) {
+        if ($located instanceof PluginTemplateRefused) {
             throw $located;
         }
 
@@ -168,20 +177,21 @@ final class PluginTemplateLoader implements LoaderInterface
     }
 
     /**
-     * @return array{PluginManifest, string, string, string}|LoaderError
+     * @return array{PluginManifest, string, string, string}|PluginTemplateRefused
      */
-    private function find(string $name): array|LoaderError
+    private function find(string $name): array|PluginTemplateRefused
     {
         $matches = [];
         if (
             preg_match(self::NAME_PATTERN, $name, $matches) !== 1
             || !array_key_exists($matches[1], $this->directories)
         ) {
-            return self::notFound($name);
+            return PluginTemplateRefused::notFound($name);
         }
 
+        $plugin = $this->directories[$matches[1]][0][0]->name;
         if (!self::isPlainPath($matches[2])) {
-            return self::notFound($name);
+            return PluginTemplateRefused::notFound($name, $plugin);
         }
 
         foreach ($this->directories[$matches[1]] as [$manifest, $realPluginDirectory, $relativeDirectory]) {
@@ -192,11 +202,11 @@ final class PluginTemplateLoader implements LoaderInterface
             }
 
             if ($located->isNoteworthy()) {
-                return $this->refuse($name, $manifest, $relativePath, $located);
+                return self::refuse($name, $manifest, $relativePath, $located);
             }
         }
 
-        return self::notFound($name);
+        return PluginTemplateRefused::notFound($name, $plugin);
     }
 
     private static function isPlainPath(string $path): bool
@@ -210,34 +220,12 @@ final class PluginTemplateLoader implements LoaderInterface
         );
     }
 
-    private function refuse(
+    private static function refuse(
         string $name,
         PluginManifest $manifest,
         string $relativePath,
         ExcludedFile $excluded,
-    ): LoaderError {
-        $message = sprintf(
-            'A template of plugin "%s" was not loaded: "%s" %s.',
-            $manifest->name,
-            $relativePath,
-            $excluded->reason,
-        );
-
-        try {
-            $this->logger->error($message, [
-                'plugin' => $manifest->name,
-                'file' => $relativePath,
-                'template' => $name,
-            ]);
-        } catch (Throwable) {
-            error_log('phpMyFAQ: ' . $message);
-        }
-
-        return self::notFound($name);
-    }
-
-    private static function notFound(string $name): LoaderError
-    {
-        return new LoaderError(sprintf('Unable to find template "%s".', $name));
+    ): PluginTemplateRefused {
+        return new PluginTemplateRefused($name, $manifest->name, $relativePath, $excluded->reason);
     }
 }

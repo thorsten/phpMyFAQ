@@ -103,6 +103,11 @@ final class PluginIntegrity implements PluginIntegrityCheck
         $directories = [];
         $violations = [];
         foreach (PluginFileHashes::entries($root) as $relativePath => $entry) {
+            // Below a directory that cannot be searched nothing can be examined: reported for it
+            if (self::isBelowUnsearchable($relativePath, $directories)) {
+                continue;
+            }
+
             $violation = $this->entryViolation($relativePath, $entry);
             if ($violation instanceof IntegrityViolation) {
                 $violations[$relativePath] = $violation;
@@ -125,8 +130,26 @@ final class PluginIntegrity implements PluginIntegrityCheck
         return [$files, $directories, $violations];
     }
 
+    /**
+     * @param array<string, bool> $directories relative path => whether it could be searched
+     */
+    private static function isBelowUnsearchable(string $relativePath, array $directories): bool
+    {
+        return array_any(
+            array_keys(array_filter($directories, static fn(bool $searchable): bool => !$searchable)),
+            static fn(string $directory): bool => str_starts_with($relativePath, $directory . '/'),
+        );
+    }
+
+    /**
+     * An entry that cannot even be lstat'ed is a permission problem, never tampering.
+     */
     private function entryViolation(string $relativePath, SplFileInfo $entry): ?IntegrityViolation
     {
+        if (lstat($entry->getPathname()) === false) {
+            return IntegrityViolation::unavailable(sprintf('The entry "%s" cannot be read.', $relativePath));
+        }
+
         return match (true) {
             $entry->isLink() => IntegrityViolation::tampered(sprintf(
                 'The entry "%s" is a symbolic link.',
@@ -173,7 +196,6 @@ final class PluginIntegrity implements PluginIntegrityCheck
      */
     private function missing(array $listed, array $files, array $directories, array $found): array
     {
-        $unreadable = array_keys(array_filter($directories, static fn(bool $searchable): bool => !$searchable));
         $violations = [];
         foreach (array_keys(array_diff_key($listed, $files, $found)) as $relativePath) {
             if (array_key_exists($relativePath, $directories)) {
@@ -184,10 +206,7 @@ final class PluginIntegrity implements PluginIntegrityCheck
                 continue;
             }
 
-            $behindUnreadable = array_any($unreadable, static fn(string $directory): bool => str_starts_with(
-                $relativePath,
-                $directory . '/',
-            ));
+            $behindUnreadable = self::isBelowUnsearchable($relativePath, $directories);
             if (!$behindUnreadable) {
                 $violations[$relativePath] = IntegrityViolation::unavailable(sprintf(
                     'The file "%s" is listed but missing.',

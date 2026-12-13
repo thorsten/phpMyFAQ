@@ -6,7 +6,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginTemplateLoader;
-use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -52,7 +51,7 @@ class TwigWrapperTest extends TestCase
             'capabilities' => ['templates'],
             'files' => PluginFileHashes::compute($root . '/DemoPlugin'),
         ], $root . '/DemoPlugin');
-        $loader = new PluginTemplateLoader(new NullLogger());
+        $loader = new PluginTemplateLoader();
         $loader->addDirectory($manifest, $root . '/DemoPlugin/templates');
 
         return [$loader, $root];

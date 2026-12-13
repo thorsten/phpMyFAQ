@@ -34,7 +34,6 @@ use Twig\Error\SyntaxError;
 use Twig\Extension\AttributeExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\ExtensionInterface;
-use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\TemplateWrapper;
 use Twig\TwigFilter;
@@ -112,7 +111,7 @@ class TwigWrapper
         try {
             return $this->twigEnvironment->load($templateFile);
         } catch (LoaderError|RuntimeError|SyntaxError $exception) {
-            throw new Exception($exception->getMessage());
+            throw new Exception($exception->getMessage(), previous: $exception);
         }
     }
 
@@ -135,7 +134,9 @@ class TwigWrapper
     public function addPluginTemplateLoader(PluginTemplateLoader $pluginTemplateLoader): void
     {
         $this->pluginTemplateLoaders[] = $pluginTemplateLoader;
-        $this->twigEnvironment->setLoader(new ChainLoader([$this->filesystemLoader, ...$this->pluginTemplateLoaders]));
+        $this->twigEnvironment->setLoader(
+            new PluginAwareTemplateLoader($this->filesystemLoader, $this->pluginTemplateLoaders),
+        );
     }
 
     /**

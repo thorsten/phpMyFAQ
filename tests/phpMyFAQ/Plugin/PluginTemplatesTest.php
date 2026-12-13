@@ -44,6 +44,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(RegistrationRefusal::class)]
 #[UsesClass(NonThrowingLogger::class)]
 #[UsesClass(PluginTemplateLoader::class)]
+#[UsesClass(PluginTemplateRefused::class)]
+#[UsesClass(\phpMyFAQ\Twig\PluginAwareTemplateLoader::class)]
 #[UsesClass(PluginFileHashes::class)]
 #[UsesClass(IncludablePluginFile::class)]
 #[UsesClass(ExcludedFile::class)]

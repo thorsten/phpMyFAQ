@@ -32,6 +32,7 @@ use phpMyFAQ\EventListener\ControllerContainerListener;
 use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\EventListener\LanguageListener;
 use phpMyFAQ\EventListener\ObjectCheckListener;
+use phpMyFAQ\EventListener\PluginTemplateNotFoundListener;
 use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
 use phpMyFAQ\EventListener\VisitCounterListener;
@@ -330,6 +331,10 @@ class Kernel implements HttpKernelInterface
                 $dispatcher->addListener(KernelEvents::RESPONSE, [$visitCounterListener, 'onKernelResponse']);
             }
         }
+
+        // A plugin template that is not served answers "not found" in every context, never a 500
+        $pluginTemplateNotFoundListener = new PluginTemplateNotFoundListener($container);
+        $dispatcher->addListener(KernelEvents::EXCEPTION, [$pluginTemplateNotFoundListener, 'onKernelException'], 20);
 
         // API exception listener — converts exceptions to RFC 7807 JSON (priority 0)
         $configurationService = $container->has('phpmyfaq.configuration')

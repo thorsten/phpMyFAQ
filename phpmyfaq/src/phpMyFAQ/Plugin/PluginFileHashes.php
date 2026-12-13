@@ -149,6 +149,8 @@ final class PluginFileHashes
     /**
      * The bytes of the regular file at this path, read like ofPlainFile() hashes them: never
      * through a link, at most $maxBytes. A caller that compiles them checks their hash itself.
+     * Residue, as for ofPlainFile(): a FIFO swapped in between the first lstat() and fopen() blocks
+     * the caller, here the rendering of a plugin template.
      */
     public static function readPlainFile(string $file, int $maxBytes): string|ExcludedFile
     {

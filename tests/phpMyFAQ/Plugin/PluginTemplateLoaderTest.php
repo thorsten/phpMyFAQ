@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
-use Monolog\Handler\TestHandler;
-use Monolog\Logger;
+use phpMyFAQ\Twig\PluginAwareTemplateLoader;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -13,7 +12,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Twig\Environment;
 use Twig\Error\LoaderError;
 use Twig\Loader\ArrayLoader;
-use Twig\Loader\ChainLoader;
 
 /**
  * Plugin templates are code: Twig outside a sandbox calls PHP functions ("|filter('system')").
@@ -27,15 +25,12 @@ final class PluginTemplateLoaderTest extends TestCase
 {
     use SealedPluginFixtures;
 
-    private TestHandler $log;
-
     private string $cacheDirectory = '';
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->log = new TestHandler();
         $this->cacheDirectory = sys_get_temp_dir() . '/pmf-twig-cache-' . bin2hex(random_bytes(6));
     }
 
@@ -74,25 +69,25 @@ final class PluginTemplateLoaderTest extends TestCase
      */
     private function twig(PluginManifest $manifest, bool $cache = false): Environment
     {
-        $loader = new PluginTemplateLoader(new Logger('test', [$this->log]));
+        $loader = new PluginTemplateLoader();
         $loader->addDirectory($manifest, $manifest->directory . '/templates');
 
-        return new Environment(new ChainLoader([new ArrayLoader(['core.twig' => 'core']), $loader]), [
+        return new Environment(new PluginAwareTemplateLoader(new ArrayLoader(['core.twig' => 'core']), [$loader]), [
             'cache' => $cache ? $this->cacheDirectory : false,
             'auto_reload' => true,
         ]);
     }
 
-    private function assertRefused(Environment $twig, string $name, string $marker): void
+    private function assertRefused(Environment $twig, string $name, string $marker): PluginTemplateRefused
     {
         try {
             $twig->render($name);
             $this->fail('The template was rendered.');
-        } catch (LoaderError) {
-            $this->addToAssertionCount(1);
-        }
+        } catch (PluginTemplateRefused $refused) {
+            $this->assertFileDoesNotExist($marker);
 
-        $this->assertFileDoesNotExist($marker);
+            return $refused;
+        }
     }
 
     public function testAListedTemplateRenders(): void
@@ -111,9 +106,11 @@ final class PluginTemplateLoaderTest extends TestCase
         $manifest = $this->plugin(['hello.twig' => 'Hello']);
         file_put_contents($manifest->directory . '/templates/hello.twig', $this->running($marker));
 
-        $this->assertRefused($this->twig($manifest), '@plugin_themed/hello.twig', $marker);
-        $this->assertTrue($this->log->hasErrorThatContains('templates/hello.twig'));
-        $this->assertSame('Themed', $this->log->getRecords()[0]->context['plugin'] ?? null);
+        $refused = $this->assertRefused($this->twig($manifest), '@plugin_themed/hello.twig', $marker);
+        $this->assertSame('Themed', $refused->plugin);
+        $this->assertSame('templates/hello.twig', $refused->relativePath);
+        $this->assertSame('@plugin_themed/hello.twig', $refused->template);
+        $this->assertStringContainsString('does not match its hash', $refused->reason);
     }
 
     public function testAnUnlistedTemplateIsNotFoundAndNeverRuns(): void
@@ -122,8 +119,8 @@ final class PluginTemplateLoaderTest extends TestCase
         $manifest = $this->plugin(['hello.twig' => 'Hello']);
         file_put_contents($manifest->directory . '/templates/dropped.twig', $this->running($marker));
 
-        $this->assertRefused($this->twig($manifest), '@plugin_themed/dropped.twig', $marker);
-        $this->assertTrue($this->log->hasErrorThatContains('not listed'));
+        $refused = $this->assertRefused($this->twig($manifest), '@plugin_themed/dropped.twig', $marker);
+        $this->assertStringContainsString('not listed', $refused->reason);
     }
 
     public function testASymlinkedTemplateIsRefusedEvenWhenItsTargetMatchesTheListedHash(): void
@@ -133,8 +130,8 @@ final class PluginTemplateLoaderTest extends TestCase
         rename($manifest->directory . '/templates/hello.twig', $this->pluginRoot . '/outside.twig');
         symlink($this->pluginRoot . '/outside.twig', $manifest->directory . '/templates/hello.twig');
 
-        $this->assertRefused($this->twig($manifest), '@plugin_themed/hello.twig', $marker);
-        $this->assertTrue($this->log->hasErrorThatContains('symbolic link'));
+        $refused = $this->assertRefused($this->twig($manifest), '@plugin_themed/hello.twig', $marker);
+        $this->assertStringContainsString('symbolic link', $refused->reason);
     }
 
     public function testAnIncludedPartialThatWasEditedIsRefused(): void
@@ -184,7 +181,7 @@ final class PluginTemplateLoaderTest extends TestCase
             <?php
             require $argv[1];
             $manifest = phpMyFAQ\Plugin\PluginManifest::fromFile($argv[2]);
-            $loader = new phpMyFAQ\Plugin\PluginTemplateLoader(new Psr\Log\NullLogger());
+            $loader = new phpMyFAQ\Plugin\PluginTemplateLoader();
             $loader->addDirectory($manifest, $manifest->directory . '/templates');
             $twig = new Twig\Environment($loader, ['cache' => $argv[3], 'auto_reload' => true]);
             try {
@@ -281,14 +278,13 @@ final class PluginTemplateLoaderTest extends TestCase
     public function testCoreNamesAreNeverAnsweredByThePluginLoader(): void
     {
         $manifest = $this->plugin(['index.twig' => 'plugin']);
-        $loader = new PluginTemplateLoader(new Logger('test', [$this->log]));
+        $loader = new PluginTemplateLoader();
         $loader->addDirectory($manifest, $manifest->directory . '/templates');
 
         $this->assertFalse($loader->exists('index.twig'));
         $this->assertFalse($loader->exists('@admin/index.twig'));
         $this->assertFalse($loader->exists('@plugin_other/index.twig'));
         $this->assertTrue($loader->exists('@plugin_themed/index.twig'));
-        $this->assertSame([], $this->log->getRecords());
     }
 
     public function testADirectoryOutsideThePluginIsRefused(): void
@@ -296,6 +292,6 @@ final class PluginTemplateLoaderTest extends TestCase
         $manifest = $this->plugin(['hello.twig' => 'Hello']);
 
         $this->expectException(PluginException::class);
-        new PluginTemplateLoader(new Logger('test'))->addDirectory($manifest, sys_get_temp_dir());
+        new PluginTemplateLoader()->addDirectory($manifest, sys_get_temp_dir());
     }
 }

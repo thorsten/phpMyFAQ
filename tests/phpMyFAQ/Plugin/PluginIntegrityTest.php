@@ -333,6 +333,44 @@ final class PluginIntegrityTest extends TestCase
     }
 
     /**
+     * Mode r--: the names below the directory can be listed, but nothing below it can be stat'ed.
+     * That is a permission problem, not tampering; an unlisted file elsewhere still is.
+     */
+    public function testADirectoryThatCanBeListedButNotSearchedIsOnlyUnavailable(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample', ['closed/Helper.php' => '<?php']);
+        file_put_contents($directory . '/shell.php', '<?php');
+        chmod($directory . '/closed', 0o444);
+
+        try {
+            $result = $this->verifyUnderThrowingErrorHandler($directory);
+        } finally {
+            chmod($directory . '/closed', 0o755);
+        }
+
+        self::assertSame(
+            ['The directory "closed" cannot be read.', 'The file "shell.php" is not listed in plugin.json.'],
+            $result->violations(),
+        );
+
+        unlink($directory . '/shell.php');
+        chmod($directory . '/closed', 0o444);
+
+        try {
+            $result = $this->verifyUnderThrowingErrorHandler($directory);
+        } finally {
+            chmod($directory . '/closed', 0o755);
+        }
+
+        self::assertSame(['The directory "closed" cannot be read.'], $result->violations());
+        self::assertTrue($result->onlyFilesUnavailable());
+    }
+
+    /**
      * A directory that cannot be read must not hide tampering next to it.
      */
     public function testAnUnreadableSubdirectoryDoesNotHideAnUnlistedFile(): void

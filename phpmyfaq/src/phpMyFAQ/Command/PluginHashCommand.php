@@ -99,6 +99,14 @@ final class PluginHashCommand extends Command
      */
     private function hashes(string $directory): array
     {
+        // Before anything is deleted or written: never act on the target of a link
+        if (is_link($directory)) {
+            throw new PluginException(sprintf(
+                'The plugin directory "%s" is a symbolic link. Name the real directory.',
+                $directory,
+            ));
+        }
+
         if (!is_dir($directory)) {
             throw new PluginException(sprintf('"%s" is not a directory.', $directory));
         }

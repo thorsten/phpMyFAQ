@@ -64,7 +64,7 @@ final readonly class PluginTemplates
     {
         try {
             $resources = new PluginResourcePaths($this->logger);
-            $loader = new PluginTemplateLoader($this->logger);
+            $loader = new PluginTemplateLoader();
             foreach ($resources->ownersOfTheirSlug($registrations) as $registration) {
                 foreach ($registration->templatePaths as $stored) {
                     $this->addDirectory($loader, $resources, $registration->manifest, $stored);
