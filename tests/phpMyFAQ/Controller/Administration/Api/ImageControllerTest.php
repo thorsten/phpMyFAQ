@@ -517,6 +517,95 @@ final class ImageControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testUploadStripsAStyleElementFromAnSvg(): void
+    {
+        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0o755, true);
+        }
+
+        $controller = new ImageController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pmf-test-svg-');
+        self::assertNotFalse($tmpFile);
+        file_put_contents(
+            $tmpFile,
+            '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(//evil.example/x.css);</style>'
+            . '<rect width="1" height="1"/></svg>',
+        );
+        $file = new UploadedFile($tmpFile, 'styled.svg', 'image/svg+xml', null, true);
+
+        $request = new Request(['csrf' => $token]);
+        $request->files->set('files', [$file]);
+
+        $response = $controller->upload($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $uploadedFiles = glob($uploadDir . '*_styled.svg');
+        $storedContent = $uploadedFiles === [] ? '' : (string) file_get_contents($uploadedFiles[0]);
+        foreach ($uploadedFiles as $uploadedFile) {
+            @unlink($uploadedFile);
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(1, $payload['data']['files']);
+        self::assertStringNotContainsString('style', $storedContent);
+        self::assertStringNotContainsString('evil.example', $storedContent);
+        self::assertStringContainsString('<rect', $storedContent);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUploadStripsAnExternalImageReferenceFromAnSvg(): void
+    {
+        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0o755, true);
+        }
+
+        $controller = new ImageController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pmf-test-svg-');
+        self::assertNotFalse($tmpFile);
+        file_put_contents(
+            $tmpFile,
+            '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.example/x.png"/>'
+            . '<rect width="1" height="1"/></svg>',
+        );
+        $file = new UploadedFile($tmpFile, 'external.svg', 'image/svg+xml', null, true);
+
+        $request = new Request(['csrf' => $token]);
+        $request->files->set('files', [$file]);
+
+        $response = $controller->upload($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $uploadedFiles = glob($uploadDir . '*_external.svg');
+        $storedContent = $uploadedFiles === [] ? '' : (string) file_get_contents($uploadedFiles[0]);
+        foreach ($uploadedFiles as $uploadedFile) {
+            @unlink($uploadedFile);
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(1, $payload['data']['files']);
+        self::assertStringNotContainsString('evil.example', $storedContent);
+        self::assertStringContainsString('<rect', $storedContent);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testUploadDeletesAnSvgThatCannotBeSanitized(): void
     {
         $uploadDir = PMF_CONTENT_DIR . '/user/images/';

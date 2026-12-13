@@ -5,10 +5,14 @@
  *
  * Only well-formed XML is accepted: a lenient parser can recover active
  * content from a malformed file that the patterns below do not recognise.
+ * Elements are denied by default: only the static SVG elements listed in
+ * ALLOWED_ELEMENTS are kept. Attributes may only refer into the image
+ * itself (href="#id", url(#id)), so opening it never sends a request.
  * Dangerous nodes are removed from the parsed document and the sanitized
  * file is serialised from that document, never from the uploaded string.
- * The patterns then verify the serialised result, so anything the removal
- * missed makes the sanitizer reject the file instead of storing it.
+ * The serialised result then has to pass the same checks as an upload, so
+ * anything the removal missed makes the sanitizer reject the file instead
+ * of storing it.
  *
  * Decodes all HTML/XML entities before pattern matching to prevent
  * encoding-based bypasses (e.g., &#106;&#97;&#118;&#97;... → javascript:).
@@ -126,11 +130,87 @@ class SvgSanitizer
     private const string DANGEROUS_STYLE = '/expression\s*\(|javascript\s*:|vbscript\s*:|@import|behavior\s*:|-moz-binding\s*:/i';
 
     /**
-     * Dangerous element tags to strip completely.
+     * CSS functions that load a resource. Matched once the references into the image itself
+     * (LOCAL_CSS_REFERENCE) are taken out of the value.
+     */
+    private const string CSS_RESOURCE_FUNCTION = '/(?:url|src|image|image-set)\s*\(/i';
+
+    /**
+     * url(#id), optionally quoted: a reference to a gradient, filter, mask, ... of the image itself.
+     */
+    private const string LOCAL_CSS_REFERENCE = '/url\(\s*(["\']?)#[^)"\'\s]*\1\s*\)/i';
+
+    /**
+     * The only elements kept, by local name and in their exact case: static shapes, text,
+     * structure, paint servers and filters. Everything else is stripped, including whatever
+     * nobody has recognised as dangerous yet. Scripting, styling, animation, embedding and
+     * the use element are left out on purpose.
+     */
+    private const array ALLOWED_ELEMENTS = [
+        'svg',
+        'g',
+        'defs',
+        'symbol',
+        'switch',
+        'a',
+        'title',
+        'desc',
+        'path',
+        'rect',
+        'circle',
+        'ellipse',
+        'line',
+        'polyline',
+        'polygon',
+        'text',
+        'tspan',
+        'textPath',
+        'image',
+        'marker',
+        'mask',
+        'clipPath',
+        'pattern',
+        'linearGradient',
+        'radialGradient',
+        'stop',
+        'filter',
+        'feBlend',
+        'feColorMatrix',
+        'feComponentTransfer',
+        'feComposite',
+        'feConvolveMatrix',
+        'feDiffuseLighting',
+        'feDisplacementMap',
+        'feDistantLight',
+        'feDropShadow',
+        'feFlood',
+        'feFuncA',
+        'feFuncB',
+        'feFuncG',
+        'feFuncR',
+        'feGaussianBlur',
+        'feImage',
+        'feMerge',
+        'feMergeNode',
+        'feMorphology',
+        'feOffset',
+        'fePointLight',
+        'feSpecularLighting',
+        'feSpotLight',
+        'feTile',
+        'feTurbulence',
+    ];
+
+    /**
+     * Element tags the patterns look for in the text of a file, in any case and with any
+     * namespace prefix, on top of the ALLOWED_ELEMENTS check on the parsed document.
      * Includes animate, set, and use which can execute JavaScript in SVG context.
+     * A style element loads external resources (@import, @font-face, url()), and CSS escapes
+     * such as @\69mport hide them from patterns, so it is stripped as a whole.
      */
     private const array DANGEROUS_ELEMENTS = [
         'script',
+        'style',
         'foreignObject',
         'iframe',
         'embed',
@@ -192,7 +272,7 @@ class SvgSanitizer
             return false;
         }
 
-        if ($this->containsDangerousContent($this->decodeAllEntities($sanitized))) {
+        if (!$this->isSafeContent($sanitized)) {
             return false;
         }
 
@@ -249,10 +329,7 @@ class SvgSanitizer
     private function isDangerousNode(DOMNode $node): bool
     {
         if ($node instanceof DOMElement) {
-            return array_any(
-                self::DANGEROUS_ELEMENTS,
-                static fn(string $element): bool => strcasecmp($element, self::localName($node->nodeName)) === 0,
-            );
+            return !self::isAllowedElement($node);
         }
 
         if ($node->nodeType === XML_PI_NODE || $node->nodeType === XML_COMMENT_NODE) {
@@ -264,40 +341,116 @@ class SvgSanitizer
         return $this->containsDangerousContent($this->decodeAllEntities((string) $node->nodeValue));
     }
 
+    private static function isAllowedElement(DOMElement $element): bool
+    {
+        return in_array(self::localName($element->nodeName), self::ALLOWED_ELEMENTS, strict: true);
+    }
+
     private function removeDangerousAttributes(DOMElement $element): void
     {
-        foreach (iterator_to_array($element->attributes ?? [], preserve_keys: false) as $attribute) {
-            if (!$this->isDangerousAttribute($attribute)) {
+        foreach ($this->dangerousAttributes($element) as $attribute) {
+            $element->removeAttributeNode($attribute);
+        }
+    }
+
+    /**
+     * @return list<DOMAttr>
+     */
+    private function dangerousAttributes(DOMElement $element): array
+    {
+        return array_values(array_filter(
+            iterator_to_array($element->attributes ?? [], preserve_keys: false),
+            $this->isDangerousAttribute(...),
+        ));
+    }
+
+    /**
+     * What the parsed document holds that sanitize() would strip for being active or for
+     * sending a request: elements that are not allowed and dangerous attributes.
+     *
+     * @return list<string>
+     */
+    private function findDocumentIssues(DOMDocument $document): array
+    {
+        $issues = [];
+
+        $elements = new DOMXPath($document)->query('//*');
+        if ($elements === false) {
+            return ['Not well-formed XML'];
+        }
+
+        foreach ($elements as $element) {
+            if (!$element instanceof DOMElement) {
                 continue;
             }
 
-            $element->removeAttributeNode($attribute);
+            if (!self::isAllowedElement($element)) {
+                $issues[] = 'Element not allowed: ' . self::localName($element->nodeName);
+            }
+
+            foreach ($this->dangerousAttributes($element) as $attribute) {
+                $issues[] = 'Dangerous attribute found: ' . $attribute->nodeName;
+            }
         }
+
+        return $issues;
     }
 
     private function isDangerousAttribute(DOMAttr $attribute): bool
     {
         $name = strtolower(self::localName($attribute->nodeName));
 
-        if (str_starts_with($name, 'on')) {
+        // xml:base redirects the references of the image, ping reports a followed link
+        if (str_starts_with($name, 'on') || $name === 'base' || $name === 'ping') {
             return true;
         }
 
         // The parser has resolved one level of references; decode the rest like the patterns do
         $value = $this->decodeAllEntities($attribute->value);
 
-        if ($name === 'style') {
-            return preg_match(self::DANGEROUS_STYLE, $value) === 1;
+        if ($name === 'href' || $name === 'src') {
+            // Browsers ignore whitespace and control characters in front of the URL
+            $url = ltrim($value, characters: "\x00..\x20\x7f");
+
+            // A link is followed by the user, not loaded with the image, so it may lead to a website
+            if (
+                $name === 'href'
+                && self::localName($attribute->ownerElement->nodeName ?? '') === 'a'
+                && preg_match('/^https?:\/\//i', $url) === 1
+            ) {
+                return false;
+            }
+
+            // Only a reference into the image itself: every other URL is a request (or a
+            // javascript:, vbscript: or data: URL).
+            return !str_starts_with($url, '#');
         }
 
-        if ($name !== 'href' && $name !== 'src') {
-            return false;
+        if ($name === 'style' && preg_match(self::DANGEROUS_STYLE, $value) === 1) {
+            return true;
         }
 
-        // Browsers ignore whitespace and control characters in front of and inside the scheme
-        $url = preg_replace('/[\x00-\x20\x7f]/', replacement: '', subject: $value) ?? '';
+        return self::loadsExternalResource($value);
+    }
 
-        return preg_match('/^(?:javascript|vbscript|data):/i', $url) === 1;
+    /**
+     * Whether a style or presentation attribute (fill, filter, mask, ...) makes the browser
+     * load something. A backslash is refused as well: CSS escapes such as u\72l( hide the
+     * function from the patterns.
+     */
+    private static function loadsExternalResource(string $value): bool
+    {
+        if (str_contains($value, '\\')) {
+            return true;
+        }
+
+        $withoutLocalReferences = preg_replace(self::LOCAL_CSS_REFERENCE, replacement: '', subject: $value);
+
+        // Fail closed: a regex failure must never report the value as harmless
+        return (
+            $withoutLocalReferences === null
+            || preg_match(self::CSS_RESOURCE_FUNCTION, $withoutLocalReferences) === 1
+        );
     }
 
     /**
@@ -370,17 +523,28 @@ class SvgSanitizer
             return false;
         }
 
+        return $this->isSafeContent($content);
+    }
+
+    /**
+     * The checks an upload and the result of sanitize() both have to pass.
+     */
+    private function isSafeContent(string $content): bool
+    {
         if ($this->hasUnsupportedEncoding($content)) {
             return false;
         }
 
-        if (!$this->parseWellFormedXml($content) instanceof DOMDocument) {
+        $document = $this->parseWellFormedXml($content);
+        if (!$document instanceof DOMDocument) {
             return false;
         }
 
-        $decoded = $this->decodeAllEntities($content);
+        if ($this->findDocumentIssues($document) !== []) {
+            return false;
+        }
 
-        return !$this->containsDangerousContent($decoded);
+        return !$this->containsDangerousContent($this->decodeAllEntities($content));
     }
 
     /**
@@ -425,8 +589,13 @@ class SvgSanitizer
             $issues[] = 'Unsupported encoding: only UTF-8 without escape sequences or NUL bytes is accepted';
         }
 
-        if (!$this->parseWellFormedXml($content) instanceof DOMDocument) {
+        $document = $this->parseWellFormedXml($content);
+        if (!$document instanceof DOMDocument) {
             $issues[] = 'Not well-formed XML';
+        }
+
+        if ($document instanceof DOMDocument) {
+            $issues = [...$issues, ...$this->findDocumentIssues($document)];
         }
 
         $decoded = $this->decodeAllEntities($content);
