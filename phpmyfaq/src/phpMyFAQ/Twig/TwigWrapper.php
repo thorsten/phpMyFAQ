@@ -21,6 +21,7 @@ namespace phpMyFAQ\Twig;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Environment as phpMyFAQEnvironment;
+use phpMyFAQ\Plugin\PluginTemplateLoader;
 use phpMyFAQ\System;
 use phpMyFAQ\Twig\Extensions\AssetVersionTwigExtension;
 use phpMyFAQ\Twig\Extensions\ContentSecurityPolicyTwigExtension;
@@ -33,6 +34,7 @@ use Twig\Error\SyntaxError;
 use Twig\Extension\AttributeExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Extension\ExtensionInterface;
+use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 use Twig\TemplateWrapper;
 use Twig\TwigFilter;
@@ -43,6 +45,9 @@ class TwigWrapper
     private readonly Environment $twigEnvironment;
 
     private readonly FilesystemLoader $filesystemLoader;
+
+    /** @var list<PluginTemplateLoader> */
+    private array $pluginTemplateLoaders = [];
 
     /** @var string Name of an active template set. */
     private static string $templateSetName = 'default';
@@ -122,23 +127,15 @@ class TwigWrapper
     }
 
     /**
-     * Makes the templates of a plugin loadable as "@<namespace>/<file>". A plugin namespace is
-     * "plugin_" and the lower kebab case name of the plugin, so a plugin can add templates but
-     * never replace the ones of the core or of another plugin.
-     *
-     * @throws \InvalidArgumentException when the namespace is not a plugin namespace
-     * @throws LoaderError when the directory does not exist
+     * Makes the templates of plugins loadable as "@plugin_<slug>/<file>". Only a
+     * PluginTemplateLoader is accepted: it serves a plugin template only as the bytes its
+     * plugin.json lists. The core loader stays first, so a plugin can add templates but never
+     * replace one of the core, and a page without plugin templates keeps the core loader alone.
      */
-    public function addTemplateNamespace(string $namespace, string $path): void
+    public function addPluginTemplateLoader(PluginTemplateLoader $pluginTemplateLoader): void
     {
-        if (preg_match('/^plugin_[a-z0-9]+(?:-[a-z0-9]+)*$/D', $namespace) !== 1) {
-            throw new \InvalidArgumentException(sprintf(
-                'Template namespace "%s" is refused; a plugin template namespace is "plugin_" and a lower kebab case plugin name.',
-                $namespace,
-            ));
-        }
-
-        $this->filesystemLoader->addPath($path, $namespace);
+        $this->pluginTemplateLoaders[] = $pluginTemplateLoader;
+        $this->twigEnvironment->setLoader(new ChainLoader([$this->filesystemLoader, ...$this->pluginTemplateLoaders]));
     }
 
     /**

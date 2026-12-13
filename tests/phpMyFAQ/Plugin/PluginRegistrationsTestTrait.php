@@ -40,6 +40,25 @@ trait PluginRegistrationsTestTrait
     }
 
     /**
+     * The manifest with the "files" block of its directory as it is now: language files and
+     * templates are plugin code and served only when plugin.json lists them with their hash.
+     */
+    protected function withListedFiles(PluginManifest $manifest): PluginManifest
+    {
+        return PluginManifest::fromArray([
+            'name' => $manifest->name,
+            'version' => $manifest->version,
+            'phpmyfaq' => $manifest->phpMyFaqRange,
+            'entry' => $manifest->entry,
+            'capabilities' => array_map(
+                static fn(PluginCapability $capability): string => $capability->value,
+                $manifest->capabilities,
+            ),
+            'files' => PluginFileHashes::compute($manifest->directory),
+        ], $manifest->directory);
+    }
+
+    /**
      * A manager that counts as loaded and reports exactly these registrations. It never touches
      * the database. Template extension subscribers are NOT wired on it: wiring happens while
      * loading; tests of triggerEvent() use a real manager and PluginFixtures.

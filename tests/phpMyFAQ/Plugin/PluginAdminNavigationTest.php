@@ -42,6 +42,9 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(Translation::class)]
 #[UsesClass(VersionConstraint::class)]
 #[UsesClass(PluginLanguageFiles::class)]
+#[UsesClass(PluginFileHashes::class)]
+#[UsesClass(IncludablePluginFile::class)]
+#[UsesClass(ExcludedFile::class)]
 final class PluginAdminNavigationTest extends TestCase
 {
     use PluginRegistrationsTestTrait;
@@ -262,10 +265,14 @@ final class PluginAdminNavigationTest extends TestCase
             ->setDefaultLanguage('en')
             ->setCurrentLanguage('en')
             ->setMultiByteLanguage();
-        $directory = sys_get_temp_dir() . '/pmf-nav-' . bin2hex(random_bytes(6));
-        mkdir($directory);
+        $directory = sys_get_temp_dir() . '/pmf-nav-' . bin2hex(random_bytes(6)) . '/DemoPlugin';
+        mkdir($directory, 0o777, true);
         file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = '<b onclick=\"x\">Demo & co</b>';\n");
-        Translation::getInstance()->registerPluginTranslations('demo-plugin', $directory);
+        Translation::getInstance()->registerPluginTranslations(
+            'demo-plugin',
+            $directory,
+            \phpMyFAQ\Plugin\ListedPluginManifest::of($directory),
+        );
 
         $handler = new TestHandler();
         $menu = new AdminMenuBuilder();
@@ -291,6 +298,7 @@ final class PluginAdminNavigationTest extends TestCase
 
         unlink($directory . '/language_en.php');
         rmdir($directory);
+        rmdir(dirname($directory));
     }
 }
 

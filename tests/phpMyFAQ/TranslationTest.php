@@ -6,6 +6,7 @@ namespace phpMyFAQ;
 
 use FilesystemIterator;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Plugin\ListedPluginManifest;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -247,7 +248,7 @@ class TranslationTest extends TestCase
             "<?php\n\n\$PMF_LANG['greeting'] = 'Hallo';\n\$PMF_LANG['message'] = 'Willkommen!';\n",
         );
 
-        Translation::getInstance()->registerPluginTranslations('TestPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('TestPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $greeting = Translation::get('plugin.TestPlugin.greeting');
         $this->assertSame('Hallo', $greeting, 'Should return German translation for current language (de)');
@@ -271,7 +272,7 @@ class TranslationTest extends TestCase
             "<?php\n\n\$PMF_LANG['onlyInEnglish'] = 'English only text';\n",
         );
 
-        Translation::getInstance()->registerPluginTranslations('FallbackPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('FallbackPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $value = Translation::get('plugin.FallbackPlugin.onlyInEnglish');
         $this->assertSame(
@@ -302,7 +303,7 @@ class TranslationTest extends TestCase
             "<?php\n\n\$PMF_LANG['testKey'] = 'Test value';\n",
         );
 
-        Translation::getInstance()->registerPluginTranslations('HasPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('HasPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $this->assertTrue(
             Translation::has('plugin.HasPlugin.testKey'),
@@ -324,7 +325,11 @@ class TranslationTest extends TestCase
     public function testRegisterPluginTranslationsWithNonExistentDirectory(): void
     {
         // Should silently skip without throwing exception
-        Translation::getInstance()->registerPluginTranslations('MissingPlugin', '/nonexistent/path');
+        Translation::getInstance()->registerPluginTranslations(
+            'MissingPlugin',
+            '/nonexistent/MissingPlugin',
+            ListedPluginManifest::of('/nonexistent/MissingPlugin'),
+        );
 
         // Verify plugin translations were not registered
         $value = Translation::get('plugin.MissingPlugin.anyKey');
@@ -518,7 +523,7 @@ class TranslationTest extends TestCase
             "<?php\n\n\$PMF_LANG['defaultKey'] = 'English value';\n",
         );
 
-        Translation::getInstance()->registerPluginTranslations('DefaultOnlyPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('DefaultOnlyPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $this->assertTrue(
             Translation::has('plugin.DefaultOnlyPlugin.defaultKey'),
@@ -539,7 +544,7 @@ class TranslationTest extends TestCase
         // File matches the glob pattern (language_*) but not the regex for valid language codes
         file_put_contents($pluginTranslationsDir . '/language_!!!.php', "<?php\n\n\$PMF_LANG['key'] = 'value';\n");
 
-        Translation::getInstance()->registerPluginTranslations('InvalidPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('InvalidPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $this->assertNull(
             Translation::get('plugin.InvalidPlugin.key'),
@@ -598,7 +603,7 @@ class TranslationTest extends TestCase
             "<?php\n\n\$PMF_LANG['currentKey'] = 'German value';\n",
         );
 
-        Translation::getInstance()->registerPluginTranslations('CurrentLangPlugin', $pluginTranslationsDir);
+        Translation::getInstance()->registerPluginTranslations('CurrentLangPlugin', $pluginTranslationsDir, ListedPluginManifest::of($pluginTranslationsDir));
 
         $this->assertTrue(
             Translation::has('plugin.CurrentLangPlugin.currentKey'),

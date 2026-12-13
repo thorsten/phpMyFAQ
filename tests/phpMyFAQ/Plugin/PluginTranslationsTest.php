@@ -64,28 +64,9 @@ final class PluginTranslationsTest extends TestCase
         }
 
         return new PluginRegistrations(
-            manifest: $this->listingItsFiles($manifest),
+            manifest: $this->withListedFiles($manifest),
             translationDirectories: [$manifest->directory . '/translations'],
         );
-    }
-
-    /**
-     * The manifest with the "files" block of its directory as it is now: a language file is plugin
-     * code and included only when plugin.json lists it with its hash.
-     */
-    private function listingItsFiles(PluginManifest $manifest): PluginManifest
-    {
-        return PluginManifest::fromArray([
-            'name' => $manifest->name,
-            'version' => $manifest->version,
-            'phpmyfaq' => $manifest->phpMyFaqRange,
-            'entry' => $manifest->entry,
-            'capabilities' => array_map(
-                static fn(PluginCapability $capability): string => $capability->value,
-                $manifest->capabilities,
-            ),
-            'files' => PluginFileHashes::compute($manifest->directory),
-        ], $manifest->directory);
     }
 
     /**
@@ -284,5 +265,27 @@ final class PluginTranslationsTest extends TestCase
         $stored = new \ReflectionProperty(Translation::class, 'pluginTranslations')->getValue(Translation::getInstance());
         self::assertIsArray($stored);
         self::assertNull($stored['dropped']['de'] ?? null);
+    }
+
+    /**
+     * A plugin language file is included only against its plugin.json: there is no way to register
+     * plugin translations without the manifest.
+     */
+    public function testPluginLanguageFilesCannotBeIncludedWithoutTheManifest(): void
+    {
+        foreach ([
+            new \ReflectionMethod(Translation::class, 'registerPluginTranslations'),
+            new \ReflectionMethod(PluginLanguageFiles::class, 'load'),
+        ] as $method) {
+            $manifest = array_values(array_filter(
+                $method->getParameters(),
+                static fn(\ReflectionParameter $parameter): bool => $parameter->getName() === 'manifest',
+            ))[0] ?? null;
+
+            self::assertNotNull($manifest, $method->getName());
+            self::assertSame(PluginManifest::class, (string) $manifest->getType());
+            self::assertFalse($manifest->allowsNull());
+            self::assertFalse($manifest->isOptional());
+        }
     }
 }

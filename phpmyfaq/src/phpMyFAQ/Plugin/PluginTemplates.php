@@ -26,8 +26,10 @@ use Throwable;
 
 /**
  * Adds the template directories of the loaded plugins to a Twig wrapper, each under the namespace
- * "@plugin_<slug>". Each directory is resolved again against the plugin directory first. A plugin
- * whose slug an earlier plugin owns gets no namespace. Nothing here throws into a page render.
+ * "@plugin_<slug>", through a PluginTemplateLoader: a plugin template is compiled only from the
+ * bytes its plugin.json lists. Each directory is resolved again against the plugin directory
+ * first. A plugin whose slug an earlier plugin owns gets no namespace. Without a plugin template
+ * directory the wrapper keeps the core loader alone. Nothing here throws into a page render.
  */
 final readonly class PluginTemplates
 {
@@ -62,10 +64,15 @@ final readonly class PluginTemplates
     {
         try {
             $resources = new PluginResourcePaths($this->logger);
+            $loader = new PluginTemplateLoader($this->logger);
             foreach ($resources->ownersOfTheirSlug($registrations) as $registration) {
                 foreach ($registration->templatePaths as $stored) {
-                    $this->addDirectory($twigWrapper, $resources, $registration->manifest, $stored);
+                    $this->addDirectory($loader, $resources, $registration->manifest, $stored);
                 }
+            }
+
+            if ($loader->hasDirectories()) {
+                $twigWrapper->addPluginTemplateLoader($loader);
             }
         } catch (Throwable $throwable) {
             $this->logger->error(
@@ -76,7 +83,7 @@ final readonly class PluginTemplates
     }
 
     private function addDirectory(
-        TwigWrapper $twigWrapper,
+        PluginTemplateLoader $loader,
         PluginResourcePaths $resources,
         PluginManifest $manifest,
         string $stored,
@@ -87,7 +94,7 @@ final readonly class PluginTemplates
         }
 
         try {
-            $twigWrapper->addTemplateNamespace('plugin_' . $manifest->slug(), $directory);
+            $loader->addDirectory($manifest, $directory);
         } catch (Throwable $throwable) {
             $resources->refuse($manifest, $stored, $throwable->getMessage());
         }

@@ -64,8 +64,8 @@ final readonly class PluginTranslations
                     Translation::getInstance()->registerPluginTranslations(
                         $registration->manifest->slug(),
                         $directory,
-                        $this->logger,
                         $registration->manifest,
+                        $this->logger,
                     );
                 }
             }

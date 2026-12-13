@@ -208,12 +208,17 @@ final class AbstractAdministrationControllerTest extends TestCase
 
     private function registerDemoPluginLabel(): void
     {
-        $directory = sys_get_temp_dir() . '/pmf-admin-nav-' . bin2hex(random_bytes(6));
-        mkdir($directory);
+        $directory = sys_get_temp_dir() . '/pmf-admin-nav-' . bin2hex(random_bytes(6)) . '/DemoPlugin';
+        mkdir($directory, 0o777, true);
         file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = 'Demo';\n");
-        Translation::getInstance()->registerPluginTranslations('demo-plugin', $directory);
+        Translation::getInstance()->registerPluginTranslations(
+            'demo-plugin',
+            $directory,
+            \phpMyFAQ\Plugin\ListedPluginManifest::of($directory),
+        );
         unlink($directory . '/language_en.php');
         rmdir($directory);
+        rmdir(dirname($directory));
     }
 
     /**

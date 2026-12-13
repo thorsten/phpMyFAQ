@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use Closure;
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -135,10 +136,45 @@ final class PluginFileHashes
      */
     public static function ofPlainFile(string $file, int $maxBytes): string|ExcludedFile
     {
+        return self::throughHandle($file, $maxBytes, static function ($handle) use ($maxBytes): string|ExcludedFile {
+            $context = hash_init('sha256');
+            if (hash_update_stream($context, $handle, $maxBytes + 1) > $maxBytes) {
+                return ExcludedFile::tampered(sprintf('holds more than the %d bytes left of the limit', $maxBytes));
+            }
+
+            return self::PREFIX . hash_final($context);
+        });
+    }
+
+    /**
+     * The bytes of the regular file at this path, read like ofPlainFile() hashes them: never
+     * through a link, at most $maxBytes. A caller that compiles them checks their hash itself.
+     */
+    public static function readPlainFile(string $file, int $maxBytes): string|ExcludedFile
+    {
+        return self::throughHandle($file, $maxBytes, static function ($handle) use ($maxBytes): string|ExcludedFile {
+            $contents = stream_get_contents($handle, $maxBytes + 1);
+
+            return match (true) {
+                $contents === false => ExcludedFile::unavailable('cannot be read'),
+                strlen($contents) > $maxBytes => ExcludedFile::tampered(sprintf(
+                    'holds more than the %d bytes left of the limit',
+                    $maxBytes,
+                )),
+                default => $contents,
+            };
+        });
+    }
+
+    /**
+     * @param Closure(resource): (string|ExcludedFile) $use
+     */
+    private static function throughHandle(string $file, int $maxBytes, Closure $use): string|ExcludedFile
+    {
         set_error_handler(static fn(): bool => true);
 
         try {
-            return self::hashThroughHandle($file, $maxBytes);
+            return self::useHandle($file, $maxBytes, $use);
         } catch (Throwable $throwable) {
             return ExcludedFile::unavailable('cannot be read: ' . $throwable->getMessage());
         } finally {
@@ -154,7 +190,10 @@ final class PluginFileHashes
         return $entry->isReadable() && (DIRECTORY_SEPARATOR === '\\' || $entry->isExecutable());
     }
 
-    private static function hashThroughHandle(string $file, int $maxBytes): string|ExcludedFile
+    /**
+     * @param Closure(resource): (string|ExcludedFile) $use
+     */
+    private static function useHandle(string $file, int $maxBytes, Closure $use): string|ExcludedFile
     {
         clearstatcache(true, $file);
         $before = lstat($file);
@@ -180,12 +219,7 @@ final class PluginFileHashes
                 return ExcludedFile::tampered('was replaced while it was hashed');
             }
 
-            $context = hash_init('sha256');
-            if (hash_update_stream($context, $handle, $maxBytes + 1) > $maxBytes) {
-                return ExcludedFile::tampered(sprintf('holds more than the %d bytes left of the limit', $maxBytes));
-            }
-
-            return self::PREFIX . hash_final($context);
+            return $use($handle);
         } finally {
             fclose($handle);
         }

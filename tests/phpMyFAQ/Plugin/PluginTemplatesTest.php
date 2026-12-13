@@ -43,6 +43,10 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(PluginPaths::class)]
 #[UsesClass(RegistrationRefusal::class)]
 #[UsesClass(NonThrowingLogger::class)]
+#[UsesClass(PluginTemplateLoader::class)]
+#[UsesClass(PluginFileHashes::class)]
+#[UsesClass(IncludablePluginFile::class)]
+#[UsesClass(ExcludedFile::class)]
 final class PluginTemplatesTest extends TestCase
 {
     use PluginRegistrationsTestTrait;
@@ -67,7 +71,10 @@ final class PluginTemplatesTest extends TestCase
         mkdir($manifest->directory . '/templates');
         file_put_contents($manifest->directory . '/templates/' . $file, $contents);
 
-        return new PluginRegistrations(manifest: $manifest, templatePaths: [$manifest->directory . '/templates']);
+        return new PluginRegistrations(
+            manifest: $this->withListedFiles($manifest),
+            templatePaths: [$manifest->directory . '/templates'],
+        );
     }
 
     public function testEveryPluginGetsItsNamespaceOnTheWrapper(): void
@@ -163,5 +170,25 @@ final class PluginTemplatesTest extends TestCase
 
         $this->expectException(\phpMyFAQ\Core\Exception::class);
         $this->twig->loadTemplate('@plugin_busy/hello.twig');
+    }
+
+    public function testATemplateThatDoesNotMatchPluginJsonIsNotFound(): void
+    {
+        $plugin = $this->plugin('Edited', contents: 'listed');
+        file_put_contents($plugin->templatePaths[0] . '/hello.twig', 'edited');
+
+        $this->templates->addTo($this->twig, ['Edited' => $plugin]);
+
+        $this->expectException(\phpMyFAQ\Core\Exception::class);
+        $this->twig->loadTemplate('@plugin_edited/hello.twig');
+    }
+
+    public function testWithoutPluginTemplatesTheWrapperKeepsTheCoreLoaderAlone(): void
+    {
+        $this->templates->addTo($this->twig, []);
+
+        $environment = new \ReflectionProperty(TwigWrapper::class, 'twigEnvironment')->getValue($this->twig);
+        self::assertInstanceOf(\Twig\Environment::class, $environment);
+        self::assertInstanceOf(\Twig\Loader\FilesystemLoader::class, $environment->getLoader());
     }
 }

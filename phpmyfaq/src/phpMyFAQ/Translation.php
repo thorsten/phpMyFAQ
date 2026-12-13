@@ -319,14 +319,14 @@ class Translation
      *
      * @param string $pluginName The key of the plugin store (the plugin slug)
      * @param string $translationsDir Absolute path to plugin's translations directory
-     * @param PluginManifest|null $manifest when given, only the files plugin.json lists with their
-     *     current hash are included
+     * @param PluginManifest $manifest only the files its plugin.json lists with their current hash
+     *     are included
      */
     public function registerPluginTranslations(
         string $pluginName,
         string $translationsDir,
+        PluginManifest $manifest,
         ?LoggerInterface $logger = null,
-        ?PluginManifest $manifest = null,
     ): void {
         $logger ??= new NullLogger();
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $pluginName) !== 1) {
@@ -336,8 +336,8 @@ class Translation
         foreach (PluginLanguageFiles::load(
             $pluginName,
             $translationsDir,
-            $logger,
             $manifest,
+            $logger,
         ) as $langCode => $messages) {
             $this->pluginTranslations[$pluginName][$langCode] = [
                 ...($this->pluginTranslations[$pluginName][$langCode] ?? []),

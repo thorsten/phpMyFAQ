@@ -27,9 +27,9 @@ use Throwable;
  * language_<code>.php with a whitelisted language code are included, each in a scope of its own
  * with its output discarded; a file that throws, has a syntax error or raises a warning is
  * skipped and logged. Only string keys with a string or a list of strings as value are kept.
- * With the manifest of the plugin, a file is included only when plugin.json lists it with the hash
- * it has now (IncludablePluginFile); every v2 plugin passes it. It cannot guard against a file that
- * ends the process (exit) or never returns.
+ * A file is included only when the plugin.json of the plugin lists it with the hash it has now
+ * (IncludablePluginFile); there is no way to include one without the manifest. It cannot guard
+ * against a file that ends the process (exit) or never returns.
  */
 final class PluginLanguageFiles
 {
@@ -39,14 +39,12 @@ final class PluginLanguageFiles
     public static function load(
         string $plugin,
         string $directory,
+        PluginManifest $manifest,
         LoggerInterface $logger,
-        ?PluginManifest $manifest = null,
     ): array {
         $languages = [];
         foreach (self::files($directory) as $langCode => $languageFile) {
-            $languageFile = $manifest instanceof PluginManifest
-                ? self::listed($manifest, $languageFile)
-                : $languageFile;
+            $languageFile = self::listed($manifest, $languageFile);
             if ($languageFile instanceof ExcludedFile) {
                 $logger->warning(
                     sprintf('A translation file of plugin "%s" was skipped: it %s.', $plugin, $languageFile->reason),

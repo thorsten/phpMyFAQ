@@ -3,6 +3,11 @@
 namespace phpMyFAQ\Twig;
 
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Plugin\PluginFileHashes;
+use phpMyFAQ\Plugin\PluginManifest;
+use phpMyFAQ\Plugin\PluginTemplateLoader;
+use Psr\Log\NullLogger;
+use Symfony\Component\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -25,59 +30,84 @@ class TwigWrapperTest extends TestCase
         $this->twigWrapper = new TwigWrapper($this->templatePath);
     }
 
-    public function testAddTemplateNamespaceMakesPluginTemplatesLoadable(): void
+    /**
+     * A plugin directory "DemoPlugin" whose plugin.json lists the given templates below templates/.
+     *
+     * @param array<string, string> $templates
+     * @return array{PluginTemplateLoader, string} the loader and the directory to remove
+     */
+    private function pluginTemplates(array $templates): array
     {
-        $directory = sys_get_temp_dir() . '/pmf-plugin-templates-' . bin2hex(random_bytes(6));
-        mkdir($directory);
-        file_put_contents($directory . '/hello.twig', 'Hello {{ name }}');
+        $root = sys_get_temp_dir() . '/pmf-plugin-templates-' . bin2hex(random_bytes(6));
+        mkdir($root . '/DemoPlugin/templates', 0o777, true);
+        foreach ($templates as $file => $contents) {
+            file_put_contents($root . '/DemoPlugin/templates/' . $file, $contents);
+        }
+
+        $manifest = PluginManifest::fromArray([
+            'name' => 'DemoPlugin',
+            'version' => '1.0.0',
+            'phpmyfaq' => '>=4.0',
+            'entry' => 'phpMyFAQ\\Plugin\\DemoPlugin\\DemoPluginPlugin',
+            'capabilities' => ['templates'],
+            'files' => PluginFileHashes::compute($root . '/DemoPlugin'),
+        ], $root . '/DemoPlugin');
+        $loader = new PluginTemplateLoader(new NullLogger());
+        $loader->addDirectory($manifest, $root . '/DemoPlugin/templates');
+
+        return [$loader, $root];
+    }
+
+    public function testAPluginTemplateLoaderMakesPluginTemplatesLoadable(): void
+    {
+        [$loader, $root] = $this->pluginTemplates(['hello.twig' => 'Hello {{ name }}']);
 
         try {
-            $this->twigWrapper->addTemplateNamespace('plugin_demo-plugin', $directory);
+            $this->twigWrapper->addPluginTemplateLoader($loader);
 
             $this->assertSame(
                 'Hello plugin',
                 $this->twigWrapper->loadTemplate('@plugin_demo-plugin/hello.twig')->render(['name' => 'plugin']),
             );
         } finally {
-            unlink($directory . '/hello.twig');
-            rmdir($directory);
+            new Filesystem()->remove($root);
         }
     }
 
-    public function testAPluginNamespaceCannotReplaceACoreNamespace(): void
+    public function testAPluginTemplateCannotReplaceACoreTemplate(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->twigWrapper->addTemplateNamespace('admin', sys_get_temp_dir());
-    }
+        [$loader, $root] = $this->pluginTemplates(['index.twig' => 'hacked']);
 
-    public function testOnlyAWellFormedPluginNamespaceIsAccepted(): void
-    {
-        foreach (['__main__', 'setup', 'plugin_', 'plugin_Demo', 'plugin_a/b', 'plugin_a b'] as $namespace) {
-            try {
-                $this->twigWrapper->addTemplateNamespace($namespace, sys_get_temp_dir());
-                $this->fail('The namespace "' . $namespace . '" must be refused.');
-            } catch (\InvalidArgumentException) {
-                $this->addToAssertionCount(1);
-            }
+        try {
+            $this->twigWrapper->addPluginTemplateLoader($loader);
+
+            $this->assertStringNotContainsString(
+                'hacked',
+                (string) file_get_contents($this->templatePath . '/default/index.twig'),
+            );
+            $this->assertSame(
+                $this->templatePath . '/default/index.twig',
+                $this->twigWrapper->loadTemplate('index.twig')->getSourceContext()->getPath(),
+            );
+            $this->assertSame('hacked', $this->twigWrapper->loadTemplate('@plugin_demo-plugin/index.twig')->render());
+        } finally {
+            new Filesystem()->remove($root);
         }
     }
 
     public function testAPluginTemplateIsEscapedLikeACoreTemplate(): void
     {
-        $directory = sys_get_temp_dir() . '/pmf-plugin-templates-' . bin2hex(random_bytes(6));
-        mkdir($directory);
-        file_put_contents($directory . '/escape.twig', '{{ value }}');
+        [$loader, $root] = $this->pluginTemplates(['escape.twig' => '{{ value }}']);
 
         try {
-            $this->twigWrapper->addTemplateNamespace('plugin_escape', $directory);
+            $this->twigWrapper->addPluginTemplateLoader($loader);
 
             $this->assertSame(
                 '&lt;b&gt;',
-                $this->twigWrapper->loadTemplate('@plugin_escape/escape.twig')->render(['value' => '<b>']),
+                $this->twigWrapper->loadTemplate('@plugin_demo-plugin/escape.twig')->render(['value' => '<b>']),
             );
         } finally {
-            unlink($directory . '/escape.twig');
-            rmdir($directory);
+            new Filesystem()->remove($root);
         }
     }
 

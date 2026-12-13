@@ -220,15 +220,20 @@ class AdminMenuBuilderTest extends TestCase
 
     public function testThePathAndTheCaptionOfAPluginCannotInjectMarkup(): void
     {
-        $directory = sys_get_temp_dir() . '/pmf-menu-' . bin2hex(random_bytes(6));
-        mkdir($directory);
+        $directory = sys_get_temp_dir() . '/pmf-menu-' . bin2hex(random_bytes(6)) . '/DemoPlugin';
+        mkdir($directory, 0o777, true);
         file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = '<script>alert(1)</script>';\n");
-        Translation::getInstance()->registerPluginTranslations('demo-plugin', $directory);
+        Translation::getInstance()->registerPluginTranslations(
+            'demo-plugin',
+            $directory,
+            \phpMyFAQ\Plugin\ListedPluginManifest::of($directory),
+        );
 
         $actual = $this->instance->addMenuEntry('', 'plugin.demo-plugin.menu', '"><script>x</script>', false);
 
         unlink($directory . '/language_en.php');
         rmdir($directory);
+        rmdir(dirname($directory));
         self::assertSame(
             '<a class="nav-link" href="./&quot;&gt;&lt;script&gt;x&lt;/script&gt;">&lt;script&gt;alert(1)&lt;/script&gt;</a>' . "\n",
             $actual,
