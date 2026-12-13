@@ -49,6 +49,9 @@ class PluginManager
     /** @var array<string, PluginRegistrations> plugin name => what it registered */
     private array $registrations = [];
 
+    /** @var array<string, string> plugin name => why it is active but was not loaded */
+    private array $skipped = [];
+
     private readonly LoggerInterface $logger;
 
     public function __construct(
@@ -107,6 +110,22 @@ class PluginManager
         $this->loadPlugins();
 
         return $this->registrations;
+    }
+
+    /**
+     * The active plugins that were not loaded in this request, with the reason. A plugin that was
+     * deactivated while loading is listed too; faqplugins has its stored reason.
+     *
+     * @return array<string, string> plugin name => why it was not loaded, sorted by name
+     */
+    public function skipped(): array
+    {
+        $this->loadPlugins();
+
+        $skipped = $this->skipped;
+        ksort($skipped, SORT_STRING);
+
+        return $skipped;
     }
 
     /**
@@ -208,6 +227,7 @@ class PluginManager
             }
 
             PluginLoader::forget($installed->name);
+            $this->skipped[$installed->name] = $result->reason;
             $this->isolate($installed->name, static fn() => $failures->refused($installed, $result));
         }
 
@@ -274,6 +294,7 @@ class PluginManager
             $step();
         } catch (Throwable $throwable) {
             PluginLoader::forget($name);
+            $this->skipped[$name] ??= $throwable->getMessage();
             $this->logger->error('An active plugin was skipped.', ['plugin' => $name, 'exception' => $throwable]);
         }
     }
@@ -310,6 +331,7 @@ class PluginManager
     private function skip(string $name, string $reason): void
     {
         PluginLoader::forget($name);
+        $this->skipped[$name] = $reason;
         $this->logger->warning('An active plugin requires a plugin that is not loaded and was skipped.', [
             'plugin' => $name,
             'reason' => $reason,
@@ -338,6 +360,7 @@ class PluginManager
         } catch (StalePluginCode $stalePluginCode) {
             // Not the plugin's fault and repeated until the process restarts: neither counted nor deactivated
             PluginLoader::forget($installed->name);
+            $this->skipped[$installed->name] = $stalePluginCode->getMessage();
             $this->logger->error('An active plugin was skipped: the PHP process has to be restarted.', [
                 'plugin' => $installed->name,
                 'reason' => $stalePluginCode->getMessage(),
@@ -347,6 +370,7 @@ class PluginManager
         } catch (PluginFileRefused $pluginFileRefused) {
             // The entry file does not match plugin.json: as if the stored hash had not matched
             PluginLoader::forget($installed->name);
+            $this->skipped[$installed->name] = $pluginFileRefused->getMessage();
             $failures->refused(
                 $installed,
                 $pluginFileRefused->kind === IntegrityViolationKind::Tampered
@@ -357,6 +381,7 @@ class PluginManager
             return;
         } catch (Throwable $throwable) {
             PluginLoader::forget($installed->name);
+            $this->skipped[$installed->name] = $throwable->getMessage();
             $failures->failed($installed->name, $throwable->getMessage());
 
             return;

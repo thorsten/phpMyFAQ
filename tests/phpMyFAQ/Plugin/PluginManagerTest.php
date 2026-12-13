@@ -557,6 +557,36 @@ final class PluginManagerTest extends TestCase
         $this->assertTrue($this->hasLogged(Level::Warning, 'requires a plugin that is not loaded'));
     }
 
+    /**
+     * The administration shows why a plugin that is active in faqplugins did not load in this
+     * request: a required plugin is not loaded, its code failed, or its files are gone.
+     */
+    public function testTheReasonAnActivePluginWasSkippedIsKeptForThisRequest(): void
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $needsInactive = $this->writePlugin('Aneeds' . $suffix, ['requires' => ['Inactive' . $suffix => '>=1.0']]);
+        $broken = $this->writePlugin('Bbroken' . $suffix, register: 'throw new \RuntimeException("no table");');
+        $gone = $this->writePlugin('Cgone' . $suffix);
+        $healthy = $this->writePlugin('Dhealthy' . $suffix);
+        foreach ([$needsInactive, $broken, $gone, $healthy] as $manifest) {
+            $this->record($manifest, PluginState::Active);
+        }
+
+        new Filesystem()->remove($gone->directory);
+
+        $skipped = $this->manager()->skipped();
+
+        $this->assertSame([$needsInactive->name, $broken->name, $gone->name], array_keys($skipped));
+        $this->assertStringContainsString('requires plugin "Inactive' . $suffix . '"', $skipped[$needsInactive->name]);
+        $this->assertStringContainsString('no table', $skipped[$broken->name]);
+        $this->assertStringContainsString('not found', $skipped[$gone->name]);
+    }
+
+    public function testNothingIsSkippedWithoutActivePlugins(): void
+    {
+        $this->assertSame([], $this->manager()->skipped());
+    }
+
     public function testPluginsThatRequireEachOtherAreSkipped(): void
     {
         $suffix = bin2hex(random_bytes(4));

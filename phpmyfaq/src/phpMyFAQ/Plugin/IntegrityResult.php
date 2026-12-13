@@ -69,6 +69,20 @@ final readonly class IntegrityResult
     }
 
     /**
+     * @return list<string> the descriptions of the violations of one kind
+     */
+    public function violationsOf(IntegrityViolationKind $kind): array
+    {
+        return array_values(array_map(
+            static fn(IntegrityViolation $violation): string => $violation->description,
+            array_filter(
+                $this->violations,
+                static fn(IntegrityViolation $violation): bool => $violation->kind === $kind,
+            ),
+        ));
+    }
+
+    /**
      * The violations joined by semicolons, without their full stops, for the end of a sentence.
      */
     public function describe(): string

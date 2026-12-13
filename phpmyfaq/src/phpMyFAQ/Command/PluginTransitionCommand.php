@@ -22,14 +22,13 @@ namespace phpMyFAQ\Command;
 use Closure;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Plugin\InstalledPlugin;
-use phpMyFAQ\Plugin\LifecycleStep;
 use phpMyFAQ\Plugin\PluginLifecycleActions;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginRegistryUnreadable;
 use phpMyFAQ\Plugin\PluginRepository;
-use phpMyFAQ\Plugin\PluginState;
 use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Plugin\Refusal;
+use phpMyFAQ\Plugin\RefusalAftermath;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -162,34 +161,23 @@ final class PluginTransitionCommand extends Command
             $refusal->detail,
         );
 
-        if ($before instanceof PluginRegistryUnreadable || $after instanceof PluginRegistryUnreadable) {
-            return $message . ' The plugin registry (table faqplugins) could not be read, so the state is unknown.';
-        }
-
-        $stateBefore = $before?->state;
-        $stateAfter = $after?->state;
-        if ($stateBefore === $stateAfter || !$after instanceof InstalledPlugin) {
-            return $message;
-        }
-
-        if (
-            $this->transition === PluginTransition::Deactivate
-            && $stateAfter === PluginState::Deactivated
-            && in_array($refusal->step, [LifecycleStep::Integrity, LifecycleStep::Hook], strict: true)
-        ) {
-            return sprintf(
+        return match (RefusalAftermath::of($this->transition, $refusal, $before, $after)) {
+            RefusalAftermath::StateUnknown => $message
+                . ' The plugin registry (table faqplugins) could not be read, so the state is unknown.',
+            RefusalAftermath::DeactivatedWithoutHook => sprintf(
                 'Plugin "%s" is deactivated, but its hook was not run (refused at step "%s"). %s',
                 $name,
                 $refusal->step->value,
                 $refusal->detail,
-            );
-        }
-
-        return sprintf(
-            '%s The stored state of the plugin changed anyway: it is now %s.',
-            $message,
-            $after->state->value,
-        );
+            ),
+            RefusalAftermath::StateChanged => sprintf(
+                '%s The stored state of the plugin changed anyway: it is now %s.',
+                $message,
+                $after instanceof InstalledPlugin ? $after->state->value : 'unknown',
+            ),
+            // The detail of a refusal at the files step says what to remove by hand
+            RefusalAftermath::Unchanged, RefusalAftermath::UninstalledFilesLeft => $message,
+        };
     }
 
     /**

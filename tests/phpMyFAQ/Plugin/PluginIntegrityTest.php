@@ -450,6 +450,22 @@ final class PluginIntegrityTest extends TestCase
         );
     }
 
+    public function testTheViolationsCanBeReadByKind(): void
+    {
+        $result = IntegrityResult::of(
+            IntegrityViolation::unavailable('a.php is missing'),
+            IntegrityViolation::tampered('b.php was modified'),
+            IntegrityViolation::unavailable('c is unreadable'),
+        );
+
+        self::assertSame(['b.php was modified'], $result->violationsOf(IntegrityViolationKind::Tampered));
+        self::assertSame(
+            ['a.php is missing', 'c is unreadable'],
+            $result->violationsOf(IntegrityViolationKind::Unavailable),
+        );
+        self::assertSame([], IntegrityResult::intact()->violationsOf(IntegrityViolationKind::Tampered));
+    }
+
     public function testTheViolationsAreDescribedInOneSentence(): void
     {
         self::assertSame(
