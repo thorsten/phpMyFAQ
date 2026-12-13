@@ -27,11 +27,14 @@ final class PluginTemplateLoaderTest extends TestCase
 
     private string $cacheDirectory = '';
 
+    private \Monolog\Handler\TestHandler $log;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->cacheDirectory = sys_get_temp_dir() . '/pmf-twig-cache-' . bin2hex(random_bytes(6));
+        $this->log = new \Monolog\Handler\TestHandler();
     }
 
     protected function tearDown(): void
@@ -69,7 +72,7 @@ final class PluginTemplateLoaderTest extends TestCase
      */
     private function twig(PluginManifest $manifest, bool $cache = false): Environment
     {
-        $loader = new PluginTemplateLoader();
+        $loader = new PluginTemplateLoader(new \Monolog\Logger('test', [$this->log]));
         $loader->addDirectory($manifest, $manifest->directory . '/templates');
 
         return new Environment(new PluginAwareTemplateLoader(new ArrayLoader(['core.twig' => 'core']), [$loader]), [
@@ -293,5 +296,55 @@ final class PluginTemplateLoaderTest extends TestCase
 
         $this->expectException(PluginException::class);
         new PluginTemplateLoader()->addDirectory($manifest, sys_get_temp_dir());
+    }
+
+    // ---- a refusal Twig swallows still leaves exactly one record --------------------------------
+
+    private function assertOneRecordFor(string $template): void
+    {
+        self::assertCount(1, $this->log->getRecords());
+        $record = $this->log->getRecords()[0];
+        self::assertSame('A plugin template was not loaded.', $record->message);
+        self::assertSame('Themed', $record->context['plugin'] ?? null);
+        self::assertSame($template, $record->context['template'] ?? null);
+        self::assertStringContainsString('does not match its hash', (string) ($record->context['reason'] ?? ''));
+    }
+
+    public function testAnEditedPartialIncludedWithIgnoreMissingRendersNothingAndIsLoggedOnce(): void
+    {
+        $marker = $this->pluginRoot . '/marker';
+        $manifest = $this->plugin([
+            'page.twig' => "page[{% include '@plugin_themed/partial.twig' ignore missing %}]"
+                . "[{% include '@plugin_themed/partial.twig' ignore missing %}]",
+            'partial.twig' => 'listed partial',
+        ]);
+        file_put_contents($manifest->directory . '/templates/partial.twig', $this->running($marker));
+
+        self::assertSame('page[][]', $this->twig($manifest)->render('@plugin_themed/page.twig'));
+        self::assertFileDoesNotExist($marker);
+        $this->assertOneRecordFor('@plugin_themed/partial.twig');
+    }
+
+    public function testAnEditedPartialSkippedByTheArrayFormIsLoggedOnce(): void
+    {
+        $marker = $this->pluginRoot . '/marker';
+        $manifest = $this->plugin([
+            'page.twig' => "page[{% include ['@plugin_themed/partial.twig', '@plugin_themed/fallback.twig'] %}]",
+            'partial.twig' => 'listed partial',
+            'fallback.twig' => 'fallback',
+        ]);
+        file_put_contents($manifest->directory . '/templates/partial.twig', $this->running($marker));
+
+        self::assertSame('page[fallback]', $this->twig($manifest)->render('@plugin_themed/page.twig'));
+        self::assertFileDoesNotExist($marker);
+        $this->assertOneRecordFor('@plugin_themed/partial.twig');
+    }
+
+    public function testATemplateThatDoesNotExistIsNotLogged(): void
+    {
+        $manifest = $this->plugin(['page.twig' => "page[{% include '@plugin_themed/nothing.twig' ignore missing %}]"]);
+
+        self::assertSame('page[]', $this->twig($manifest)->render('@plugin_themed/page.twig'));
+        self::assertSame([], $this->log->getRecords());
     }
 }

@@ -84,7 +84,7 @@ final class PluginTemplateResponseTest extends TestCase
         }
 
         $directory = $this->writeSealedPlugin('Themed', $files, ['capabilities' => ['templates']]);
-        $loader = new PluginTemplateLoader();
+        $loader = new PluginTemplateLoader($this->configuration->getLogger());
         $loader->addDirectory(PluginManifest::fromFile($directory . '/plugin.json'), $directory . '/templates');
         $twig = new TwigWrapper(PMF_ROOT_DIR . '/assets/templates');
         $twig->addPluginTemplateLoader($loader);
@@ -110,6 +110,14 @@ final class PluginTemplateResponseTest extends TestCase
                 KernelEvents::EXCEPTION,
                 [new PluginTemplateNotFoundListener($container), 'onKernelException'],
                 20,
+            );
+            $dispatcher->addListener(
+                KernelEvents::CONTROLLER_ARGUMENTS,
+                [new PluginTemplateNotFoundListener($container), 'onKernelControllerArguments'],
+            );
+            $dispatcher->addListener(
+                KernelEvents::FINISH_REQUEST,
+                [new PluginTemplateNotFoundListener($container), 'onKernelFinishRequest'],
             );
         }
 
@@ -163,8 +171,10 @@ final class PluginTemplateResponseTest extends TestCase
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         self::assertStringNotContainsString('EDITED-OUTPUT', (string) $response->getContent());
-        self::assertTrue($this->log->hasErrorThatContains('templates/page.twig'));
+        self::assertTrue($this->log->hasErrorThatContains('A plugin template was not loaded.'));
         $context = $this->log->getRecords()[0]->context;
+        self::assertSame('templates/page.twig', $context['file'] ?? null);
+        self::assertStringContainsString('does not match its hash', (string) ($context['reason'] ?? ''));
         self::assertSame('Themed', $context['plugin'] ?? null);
         self::assertSame('@plugin_themed/page.twig', $context['template'] ?? null);
         self::assertSame('plugin.themed.page', $context['route'] ?? null);
@@ -196,7 +206,31 @@ final class PluginTemplateResponseTest extends TestCase
             '@plugin_themed/page.twig',
         )->render([]);
 
-        self::assertSame(Response::HTTP_NOT_FOUND, $this->handle(api: true)->getStatusCode());
+        $response = $this->handle(api: true);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertStringNotContainsString('EDITED-OUTPUT', (string) $response->getContent());
+        self::assertStringNotContainsString('templates/page.twig', (string) $response->getContent());
+        self::assertStringNotContainsString($this->pluginRoot, (string) $response->getContent());
+    }
+
+    /**
+     * The loader does not log a template that does not exist; the request that ends in it does,
+     * once, with the same shape.
+     */
+    public function testAPluginTemplateThatDoesNotExistIsNotFoundAndLoggedOnceByTheRequest(): void
+    {
+        $twig = $this->twigWithPlugin(['page.twig' => 'listed page']);
+        TemplateRenderingController::$render = static fn(): string => $twig
+            ->loadTemplate('@plugin_themed/nothing.twig')
+            ->render([]);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $this->handle()->getStatusCode());
+        self::assertCount(1, $this->log->getRecords());
+        $record = $this->log->getRecords()[0];
+        self::assertSame(PluginTemplateRefused::LOG_MESSAGE, $record->message);
+        self::assertSame('it was not found', $record->context['reason'] ?? null);
+        self::assertSame('plugin.themed.page', $record->context['route'] ?? null);
     }
 
     public function testAMissingCoreTemplateKeepsItsResponse(): void

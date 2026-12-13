@@ -20,8 +20,11 @@ declare(strict_types=1);
 namespace phpMyFAQ\EventListener;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\PluginTemplateLoader;
 use phpMyFAQ\Plugin\PluginTemplateRefused;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
@@ -30,8 +33,10 @@ use Throwable;
  * A plugin template that is not found or does not match plugin.json is an integrity failure, and
  * an integrity failure is never a server error: the request answers like a plugin controller that
  * cannot be loaded. The refusal may arrive as it is, wrapped by TwigWrapper::loadTemplate() into a
- * Core\Exception, or wrapped by Twig; the chain of previous exceptions is searched. It is logged
- * once, with plugin, template, file and route, and replaced by a NotFoundHttpException, which the
+ * Core\Exception, or wrapped by Twig; the chain of previous exceptions is searched. Unless the
+ * loader logged it already, it is logged here with a fixed message and the plugin, template, file,
+ * reason and route as context; either way there is one record. It is replaced by a
+ * NotFoundHttpException, which the
  * API and the web exception listeners answer in every context. Every other exception, a missing
  * core template included, passes unchanged.
  */
@@ -52,7 +57,10 @@ final readonly class PluginTemplateNotFoundListener
             return;
         }
 
-        $this->report($refused, $event->getRequest()->attributes->get('_route'));
+        if ($refused->claimLog()) {
+            $this->report($refused, self::routeOf($event->getRequest()));
+        }
+
         $event->setThrowable(new NotFoundHttpException('The page was not found.', $refused));
     }
 
@@ -70,20 +78,35 @@ final readonly class PluginTemplateNotFoundListener
         return null;
     }
 
-    private function report(PluginTemplateRefused $refused, mixed $route): void
+    /**
+     * Gives the plugin template loader the route of the request for its log records.
+     */
+    public function onKernelControllerArguments(ControllerArgumentsEvent $event): void
     {
-        $context = [
-            'plugin' => $refused->plugin,
-            'template' => $refused->template,
-            'file' => $refused->relativePath,
-            'route' => is_string($route) ? $route : null,
-        ];
+        PluginTemplateLoader::setRequestRoute(self::routeOf($event->getRequest()));
+    }
+
+    private static function routeOf(Request $request): ?string
+    {
+        $route = $request->attributes->getString('_route');
+
+        return $route === '' ? null : $route;
+    }
+
+    public function onKernelFinishRequest(): void
+    {
+        PluginTemplateLoader::setRequestRoute(null);
+    }
+
+    private function report(PluginTemplateRefused $refused, ?string $route): void
+    {
+        $context = $refused->logContext($route);
 
         try {
             $configuration = $this->container->get('phpmyfaq.configuration');
             $logged = $configuration instanceof Configuration;
             if ($logged) {
-                $configuration->getLogger()->error($refused->getMessage(), $context);
+                $configuration->getLogger()->error(PluginTemplateRefused::LOG_MESSAGE, $context);
             }
         } catch (Throwable) {
             $logged = false;

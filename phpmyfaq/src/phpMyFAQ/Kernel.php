@@ -335,6 +335,14 @@ class Kernel implements HttpKernelInterface
         // A plugin template that is not served answers "not found" in every context, never a 500
         $pluginTemplateNotFoundListener = new PluginTemplateNotFoundListener($container);
         $dispatcher->addListener(KernelEvents::EXCEPTION, [$pluginTemplateNotFoundListener, 'onKernelException'], 20);
+        $dispatcher->addListener(KernelEvents::CONTROLLER_ARGUMENTS, [
+            $pluginTemplateNotFoundListener,
+            'onKernelControllerArguments',
+        ]);
+        $dispatcher->addListener(KernelEvents::FINISH_REQUEST, [
+            $pluginTemplateNotFoundListener,
+            'onKernelFinishRequest',
+        ]);
 
         // API exception listener — converts exceptions to RFC 7807 JSON (priority 0)
         $configurationService = $container->has('phpmyfaq.configuration')

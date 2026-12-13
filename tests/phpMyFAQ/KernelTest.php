@@ -83,6 +83,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(LanguageListener::class)]
 #[UsesClass(ObjectCheckListener::class)]
 #[UsesClass(PluginTemplateNotFoundListener::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginTemplateLoader::class)]
 #[UsesClass(RouterListener::class)]
 #[UsesClass(SecurityHeadersListener::class)]
 #[UsesClass(Strings::class)]

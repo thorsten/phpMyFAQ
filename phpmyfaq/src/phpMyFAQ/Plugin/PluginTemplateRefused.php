@@ -28,6 +28,11 @@ use Twig\Error\LoaderError;
  */
 final class PluginTemplateRefused extends LoaderError
 {
+    /** The message of every log record of a refusal; the details are in its context. */
+    public const string LOG_MESSAGE = 'A plugin template was not loaded.';
+
+    private bool $logged = false;
+
     /**
      * @param string $plugin the plugin name, "" when no active plugin owns the namespace
      * @param string $relativePath the path relative to the plugin directory, "" when there is none
@@ -43,6 +48,36 @@ final class PluginTemplateRefused extends LoaderError
             $template,
             $relativePath === '' ? $reason : sprintf('"%s" %s', $relativePath, $reason),
         ));
+    }
+
+    /**
+     * True the first time only: whoever notices the refusal first logs it, nobody logs it twice.
+     */
+    public function claimLog(): bool
+    {
+        if ($this->logged) {
+            return false;
+        }
+
+        $this->logged = true;
+
+        return true;
+    }
+
+    /**
+     * The context of the log record: a stable shape, whatever Twig adds to the message.
+     *
+     * @return array{plugin: string, template: string, file: string, reason: string, route: ?string}
+     */
+    public function logContext(?string $route): array
+    {
+        return [
+            'plugin' => $this->plugin,
+            'template' => $this->template,
+            'file' => $this->relativePath,
+            'reason' => $this->reason,
+            'route' => $route,
+        ];
     }
 
     public static function notFound(string $template, string $plugin = ''): self
