@@ -3243,4 +3243,31 @@ final class GroupControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([1, 2], $this->memberIdsOfTestGroup());
     }
+
+    /**
+     * An account that does not load as one account is left out instead of repeating the account
+     * loaded before it. An account row the user table answers twice for stands in for an account
+     * that vanishes between the two reads.
+     *
+     * @throws \Exception
+     */
+    public function testListUsersLeavesOutAnAccountThatDoesNotLoad(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedMemberOfTestGroup(77, 'active', 0);
+        $this->seedMemberOfTestGroup(79, 'active', 0);
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser RENAME TO faquser_stored'));
+        self::assertNotFalse($this->dbHandle->query(
+            'CREATE VIEW faquser AS SELECT * FROM faquser_stored UNION ALL SELECT * FROM faquser_stored WHERE user_id = 79',
+        ));
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createAuthenticatedContainer(isSuperAdmin: true));
+
+        $response = $controller->listUsers();
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1, 77], array_column($payload, 'user_id'));
+    }
 }
