@@ -59,10 +59,10 @@ final readonly class FaqCreated implements DomainEvent
     public static function fromArray(array $payload): static
     {
         return new self(
-            faqId: (int) ($payload['faqId'] ?? 0),
-            language: (string) ($payload['language'] ?? ''),
-            solutionId: (int) ($payload['solutionId'] ?? 0),
-            status: FaqStatus::tryFrom((string) ($payload['status'] ?? '')) ?? FaqStatus::Draft,
+            faqId: self::intFrom($payload, 'faqId'),
+            language: self::stringFrom($payload, 'language'),
+            solutionId: self::intFrom($payload, 'solutionId'),
+            status: self::enumFrom($payload, 'status', FaqStatus::cases()),
             occurredAt: self::occurredAtFrom($payload),
         );
     }

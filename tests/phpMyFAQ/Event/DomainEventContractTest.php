@@ -66,15 +66,38 @@ final class DomainEventContractTest extends TestCase
         $this->assertSame($payload, $event::fromArray($payload)->toArray());
     }
 
-    #[DataProvider('events')]
-    public function testAnEventWithoutAGivenTimeOccurredNow(DomainEvent $event): void
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function brokenKeys(): iterable
     {
-        $payload = $event->toArray();
-        unset($payload['occurredAt']);
+        yield 'missing key' => ['faqId', null];
+        yield 'wrong type' => ['faqId', 'seven'];
+        yield 'unknown status' => ['status', 'archived'];
+        yield 'malformed time' => ['occurredAt', 'garbage'];
+        yield 'time of wrong type' => ['occurredAt', 12345];
+    }
 
-        $before = time();
-        $restored = $event::fromArray($payload);
+    #[DataProvider('brokenKeys')]
+    public function testAnInvalidPayloadIsRejected(string $key, mixed $value): void
+    {
+        $payload = EventSamples::all()[0]->toArray();
+        if ($key === 'faqId' && $value === null) {
+            unset($payload[$key]);
+        } else {
+            $payload[$key] = $value;
+        }
 
-        $this->assertGreaterThanOrEqual($before, $restored->occurredAt()->getTimestamp());
+        $this->expectException(InvalidEventPayload::class);
+        $this->expectExceptionMessage('"' . $key . '"');
+
+        EventSamples::all()[0]::fromArray($payload);
+    }
+
+    public function testTheMessageNamesTheEvent(): void
+    {
+        $this->expectExceptionMessage('Event "faq.created"');
+
+        EventSamples::all()[0]::fromArray([]);
     }
 }

@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Event;
 
+use BackedEnum;
 use DateTimeImmutable;
 
 /**
@@ -35,13 +36,77 @@ trait RecordsOccurrence
 
     /**
      * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
      */
     private static function occurredAtFrom(array $payload): DateTimeImmutable
     {
-        $occurredAt = is_string($payload['occurredAt'] ?? null)
-            ? DateTimeImmutable::createFromFormat(DATE_ATOM, $payload['occurredAt'])
-            : false;
+        $value = self::stringFrom($payload, 'occurredAt');
+        $occurredAt = DateTimeImmutable::createFromFormat(DATE_ATOM, $value);
 
-        return $occurredAt instanceof DateTimeImmutable ? $occurredAt : new DateTimeImmutable();
+        return $occurredAt instanceof DateTimeImmutable
+            ? $occurredAt
+            : throw InvalidEventPayload::unknownValue(self::eventName(), 'occurredAt', $value);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
+     */
+    private static function intFrom(array $payload, string $key): int
+    {
+        self::requireKey($payload, $key);
+
+        return is_int($payload[$key])
+            ? $payload[$key]
+            : throw InvalidEventPayload::wrongType(self::eventName(), $key, 'int');
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
+     */
+    private static function stringFrom(array $payload, string $key): string
+    {
+        self::requireKey($payload, $key);
+
+        return is_string($payload[$key])
+            ? $payload[$key]
+            : throw InvalidEventPayload::wrongType(self::eventName(), $key, 'string');
+    }
+
+    /**
+     * @template T of BackedEnum
+     * @param array<string, mixed> $payload
+     * @param list<T> $cases the cases of the enum, e.g. FaqStatus::cases()
+     * @return T
+     * @throws InvalidEventPayload
+     */
+    private static function enumFrom(array $payload, string $key, array $cases): BackedEnum
+    {
+        $value = self::stringFrom($payload, $key);
+
+        foreach ($cases as $case) {
+            if ($case->value === $value) {
+                return $case;
+            }
+        }
+
+        throw InvalidEventPayload::unknownValue(self::eventName(), $key, $value);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @throws InvalidEventPayload
+     */
+    private static function requireKey(array $payload, string $key): void
+    {
+        if (!array_key_exists($key, $payload)) {
+            throw InvalidEventPayload::missing(self::eventName(), $key);
+        }
+    }
+
+    private static function eventName(): string
+    {
+        return (string) constant(static::class . '::NAME');
     }
 }
