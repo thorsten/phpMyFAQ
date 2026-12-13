@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use Monolog\Handler\TestHandler;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Auth\AuthException;
@@ -1390,6 +1391,49 @@ final class UserControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertNull($this->sessionIdOfUser($managedUserId));
+    }
+
+    /**
+     * The rights are written when the session of the account cannot be ended, so the answer stays
+     * the success it was and the failure is logged.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateUserRightsLogsASessionThatCannotBeEnded(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser();
+        $this->dbHandle->query(sprintf(
+            "UPDATE faquser SET session_id = 'managed-session' WHERE user_id = %d",
+            $managedUserId,
+        ));
+        self::assertNotFalse($this->dbHandle->query(
+            'CREATE TRIGGER refuse_session_end BEFORE UPDATE OF session_id ON faquser '
+            . "WHEN NEW.session_id IS NULL BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+        $logHandler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($logHandler);
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-user-rights');
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->updateUserRights($this->jsonRequest([
+            'csrfToken' => $token,
+            'userId' => $managedUserId,
+            'userRights' => [1],
+        ]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('managed-session', $this->sessionIdOfUser($managedUserId));
+        self::assertTrue($logHandler->hasErrorThatContains(sprintf(
+            'Terminating session of user %d failed',
+            $managedUserId,
+        )));
     }
 
     /**
