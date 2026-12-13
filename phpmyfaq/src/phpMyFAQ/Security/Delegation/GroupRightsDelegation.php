@@ -260,11 +260,6 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused($verdict);
         }
 
-        $verdict = $this->addsExistingAccountsOnly($currentMemberIds, $memberIds);
-        if (!$verdict->isAllowed()) {
-            return DelegationOutcome::refused($verdict);
-        }
-
         // Only what changes is written: a kept member's row is never touched, so it cannot be lost
         // when another write fails. Every write is tried, even after one fails.
         $written = [
@@ -285,14 +280,13 @@ final class GroupRightsDelegation
     }
 
     /**
-     * A non-superadmin neither adds a superadmin or protected account to the group nor removes one
-     * from it. Members the save keeps are not judged. The current members are the one list the
+     * Judges a change of the member list: the members the save removes first, then the members it
+     * adds. Members the save keeps are not judged. The current members are the one list the
      * change is written against, read through the store.
      *
-     * Fails closed for a member the save removes: the member query joins the user table, so the
-     * account exists, and if it does not load, its privilege cannot be proven. A member the save
-     * adds that does not load is skipped here only because addsExistingAccountsOnly(), asked right
-     * after this method, refuses it; keep that order.
+     * A non-superadmin neither adds a superadmin or protected account to the group nor removes
+     * one from it, and needs an acting permission object that supports groups to change members
+     * at all.
      *
      * @param array<int> $currentMemberIds the members the group has
      * @param array<int> $memberIds        the members the group is to have
@@ -302,12 +296,7 @@ final class GroupRightsDelegation
         array $currentMemberIds,
         array $memberIds,
     ): DelegationVerdict {
-        if ($delegator->isSuperAdmin) {
-            return DelegationVerdict::allowed();
-        }
-
-        $acting = $delegator->permission();
-        if (!$acting instanceof MediumPermission) {
+        if (!$delegator->isSuperAdmin && !$delegator->permission() instanceof MediumPermission) {
             return DelegationVerdict::refused(Refusal::GroupSupportMissing);
         }
 
@@ -319,12 +308,7 @@ final class GroupRightsDelegation
         }
 
         foreach (array_diff($memberIds, $currentMemberIds) as $addedMemberId) {
-            $member = new User($this->configuration);
-            if (!$member->getUserById((int) $addedMemberId, allowBlockedUsers: true)) {
-                continue;
-            }
-
-            $verdict = $this->rule->mayTouchAccount($delegator, $member->isSuperAdmin(), $member->getStatus());
+            $verdict = $this->mayAddMember($delegator, (int) $addedMemberId);
             if (!$verdict->isAllowed()) {
                 return $verdict;
             }
@@ -334,11 +318,17 @@ final class GroupRightsDelegation
     }
 
     /**
-     * Whether the acting user may take an existing member out of the group. A member that does not
-     * load cannot be proven ordinary, so it counts as privileged.
+     * Whether the acting user may take an existing member out of the group. Fails closed: the
+     * member query joins the user table, so the account exists, and a member that does not load
+     * cannot be proven ordinary, so it counts as privileged. Removing a leftover membership of an
+     * account that no longer exists stays allowed, because the member list never names one.
      */
     private function mayTouchMember(Delegator $delegator, int $memberId): DelegationVerdict
     {
+        if ($delegator->isSuperAdmin) {
+            return DelegationVerdict::allowed();
+        }
+
         $member = new User($this->configuration);
         if (!$member->getUserById($memberId, allowBlockedUsers: true)) {
             return DelegationVerdict::refused(Refusal::TargetPrivileged);
@@ -348,24 +338,24 @@ final class GroupRightsDelegation
     }
 
     /**
-     * Every member the save adds has to be an existing account: a membership written for an id
-     * that loads no account would be inherited by an account created with that id later. This is
-     * a rule of data integrity, not of privilege, so it binds a superadmin as well. Removing a
-     * leftover membership of an account that no longer exists stays allowed.
-     *
-     * @param array<int> $currentMemberIds the members the group has
-     * @param array<int> $memberIds        the members the group is to have
+     * Whether the acting user may add the account $memberId to the group, judged on one load of
+     * it. The account has to exist: a membership written for an id that loads no account would be
+     * inherited by an account created with that id later. This is a rule of data integrity, not
+     * of privilege, so it binds a superadmin as well. A non-superadmin may add an account only
+     * when it is neither a superadmin nor protected.
      */
-    private function addsExistingAccountsOnly(array $currentMemberIds, array $memberIds): DelegationVerdict
+    private function mayAddMember(Delegator $delegator, int $memberId): DelegationVerdict
     {
-        foreach (array_diff($memberIds, $currentMemberIds) as $memberId) {
-            $member = new User($this->configuration);
-            if (!$member->getUserById((int) $memberId, allowBlockedUsers: true)) {
-                return DelegationVerdict::refused(Refusal::AccountUnknown);
-            }
+        $member = new User($this->configuration);
+        if (!$member->getUserById($memberId, allowBlockedUsers: true)) {
+            return DelegationVerdict::refused(Refusal::AccountUnknown);
         }
 
-        return DelegationVerdict::allowed();
+        if ($delegator->isSuperAdmin) {
+            return DelegationVerdict::allowed();
+        }
+
+        return $this->rule->mayTouchAccount($delegator, $member->isSuperAdmin(), $member->getStatus());
     }
 
     /**
