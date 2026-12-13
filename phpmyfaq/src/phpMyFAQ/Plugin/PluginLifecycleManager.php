@@ -543,7 +543,8 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
     }
 
     /**
-     * Runs the migrations that are not applied yet and makes sure the plugin's rights exist.
+     * Runs the migrations that are not applied yet, makes sure the plugin's rights exist and
+     * writes the default of every registered setting that has no value yet.
      */
     private function prepareDatabase(LoadedPlugin $loaded): ?LifecycleOutcome
     {
@@ -563,6 +564,13 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
                     $loaded->manifest->name,
                 ));
             }
+        }
+
+        if (!new PluginSettings($this->configuration)->installDefaults($loaded->registrations)) {
+            return LifecycleOutcome::refused(LifecycleStep::Settings, sprintf(
+                'The default settings of plugin "%s" could not be written. Run the transition again.',
+                $loaded->manifest->name,
+            ));
         }
 
         return null;

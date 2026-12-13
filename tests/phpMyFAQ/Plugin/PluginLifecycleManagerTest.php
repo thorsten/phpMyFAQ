@@ -1578,4 +1578,115 @@ final class PluginLifecycleManagerTest extends TestCase
 
         $this->assertFalse($this->tableExists($old));
     }
+
+    // ---- settings (task 3.6) ---------------------------------------------------------------
+
+    private function writePluginWithSettings(string $name): PluginManifest
+    {
+        $slug = PluginManifest::slugOf($name);
+
+        return $this->writePlugin(
+            $name,
+            register: <<<PHP
+                \$registrar->addSetting(new \\phpMyFAQ\\Plugin\\PluginSetting('threshold', '5', 'plugin.{$slug}.threshold'));
+                if (is_file(__DIR__ . '/second.flag')) {
+                    \$registrar->addSetting(new \\phpMyFAQ\\Plugin\\PluginSetting('extra', '7', 'plugin.{$slug}.extra'));
+                }
+                PHP,
+            hooks: ['install' => '$context->saveSetting(\'seen\', (string) $context->setting(\'threshold\'));'],
+        );
+    }
+
+    private function unblockWrites(): void
+    {
+        $db = $this->configuration->getDb();
+        foreach ($db->fetchAll($db->query("SELECT name FROM sqlite_master WHERE type = 'trigger'")) as $row) {
+            $db->query('DROP TRIGGER ' . $row->name);
+        }
+    }
+
+    public function testInstallWritesTheDefaultsOfRegisteredSettingsBeforeTheInstallHookRuns(): void
+    {
+        $name = $this->uniquePluginName();
+        $slug = PluginManifest::slugOf($name);
+        $this->writePluginWithSettings($name);
+
+        $this->assertDone($this->manager()->install($name));
+
+        $settings = new PluginSettings($this->configuration);
+        $this->assertSame('5', $settings->get($slug, 'threshold'));
+        $this->assertSame('5', $settings->get($slug, 'seen'), 'the install hook ran before the defaults were written');
+    }
+
+    public function testInstallStopsAtAFailingSettingBeforeTheHookAndCanBeRepeated(): void
+    {
+        $name = $this->uniquePluginName();
+        $slug = PluginManifest::slugOf($name);
+        $this->writePluginWithSettings($name);
+        $this->blockWrites('faqconfig', 'INSERT', "WHEN NEW.config_name = 'plugin.{$slug}.threshold'");
+
+        $outcome = $this->manager()->install($name);
+
+        $this->assertRefused(LifecycleStep::Settings, $outcome, $name);
+        $this->assertNull($this->repository->find($name));
+        $this->assertNull(new PluginSettings($this->configuration)->get($slug, 'seen'), 'the hook did not run');
+
+        $this->unblockWrites();
+
+        $this->assertDone($this->manager()->install($name));
+        $this->assertSame('5', new PluginSettings($this->configuration)->get($slug, 'seen'));
+    }
+
+    public function testAThrowingSettingWriteIsReportedAsAFailedSettingsStep(): void
+    {
+        $this->useThrowingDriver();
+        $name = $this->uniquePluginName();
+        $slug = PluginManifest::slugOf($name);
+        $this->writePluginWithSettings($name);
+        $this->blockWrites('faqconfig', 'INSERT', "WHEN NEW.config_name = 'plugin.{$slug}.threshold'");
+
+        $this->assertRefused(LifecycleStep::Settings, $this->manager()->install($name));
+        $this->assertNull($this->repository->find($name));
+    }
+
+    public function testAnUpdateKeepsTheValuesTheAdministratorSavedAndAddsNewDefaults(): void
+    {
+        $name = $this->uniquePluginName();
+        $slug = PluginManifest::slugOf($name);
+        $manifest = $this->writePluginWithSettings($name);
+        $this->assertDone($this->manager()->install($name));
+        $settings = new PluginSettings($this->configuration);
+        $settings->save($slug, 'threshold', '');
+        touch($manifest->directory . '/second.flag');
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->assertDone($this->manager()->update($name));
+
+        $this->assertSame('', $settings->get($slug, 'threshold'));
+        $this->assertSame('7', $settings->get($slug, 'extra'));
+    }
+
+    public function testAFailingSettingInAnUpdateDeactivatesAnActivePluginAndTheUpdateCanBeRepeated(): void
+    {
+        $name = $this->uniquePluginName();
+        $slug = PluginManifest::slugOf($name);
+        $manifest = $this->writePluginWithSettings($name);
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        touch($manifest->directory . '/second.flag');
+        $this->writeManifest($name, ['version' => '1.1.0']);
+        $this->blockWrites('faqconfig', 'INSERT', "WHEN NEW.config_name = 'plugin.{$slug}.extra'");
+
+        $outcome = $this->manager()->update($name);
+
+        $this->assertRefused(LifecycleStep::Settings, $outcome, 'deactivated');
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+
+        $this->unblockWrites();
+
+        $this->assertDone($this->manager()->update($name));
+        $this->assertSame('7', new PluginSettings($this->configuration)->get($slug, 'extra'));
+        $this->assertSame('1.1.0', $this->repository->find($name)?->version);
+    }
 }

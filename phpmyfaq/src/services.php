@@ -202,6 +202,7 @@ use phpMyFAQ\Plugin\PluginLifecycleManager;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Plugin\PluginServices;
+use phpMyFAQ\Plugin\PluginSettings;
 use phpMyFAQ\Push\PushSubscriptionRepository;
 use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
@@ -860,6 +861,9 @@ return static function (ContainerConfigurator $container): void {
         ->set('phpmyfaq.plugin.services', PluginServices::class)
         ->factory([PluginServices::class, 'fromConfiguration'])
         ->args([service('phpmyfaq.configuration'), service('service_container')]);
+    $services->set('phpmyfaq.plugin.settings', PluginSettings::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
     $services->set('phpmyfaq.plugin.repository', PluginRepository::class)->args([
         service('phpmyfaq.configuration'),
         service('phpmyfaq.logger'),

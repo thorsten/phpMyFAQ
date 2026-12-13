@@ -33,7 +33,7 @@ final readonly class PluginSetting
         public string $labelKey,
         public PluginSettingType $type = PluginSettingType::Text,
     ) {
-        if (preg_match('/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/D', $key) !== 1) {
+        if (preg_match(PluginSettings::KEY_PATTERN, $key) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 'The setting key "%s" is invalid: a key starts with a letter and consists of up to 64 letters, digits, ".", "_" and "-".',
                 $key,

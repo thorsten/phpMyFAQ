@@ -25,8 +25,6 @@ use Psr\Log\LoggerInterface;
 
 final readonly class DatabasePluginContext implements PluginContext
 {
-    private const string KEY_PATTERN = '/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/D';
-
     public function __construct(
         private Configuration $configuration,
         private PluginManifest $manifest,
@@ -78,7 +76,7 @@ final readonly class DatabasePluginContext implements PluginContext
 
     private function storedKey(string $key): string
     {
-        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
+        if (preg_match(PluginSettings::KEY_PATTERN, $key) !== 1) {
             throw new InvalidArgumentException(sprintf(
                 'Plugin "%s" uses the invalid setting key "%s": a key starts with a letter and consists of up to 64 letters, digits, ".", "_" and "-".',
                 $this->manifest->name,
