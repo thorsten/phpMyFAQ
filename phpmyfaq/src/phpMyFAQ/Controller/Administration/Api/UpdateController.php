@@ -299,7 +299,10 @@ final class UpdateController extends AbstractController
         try {
             if ($this->update->applyUpdates()) {
                 $this->configuration->set('main.maintenanceMode', 'false');
-                return new JsonResponse(['success' => 'Database successfully updated.'], Response::HTTP_OK);
+                return new JsonResponse([
+                    'success' => 'Database successfully updated.',
+                    ...$this->deactivatedPluginsNotice(),
+                ], Response::HTTP_OK);
             }
 
             $this->configuration->set('main.maintenanceMode', 'false');
@@ -361,5 +364,27 @@ final class UpdateController extends AbstractController
         }
 
         return $request->headers->get('Origin') === $request->getSchemeAndHttpHost();
+    }
+
+    /**
+     * The plugins the update deactivated because they do not support the new version. Their
+     * names come from faqplugins; the page that shows the warning shows it as text.
+     *
+     * @return array{deactivatedPlugins?: list<string>, warning?: string}
+     */
+    private function deactivatedPluginsNotice(): array
+    {
+        $deactivatedPlugins = $this->update->getDeactivatedPlugins();
+        if ($deactivatedPlugins === []) {
+            return [];
+        }
+
+        return [
+            'deactivatedPlugins' => $deactivatedPlugins,
+            'warning' => sprintf(
+                Translation::getString(key: 'msgPluginsDeactivatedByUpdate'),
+                implode(', ', $deactivatedPlugins),
+            ),
+        ];
     }
 }

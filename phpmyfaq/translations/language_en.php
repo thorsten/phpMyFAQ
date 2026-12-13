@@ -1546,7 +1546,6 @@ $PMF_LANG['msgPluginNeedsMigrationInfo'] = 'This plugin has no plugin.json and i
 $PMF_LANG['msgPluginMissingFilesInfo'] = 'The plugin directory no longer exists. Uninstall the plugin to remove its data.';
 $PMF_LANG['msgPluginInstalledVersion'] = 'installed: %s';
 $PMF_LANG['msgPluginDeactivatedNotice'] = 'The plugin "%s" is deactivated: %s';
-$PMF_LANG['msgPluginsDeactivatedByUpdate'] = 'These plugins do not support the new phpMyFAQ version and were deactivated: %s';
 $PMF_LANG['msgPluginTransitionInstall'] = 'Install';
 $PMF_LANG['msgPluginTransitionActivate'] = 'Activate';
 $PMF_LANG['msgPluginTransitionDeactivate'] = 'Deactivate';

@@ -456,6 +456,64 @@ final class UpdateControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testUpdateDatabaseNamesThePluginsTheUpdateDeactivated(): void
+    {
+        $update = $this->createMock(Update::class);
+        $update->method('applyUpdates')->willReturn(true);
+        $update->method('getDeactivatedPlugins')->willReturn(['ReadingTime', 'Sample']);
+
+        $payload = $this->updateDatabasePayload($update);
+
+        self::assertSame('Database successfully updated.', $payload['success']);
+        self::assertSame(['ReadingTime', 'Sample'], $payload['deactivatedPlugins']);
+        self::assertSame(
+            'These plugins do not support this phpMyFAQ version and were deactivated: ReadingTime, Sample. '
+            . 'Update them, then activate them again.',
+            $payload['warning'],
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateDatabaseAddsNothingWhenNoPluginWasDeactivated(): void
+    {
+        $update = $this->createMock(Update::class);
+        $update->method('applyUpdates')->willReturn(true);
+        $update->method('getDeactivatedPlugins')->willReturn([]);
+
+        self::assertSame(['success' => 'Database successfully updated.'], $this->updateDatabasePayload($update));
+    }
+
+    /**
+     * @return array<string, mixed>
+     * @throws \Exception
+     */
+    private function updateDatabasePayload(Update $update): array
+    {
+        $controller = new UpdateController(
+            $this->createStub(Upgrade::class),
+            $this->createStub(RemoteApiClient::class),
+            $update,
+            $this->createStub(EnvironmentConfigurator::class),
+        );
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+
+        $response = $controller->updateDatabase(new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $this->createValidUpdatePackageToken($session),
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testCleanUpReturnsSuccessForAuthenticatedUser(): void
     {
         $upgrade = $this->createMock(Upgrade::class);
