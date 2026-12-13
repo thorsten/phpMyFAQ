@@ -74,4 +74,29 @@ class AttachmentCollection
 
         return $breadCrumbs;
     }
+
+    /**
+     * Returns the IDs of all attachments that are stored encrypted.
+     *
+     * @return list<int>
+     */
+    public function getEncryptedAttachmentIds(): array
+    {
+        $db = $this->configuration->getDb();
+        $result = $db->query(sprintf(
+            'SELECT id FROM %sfaqattachment WHERE encrypted = 1 ORDER BY id',
+            Database::getTablePrefix(),
+        ));
+
+        if ($result === false) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($db->fetchAll($result) ?? [] as $row) {
+            $ids[] = (int) $row->id;
+        }
+
+        return $ids;
+    }
 }

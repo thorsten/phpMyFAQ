@@ -297,6 +297,58 @@ class File extends AbstractAttachment implements AttachmentInterface
     }
 
     /**
+     * Encrypts an attachment again that phpMyFAQ 4.1.9 to 4.2.0-RC.3 stored with an IV derived
+     * from the key. The stored file is only replaced once the new one decrypts to the uploaded
+     * content.
+     *
+     * @return bool true when the file was encrypted again, false when there was nothing to do
+     * @throws AttachmentException|FileException
+     */
+    public function renewEncryption(): bool
+    {
+        $key = $this->key;
+        if (!$this->encrypted || $key === null || !AttachmentFactory::isSupportedKey($key)) {
+            return false;
+        }
+
+        $filePath = $this->buildFilePath();
+        if (!is_file($filePath) || !EncryptedFile::isStoredWithKeyDerivedIv($filePath)) {
+            return false;
+        }
+
+        $renewedFilePath = $filePath . '.renewed';
+        $this->getFile()->copyTo(new EncryptedFile($renewedFilePath, FilesystemFile::MODE_WRITE, $key));
+
+        if ($this->decryptedHash($renewedFilePath, $key) !== $this->realHash) {
+            unlink($renewedFilePath);
+
+            throw new AttachmentException(sprintf(
+                'Attachment %d (%s) does not decrypt to the uploaded content with the configured key; '
+                . 'its file %s was left unchanged. Check records.defaultAttachmentEncKey.',
+                $this->id,
+                $this->filename,
+                $filePath,
+            ));
+        }
+
+        return rename($renewedFilePath, $filePath);
+    }
+
+    /**
+     * @throws FileException
+     */
+    private function decryptedHash(string $filePath, string $key): string
+    {
+        $file = new EncryptedFile($filePath, FilesystemFile::MODE_READ, $key);
+        $hash = hash_init('md5');
+        while (!$file->eof()) {
+            hash_update($hash, $file->getChunk());
+        }
+
+        return hash_final($hash);
+    }
+
+    /**
      * Factory method to initialize the corresponding file object.
      *
      * @param string $mode File mode for file open
