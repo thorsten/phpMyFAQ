@@ -37,7 +37,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed administrators who are not superadmins and whose own account is protected being refused when they read their own account data (Thorsten)
 - fixed reordering the category tree with a category edit right restricted to languages; the order applies to every language, so only an unrestricted right can change it (Thorsten)
 - fixed saving the members of a group taking every kept member out and adding them again; a save now writes only the members it adds and removes, so a failed write no longer drops a kept member (Thorsten)
-- fixed deleting a group removing the group before its members, restrictions and rights; the group is now deleted last, so a failed cleanup leaves it in place for another try (Thorsten)
+- fixed deleting a group removing the group before its members, restrictions and rights; its rights now go first and the group last, so a failed cleanup leaves it in place for another try and never with a right wider than before; a failed deletion is logged as incomplete (Thorsten)
 - fixed saving an empty category or language restriction list for a group that does not exist answering that the stored restrictions stay when leftover restriction rows exist; it now answers that the group is unknown (Thorsten)
 - fixed a partly written save of the rights of an account, or of the rights or members of a group, leaving no admin log entry; it is now logged as incomplete, and the account's session ends as after a complete save (Thorsten)
 - changed the member list of a group to offer no remove button for a superadmin or protected member to administrators who are not superadmins, whose save would be refused (Thorsten)

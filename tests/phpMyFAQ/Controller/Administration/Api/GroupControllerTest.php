@@ -1067,6 +1067,44 @@ final class GroupControllerTest extends TestCase
         self::assertSame(Translation::get('ad_msg_mysqlerr'), $payload['error']);
     }
 
+    /**
+     * A failed deletion may have removed part of what the group carries, so it is logged as
+     * incomplete while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteGroupLogsAFailedDeletionAsIncomplete(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query(
+            "CREATE TRIGGER refuse_group_row_removal BEFORE DELETE ON faqgroup BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('delete-group');
+        $this->setCsrfCookie('delete-group', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->anything(), 'group-delete (incomplete):' . self::TEST_GROUP_ID);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainerWithAdminLog($session, $adminLog));
+
+        $response = $controller->deleteGroup(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('delete-group');
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_group_error_delete'), $payload['error']);
+    }
+
     private function createSuperAdminContainerWithAdminLog(Session $session, AdminLog $adminLog): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);

@@ -774,7 +774,11 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
+        // A failed deletion cannot tell whether a step before the failing one removed something,
+        // so it is logged as incomplete.
         if ($outcome->isFailed()) {
+            $this->adminLog?->log($this->currentUser, AdminLogType::GROUP_DELETE->value . ' (incomplete):' . $groupId);
+
             return $this->json([
                 'error' => Translation::get('ad_group_error_delete'),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
