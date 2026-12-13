@@ -925,6 +925,41 @@ class WrapperTest extends TestCase
         $this->assertEquals('<p>text</p>', $this->wrapper->stripExternalStylesheetLinks($html));
     }
 
+    /**
+     * TCPDF extracts stylesheets with /<link([^\>]*?)>/is, which has no word
+     * boundary after "link": any tag whose name merely starts with "link" is
+     * fetched, so the strip must cover the same set of tags.
+     */
+    public function testStripExternalStylesheetLinksCoversEveryTagTcpdfTreatsAsLink(): void
+    {
+        foreach ([
+            '<linkx type="text/css" href="http://localhost/x.css">',
+            '<LINKED type="text/css" href="http://localhost/x.css">',
+            '<link-foo type="text/css" href="http://localhost/x.css">',
+            "<link\ntype=\"text/css\"\nhref=\"http://localhost/x.css\">",
+            '<link/type="text/css" href="http://localhost/x.css">',
+        ] as $tag) {
+            $this->assertSame(
+                '<p>a</p><p>b</p>',
+                $this->wrapper->stripExternalStylesheetLinks('<p>a</p>' . $tag . '<p>b</p>'),
+                $tag,
+            );
+        }
+    }
+
+    public function testStripExternalStylesheetLinksCannotBeReassembledByRemoval(): void
+    {
+        $html = '<p>a</p><li<link>nk type="text/css" href="http://localhost/x.css"><p>b</p>';
+        $result = $this->wrapper->stripExternalStylesheetLinks($html);
+
+        $this->assertSame(0, preg_match('/<link([^\>]*?)>/is', $result), $result);
+
+        $deep = '<lin<li<link>nk>k type="text/css" href="http://localhost/x.css">';
+        $result = $this->wrapper->stripExternalStylesheetLinks($deep);
+
+        $this->assertSame(0, preg_match('/<link([^\>]*?)>/is', $result), $result);
+    }
+
     public function testVectorLoadersNeverResolveRemoteUrls(): void
     {
         $reflection = new ReflectionClass($this->wrapper);
@@ -997,6 +1032,8 @@ class WrapperTest extends TestCase
             . $this->inlineSvg($nestedSvg)
             . '" width="10" height="10">'
             . '<link rel="stylesheet" type="text/css" href="http://localhost/style.css">'
+            . '<linkx type="text/css" href="http://localhost/style-x.css">'
+            . '<li<link>nk type="text/css" href="http://localhost/style-nested.css">'
             . '<p>end</p>';
 
         $requests = $this->spyOnHttpRequests(function () use ($html): void {

@@ -942,12 +942,22 @@ class Wrapper extends TCPDF
      * stylesheets referenced by <link type="text/css" href="..."> without any
      * host policy, which would reopen the server-side request vector.
      *
+     * The pattern deliberately mirrors the one TCPDF uses to find stylesheets
+     * (/<link([^\>]*?)>/is): it has no word boundary after "link", so TCPDF
+     * also fetches the href of tags such as <linkx>. Removal is repeated until
+     * nothing matches, otherwise stripping the inner tag of "<li<link>nk ...>"
+     * would assemble a new <link> element.
+     *
      * @param string $html The HTML content to process
      * @return string The HTML content without <link> elements
      */
     public function stripExternalStylesheetLinks(string $html): string
     {
-        return preg_replace('/<link\b[^>]*>/i', '', $html) ?? '';
+        do {
+            $html = preg_replace('/<link[^>]*>/i', '', $html, limit: -1, count: $count) ?? '';
+        } while ($count > 0);
+
+        return $html;
     }
 
     /**

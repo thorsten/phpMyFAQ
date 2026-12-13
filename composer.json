@@ -84,7 +84,14 @@
       "cyclonedx/cyclonedx-php-composer": true,
       "php-http/discovery": true
     },
-    "sort-packages": true
+    "sort-packages": true,
+    "policy": {
+      "advisories": {
+        "ignore-id": {
+          "PKSA-2q83-1815-s24b": "TCPDF 6.x SSRF via HTTP redirects (GHSA-w76r-cf73-c2vx): no fixed 6.x release exists; phpMyFAQ\\Export\\Pdf\\Wrapper keeps TCPDF from loading remote resources"
+        }
+      }
+    }
   },
   "autoload": {
     "psr-4": {
