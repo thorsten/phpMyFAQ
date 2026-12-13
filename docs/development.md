@@ -655,7 +655,9 @@ the rights administration do not apply it themselves.
   `replaceGroupMembers()`, `changeGroup()` and `deleteGroup()`.
 
 Two permission objects are involved and never merged: what the acting user holds is read through
-`Delegator::permission()`, every write goes through the store of the service. An operation asks
+`Delegator::permission()`, every write goes through the store of the service. The members of a
+group are the exception: a member change reads them once through the store, and that one list is
+judged and written against. An operation asks
 the rule first and writes only when it allows. A write operation answers with a
 `DelegationOutcome` that is done, refused (before any write, with the `DelegationVerdict`) or
 failed (a write did not succeed). The `may...` operations return the `DelegationVerdict` itself.

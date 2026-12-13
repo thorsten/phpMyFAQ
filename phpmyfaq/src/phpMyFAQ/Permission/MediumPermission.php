@@ -470,6 +470,19 @@ class MediumPermission extends BasicPermission implements PermissionInterface
     }
 
     /**
+     * Returns the user IDs of the existing accounts that are members of the group $groupId, or
+     * null when they cannot be read. Unlike getGroupMembers(), a failed read is no empty list.
+     *
+     * @param int $groupId Group ID
+     * @return array<int>|null
+     */
+    public function listGroupMembers(int $groupId): ?array
+    {
+        // Built here, not in the constructor: every caller of the constructor would run it otherwise.
+        return new GroupMembershipRepository($this->configuration)->listGroupMembers($groupId);
+    }
+
+    /**
      * Removes the memberships of the group $groupId that belong to no existing account.
      * Returns true for success, otherwise false.
      *
