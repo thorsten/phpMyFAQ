@@ -387,6 +387,36 @@ final class PluginControllerTest extends TestCase
     }
 
     /**
+     * A file name or an exception message with invalid UTF-8 must not cost the administrator the
+     * answer: a refused uninstall can already have deactivated the plugin.
+     */
+    public function testARefusalDetailWithInvalidUtf8IsAnsweredWithTheScrubbedDetailAndTheState(): void
+    {
+        $repository = $this->repositoryWith('Sample', PluginState::Active);
+        $detail = "The file \"\xff\xfe.php\" is not listed in plugin.json.";
+        $lifecycle = $this->createStub(PluginLifecycleActions::class);
+        $lifecycle
+            ->method('uninstall')
+            ->willReturnCallback(static function () use ($repository, $detail): LifecycleOutcome {
+                $repository->changeState('Sample', PluginState::Deactivated, 'Uninstalling.');
+
+                return LifecycleOutcome::refused(LifecycleStep::Integrity, $detail);
+            });
+
+        $response = $this->controller($lifecycle, repository: $repository)->transition(
+            $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
+            'uninstall',
+        );
+
+        self::assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        self::assertSame([
+            'error' => 'The plugin files do not match the hashes in plugin.json.',
+            'detail' => mb_scrub($detail, 'UTF-8'),
+            'state' => 'The plugin is now: Deactivated',
+        ], $this->payload($response));
+    }
+
+    /**
      * @return iterable<string, array{\Throwable, string}>
      */
     public static function throwableProvider(): iterable

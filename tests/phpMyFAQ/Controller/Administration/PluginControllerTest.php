@@ -349,6 +349,24 @@ final class PluginControllerTest extends TestCase
     }
 
     /**
+     * Twig's HTML escaping replaces invalid UTF-8 in a stored reason; the page stays valid UTF-8.
+     *
+     * @throws \Exception
+     */
+    public function testAReasonWithInvalidUtf8RendersAsValidUtf8(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Stopped');
+        $repository->add('Stopped', '1.0.0', str_repeat('a', 64));
+        $repository->changeState('Stopped', PluginState::Deactivated, "Broken \xff\xfe file");
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertTrue(mb_check_encoding($content, 'UTF-8'));
+        self::assertStringContainsString("Broken \u{FFFD}\u{FFFD} file", $content);
+    }
+
+    /**
      * @throws \Exception
      */
     public function testSettingsRendersOneControlPerSettingWithItsStoredValue(): void

@@ -92,7 +92,7 @@ final class PluginController extends AbstractAdministrationApiController
 
         $requested = PluginTransition::tryFrom($transition);
         if (!$requested instanceof PluginTransition) {
-            return $this->json([
+            return $this->answer([
                 'error' => Translation::getString('msgPluginInvalidRequest'),
             ], Response::HTTP_BAD_REQUEST);
         }
@@ -117,14 +117,14 @@ final class PluginController extends AbstractAdministrationApiController
         // Only a loaded, that is an active, plugin has registrations.
         $registrations = $this->pluginManager->registrations()[(string) $data->name] ?? null;
         if (!$registrations instanceof PluginRegistrations) {
-            return $this->json([
+            return $this->answer([
                 'error' => Translation::getString('msgPluginRefusedUnknown'),
             ], Response::HTTP_NOT_FOUND);
         }
 
         $values = ($data->values ?? null) instanceof stdClass ? $data->values : null;
         if ($values === null) {
-            return $this->json([
+            return $this->answer([
                 'error' => Translation::getString('msgPluginInvalidRequest'),
             ], Response::HTTP_BAD_REQUEST);
         }
@@ -133,7 +133,7 @@ final class PluginController extends AbstractAdministrationApiController
         $submitted = get_object_vars($values);
         $accepted = $this->acceptedValues($registrations, $submitted);
         if (is_string($accepted)) {
-            return $this->json([
+            return $this->answer([
                 'error' => sprintf(Translation::getString('msgPluginSettingsInvalid'), $accepted),
             ], Response::HTTP_BAD_REQUEST);
         }
@@ -143,13 +143,46 @@ final class PluginController extends AbstractAdministrationApiController
         $slug = $registrations->manifest->slug();
         foreach ($accepted as $key => $value) {
             if (!$this->pluginSettings->save($slug, $key, $value)) {
-                return $this->json([
+                return $this->answer([
                     'error' => sprintf(Translation::getString('msgPluginSettingsFailed'), $key),
                 ], Response::HTTP_INTERNAL_SERVER_ERROR);
             }
         }
 
-        return $this->json(['success' => Translation::getString('msgPluginSettingsSaved')], Response::HTTP_OK);
+        return $this->answer(['success' => Translation::getString('msgPluginSettingsSaved')], Response::HTTP_OK);
+    }
+
+    /**
+     * Every answer of this controller goes through here. Texts can come from plugin.json, file
+     * names or exceptions of plugin code and may hold invalid UTF-8, which json_encode() refuses:
+     * they are scrubbed, and an answer that still cannot be encoded becomes a 500, never an
+     * exception after a transition that may already have changed the plugin.
+     *
+     * @param array<string, string> $payload
+     */
+    private function answer(array $payload, int $status): JsonResponse
+    {
+        try {
+            return $this->json(self::scrubbed($payload), $status);
+        } catch (Throwable $throwable) {
+            $this->configuration->getLogger()->error('A plugin answer could not be encoded.', [
+                'exception' => $throwable,
+            ]);
+
+            return new JsonResponse(['error' => mb_scrub(
+                Translation::getString('msgPluginTransitionFailed'),
+                encoding: 'UTF-8',
+            )], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * @param array<string, string> $payload
+     * @return array<string, string>
+     */
+    private static function scrubbed(array $payload): array
+    {
+        return array_map(static fn(string $value): string => mb_scrub($value, encoding: 'UTF-8'), $payload);
     }
 
     /**
@@ -159,11 +192,13 @@ final class PluginController extends AbstractAdministrationApiController
     {
         $csrfToken = is_string($data->csrf ?? null) ? $data->csrf : '';
         if (!Token::getInstance($this->session)->verifyToken(PluginPageController::CSRF_PAGE, $csrfToken)) {
-            return $this->json(['error' => Translation::getString('msgNoPermission')], Response::HTTP_UNAUTHORIZED);
+            return $this->answer(['error' => Translation::getString('msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
 
         if (!is_string($data->name ?? null) || preg_match(PluginManifest::NAME_PATTERN, $data->name) !== 1) {
-            return $this->json(['error' => Translation::getString('msgPluginInvalidName')], Response::HTTP_BAD_REQUEST);
+            return $this->answer([
+                'error' => Translation::getString('msgPluginInvalidName'),
+            ], Response::HTTP_BAD_REQUEST);
         }
 
         return null;
@@ -191,7 +226,7 @@ final class PluginController extends AbstractAdministrationApiController
                 'exception' => $throwable,
             ]);
 
-            return $this->json([
+            return $this->answer([
                 'error' => Translation::getString(
                     $throwable instanceof PluginRegistryUnreadable
                         ? 'msgPluginRegistryUnreadable'
@@ -202,10 +237,10 @@ final class PluginController extends AbstractAdministrationApiController
 
         $refusal = $outcome->refusal();
         if (!$refusal instanceof Refusal) {
-            return $this->json(['success' => Translation::getString(self::doneKey($transition))], Response::HTTP_OK);
+            return $this->answer(['success' => Translation::getString(self::doneKey($transition))], Response::HTTP_OK);
         }
 
-        return $this->json(
+        return $this->answer(
             [
                 'error' => Translation::getString(self::refusalKey($refusal->step)),
                 'detail' => $this->rootPath->shorten($refusal->detail),
