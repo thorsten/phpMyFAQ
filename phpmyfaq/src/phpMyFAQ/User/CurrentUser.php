@@ -274,7 +274,7 @@ class CurrentUser extends User
         // No successful login: count the failed attempt so the account lockout engages.
         // Unknown logins are skipped — their user-ID is the guest account's.
         if ($userExists) {
-            $this->setLoginAttempt();
+            $this->recordFailedLogin(secondFactor: false);
         }
 
         if (
@@ -310,7 +310,23 @@ class CurrentUser extends User
      */
     public function twoFactorFailure(): bool
     {
-        return (bool) $this->setLoginAttempt();
+        return $this->recordFailedLogin(secondFactor: true);
+    }
+
+    /**
+     * Counts a failed login attempt and reports it once it is counted.
+     */
+    private function recordFailedLogin(bool $secondFactor): bool
+    {
+        $counted = $this->setLoginAttempt() !== false;
+        new UserEvents($this->configuration)->loginFailed(
+            $counted,
+            $this->getUserId(),
+            $this->getLogin(),
+            $secondFactor,
+        );
+
+        return $counted;
     }
 
     /**
@@ -355,7 +371,7 @@ class CurrentUser extends User
      */
     public function stepUpSuccess(): bool
     {
-        return $this->setSuccess(true);
+        return $this->storeLoginState(true);
     }
 
     /**
@@ -583,6 +599,8 @@ class CurrentUser extends User
 
         // @todo Check if session_destroy() is really needed here
         //session_destroy();
+
+        new UserEvents($this->configuration)->loggedOut(true, $this->getUserId(), $this->getLogin());
 
         return true;
     }
@@ -828,9 +846,17 @@ class CurrentUser extends User
     }
 
     /**
-     * Sets login success/failure.
+     * Sets login success/failure. A stored success completes a login.
      */
     public function setSuccess(bool $success): bool
+    {
+        $stored = $this->storeLoginState($success);
+        new UserEvents($this->configuration)->loggedIn($stored && $success, $this->getUserId(), $this->getLogin());
+
+        return $stored;
+    }
+
+    private function storeLoginState(bool $success): bool
     {
         $loginState = (int) $success;
         $this->loginAttempts = 0;

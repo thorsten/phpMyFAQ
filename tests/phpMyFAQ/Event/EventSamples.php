@@ -22,6 +22,9 @@ use phpMyFAQ\Event\Page\PageCreated;
 use phpMyFAQ\Event\Page\PageDeleted;
 use phpMyFAQ\Event\Page\PageUpdated;
 use phpMyFAQ\Event\User\UserDeleted;
+use phpMyFAQ\Event\User\UserLoggedIn;
+use phpMyFAQ\Event\User\UserLoggedOut;
+use phpMyFAQ\Event\User\UserLoginFailed;
 use phpMyFAQ\Event\User\UserRegistered;
 use phpMyFAQ\Event\User\UserUpdated;
 use phpMyFAQ\Event\Question\QuestionAnswered;
@@ -69,6 +72,9 @@ final class EventSamples
             new UserRegistered(9, 'jane', $at),
             new UserUpdated(9, $at),
             new UserDeleted(9, 'jane', $at),
+            new UserLoggedIn(9, 'jane', $at),
+            new UserLoggedOut(9, 'jane', $at),
+            new UserLoginFailed(9, 'jane', true, $at),
         ];
     }
 }

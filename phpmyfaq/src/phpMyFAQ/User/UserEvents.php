@@ -21,6 +21,9 @@ namespace phpMyFAQ\User;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Event\User\UserDeleted;
+use phpMyFAQ\Event\User\UserLoggedIn;
+use phpMyFAQ\Event\User\UserLoggedOut;
+use phpMyFAQ\Event\User\UserLoginFailed;
 use phpMyFAQ\Event\User\UserRegistered;
 use phpMyFAQ\Event\User\UserUpdated;
 
@@ -60,5 +63,33 @@ final readonly class UserEvents
         }
 
         $this->configuration->getDomainEventDispatcher()->dispatch(new UserDeleted($userId, $login));
+    }
+
+    public function loggedIn(bool $stored, int $userId, string $login): void
+    {
+        // The anonymous user (-1) and an unloaded object (0) are not accounts.
+        if (!$stored || $userId < 1) {
+            return;
+        }
+
+        $this->configuration->getDomainEventDispatcher()->dispatch(new UserLoggedIn($userId, $login));
+    }
+
+    public function loggedOut(bool $ended, int $userId, string $login): void
+    {
+        if (!$ended || $userId < 1) {
+            return;
+        }
+
+        $this->configuration->getDomainEventDispatcher()->dispatch(new UserLoggedOut($userId, $login));
+    }
+
+    public function loginFailed(bool $counted, int $userId, string $login, bool $secondFactor): void
+    {
+        if (!$counted || $userId < 1) {
+            return;
+        }
+
+        $this->configuration->getDomainEventDispatcher()->dispatch(new UserLoginFailed($userId, $login, $secondFactor));
     }
 }
