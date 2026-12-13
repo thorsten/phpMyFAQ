@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -207,5 +208,65 @@ final class PluginRepositoryTest extends TestCase
 
         $this->assertTrue($this->repository->add($name, '1.0.0', str_repeat('a', 64)));
         $this->assertSame($name, $this->repository->find($name)?->name);
+    }
+
+    public function testAddFailsClosedWhenTheStoredNamesCannotBeRead(): void
+    {
+        $statements = [];
+        $databaseDriver = $this->createStub(DatabaseDriver::class);
+        $databaseDriver->method('escape')->willReturnArgument(0);
+        $databaseDriver
+            ->method('query')
+            ->willReturnCallback(static function (string $query) use (&$statements): bool {
+                $statements[] = $query;
+
+                return !str_starts_with($query, 'SELECT');
+            });
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($databaseDriver);
+
+        $this->assertFalse(new PluginRepository($configuration)->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+        $this->assertSame([], array_filter($statements, static fn(string $query): bool => str_starts_with($query, 'INSERT')));
+    }
+
+    public function testWritesReportFailureWhenTheTableIsMissing(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
+
+        $this->assertFalse($this->repository->changeState('ReadingTime', PluginState::Active));
+        $this->assertFalse($this->repository->changeVersion('ReadingTime', '2.1.0', str_repeat('b', 64)));
+        $this->assertFalse($this->repository->resetLoadFailures('ReadingTime'));
+        $this->assertSame(0, $this->repository->recordLoadFailure('ReadingTime'));
+        $this->assertFalse($this->repository->remove('ReadingTime'));
+    }
+
+    public function testWritesToAnUnknownPluginReportTheStatementAsRun(): void
+    {
+        $this->assertTrue($this->repository->changeState('Missing', PluginState::Active));
+        $this->assertTrue($this->repository->remove('Missing'));
+        $this->assertNull($this->repository->find('Missing'));
+    }
+
+    public function testAStateChangeUpdatesOnlyTheUpdateTime(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+        $this->configuration->getDb()->query(
+            "UPDATE faqplugins SET installed_at = '2020-01-01T00:00:00+00:00', updated_at = '2020-01-01T00:00:00+00:00'",
+        );
+
+        $this->repository->changeState('ReadingTime', PluginState::Active);
+
+        $installed = $this->repository->find('ReadingTime');
+        $this->assertSame('2020-01-01T00:00:00+00:00', $installed?->timestamps->installedAt);
+        $this->assertNotSame('2020-01-01T00:00:00+00:00', $installed?->timestamps->updatedAt);
+        $this->assertNotFalse(\DateTimeImmutable::createFromFormat(DATE_ATOM, (string) $installed?->timestamps->updatedAt));
+    }
+
+    public function testFindBySlugSkipsARowWithAnUnknownState(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+        $this->configuration->getDb()->query("UPDATE faqplugins SET state = 'exploded'");
+
+        $this->assertNull($this->repository->findBySlug('reading-time'));
     }
 }

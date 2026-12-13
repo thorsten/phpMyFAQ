@@ -91,11 +91,22 @@ final readonly class PluginRepository
     /**
      * Records a plugin as installed (inactive). Refused when the name is stored already or when another stored
      * name has the same slug: the slug prefixes settings, rights, routes and the Twig namespace.
+     *
+     * Returns false for a taken name, a taken slug and a failed query alike; a caller that needs the reason calls
+     * find() / findBySlug() first. Nothing is inserted when the stored names cannot be read. The slug check and the
+     * insert are not atomic: the database layer has no transactions before phpMyFAQ 5.0 and the table has no slug
+     * column, so two concurrent installs of names with the same slug can both succeed. The primary key covers only
+     * the same name.
      */
     public function add(string $name, string $version, string $manifestHash): bool
     {
         $slug = PluginManifest::slugOf($name);
-        foreach ($this->storedNames() as $storedName) {
+        $storedNames = $this->storedNames();
+        if ($storedNames === null) {
+            return false;
+        }
+
+        foreach ($storedNames as $storedName) {
             if ($storedName === $name || PluginManifest::slugOf($storedName) === $slug) {
                 return false;
             }
@@ -117,6 +128,9 @@ final readonly class PluginRepository
         ));
     }
 
+    /**
+     * Returns true when the statement ran, also when no row matched; a caller checks with find() first.
+     */
     public function changeState(string $name, PluginState $state, string $reason = ''): bool
     {
         $databaseDriver = $this->configuration->getDb();
@@ -131,6 +145,9 @@ final readonly class PluginRepository
         ));
     }
 
+    /**
+     * Returns true when the statement ran, also when no row matched; a caller checks with find() first.
+     */
     public function changeVersion(string $name, string $version, string $manifestHash): bool
     {
         $databaseDriver = $this->configuration->getDb();
@@ -160,6 +177,9 @@ final readonly class PluginRepository
         return $this->find($name)->loadFailures ?? 0;
     }
 
+    /**
+     * Returns true when the statement ran, also when no row matched; a caller checks with find() first.
+     */
     public function resetLoadFailures(string $name): bool
     {
         $databaseDriver = $this->configuration->getDb();
@@ -171,6 +191,9 @@ final readonly class PluginRepository
         ));
     }
 
+    /**
+     * Returns true when the statement ran, also when no row matched; a caller checks with find() first.
+     */
     public function remove(string $name): bool
     {
         $databaseDriver = $this->configuration->getDb();
@@ -183,16 +206,16 @@ final readonly class PluginRepository
     }
 
     /**
-     * Every stored name, also of a row whose state is unreadable. A failing query reads as no names.
+     * Every stored name, also of a row whose state is unreadable; null when the query fails.
      *
-     * @return list<string>
+     * @return list<string>|null
      */
-    private function storedNames(): array
+    private function storedNames(): ?array
     {
         $databaseDriver = $this->configuration->getDb();
         $result = $databaseDriver->query(sprintf('SELECT name FROM %sfaqplugins', Database::getTablePrefix()));
         if ($result === false || $result === null) {
-            return [];
+            return null;
         }
 
         $names = [];
