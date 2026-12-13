@@ -703,12 +703,23 @@ class Wrapper
      * href="...">, which is a server-side request the media host policy does
      * not govern.
      *
+     * The pattern deliberately mirrors the one TCPDF uses to find stylesheets
+     * (/<link([^\>]*?)>/is): it has no word boundary after "link", so TCPDF
+     * also fetches the href of tags such as <linkx>. Removal is repeated until
+     * nothing matches, otherwise stripping the inner tag of "<li<link>nk ...>"
+     * would assemble a new <link> element.
+     *
      * @param string $html The HTML content to process
      * @return string The HTML content without <link> elements
      */
     public function stripExternalStylesheetLinks(string $html): string
     {
-        return preg_replace('/<link\b[^>]*>/i', replacement: '', subject: $html) ?? '';
+        $count = 0;
+        do {
+            $html = preg_replace('/<link[^>]*>/i', replacement: '', subject: $html, limit: -1, count: $count) ?? '';
+        } while ($count > 0);
+
+        return $html;
     }
 
     /**

@@ -97,7 +97,6 @@ final class OpenQuestionController extends AbstractApiController
                 'id' => 1,
                 'lang' => 'en',
                 'username' => 'phpMyFAQ User',
-                'email' => 'user@example.org',
                 'categoryId' => 3,
                 'question' => 'Foo? Bar? Baz?',
                 'created' => '20190106180429',
