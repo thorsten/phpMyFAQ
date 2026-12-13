@@ -24,6 +24,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Utils;
@@ -41,7 +42,7 @@ final class MediaBrowserController extends AbstractController
      * @throws LoaderError
      * @throws Exception
      */
-    #[Route(path: 'admin/api/media-browser', name: 'admin.media.browser', methods: ['GET'])]
+    #[Route(path: 'admin/api/media-browser', name: 'admin.api.media.browser', methods: ['POST'])]
     public function index(Request $request): JsonResponse|Response
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
@@ -55,6 +56,12 @@ final class MediaBrowserController extends AbstractController
             )], Response::HTTP_BAD_REQUEST);
         }
 
+        // Client instances of a multisite installation only see and delete their own files,
+        // otherwise all instances would share one media store.
+        $instanceConfigDir = ImageDirectoryResolver::currentInstanceConfigDir();
+        $imagesDir = ImageDirectoryResolver::directory(PMF_CONTENT_DIR, $instanceConfigDir);
+        $clientDirectoriesRoot = str_replace('\\', '/', ImageDirectoryResolver::clientDirectoriesRoot(PMF_CONTENT_DIR));
+
         $data = json_decode($request->getContent());
         $action = Filter::filterVar($data->action, FILTER_SANITIZE_SPECIAL_CHARS);
 
@@ -67,10 +74,15 @@ final class MediaBrowserController extends AbstractController
             }
 
             $file = basename(Filter::filterVar($data->name, FILTER_SANITIZE_SPECIAL_CHARS));
-            $allowedDir = realpath(PMF_CONTENT_DIR . '/user/images');
-            $targetPath = realpath(PMF_CONTENT_DIR . '/user/images/' . $file);
+            $allowedDir = realpath($imagesDir);
+            $targetPath = realpath($imagesDir . '/' . $file);
 
-            if ($targetPath === false || !str_starts_with($targetPath, $allowedDir . DIRECTORY_SEPARATOR)) {
+            if (
+                $allowedDir === false
+                || $targetPath === false
+                || !is_file($targetPath)
+                || dirname($targetPath) !== $allowedDir
+            ) {
                 return $this->json(['error' => 'Invalid file path'], Response::HTTP_BAD_REQUEST);
             }
 
@@ -89,9 +101,15 @@ final class MediaBrowserController extends AbstractController
         }
 
         $files = [];
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(PMF_CONTENT_DIR . '/user/images'));
+        $iterator = is_dir($imagesDir) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($imagesDir)) : [];
         foreach ($iterator as $file) {
             if ($file->isDir()) {
+                continue;
+            }
+
+            // The master instance must not list the files of its client instances
+            $pathname = str_replace('\\', '/', $file->getPathname());
+            if ($instanceConfigDir === null && str_starts_with($pathname, $clientDirectoriesRoot . '/')) {
                 continue;
             }
 
@@ -115,7 +133,7 @@ final class MediaBrowserController extends AbstractController
                 'sources' => [
                     [
                         'baseurl' => $this->configuration->getDefaultUrl(),
-                        'path' => 'content/user/images/',
+                        'path' => ImageDirectoryResolver::urlPath($instanceConfigDir),
                         'files' => $files,
                         'name' => 'default',
                     ],

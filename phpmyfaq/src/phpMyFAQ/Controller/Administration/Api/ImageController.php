@@ -23,6 +23,7 @@ use DateTime;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -53,7 +54,11 @@ final class ImageController extends AbstractController
 
         $session = $this->container->get(id: 'session');
 
-        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        // Client instances of a multisite installation upload into their own directory,
+        // otherwise all instances would share one media store.
+        $instanceConfigDir = ImageDirectoryResolver::currentInstanceConfigDir();
+        $uploadDir = ImageDirectoryResolver::directory(PMF_CONTENT_DIR, $instanceConfigDir) . '/';
+        $urlPath = ImageDirectoryResolver::urlPath($instanceConfigDir);
         $validFileExtensions = array_keys(self::ALLOWED_MIME_TYPES);
         $timestamp = time();
 
@@ -138,10 +143,7 @@ final class ImageController extends AbstractController
         }
 
         // Build full URLs for Jodit editor
-        $fileUrls = array_map(
-            fn($file) => $this->configuration->getDefaultUrl() . 'content/user/images/' . $file,
-            $uploadedFiles,
-        );
+        $fileUrls = array_map(fn($file) => $this->configuration->getDefaultUrl() . $urlPath . $file, $uploadedFiles);
 
         $response = [
             'success' => true,
@@ -156,7 +158,7 @@ final class ImageController extends AbstractController
                 'sources' => [
                     [
                         'baseurl' => $this->configuration->getDefaultUrl(),
-                        'path' => 'content/user/images/',
+                        'path' => $urlPath,
                         'files' => $uploadedFiles,
                         'name' => 'default',
                     ],
