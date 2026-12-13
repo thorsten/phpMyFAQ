@@ -201,6 +201,7 @@ use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Plugin\PluginLifecycleManager;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginRepository;
+use phpMyFAQ\Plugin\PluginServices;
 use phpMyFAQ\Push\PushSubscriptionRepository;
 use phpMyFAQ\Push\WebPushService;
 use phpMyFAQ\Question;
@@ -854,6 +855,11 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.configuration'),
         'getPluginManager',
     ]);
+    // Held by the container, which the worker state drops after every request.
+    $services
+        ->set('phpmyfaq.plugin.services', PluginServices::class)
+        ->factory([PluginServices::class, 'fromConfiguration'])
+        ->args([service('phpmyfaq.configuration'), service('service_container')]);
     $services->set('phpmyfaq.plugin.repository', PluginRepository::class)->args([
         service('phpmyfaq.configuration'),
         service('phpmyfaq.logger'),

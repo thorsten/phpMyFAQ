@@ -2,105 +2,255 @@
 
 declare(strict_types=1);
 
-namespace phpMyFAQ\Controller;
+namespace phpMyFAQ\Controller {
+    use phpMyFAQ\Plugin\ResolverDemo\ResolverPluginController;
+    use phpMyFAQ\Plugin\NonThrowingLogger;
+    use phpMyFAQ\Plugin\PluginCapability;
+    use phpMyFAQ\Plugin\PluginException;
+    use phpMyFAQ\Plugin\PluginManifest;
+    use phpMyFAQ\Plugin\PluginOutput;
+    use phpMyFAQ\Plugin\PluginRegistrations;
+    use phpMyFAQ\Plugin\PluginRegistrationsTestTrait;
+    use phpMyFAQ\Plugin\PluginServices;
+    use phpMyFAQ\Plugin\VersionConstraint;
+    use PHPUnit\Framework\Attributes\CoversClass;
+    use PHPUnit\Framework\Attributes\UsesClass;
+    use PHPUnit\Framework\TestCase;
+    use Symfony\Component\DependencyInjection\ContainerBuilder;
+    use Symfony\Component\DependencyInjection\ContainerInterface;
+    use Symfony\Component\HttpFoundation\Request;
 
-use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\HttpFoundation\Request;
-
-#[CoversClass(ContainerControllerResolver::class)]
-final class ContainerControllerResolverTest extends TestCase
-{
-    public function testGetControllerReturnsContainerServiceWhenRegistered(): void
+    #[CoversClass(ContainerControllerResolver::class)]
+    #[UsesClass(PluginServices::class)]
+    #[UsesClass(PluginRegistrations::class)]
+    #[UsesClass(PluginManifest::class)]
+    #[UsesClass(PluginCapability::class)]
+    #[UsesClass(VersionConstraint::class)]
+    #[UsesClass(PluginOutput::class)]
+    #[UsesClass(NonThrowingLogger::class)]
+    final class ContainerControllerResolverTest extends TestCase
     {
-        $service = new ResolverServiceController();
+        use PluginRegistrationsTestTrait;
 
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->once())->method('has')->with(ResolverServiceController::class)->willReturn(true);
-        $container->expects($this->once())->method('get')->with(ResolverServiceController::class)->willReturn($service);
+        public function testGetControllerReturnsContainerServiceWhenRegistered(): void
+        {
+            $service = new ResolverServiceController();
 
-        $resolver = new ContainerControllerResolver($container);
-        $request = new Request();
-        $request->attributes->set('_controller', ResolverServiceController::class . '::index');
+            $container = $this->createMock(ContainerInterface::class);
+            $container->expects($this->once())->method('has')->with(ResolverServiceController::class)->willReturn(true);
+            $container->expects($this->once())->method('get')->with(ResolverServiceController::class)->willReturn($service);
 
-        $controller = $resolver->getController($request);
+            $resolver = new ContainerControllerResolver($container);
+            $request = new Request();
+            $request->attributes->set('_controller', ResolverServiceController::class . '::index');
 
-        self::assertIsArray($controller);
-        self::assertSame($service, $controller[0]);
-        self::assertSame('index', $controller[1]);
+            $controller = $resolver->getController($request);
+
+            self::assertIsArray($controller);
+            self::assertSame($service, $controller[0]);
+            self::assertSame('index', $controller[1]);
+        }
+
+        public function testGetControllerFallsBackToInstantiatingControllerWhenNotRegistered(): void
+        {
+            $container = $this->createMock(ContainerInterface::class);
+            $container
+                ->expects($this->exactly(2))
+                ->method('has')
+                ->willReturnMap([
+                    [ResolverPlainController::class, false],
+                    ['phpmyfaq.plugin.services', false],
+                ]);
+            $container->expects($this->never())->method('get');
+
+            $resolver = new ContainerControllerResolver($container);
+            $request = new Request();
+            $request->attributes->set('_controller', ResolverPlainController::class . '::show');
+
+            $controller = $resolver->getController($request);
+
+            self::assertIsArray($controller);
+            self::assertInstanceOf(ResolverPlainController::class, $controller[0]);
+            self::assertSame('show', $controller[1]);
+        }
+
+        public function testGetControllerReturnsFalseWhenControllerAttributeIsMissing(): void
+        {
+            $container = $this->createMock(ContainerInterface::class);
+            $container->expects($this->never())->method('has');
+            $container->expects($this->never())->method('get');
+
+            $resolver = new ContainerControllerResolver($container);
+
+            self::assertFalse($resolver->getController(new Request()));
+        }
+
+        public function testGetControllerThrowsForUnknownControllerClass(): void
+        {
+            $container = $this->createMock(ContainerInterface::class);
+            $container->expects($this->never())->method('has');
+            $container->expects($this->never())->method('get');
+
+            $resolver = new ContainerControllerResolver($container);
+            $request = new Request();
+            $request->attributes->set('_controller', 'phpMyFAQ\\Tests\\MissingController::index');
+
+            $this->expectException(\Error::class);
+
+            $resolver->getController($request);
+        }
+
+        public function testGetControllerBypassesContainerForCallableController(): void
+        {
+            $container = $this->createMock(ContainerInterface::class);
+            $container->expects($this->never())->method('has');
+            $container->expects($this->never())->method('get');
+
+            $resolver = new ContainerControllerResolver($container);
+            $request = new Request();
+            $callable = static fn(): string => 'ok';
+            $request->attributes->set('_controller', $callable);
+
+            self::assertSame($callable, $resolver->getController($request));
+        }
+
+        private function pluginServices(ContainerBuilder $container, string $class, \Closure $factory): PluginServices
+        {
+            return new PluginServices([
+                'ResolverDemo' => new PluginRegistrations(
+                    manifest: $this->manifest('ResolverDemo', PluginCapability::Services),
+                    services: ['plugin.resolver-demo.' . $class => $factory],
+                ),
+            ], $container);
+        }
+
+        private function resolve(ContainerBuilder $container, string $class): mixed
+        {
+            $request = new Request();
+            $request->attributes->set('_controller', $class . '::index');
+
+            return new ContainerControllerResolver($container)->getController($request);
+        }
+
+        public function testGetControllerBuildsAPluginControllerThroughThePluginServices(): void
+        {
+            $container = new ContainerBuilder();
+            $container->set('phpmyfaq.plugin.services', $this->pluginServices(
+                $container,
+                ResolverPluginController::class,
+                static fn(): object => new ResolverPluginController('injected'),
+            ));
+
+            $controller = $this->resolve($container, ResolverPluginController::class);
+
+            self::assertIsArray($controller);
+            self::assertInstanceOf(ResolverPluginController::class, $controller[0]);
+            self::assertSame('injected', $controller[0]->dependency);
+            self::assertSame('index', $controller[1]);
+        }
+
+        public function testGetControllerPrefersTheCoreContainerOverAPluginService(): void
+        {
+            $core = new ResolverServiceController();
+            $container = new ContainerBuilder();
+            $container->set(ResolverServiceController::class, $core);
+            $container->set('phpmyfaq.plugin.services', $this->pluginServices(
+                $container,
+                ResolverServiceController::class,
+                static fn(): object => new ResolverServiceController(),
+            ));
+
+            $controller = $this->resolve($container, ResolverServiceController::class);
+
+            self::assertIsArray($controller);
+            self::assertSame($core, $controller[0]);
+        }
+
+        public function testACoreControllerIsResolvedAsBeforeWithAPluginInstalled(): void
+        {
+            $container = new ContainerBuilder();
+            $container->set('phpmyfaq.plugin.services', $this->pluginServices(
+                $container,
+                ResolverPluginController::class,
+                static fn(): object => new ResolverPluginController('injected'),
+            ));
+
+            $controller = $this->resolve($container, ResolverServiceController::class);
+
+            self::assertIsArray($controller);
+            self::assertInstanceOf(ResolverServiceController::class, $controller[0]);
+        }
+
+        public function testACoreControllerIsResolvedAsBeforeWithoutPluginServices(): void
+        {
+            $controller = $this->resolve(new ContainerBuilder(), ResolverServiceController::class);
+
+            self::assertIsArray($controller);
+            self::assertInstanceOf(ResolverServiceController::class, $controller[0]);
+        }
+
+        public function testACoreControllerIsResolvedAsBeforeWhenThePluginRegistryIsUnreadable(): void
+        {
+            $container = new ContainerBuilder();
+            $container->set('phpmyfaq.plugin.services', $this->pluginServices(
+                $container,
+                ResolverPluginController::class,
+                static fn(): object => new ResolverPluginController('injected'),
+            ));
+            $unreadable = $this->createStub(ContainerInterface::class);
+            $unreadable->method('has')->willReturnCallback(static fn(string $id): bool => $id === 'phpmyfaq.plugin.services');
+            $unreadable->method('get')->willThrowException(new \RuntimeException('registry unreadable'));
+
+            $request = new Request();
+            $request->attributes->set('_controller', ResolverServiceController::class . '::index');
+            $controller = new ContainerControllerResolver($unreadable)->getController($request);
+
+            self::assertIsArray($controller);
+            self::assertInstanceOf(ResolverServiceController::class, $controller[0]);
+        }
+
+        public function testAFailingPluginFactoryIsTheErrorOfThatRouteOnly(): void
+        {
+            $container = new ContainerBuilder();
+            $container->set('phpmyfaq.plugin.services', $this->pluginServices(
+                $container,
+                ResolverPluginController::class,
+                static fn(): object => throw new \RuntimeException('boom'),
+            ));
+
+            $this->expectException(PluginException::class);
+            $this->resolve($container, ResolverPluginController::class);
+        }
     }
 
-    public function testGetControllerFallsBackToInstantiatingControllerWhenNotRegistered(): void
+    final class ResolverServiceController
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->once())->method('has')->with(ResolverPlainController::class)->willReturn(false);
-        $container->expects($this->never())->method('get');
-
-        $resolver = new ContainerControllerResolver($container);
-        $request = new Request();
-        $request->attributes->set('_controller', ResolverPlainController::class . '::show');
-
-        $controller = $resolver->getController($request);
-
-        self::assertIsArray($controller);
-        self::assertInstanceOf(ResolverPlainController::class, $controller[0]);
-        self::assertSame('show', $controller[1]);
+        public function index(): string
+        {
+            return 'ok';
+        }
     }
 
-    public function testGetControllerReturnsFalseWhenControllerAttributeIsMissing(): void
+    final class ResolverPlainController
     {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->never())->method('has');
-        $container->expects($this->never())->method('get');
-
-        $resolver = new ContainerControllerResolver($container);
-
-        self::assertFalse($resolver->getController(new Request()));
-    }
-
-    public function testGetControllerThrowsForUnknownControllerClass(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->never())->method('has');
-        $container->expects($this->never())->method('get');
-
-        $resolver = new ContainerControllerResolver($container);
-        $request = new Request();
-        $request->attributes->set('_controller', 'phpMyFAQ\\Tests\\MissingController::index');
-
-        $this->expectException(\Error::class);
-
-        $resolver->getController($request);
-    }
-
-    public function testGetControllerBypassesContainerForCallableController(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->never())->method('has');
-        $container->expects($this->never())->method('get');
-
-        $resolver = new ContainerControllerResolver($container);
-        $request = new Request();
-        $callable = static fn(): string => 'ok';
-        $request->attributes->set('_controller', $callable);
-
-        self::assertSame($callable, $resolver->getController($request));
+        public function show(): string
+        {
+            return 'ok';
+        }
     }
 }
 
-final class ResolverServiceController
-{
-    public function index(): string
+namespace phpMyFAQ\Plugin\ResolverDemo {
+    final class ResolverPluginController
     {
-        return 'ok';
-    }
-}
+        public function __construct(
+            public readonly string $dependency,
+        ) {
+        }
 
-final class ResolverPlainController
-{
-    public function show(): string
-    {
-        return 'ok';
+        public function index(): string
+        {
+            return 'plugin';
+        }
     }
 }

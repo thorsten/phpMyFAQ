@@ -4,8 +4,8 @@
  * Container-aware Controller Resolver
  *
  * Extends Symfony's ControllerResolver to check if a controller class is registered
- * as a service in the DI container. If yes, returns the pre-configured instance with
- * constructor dependencies resolved. If not, falls back to instantiating with `new`.
+ * as a service in the DI container or in the plugin services. If yes, returns the pre-configured
+ * instance with constructor dependencies resolved. If not, falls back to instantiating with `new`.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -24,9 +24,11 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller;
 
 use Override;
+use phpMyFAQ\Plugin\PluginServices;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Controller\ControllerResolver;
+use Throwable;
 
 class ContainerControllerResolver extends ControllerResolver
 {
@@ -45,10 +47,12 @@ class ContainerControllerResolver extends ControllerResolver
         // resolve it from the container BEFORE the parent tries to instantiate with `new`.
         if (is_string($controllerAttr) && str_contains($controllerAttr, '::')) {
             [$class, $method] = explode('::', $controllerAttr, limit: 2);
-            if (class_exists($class) && $this->container->has($class)) {
-                $instance = $this->container->get($class);
+            if (class_exists($class)) {
+                $instance = $this->container->has($class)
+                    ? $this->container->get($class)
+                    : $this->pluginController($class);
                 $controllerCallable = [$instance, $method];
-                if (is_callable($controllerCallable)) {
+                if (is_object($instance) && is_callable($controllerCallable)) {
                     return $controllerCallable;
                 }
             }
@@ -56,5 +60,26 @@ class ContainerControllerResolver extends ControllerResolver
 
         // Fall back to default resolution for unregistered controllers
         return parent::getController($request);
+    }
+
+    /**
+     * A controller a plugin registered as a service, so that it can have constructor arguments.
+     * Null for every class no active plugin registered, and when the plugin services cannot be
+     * had at all: core controllers then resolve as they always did. A factory that throws is the
+     * error of this one plugin route.
+     */
+    private function pluginController(string $class): ?object
+    {
+        try {
+            if (!$this->container->has('phpmyfaq.plugin.services')) {
+                return null;
+            }
+
+            $pluginServices = $this->container->get('phpmyfaq.plugin.services');
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $pluginServices instanceof PluginServices ? $pluginServices->forClass($class) : null;
     }
 }
