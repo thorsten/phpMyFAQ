@@ -594,8 +594,9 @@ asked about: there is no stored-category subject, a category is the placement of
   never enough to authorize an action in a category.
 
 Reordering the category tree persists every category at once, so it asks about
-`new WholeCategoryTree()` instead of a placement. Only a right without category restriction
-covers it; a right restricted to languages alone does, because it covers every category.
+`new WholeCategoryTree()` instead of a placement. Only a right without any restriction covers
+it: the order applies to every language, so a right restricted to languages alone is refused
+just like a right restricted to categories.
 
 Every question is answered by `RightHolder::mayActIn()`. One grant has to cover the category
 and the language together: a user who may edit German in every category through one grant and

@@ -144,9 +144,14 @@ final class CategoryControllerTest extends TestCase
         return new CategoryController($categoryImage, $categoryOrder, $categoryPermission);
     }
 
-    private function createAuthenticatedContainer(?Session $session = null): ContainerInterface
-    {
-        return $this->createAuthenticatedContainerWithAllowedCategories($session, null);
+    /**
+     * @param array<string>|null $allowedLanguages languages the rights are restricted to (null = unrestricted)
+     */
+    private function createAuthenticatedContainer(
+        ?Session $session = null,
+        ?array $allowedLanguages = ['en', 'de'],
+    ): ContainerInterface {
+        return $this->createAuthenticatedContainerWithAllowedCategories($session, null, $allowedLanguages);
     }
 
     /**
@@ -160,10 +165,12 @@ final class CategoryControllerTest extends TestCase
 
     /**
      * @param array<int>|null $allowedCategories categories the rights are restricted to (null = unrestricted)
+     * @param array<string>|null $allowedLanguages languages the rights are restricted to (null = unrestricted)
      */
     private function createAuthenticatedContainerWithAllowedCategories(
         ?Session $session,
         ?array $allowedCategories,
+        ?array $allowedLanguages = ['en', 'de'],
     ): ContainerInterface {
         $permission = $this->createMock(PermissionInterface::class);
         $permission
@@ -196,7 +203,7 @@ final class CategoryControllerTest extends TestCase
                     true,
                 ),
                     => RightScope::none(),
-                default => RightScope::ofGrants(new RightGrant($allowedCategories, ['en', 'de'])),
+                default => RightScope::ofGrants(new RightGrant($allowedCategories, $allowedLanguages)),
             });
 
         $currentUser = $this->createMock(CurrentUser::class);
@@ -424,7 +431,7 @@ final class CategoryControllerTest extends TestCase
         $categoryOrder->expects($this->once())->method('getParentId')->willReturn(0);
 
         $controller = $this->createControllerWithOrderStub($categoryOrder);
-        $controller->setContainer($this->createAuthenticatedContainer($session));
+        $controller->setContainer($this->createAuthenticatedContainer($session, null));
 
         $response = $controller->updateOrder(new Request([], [], [], [], [], [], json_encode([
             'csrfToken' => $csrfToken,
@@ -637,6 +644,42 @@ final class CategoryControllerTest extends TestCase
             'categoryTree' => [['id' => 10, 'children' => []]],
             'categoryId' => 10,
         ], JSON_THROW_ON_ERROR)));
+    }
+
+    /**
+     * The order of the category tree applies to every language, so a right restricted to
+     * languages is refused like a right restricted to categories, and nothing is reordered.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateOrderReturnsForbiddenForLanguageRestrictedUser(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('category');
+        $this->setCsrfCookie('category', $csrfToken);
+
+        $categoryOrder = $this->createMock(Order::class);
+        $categoryOrder->expects($this->never())->method('setCategoryTree');
+        $categoryOrder->expects($this->never())->method('getParentId');
+
+        $controller = $this->createControllerWithOrderStub($categoryOrder);
+        $controller->setContainer($this->createAuthenticatedContainerWithAllowedCategories($session, null, ['en']));
+
+        try {
+            $controller->updateOrder(new Request([], [], [], [], [], [], json_encode([
+                'csrfToken' => $csrfToken,
+                'categoryTree' => [['id' => 1, 'children' => []]],
+                'categoryId' => 1,
+            ], JSON_THROW_ON_ERROR)));
+            self::fail('A language-restricted right must not reorder the category tree.');
+        } catch (ForbiddenException $exception) {
+            self::assertSame(
+                'User has no "CATEGORY_EDIT" permission to reorder the category tree.',
+                $exception->getMessage(),
+            );
+        } finally {
+            $this->removeCsrfCookie('category');
+        }
     }
 
     public function testTranslationsReturnsForbiddenForACategoryOutsideTheScope(): void

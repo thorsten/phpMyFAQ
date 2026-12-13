@@ -72,12 +72,13 @@ final readonly class RightHolder
     }
 
     /**
-     * The whole category tree is covered only when one grant is not restricted by category. A
-     * restriction to languages alone leaves every category covered.
+     * The whole category tree is covered only when one grant is restricted neither by category nor
+     * by language. The order of the tree applies to every language, so a restriction to languages
+     * alone does not cover it either. A superadmin holds every right unrestricted.
      */
     public function mayActInWholeCategoryTree(): AccessVerdict
     {
-        return $this->scope->categoryIdsInAnyLanguage() === null
+        return $this->scope->isUnrestricted()
             ? AccessVerdict::granted()
             : $this->forbidden('to reorder the category tree');
     }

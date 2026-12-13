@@ -24,7 +24,8 @@ use phpMyFAQ\Security\AccessVerdict;
 /**
  * A category is its own placement: the id (or the parent id of a category about to be created)
  * and the language of the translation. Parent 0 is a root category, which only a right without
- * category restriction covers. The whole category tree is covered only by such a right, too.
+ * category restriction covers. The whole category tree is covered only by a right without any
+ * restriction, by category or by language.
  */
 final readonly class CategoryVoter implements ObjectVoter
 {

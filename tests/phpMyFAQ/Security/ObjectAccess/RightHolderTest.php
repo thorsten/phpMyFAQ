@@ -126,8 +126,9 @@ final class RightHolderTest extends TestCase
     }
 
     /**
-     * Only a scope that is not restricted by category covers the whole category tree; a
-     * restriction to languages alone leaves every category covered, so it is granted too.
+     * Only a scope with one grant restricted neither by category nor by language covers the whole
+     * category tree; the order of the tree applies to every language, so a restriction to
+     * languages alone is refused as well.
      */
     #[DataProvider('wholeCategoryTreeProvider')]
     public function testMayActInTheWholeCategoryTree(RightScope $scope, bool $isSuperAdmin, string $expected): void
@@ -147,15 +148,20 @@ final class RightHolderTest extends TestCase
 
         yield 'unrestricted' => [RightScope::unrestricted(), false, ''];
         yield 'superadmin' => [RightScope::unrestricted(), true, ''];
-        yield 'restricted to languages only' => [RightScope::ofGrants(new RightGrant(null, ['de'])), false, ''];
+        yield 'restricted to languages only' => [RightScope::ofGrants(new RightGrant(null, ['de'])), false, $refused];
         yield 'restricted to categories' => [RightScope::ofGrants(new RightGrant([1, 2])), false, $refused];
         yield 'restricted to categories in a language' => [
             RightScope::ofGrants(new RightGrant([1], ['de'])),
             false,
             $refused,
         ];
-        yield 'one grant without category restriction' => [
+        yield 'one grant without category restriction, restricted to a language' => [
             RightScope::ofGrants(new RightGrant([1]), new RightGrant(null, ['en'])),
+            false,
+            $refused,
+        ];
+        yield 'one unrestricted grant among restricted ones' => [
+            RightScope::ofGrants(new RightGrant([1]), new RightGrant(null, ['en']), new RightGrant()),
             false,
             '',
         ];

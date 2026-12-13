@@ -288,8 +288,8 @@ To add a new route:
    attachment to `OBJECT_CONTROLLERS` in that test. `no-object-routes.txt` holds the routes of
    the object controllers that name no single object and public read routes that follow the
    visibility rules of the model. A route that persists the whole category tree asks with
-   `new WholeCategoryTree()`, which only a right without category restriction covers. Do not
-   read a right's scope in a controller to authorize an action.
+   `new WholeCategoryTree()`, which only a right without any category or language restriction
+   covers. Do not read a right's scope in a controller to authorize an action.
 5. The Controller should extend `AbstractController` (or `AbstractAdministrationApiController` for admin API)
 
 Example:
