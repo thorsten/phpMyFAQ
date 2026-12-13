@@ -83,4 +83,25 @@ class PluginTwigExtensionTest extends TestCase
         $result = PluginTwigExtension::triggerPluginEvent('test.event', null);
         $this->assertIsString($result);
     }
+
+    public function testWithoutActivePluginsEveryExtensionPointRendersNothing(): void
+    {
+        foreach (\phpMyFAQ\Plugin\TemplateExtensionPoint::cases() as $point) {
+            $this->assertSame('', PluginTwigExtension::triggerPluginEvent($point->value));
+        }
+    }
+
+    public function testOnlyTheKnownExtensionPointsAreRendered(): void
+    {
+        $dispatcher = Configuration::getConfigurationInstance()->getEventDispatcher();
+        $listener = static function (\phpMyFAQ\Plugin\PluginEvent $event): void {
+            $event->setOutput('<p>rendered</p>');
+        };
+        $dispatcher->addListener('template.page.footer', $listener);
+        $dispatcher->addListener('user.login', $listener);
+
+        $this->assertSame('<p>rendered</p>', PluginTwigExtension::triggerPluginEvent('template.page.footer'));
+        $this->assertSame('', PluginTwigExtension::triggerPluginEvent('user.login'));
+        $this->assertSame('', PluginTwigExtension::triggerPluginEvent(''));
+    }
 }

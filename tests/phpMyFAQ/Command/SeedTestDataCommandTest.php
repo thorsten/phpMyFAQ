@@ -23,6 +23,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
+#[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[CoversClass(SeedTestDataCommand::class)]
 #[UsesClass(\phpMyFAQ\Core\Json::class)]
 #[UsesClass(\phpMyFAQ\Event\DomainEventDispatcher::class)]

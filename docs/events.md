@@ -27,8 +27,9 @@ happened. The event names and payload fields on this page are a public contract.
 ## 19.2 Synchronous and asynchronous subscribers
 
 A subscriber is a class that implements Symfony's `EventSubscriberInterface`. Use the `NAME`
-constant of the event class as the key. A plugin registers its subscribers with the capability
-`subscribers` of its manifest; see chapter 14 for the plugin basics.
+constant of the event class as the key. A plugin declares the capability `subscribers` in its
+`plugin.json` and registers each subscriber with `$registrar->addSubscriber()` inside
+`Plugin::register()`; see chapter 14 for the plugin basics.
 
 ```php
 use phpMyFAQ\Event\Faq\FaqPublished;
@@ -50,6 +51,15 @@ final class AnnouncePublishedFaq implements EventSubscriberInterface
 
 A subscriber like this one is **synchronous**: it runs inside the request that caused the event,
 before the response is sent. Keep it fast.
+
+A plugin's subscribers are added to the dispatcher once per request and only while the plugin is
+active and verified; the origin of their listeners in the log is the slug of the plugin. A
+subscriber that cannot be added (an unknown method, a priority that is not an integer, a declaration
+that throws) is logged with the name of the plugin and the class and skipped as a whole, and neither
+the other subscribers nor the other plugins are affected. A plugin subscriber listens to the event
+names it declares, and to nothing at a template extension point: subscribers of those implement
+`phpMyFAQ\Plugin\TemplateExtensionSubscriber` instead and are not domain event subscribers. Anything
+a plugin listener prints is discarded.
 
 A subscriber that also implements the marker interface `phpMyFAQ\Event\AsynchronousSubscriber` is
 **asynchronous**: the request only puts one job per listener method on the phpMyFAQ queue, and the

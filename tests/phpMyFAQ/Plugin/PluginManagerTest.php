@@ -12,6 +12,7 @@ use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -694,5 +695,191 @@ final class PluginManagerTest extends TestCase
 
         $this->assertSame([], $manager->registrations());
         $this->assertSame('', $manager->triggerEvent('content.footer'));
+    }
+
+    /**
+     * Source of the class HeaderSubscriber of a plugin: a template extension subscriber of
+     * "template.page.header" whose listener runs $body ($event is in scope).
+     */
+    private function headerSubscriberSource(string $pluginName, string $body): string
+    {
+        return <<<PHP
+            <?php
+
+            declare(strict_types=1);
+
+            namespace phpMyFAQ\\Plugin\\{$pluginName};
+
+            use phpMyFAQ\\Plugin\\PluginEvent;
+            use phpMyFAQ\\Plugin\\TemplateExtensionSubscriber;
+
+            final class HeaderSubscriber implements TemplateExtensionSubscriber
+            {
+                public static function getSubscribedEvents(): array
+                {
+                    return ['template.page.header' => 'onHeader'];
+                }
+
+                public function onHeader(PluginEvent \$event): void
+                {
+                    {$body}
+                }
+            }
+            PHP;
+    }
+
+    private function activePluginWithHeaderSubscriber(string $body): PluginManifest
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['subscribers']],
+            register: '$registrar->addSubscriber(new HeaderSubscriber());',
+            files: ['HeaderSubscriber.php' => $this->headerSubscriberSource($name, $body)],
+        );
+        $this->record($manifest, PluginState::Active);
+
+        return $manifest;
+    }
+
+    public function testATemplateSubscriberOfAnActivePluginRendersAtItsExtensionPoint(): void
+    {
+        $this->activePluginWithHeaderSubscriber('$event->setOutput(\'<p>\' . $event->getData() . \'</p>\');');
+        $manager = $this->manager();
+
+        $this->assertSame('<p>header</p>', $manager->triggerEvent(TemplateExtensionPoint::PageHeader->value, 'header'));
+        // Wired once while loading, not once per call: the output is not doubled.
+        $this->assertSame('<p>again</p>', $manager->triggerEvent(TemplateExtensionPoint::PageHeader->value, 'again'));
+        $this->assertSame('', $manager->triggerEvent(TemplateExtensionPoint::PageFooter->value));
+    }
+
+    public function testAThrowingTemplateSubscriberRendersNothingAndIsLogged(): void
+    {
+        $manifest = $this->activePluginWithHeaderSubscriber('throw new \TypeError(\'plugin exploded\');');
+        $handler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($handler);
+
+        $this->assertSame('', $this->manager()->triggerEvent(TemplateExtensionPoint::PageHeader->value));
+        $this->assertTrue($handler->hasErrorThatContains('plugin exploded'));
+        $this->assertTrue($handler->hasErrorThatContains($manifest->slug()));
+    }
+
+    public function testTriggerEventSurvivesAListenerAddedOutsideTheWiring(): void
+    {
+        $handler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($handler);
+        $manager = $this->manager();
+        $manager->eventDispatcher()->addListener('template.page.footer', static function (): void {
+            throw new \RuntimeException('raw listener exploded');
+        });
+
+        $this->assertSame('', $manager->triggerEvent('template.page.footer'));
+        $this->assertTrue($handler->hasErrorThatContains('raw listener exploded'));
+    }
+
+    public function testDomainSubscribersOfActivePluginsAreWiredWhenTheDomainEventDispatcherIsBuilt(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            ['capabilities' => ['subscribers']],
+            register: '$registrar->addSubscriber(new DemoSubscriber());',
+            files: ['DemoSubscriber.php' => <<<PHP
+                <?php
+
+                declare(strict_types=1);
+
+                namespace phpMyFAQ\\Plugin\\{$name};
+
+                use Symfony\\Component\\EventDispatcher\\EventSubscriberInterface;
+
+                final class DemoSubscriber implements EventSubscriberInterface
+                {
+                    public static function getSubscribedEvents(): array
+                    {
+                        return ['demo.happened' => 'onDemo'];
+                    }
+
+                    public function onDemo(object \$event): void
+                    {
+                    }
+                }
+                PHP],
+        );
+        $this->record($manifest, PluginState::Active);
+
+        // The Configuration of the test gets a manager that reads the plugins of this test.
+        $shared = $this->configuration->getEventDispatcher();
+        $config = new ReflectionProperty(Configuration::class, 'config');
+        $config->setValue($this->configuration, [
+            ...$config->getValue($this->configuration),
+            'core.pluginManager' => new PluginManager($this->configuration, $this->pluginRoot, '4.3.0', $shared),
+        ]);
+
+        $this->assertSame([], $shared->getListeners('demo.happened'));
+
+        $this->configuration->getDomainEventDispatcher();
+        $this->assertCount(1, $shared->getListeners('demo.happened'));
+
+        // The dispatcher is built once, so the subscriber is added once.
+        $this->configuration->getDomainEventDispatcher();
+        $this->assertCount(1, $shared->getListeners('demo.happened'));
+    }
+
+    public function testAPluginWhoseTemplateSubscriberEchoesCannotWriteIntoThePage(): void
+    {
+        $this->activePluginWithHeaderSubscriber('echo \'<b>leak</b>\'; $event->setOutput(\'ok\');');
+        $manager = $this->manager();
+
+        ob_start();
+        $result = $manager->triggerEvent(TemplateExtensionPoint::PageHeader->value);
+        $printed = (string) ob_get_clean();
+
+        $this->assertSame('', $printed);
+        $this->assertSame('ok', $result);
+    }
+
+    public function testAFailingListenerDoesNotDiscardTheOutputOfTheOtherPlugins(): void
+    {
+        $this->activePluginWithHeaderSubscriber('throw new \\TypeError(\'first plugin exploded\');');
+        $this->activePluginWithHeaderSubscriber('$event->setOutput(\'<p>second</p>\');');
+        $this->activePluginWithHeaderSubscriber('throw new \\RuntimeException(\'third plugin exploded\');');
+        $this->activePluginWithHeaderSubscriber('$event->setOutput(\'<p>fourth</p>\');');
+
+        $output = $this->manager()->triggerEvent(TemplateExtensionPoint::PageHeader->value);
+
+        $this->assertStringContainsString('<p>second</p>', $output);
+        $this->assertStringContainsString('<p>fourth</p>', $output);
+        $this->assertSame(strlen('<p>second</p><p>fourth</p>'), strlen($output));
+        $this->assertTrue($this->hasLogged(Level::Error, 'first plugin exploded'));
+        $this->assertTrue($this->hasLogged(Level::Error, 'third plugin exploded'));
+    }
+
+    public function testTheSubscribersOfAPluginThatIsNotActiveRenderNothing(): void
+    {
+        $manifest = $this->activePluginWithHeaderSubscriber('$event->setOutput(\'<p>visible</p>\');');
+        $this->repository->changeState($manifest->name, PluginState::Deactivated);
+
+        $this->assertSame('', $this->manager()->triggerEvent(TemplateExtensionPoint::PageHeader->value));
+    }
+
+    public function testTheDataOfAnExtensionPointIsExactlyWhatTheCallerPasses(): void
+    {
+        $this->activePluginWithHeaderSubscriber('$event->setOutput(json_encode($event->getData()));');
+        $data = ['faqId' => 7, 'language' => 'en', 'question' => 'Q?', 'answer' => '<p>A</p>'];
+
+        $this->assertSame(
+            json_encode($data),
+            $this->manager()->triggerEvent(TemplateExtensionPoint::PageHeader->value, $data),
+        );
+    }
+
+    public function testWithoutActivePluginsAnExtensionPointAddsNothing(): void
+    {
+        $manager = $this->manager();
+
+        foreach (TemplateExtensionPoint::cases() as $point) {
+            $this->assertSame('', $manager->triggerEvent($point->value));
+        }
     }
 }

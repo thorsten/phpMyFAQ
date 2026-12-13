@@ -40,6 +40,8 @@ class PluginManager
 {
     private bool $loaded = false;
 
+    private bool $loading = false;
+
     /** @var array<string, PluginRegistrations> plugin name => what it registered */
     private array $registrations = [];
 
@@ -73,12 +75,24 @@ class PluginManager
         }
 
         $this->loaded = true;
+        $this->loading = true;
 
         try {
             $this->loadActivePlugins();
+            $this->wireLoadedPlugins();
         } catch (Throwable $throwable) {
             $this->logger->error('The active plugins could not be loaded.', ['exception' => $throwable]);
+        } finally {
+            $this->loading = false;
         }
+    }
+
+    /**
+     * True while plugin code runs in loadPlugins(): what registrations() returns is not complete yet.
+     */
+    public function isLoading(): bool
+    {
+        return $this->loading;
     }
 
     /**
@@ -92,7 +106,8 @@ class PluginManager
     }
 
     /**
-     * Triggers a template extension point and returns what the listeners appended.
+     * Renders a template extension point: every template extension subscriber of an active plugin
+     * can add output. A failing listener renders nothing and never breaks the page.
      *
      * @param mixed|null $data
      */
@@ -101,7 +116,20 @@ class PluginManager
         $this->loadPlugins();
 
         $pluginEvent = new PluginEvent($data);
-        $this->eventDispatcher->dispatch($pluginEvent, $eventName);
+
+        try {
+            PluginOutput::discard('template', $this->logger, fn() => $this->eventDispatcher->dispatch(
+                $pluginEvent,
+                $eventName,
+            ));
+        } catch (Throwable $throwable) {
+            $this->logger->error(
+                sprintf('The template extension point "%s" failed: %s', $eventName, $throwable->getMessage()),
+                ['event' => $eventName, 'exception' => $throwable],
+            );
+
+            return '';
+        }
 
         return $pluginEvent->getOutput();
     }
@@ -242,6 +270,19 @@ class PluginManager
             PluginLoader::forget($name);
             $this->logger->error('An active plugin was skipped.', ['plugin' => $name, 'exception' => $throwable]);
         }
+    }
+
+    /**
+     * Connects what the loaded plugins registered to the parts of the core that cannot ask for it:
+     * the template extension subscribers go on the shared dispatcher. The domain subscribers are
+     * added where the domain event dispatcher is built.
+     */
+    private function wireLoadedPlugins(): void
+    {
+        new PluginSubscriberWiring($this->logger)->wireTemplateSubscribers(
+            $this->registrations,
+            $this->eventDispatcher,
+        );
     }
 
     private function unmetRequirement(PluginManifest $manifest): ?string

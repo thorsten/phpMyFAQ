@@ -39,9 +39,11 @@ use phpMyFAQ\Event\DispatchesDomainEvents;
 use phpMyFAQ\Event\DomainEventDispatcher;
 use phpMyFAQ\Event\QueuedEvents;
 use phpMyFAQ\Plugin\ManifestPresenceCheck;
+use phpMyFAQ\Plugin\NonThrowingLogger;
 use phpMyFAQ\Plugin\PluginConfigurationInterface;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginSubscriberWiring;
 use phpMyFAQ\Queue\DatabaseMessageBus;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Translation\TranslationProviderFactory;
@@ -50,6 +52,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Throwable;
 
 /* @mago-expect lint:too-many-methods - legacy configuration facade; split into settings services is in progress */
 trait ConfigurationMethodsTrait
@@ -65,6 +68,8 @@ trait ConfigurationMethodsTrait
     private Logger $logger;
 
     private PluginManager $pluginManager;
+
+    private bool $buildingDomainEventDispatcher = false;
 
     private ConfigurationRepository $configurationRepository;
 
@@ -697,13 +702,36 @@ trait ConfigurationMethodsTrait
     }
 
     /**
-     * Built on first use: most requests dispatch no domain event.
+     * Built on first use: most requests dispatch no domain event. The domain subscribers of the
+     * active plugins are added here, so they exist before the first event is dispatched. This may
+     * run in the middle of a login or a write, so nothing of it throws: whatever a plugin does
+     * wrong is logged, and the dispatcher always comes back with the core subscribers and the
+     * plugin subscribers added before the failure.
+     *
+     * While the plugins are being loaded, or while this dispatcher is being built, a plugin that
+     * asks for the dispatcher gets a bare one that is not kept: the real one is built and kept once
+     * the plugins are loaded, so it is never left without the subscribers of later plugins.
      */
     public function getDomainEventDispatcher(): DispatchesDomainEvents
     {
         $dispatcher = $this->config['core.domainEventDispatcher'] ?? null;
-        if (!$dispatcher instanceof DispatchesDomainEvents) {
-            $dispatcher = $this->createDomainEventDispatcher();
+        if ($dispatcher instanceof DispatchesDomainEvents) {
+            return $dispatcher;
+        }
+
+        $dispatcher = $this->createDomainEventDispatcher();
+        if ($this->buildingDomainEventDispatcher) {
+            return $dispatcher;
+        }
+
+        $this->buildingDomainEventDispatcher = true;
+        try {
+            $complete = $this->wirePluginSubscribers($dispatcher);
+        } finally {
+            $this->buildingDomainEventDispatcher = false;
+        }
+
+        if ($complete) {
             $this->config['core.domainEventDispatcher'] = $dispatcher;
         }
 
@@ -720,6 +748,37 @@ trait ConfigurationMethodsTrait
             $this->getLogger(),
             new QueuedEvents(new DatabaseMessageBus(new DatabaseTransport($this))),
         );
+    }
+
+    /**
+     * @return bool false when the plugins are being loaded right now: the dispatcher is not complete
+     */
+    private function wirePluginSubscribers(DomainEventDispatcher $dispatcher): bool
+    {
+        try {
+            $logger = new NonThrowingLogger($this->getLogger());
+            $pluginManager = $this->getPluginManager();
+            if ($pluginManager->isLoading()) {
+                return false;
+            }
+
+            new PluginSubscriberWiring($logger)->wireDomainSubscribers($pluginManager->registrations(), $dispatcher);
+        } catch (Throwable $throwable) {
+            $this->reportPluginWiringFailure($throwable);
+        }
+
+        return true;
+    }
+
+    private function reportPluginWiringFailure(Throwable $throwable): void
+    {
+        $message = 'The subscribers of the active plugins could not be wired: ' . $throwable->getMessage();
+
+        try {
+            new NonThrowingLogger($this->getLogger())->error($message, ['exception' => $throwable]);
+        } catch (Throwable) {
+            error_log('phpMyFAQ: ' . $message);
+        }
     }
 
     /**

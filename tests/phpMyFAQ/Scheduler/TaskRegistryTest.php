@@ -12,6 +12,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
+#[UsesClass(\phpMyFAQ\Plugin\PluginOutput::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[CoversClass(TaskRegistry::class)]
 #[CoversClass(RegisterTasksEvent::class)]
 #[UsesClass(TaskResult::class)]

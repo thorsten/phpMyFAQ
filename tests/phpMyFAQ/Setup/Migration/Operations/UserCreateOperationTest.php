@@ -52,6 +52,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
+#[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(UserCreateOperation::class)]
 #[UsesClass(User::class)]

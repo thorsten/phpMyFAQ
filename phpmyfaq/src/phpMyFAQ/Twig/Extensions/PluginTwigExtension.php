@@ -20,14 +20,29 @@ declare(strict_types=1);
 namespace phpMyFAQ\Twig\Extensions;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\TemplateExtensionPoint;
+use Throwable;
 use Twig\Attribute\AsTwigFunction;
 use Twig\Extension\AbstractExtension;
 
 class PluginTwigExtension extends AbstractExtension
 {
+    /**
+     * Renders a template extension point; the name is one of TemplateExtensionPoint and is set by
+     * the template, never by a request. The result is printed unescaped by the templates: only the
+     * output of active, verified plugins reaches it. Any other name, and any failure, renders nothing.
+     */
     #[AsTwigFunction(name: 'phpMyFAQPlugin')]
     public static function triggerPluginEvent(string $eventName, mixed $data = null): string
     {
-        return Configuration::getConfigurationInstance()->getPluginManager()->triggerEvent($eventName, $data);
+        if (!TemplateExtensionPoint::tryFrom($eventName) instanceof TemplateExtensionPoint) {
+            return '';
+        }
+
+        try {
+            return Configuration::getConfigurationInstance()->getPluginManager()->triggerEvent($eventName, $data);
+        } catch (Throwable) {
+            return '';
+        }
     }
 }

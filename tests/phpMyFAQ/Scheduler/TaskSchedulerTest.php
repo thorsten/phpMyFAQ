@@ -12,6 +12,8 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
+#[UsesClass(\phpMyFAQ\Plugin\PluginOutput::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(TaskScheduler::class)]
 #[UsesClass(TaskRegistry::class)]

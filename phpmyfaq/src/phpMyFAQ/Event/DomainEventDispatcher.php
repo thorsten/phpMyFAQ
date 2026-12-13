@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Event;
 
 use Closure;
+use phpMyFAQ\Plugin\PluginOutput;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -28,6 +29,8 @@ use Throwable;
 
 final class DomainEventDispatcher implements DispatchesDomainEvents
 {
+    private const string CORE_ORIGIN = 'core';
+
     private const string UNKNOWN_ORIGIN = 'unknown';
 
     /** @var array<int, string> spl_object_id() of a listener registered here => its origin */
@@ -58,18 +61,39 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
         }
 
         foreach ($listeners as $listener) {
+            $origin = $this->originOf($listener);
+
             try {
-                $listener($event, $event->name(), $this->eventDispatcher);
+                $this->call($listener, $event, $origin);
             } catch (Throwable $throwable) {
-                $this->logFailure($event, $this->originOf($listener), $throwable);
+                $this->logFailure($event, $origin, $throwable);
             }
         }
     }
 
     /**
+     * Whatever a plugin listener (a listener with the slug of a plugin as origin) prints is discarded:
+     * it would end up in the middle of the response.
+     */
+    private function call(callable $listener, DomainEvent $event, string $origin): void
+    {
+        if ($origin === self::CORE_ORIGIN || $origin === self::UNKNOWN_ORIGIN) {
+            $listener($event, $event->name(), $this->eventDispatcher);
+
+            return;
+        }
+
+        PluginOutput::discard($origin, $this->logger, fn() => $listener(
+            $event,
+            $event->name(),
+            $this->eventDispatcher,
+        ));
+    }
+
+    /**
      * @param string $origin the plugin slug, or 'core'
      */
-    public function addSubscriber(EventSubscriberInterface $subscriber, string $origin = 'core'): void
+    public function addSubscriber(EventSubscriberInterface $subscriber, string $origin = self::CORE_ORIGIN): void
     {
         foreach ($subscriber::getSubscribedEvents() as $eventName => $subscription) {
             foreach (self::listenersOf($subscription) as [$method, $priority]) {
