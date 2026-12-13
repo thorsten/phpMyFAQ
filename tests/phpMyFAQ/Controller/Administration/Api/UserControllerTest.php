@@ -1392,6 +1392,51 @@ final class UserControllerTest extends TestCase
         self::assertNull($this->sessionIdOfUser($managedUserId));
     }
 
+    /**
+     * A failed save has already revoked the rights and may have granted some of them again, so
+     * the account's rights changed: the change is logged as incomplete and the account's session
+     * ends, while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateUserRightsLogsAPartlyWrittenSaveAndTerminatesTheSession(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser();
+        $this->dbHandle->query(sprintf(
+            "UPDATE faquser SET session_id = 'managed-session' WHERE user_id = %d",
+            $managedUserId,
+        ));
+        self::assertNotFalse($this->dbHandle->query(
+            "CREATE TRIGGER refuse_user_rights BEFORE INSERT ON faquser_right BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->anything(), 'user-change-permissions (incomplete):' . $managedUserId);
+
+        $container = $this->createAuthenticatedContainerWithAdminLog($adminLog);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-user-rights');
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->updateUserRights($this->jsonRequest([
+            'csrfToken' => $token,
+            'userId' => $managedUserId,
+            'userRights' => [1],
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_msg_mysqlerr'), $payload['error']);
+        self::assertNull($this->sessionIdOfUser($managedUserId));
+    }
+
     private function sessionIdOfUser(int $userId): ?string
     {
         $result = $this->dbHandle->query(sprintf('SELECT session_id FROM faquser WHERE user_id = %d', $userId));

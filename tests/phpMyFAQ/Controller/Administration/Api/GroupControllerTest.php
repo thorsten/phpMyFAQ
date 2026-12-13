@@ -989,6 +989,111 @@ final class GroupControllerTest extends TestCase
         self::assertSame(['de'], $permission->getLanguageRestrictions(987654, 1));
     }
 
+    /**
+     * A failed member save fails only after it started writing, so the change is logged as
+     * incomplete while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateMembersLogsAPartlyWrittenSave(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query(
+            "CREATE TRIGGER refuse_member_removal BEFORE DELETE ON faquser_group BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-members');
+        $this->setCsrfCookie('update-group-members', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->anything(), 'group-edit (members, incomplete):' . self::TEST_GROUP_ID);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainerWithAdminLog($session, $adminLog));
+
+        $response = $controller->updateMembers(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'memberIds' => [1],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('update-group-members');
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_msg_mysqlerr'), $payload['error']);
+    }
+
+    /**
+     * A failed rights save has already revoked the group's rights, so the change is logged as
+     * incomplete while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testUpdatePermissionsLogsAPartlyWrittenSave(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query(
+            "CREATE TRIGGER refuse_group_grant BEFORE INSERT ON faqgroup_right BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-permissions');
+        $this->setCsrfCookie('update-group-permissions', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->anything(), 'group-change-permissions (incomplete):' . self::TEST_GROUP_ID);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainerWithAdminLog($session, $adminLog));
+
+        $response = $controller->updatePermissions(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'rightIds' => [1, 3],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('update-group-permissions');
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_msg_mysqlerr'), $payload['error']);
+    }
+
+    private function createSuperAdminContainerWithAdminLog(Session $session, AdminLog $adminLog): ContainerInterface
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->perm = $permission;
+        $currentUser->method('isLoggedIn')->willReturn(true);
+        $currentUser->method('isSuperAdmin')->willReturn(true);
+        $currentUser->method('getUserId')->willReturn(1);
+
+        $container = $this->createStub(ContainerInterface::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(function (string $id) use ($currentUser, $session, $adminLog) {
+                return match ($id) {
+                    'phpmyfaq.configuration' => $this->configuration,
+                    'phpmyfaq.user.current_user' => $currentUser,
+                    'session' => $session,
+                    'phpmyfaq.admin.admin-log' => $adminLog,
+                    default => null,
+                };
+            });
+
+        return $container;
+    }
+
     private function translatedRightName(MediumPermission $permission, int $rightId): string
     {
         $translated = Translation::get('permission::' . $permission->getRightData($rightId)['name']);
