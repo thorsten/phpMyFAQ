@@ -72,8 +72,8 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 ### phpMyFAQ v4.1.14 - unreleased
 
 - updated third party dependencies (Thorsten)
-- fixed setup reporting "already installed" on fresh installations (Thorsten)
 - fixed security vulnerabilities (Thorsten)
+- multisite: client instances now store uploaded images and videos in their own directory (Thorsten)
 - fixed bugs (Thorsten)
 
 ### phpMyFAQ v4.1.13 - 2026-12-13
