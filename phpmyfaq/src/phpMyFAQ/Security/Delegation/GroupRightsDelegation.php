@@ -31,7 +31,10 @@ use phpMyFAQ\User;
  * acting user. Every operation asks the delegation rule first and writes only when it allows.
  *
  * Two permission objects are involved and never merged: the acting user's permission object, read
- * through the delegator, answers what the acting user holds; every write goes through the store.
+ * through the delegator, answers what the acting user holds and which rights and restrictions the
+ * group holds; every write goes through the store. The members of a group are the exception: they
+ * are read once through the store, and that one list is judged and written against, so the
+ * members that are judged are the members that are written.
  */
 final class GroupRightsDelegation
 {
@@ -244,20 +247,26 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
         }
 
-        $verdict = $this->mayChangeMembersOf($delegator, $groupId, $memberIds);
+        // One read decides and writes the change. A list that cannot be read is no empty list:
+        // nothing could be judged, so nothing is written.
+        $store = $this->store;
+        $currentMemberIds = $store->listGroupMembers($groupId);
+        if ($currentMemberIds === null) {
+            return DelegationOutcome::failed();
+        }
+
+        $verdict = $this->mayChangeMembersOf($delegator, $currentMemberIds, $memberIds);
         if (!$verdict->isAllowed()) {
             return DelegationOutcome::refused($verdict);
         }
 
-        $verdict = $this->addsExistingAccountsOnly($this->store, $groupId, $memberIds);
+        $verdict = $this->addsExistingAccountsOnly($currentMemberIds, $memberIds);
         if (!$verdict->isAllowed()) {
             return DelegationOutcome::refused($verdict);
         }
 
         // Only what changes is written: a kept member's row is never touched, so it cannot be lost
         // when another write fails. Every write is tried, even after one fails.
-        $store = $this->store;
-        $currentMemberIds = $store->getGroupMembers($groupId);
         $written = [
             ...array_map(static fn(int $memberId): bool => $store->removeFromGroup(
                 $memberId,
@@ -277,18 +286,22 @@ final class GroupRightsDelegation
 
     /**
      * A non-superadmin neither adds a superadmin or protected account to the group nor removes one
-     * from it. Members the save keeps are not judged. The current members are read like every
-     * other check, through the acting user's permission object.
+     * from it. Members the save keeps are not judged. The current members are the one list the
+     * change is written against, read through the store.
      *
      * Fails closed for a member the save removes: the member query joins the user table, so the
      * account exists, and if it does not load, its privilege cannot be proven. A member the save
      * adds that does not load is skipped here only because addsExistingAccountsOnly(), asked right
      * after this method, refuses it; keep that order.
      *
-     * @param array<int> $memberIds the members the group is to have
+     * @param array<int> $currentMemberIds the members the group has
+     * @param array<int> $memberIds        the members the group is to have
      */
-    private function mayChangeMembersOf(Delegator $delegator, int $groupId, array $memberIds): DelegationVerdict
-    {
+    private function mayChangeMembersOf(
+        Delegator $delegator,
+        array $currentMemberIds,
+        array $memberIds,
+    ): DelegationVerdict {
         if ($delegator->isSuperAdmin) {
             return DelegationVerdict::allowed();
         }
@@ -298,7 +311,6 @@ final class GroupRightsDelegation
             return DelegationVerdict::refused(Refusal::GroupSupportMissing);
         }
 
-        $currentMemberIds = $acting->getGroupMembers($groupId);
         foreach (array_diff($currentMemberIds, $memberIds) as $removedMemberId) {
             $verdict = $this->mayTouchMember($delegator, (int) $removedMemberId);
             if (!$verdict->isAllowed()) {
@@ -339,17 +351,14 @@ final class GroupRightsDelegation
      * Every member the save adds has to be an existing account: a membership written for an id
      * that loads no account would be inherited by an account created with that id later. This is
      * a rule of data integrity, not of privilege, so it binds a superadmin as well. Removing a
-     * leftover membership of an account that no longer exists stays allowed. The current members
-     * are read through the store, which is the data being protected.
+     * leftover membership of an account that no longer exists stays allowed.
      *
-     * @param array<int> $memberIds the members the group is to have
+     * @param array<int> $currentMemberIds the members the group has
+     * @param array<int> $memberIds        the members the group is to have
      */
-    private function addsExistingAccountsOnly(
-        MediumPermission $store,
-        int $groupId,
-        array $memberIds,
-    ): DelegationVerdict {
-        foreach (array_diff($memberIds, $store->getGroupMembers($groupId)) as $memberId) {
+    private function addsExistingAccountsOnly(array $currentMemberIds, array $memberIds): DelegationVerdict
+    {
+        foreach (array_diff($memberIds, $currentMemberIds) as $memberId) {
             $member = new User($this->configuration);
             if (!$member->getUserById((int) $memberId, allowBlockedUsers: true)) {
                 return DelegationVerdict::refused(Refusal::AccountUnknown);
@@ -405,7 +414,14 @@ final class GroupRightsDelegation
             return DelegationOutcome::refused(DelegationVerdict::refused(Refusal::GroupUnknown));
         }
 
-        $verdict = $this->mayChangeMembersOf($delegator, $groupId, []);
+        // Deleting the group takes every member out of it, judged from one read of the members. A
+        // list that cannot be read is no empty list: nothing could be judged, so nothing is deleted.
+        $currentMemberIds = $this->store->listGroupMembers($groupId);
+        if ($currentMemberIds === null) {
+            return DelegationOutcome::failed();
+        }
+
+        $verdict = $this->mayChangeMembersOf($delegator, $currentMemberIds, []);
         if (!$verdict->isAllowed()) {
             return DelegationOutcome::refused($verdict);
         }

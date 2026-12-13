@@ -73,4 +73,21 @@ final class GroupMembershipRepositoryTest extends TestCase
 
         return array_map(static fn(object $row): int => (int) $row->user_id, $this->dbHandle->fetchAll($result) ?? []);
     }
+
+    public function testListGroupMembersTellsAFailedReadFromAnEmptyGroup(): void
+    {
+        $groupId = $this->groups->nextGroupId();
+        self::assertTrue($this->groups->addGroup(['name' => 'listed', 'description' => '', 'auto_join' => 0], $groupId));
+
+        self::assertSame([], $this->repository->listGroupMembers($groupId));
+        self::assertNull($this->repository->listGroupMembers(0));
+
+        self::assertTrue($this->groups->addToGroup(1, $groupId));
+        self::assertTrue($this->groups->addToGroup(987654, $groupId));
+        self::assertSame([1], $this->repository->listGroupMembers($groupId));
+
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group RENAME TO faquser_group_stored'));
+        self::assertNull($this->repository->listGroupMembers($groupId));
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group_stored RENAME TO faquser_group'));
+    }
 }

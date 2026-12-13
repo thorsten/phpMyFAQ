@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Repository for the cleanup of group memberships.
+ * Repository for group memberships that must tell a failed read from an empty one.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -27,6 +27,48 @@ final readonly class GroupMembershipRepository
     public function __construct(
         private Configuration $configuration,
     ) {
+    }
+
+    /**
+     * Returns the user IDs of the existing accounts that are members of the group $groupId, or
+     * null when they cannot be read. A group without members is an empty list. Like
+     * MediumPermissionRepository::getGroupMembers(), a membership of an account that no longer
+     * exists is not listed.
+     *
+     * @param int $groupId Group ID
+     * @return array<int>|null
+     */
+    public function listGroupMembers(int $groupId): ?array
+    {
+        if ($groupId <= 0) {
+            return null;
+        }
+
+        $select = sprintf(
+            'SELECT fug.user_id AS user_id FROM %sfaquser_group fug JOIN %sfaquser fu ON fu.user_id = fug.user_id '
+            . 'WHERE fug.group_id = %d',
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
+            $groupId,
+        );
+
+        $database = $this->configuration->getDb();
+        $result = $database->query($select);
+        if ($result === false) {
+            return null;
+        }
+
+        $memberIds = [];
+        while (true) {
+            $row = $database->fetchArray($result);
+            if ($row === false || $row === null || $row === []) {
+                break;
+            }
+
+            $memberIds[] = (int) $row['user_id'];
+        }
+
+        return $memberIds;
     }
 
     /**

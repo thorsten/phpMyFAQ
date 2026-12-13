@@ -577,6 +577,81 @@ final class GroupRightsDelegationTest extends TestCase
     }
 
     /**
+     * A member list that cannot be read is no empty list: without it no member can be judged, so
+     * nothing is written, whoever acts.
+     */
+    public function testAMemberChangeWritesNothingWhenTheMemberListCannotBeRead(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50, 'active', true);
+        $this->store->addToGroup(50, $groupId);
+        $delegators = [$this->superAdmin(), $this->delegatorHolding(60, [$this->add => []])];
+
+        foreach ($delegators as $delegator) {
+            foreach (['replaceGroupMembers', 'deleteGroup'] as $operation) {
+                $store = $this->storeWith([
+                    'listGroupMembers',
+                    'removeFromGroup',
+                    'addToGroup',
+                    'removeMembershipsOfVanishedAccounts',
+                    'deleteGroup',
+                ]);
+                $store->expects($this->once())->method('listGroupMembers')->with($groupId)->willReturn(null);
+                $store->expects($this->never())->method('removeFromGroup');
+                $store->expects($this->never())->method('addToGroup');
+                $store->expects($this->never())->method('removeMembershipsOfVanishedAccounts');
+                $store->expects($this->never())->method('deleteGroup');
+                $delegation = new GroupRightsDelegation($this->configuration, $store);
+
+                $outcome = $operation === 'replaceGroupMembers'
+                    ? $delegation->replaceGroupMembers($delegator, $groupId, [])
+                    : $delegation->deleteGroup($delegator, $groupId);
+
+                self::assertTrue($outcome->isFailed(), $operation);
+            }
+        }
+
+        self::assertSame([50], $this->store->getGroupMembers($groupId));
+        self::assertNotSame([], $this->store->getGroupData($groupId));
+    }
+
+    /**
+     * The members that are judged are the members that are written: one read through the store
+     * decides and writes a member change, so an empty read by the acting user's permission object
+     * cannot let a privileged member go unjudged.
+     */
+    public function testAPrivilegedMemberIsJudgedFromTheOneMemberListTheChangeIsWrittenAgainst(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(50, 'active', true);
+        $this->account(51);
+        $this->store->addToGroup(50, $groupId);
+        $this->store->addToGroup(51, $groupId);
+        $this->delegatorHolding(60, [$this->add => []]);
+        $acting = $this->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['getGroupMembers'])
+            ->getMock();
+        // The acting user's permission object is not asked for the members at all.
+        $acting->expects($this->never())->method('getGroupMembers');
+        $delegator = Delegator::acting(60, false, $acting);
+
+        foreach (['replaceGroupMembers', 'deleteGroup'] as $operation) {
+            $store = $this->storeWith(['listGroupMembers']);
+            $store->expects($this->once())->method('listGroupMembers')->with($groupId)->willReturn([50, 51]);
+            $delegation = new GroupRightsDelegation($this->configuration, $store);
+
+            $outcome = $operation === 'replaceGroupMembers'
+                ? $delegation->replaceGroupMembers($delegator, $groupId, [51])
+                : $delegation->deleteGroup($delegator, $groupId);
+
+            self::assertSame(Refusal::TargetPrivileged, $outcome->verdict()->refusal(), $operation);
+        }
+
+        self::assertEqualsCanonicalizing([50, 51], $this->store->getGroupMembers($groupId));
+    }
+
+    /**
      * @param list<non-empty-string> $methods
      */
     private function storeWith(array $methods): MediumPermission&\PHPUnit\Framework\MockObject\MockObject

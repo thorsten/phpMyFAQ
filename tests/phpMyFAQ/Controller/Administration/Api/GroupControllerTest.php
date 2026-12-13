@@ -3357,6 +3357,7 @@ final class GroupControllerTest extends TestCase
         $this->seedMemberOfTestGroup(77, 'active', 1);
         $this->seedMemberOfTestGroup(78, 'protected', 0);
         $this->seedMemberOfTestGroup(79, 'active', 0);
+        $this->seedMemberOfTestGroup(80, 'Protected', 0);
 
         $controller = new GroupController();
         $controller->setContainer($this->createScopedContainer(
@@ -3368,7 +3369,10 @@ final class GroupControllerTest extends TestCase
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame([77 => false, 78 => false, 79 => true], array_column($payload, 'removable', 'user_id'));
+        self::assertSame(
+            [77 => false, 78 => false, 79 => true, 80 => false],
+            array_column($payload, 'removable', 'user_id'),
+        );
     }
 
     /**

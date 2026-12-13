@@ -41,6 +41,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed saving an empty category or language restriction list for a group that does not exist answering that the stored restrictions stay when leftover restriction rows exist; it now answers that the group is unknown (Thorsten)
 - fixed a partly written save of the rights of an account, or of the rights or members of a group, leaving no admin log entry; it is now logged as incomplete, and the account's session ends as after a complete save (Thorsten)
 - changed the member list of a group to offer no remove button for a superadmin or protected member to administrators who are not superadmins, whose save would be refused (Thorsten)
+- fixed a member save or a group deletion judging its members from a different read of the member list than the one it writes against; a member list that cannot be read now fails the change with nothing written (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 
