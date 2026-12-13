@@ -205,18 +205,19 @@ class MediumPermission extends BasicPermission implements PermissionInterface
      */
     public function deleteGroup(int $groupId): bool
     {
-        if (!$this->mediumRepository->deleteGroup($groupId)) {
+        if ($groupId <= 0) {
             return false;
         }
 
-        if (!$this->mediumRepository->deleteGroupMemberships($groupId)) {
-            return false;
-        }
-
-        $this->categoryPermissionRepository->deleteAllForGroup($groupId);
-        $this->languageRepository->deleteAllForGroup($groupId);
-
-        return $this->mediumRepository->deleteGroupRights($groupId);
+        // What the group carries goes first and the group row last: if a step fails, the group
+        // stays in place, so deleting it can be tried again instead of leaving the rest behind.
+        return (
+            $this->mediumRepository->deleteGroupMemberships($groupId)
+            && $this->categoryPermissionRepository->deleteAllForGroup($groupId)
+            && $this->languageRepository->deleteAllForGroup($groupId)
+            && $this->mediumRepository->deleteGroupRights($groupId)
+            && $this->mediumRepository->deleteGroup($groupId)
+        );
     }
 
     /**
