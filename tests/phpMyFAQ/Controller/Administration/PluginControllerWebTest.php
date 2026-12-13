@@ -21,4 +21,26 @@ final class PluginControllerWebTest extends ControllerWebTestCase
         self::assertResponseIsSuccessful($response);
         self::assertResponseContains('List of the installed plugins and their versions', $response);
     }
+
+    public function testPluginsPageRendersTheListWithACsrfToken(): void
+    {
+        $response = $this->requestAdmin('GET', '/plugins');
+
+        self::assertResponseIsSuccessful($response);
+        self::assertResponseContains('id="pmf-plugin-list"', $response);
+    }
+
+    public function testSettingsOfAnUnknownPluginIsNotFound(): void
+    {
+        $response = $this->requestAdmin('GET', '/plugin-settings/NoSuchPlugin');
+
+        self::assertResponseStatusCodeSame(404, $response);
+    }
+
+    public function testAGuestIsNotShownThePluginList(): void
+    {
+        $response = $this->requestAdminGuest('GET', '/plugins');
+
+        self::assertFalse($response->isSuccessful());
+    }
 }

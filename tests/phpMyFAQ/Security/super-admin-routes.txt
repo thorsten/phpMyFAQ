@@ -1,1 +1,2 @@
 phpMyFAQ\Controller\Administration\PluginController::index
+phpMyFAQ\Controller\Administration\PluginController::settings

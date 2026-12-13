@@ -473,6 +473,7 @@ abstract class AbstractAdministrationController extends AbstractController
             case 'admin.stopwords':
             case 'admin.system':
             case 'admin.configuration.plugins':
+            case 'admin.configuration.plugins.settings':
             case 'admin.update':
                 $configurationPage = true;
                 break;

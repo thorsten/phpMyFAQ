@@ -434,6 +434,44 @@ final class AbstractAdministrationControllerTest extends TestCase
         self::assertTrue($header['configurationPage']);
     }
 
+    /**
+     * The plugin list answers 403 to everyone but a super admin, so only a super admin sees its
+     * menu entry; the right to edit the configuration does not show it.
+     *
+     * @throws \Exception
+     */
+    public function testThePluginListEntryIsShownToASuperAdminOnly(): void
+    {
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer());
+        $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.system']));
+
+        self::assertArrayHasKey('plugins', $this->menuPermissions);
+
+        $this->menuPermissions = [];
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(superAdmin: false));
+        $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.system']));
+
+        self::assertArrayHasKey('system', $this->menuPermissions);
+        self::assertArrayNotHasKey('plugins', $this->menuPermissions);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testHeaderMarksThePluginSettingsPageAsAConfigurationPage(): void
+    {
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer());
+
+        $header = $controller->fetchHeader(new Request(attributes: [
+            '_route' => 'admin.configuration.plugins.settings',
+        ]));
+
+        self::assertTrue($header['configurationPage']);
+    }
+
     public function testFooterReturnsExpectedSharedValues(): void
     {
         $controller = new AbstractAdministrationControllerTestStub();
@@ -454,6 +492,7 @@ final class AbstractAdministrationControllerTest extends TestCase
         bool $ldapActive = false,
         ?Kernel $kernel = null,
         ?\Closure $registrations = null,
+        bool $superAdmin = true,
     ): ContainerInterface {
         $this->overrideConfigurationValues($configurationValues);
 
@@ -464,12 +503,16 @@ final class AbstractAdministrationControllerTest extends TestCase
         $this->forcePluginManager($pluginManager);
 
         $permission = $this->createMock(PermissionInterface::class);
-        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(static fn(int $userId, mixed $right): bool => (
+                $superAdmin || $right === PermissionType::CONFIGURATION_EDIT->value
+            ));
 
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;
         $currentUser->method('isLoggedIn')->willReturn(true);
-        $currentUser->method('isSuperAdmin')->willReturn(true);
+        $currentUser->method('isSuperAdmin')->willReturn($superAdmin);
         $currentUser->method('getUserId')->willReturn(1);
         $currentUser
             ->method('getUserData')

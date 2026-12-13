@@ -14,7 +14,15 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\PluginCatalogue;
 use phpMyFAQ\Plugin\PluginDiscovery;
+use phpMyFAQ\Plugin\PluginFixtures;
+use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginManifest;
+use phpMyFAQ\Plugin\PluginRegistrations;
 use phpMyFAQ\Plugin\PluginRepository;
+use phpMyFAQ\Plugin\PluginRootPath;
+use phpMyFAQ\Plugin\PluginSetting;
+use phpMyFAQ\Plugin\PluginSettings;
+use phpMyFAQ\Plugin\PluginSettingType;
 use phpMyFAQ\Plugin\PluginState;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -29,12 +37,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(PluginController::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class PluginControllerTest extends TestCase
 {
+    use PluginFixtures;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -83,6 +94,7 @@ final class PluginControllerTest extends TestCase
     protected function tearDown(): void
     {
         Token::resetInstanceForTests();
+        unset($_COOKIE['pmf-csrf-token-' . substr(md5('plugin-management'), 0, 10)]);
 
         $configurationReflection = new \ReflectionClass(Configuration::class);
         $configurationProperty = $configurationReflection->getProperty('configuration');
@@ -120,8 +132,7 @@ final class PluginControllerTest extends TestCase
         $repository->changeState('ExamplePlugin', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
 
         try {
-            $controller = new PluginController(new PluginCatalogue(new PluginDiscovery($pluginRoot), $repository));
-            $controller->setContainer($this->createControllerContainer());
+            $controller = $this->controller($pluginRoot, $repository);
 
             $request = Request::create('https://localhost/admin/plugins');
             $request->attributes->set('_route', 'admin.configuration.plugins');
@@ -154,11 +165,7 @@ final class PluginControllerTest extends TestCase
         mkdir($pluginRoot . '/HelloWorld', 0o777, true);
 
         try {
-            $controller = new PluginController(new PluginCatalogue(
-                new PluginDiscovery($pluginRoot),
-                new PluginRepository($this->configuration),
-            ));
-            $controller->setContainer($this->createControllerContainer());
+            $controller = $this->controller($pluginRoot, new PluginRepository($this->configuration));
 
             $request = Request::create('https://localhost/admin/plugins');
             $request->attributes->set('_route', 'admin.configuration.plugins');
@@ -171,6 +178,285 @@ final class PluginControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('The list of installed plugins could not be read', $content);
         self::assertStringNotContainsString('HelloWorld', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexShowsTheButtonsEachStatusAllows(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+
+        $this->writePlugin('Fresh');
+        $this->writePlugin('Running', ['capabilities' => ['settings']]);
+        $this->writePlugin('Stopped');
+        $this->writePlugin('Newer', ['version' => '1.1.0']);
+        mkdir($this->pluginRoot . '/Legacy');
+        mkdir($this->pluginRoot . '/Broken');
+        file_put_contents($this->pluginRoot . '/Broken/plugin.json', '[]');
+
+        foreach (['Running', 'Stopped', 'Newer', 'Gone'] as $name) {
+            $repository->add($name, '1.0.0', str_repeat('a', 64));
+        }
+
+        $repository->changeState('Running', PluginState::Active);
+        $repository->changeState('Stopped', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
+        $repository->changeState('Gone', PluginState::Active);
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertStringContainsString('data-pmf-plugin="Fresh" data-pmf-transition="install"', $content);
+        self::assertStringContainsString('data-pmf-plugin="Running" data-pmf-transition="deactivate"', $content);
+        self::assertStringNotContainsString('data-pmf-plugin="Running" data-pmf-transition="uninstall"', $content);
+        self::assertStringContainsString('href="./plugin-settings/Running"', $content);
+        self::assertStringNotContainsString('href="./plugin-settings/Stopped"', $content);
+        self::assertStringContainsString('data-pmf-plugin="Stopped" data-pmf-transition="activate"', $content);
+        self::assertStringContainsString('data-pmf-plugin="Stopped" data-pmf-transition="uninstall"', $content);
+        self::assertStringContainsString('data-pmf-plugin="Newer" data-pmf-transition="update"', $content);
+        self::assertStringContainsString('installed: 1.0.0', $content);
+        self::assertStringContainsString('Needs migration to plugin API v2', $content);
+        self::assertStringContainsString('This plugin has no plugin.json and is not loaded.', $content);
+        self::assertStringNotContainsString('data-pmf-plugin="Legacy"', $content);
+        self::assertStringContainsString('Invalid plugin.json', $content);
+        self::assertStringNotContainsString('data-pmf-plugin="Broken"', $content);
+        self::assertMatchesRegularExpression('/data-pmf-csrf-token="[0-9a-f]{16,}"/', $content);
+        self::assertStringContainsString('data-pmf-confirm="Uninstalling &quot;Stopped&quot; deletes', $content);
+    }
+
+    /**
+     * Review Focus 5: the directory of an active plugin was deleted by hand. The list still
+     * renders, shows the plugin and offers to remove it.
+     *
+     * @throws \Exception
+     */
+    public function testAnActivePluginWithoutDirectoryIsListedAndCanBeUninstalled(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $repository->add('Gone', '2.0.0', str_repeat('a', 64));
+        $repository->changeState('Gone', PluginState::Active);
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertStringContainsString('Gone', $content);
+        self::assertStringContainsString('2.0.0', $content);
+        self::assertStringContainsString('Files missing', $content);
+        self::assertStringContainsString('The plugin directory no longer exists.', $content);
+        self::assertStringContainsString('data-pmf-plugin="Gone" data-pmf-transition="uninstall"', $content);
+        self::assertSame(1, substr_count($content, 'data-pmf-plugin="Gone"'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testADeactivatedPluginIsAnnouncedAboveTheList(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Stopped');
+        $repository->add('Stopped', '1.0.0', str_repeat('a', 64));
+        $repository->changeState('Stopped', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertStringContainsString(
+            'The plugin &quot;Stopped&quot; is deactivated: Requires phpMyFAQ &gt;=9.0',
+            $content,
+        );
+        self::assertLessThan(strpos($content, 'id="pmf-plugin-list"'), strpos($content, 'is deactivated:'));
+    }
+
+    /**
+     * A plugin that is active in faqplugins but was not loaded in this request, for example
+     * because a plugin it requires was deactivated, says why.
+     *
+     * @throws \Exception
+     */
+    public function testAnActivePluginThatWasNotLoadedSaysWhy(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Running');
+        $repository->add('Running', '1.0.0', str_repeat('a', 64));
+        $repository->changeState('Running', PluginState::Active);
+
+        $content = $this->indexContent($this->controller(
+            $this->pluginRoot,
+            $repository,
+            skipped: ['Running' => 'it requires plugin "<Base>" >=1.0'],
+        ));
+
+        self::assertStringContainsString(
+            'The plugin is active, but it was not loaded: it requires plugin &quot;&lt;Base&gt;&quot; &gt;=1.0',
+            $content,
+        );
+    }
+
+    /**
+     * The list runs the full integrity check: tampered files and files that cannot be read now
+     * are told apart, and a long list of violations is cut short.
+     *
+     * @throws \Exception
+     */
+    public function testTheIntegrityViolationsOfAPluginAreListedByKind(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Changed', files: ['Gone.php' => '<?php']);
+        $repository->add('Changed', '1.0.0', str_repeat('a', 64));
+        unlink($this->pluginRoot . '/Changed/Gone.php');
+        for ($i = 0; $i < 12; $i++) {
+            file_put_contents(sprintf('%s/Changed/dropped%02d.php', $this->pluginRoot, $i), '<?php');
+        }
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertStringContainsString('The files of the plugin do not match its plugin.json:', $content);
+        self::assertStringContainsString('The file &quot;dropped00.php&quot; is not listed in plugin.json.', $content);
+        self::assertStringContainsString('The file &quot;dropped09.php&quot; is not listed in plugin.json.', $content);
+        self::assertStringNotContainsString('dropped10.php', $content);
+        self::assertStringContainsString('and 2 more', $content);
+        self::assertStringContainsString('Files of the plugin cannot be read right now:', $content);
+        self::assertStringContainsString('The file &quot;Gone.php&quot; is listed but missing.', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAnIntactPluginShowsNoViolation(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Intact');
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertStringNotContainsString('do not match its plugin.json', $content);
+        self::assertStringNotContainsString('cannot be read right now', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testThePageShowsNoAbsolutePathOfThePluginDirectory(): void
+    {
+        mkdir($this->pluginRoot . '/Broken');
+        file_put_contents($this->pluginRoot . '/Broken/plugin.json', '[]');
+
+        $content = $this->indexContent($this->controller(
+            $this->pluginRoot,
+            new PluginRepository($this->configuration),
+        ));
+
+        self::assertStringContainsString('content/plugins/Broken/plugin.json', $content);
+        self::assertStringNotContainsString($this->pluginRoot, $content);
+        self::assertStringNotContainsString((string) realpath($this->pluginRoot), $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSettingsRendersOneControlPerSettingWithItsStoredValue(): void
+    {
+        new PluginSettings($this->configuration)->save('reading-time', 'wordsPerMinute', '250');
+
+        $controller = $this->controller($this->pluginRoot, new PluginRepository($this->configuration), [
+            'ReadingTime' => $this->readingTimeRegistrations(),
+        ]);
+
+        $request = Request::create('https://localhost/admin/plugin-settings/ReadingTime');
+        $request->attributes->set('_route', 'admin.configuration.plugins.settings');
+        $content = (string) $controller->settings($request, 'ReadingTime')->getContent();
+
+        self::assertStringContainsString('<form id="pmf-plugin-settings-form" data-pmf-plugin="ReadingTime"', $content);
+        self::assertMatchesRegularExpression('/<input[^>]+type="number"[^>]+name="wordsPerMinute"[^>]+value="250"/', $content);
+        self::assertMatchesRegularExpression('/<input[^>]+type="text"[^>]+name="label"[^>]+value="min read"/', $content);
+        self::assertMatchesRegularExpression('/<input[^>]+type="checkbox"[^>]+name="showIcon"[^>]+checked/', $content);
+        self::assertSame(3, substr_count($content, '<label'));
+    }
+
+    /**
+     * A stored value is shown as text in the attribute, never as markup.
+     *
+     * @throws \Exception
+     */
+    public function testSettingsEscapesAStoredValue(): void
+    {
+        new PluginSettings($this->configuration)->save('reading-time', 'label', '"><script>alert(1)</script>');
+
+        $controller = $this->controller($this->pluginRoot, new PluginRepository($this->configuration), [
+            'ReadingTime' => $this->readingTimeRegistrations(),
+        ]);
+
+        $request = Request::create('https://localhost/admin/plugin-settings/ReadingTime');
+        $request->attributes->set('_route', 'admin.configuration.plugins.settings');
+        $content = (string) $controller->settings($request, 'ReadingTime')->getContent();
+
+        self::assertStringContainsString('value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"', $content);
+        self::assertStringNotContainsString('<script>alert(1)', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSettingsOfAPluginThatIsNotLoadedIsNotFound(): void
+    {
+        $controller = $this->controller($this->pluginRoot, new PluginRepository($this->configuration));
+
+        $this->expectException(NotFoundHttpException::class);
+        $controller->settings(Request::create('https://localhost/admin/plugin-settings/Nobody'), 'Nobody');
+    }
+
+    /**
+     * @param array<string, PluginRegistrations> $registrations what the loaded plugins registered
+     * @param array<string, string> $skipped active plugins that were not loaded, with the reason
+     */
+    private function controller(
+        string $pluginRoot,
+        PluginRepository $repository,
+        array $registrations = [],
+        array $skipped = [],
+    ): PluginController {
+        $pluginManager = $this->createStub(PluginManager::class);
+        $pluginManager->method('registrations')->willReturn($registrations);
+        $pluginManager->method('skipped')->willReturn($skipped);
+
+        $controller = new PluginController(
+            new PluginCatalogue(new PluginDiscovery($pluginRoot), $repository),
+            $pluginManager,
+            new PluginSettings($this->configuration),
+            rootPath: new PluginRootPath($pluginRoot),
+        );
+        $controller->setContainer($this->createControllerContainer());
+
+        return $controller;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function indexContent(PluginController $controller): string
+    {
+        $request = Request::create('https://localhost/admin/plugins');
+        $request->attributes->set('_route', 'admin.configuration.plugins');
+        $response = $controller->index($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return (string) $response->getContent();
+    }
+
+    private function readingTimeRegistrations(): PluginRegistrations
+    {
+        return new PluginRegistrations(
+            manifest: PluginManifest::fromArray([
+                'name' => 'ReadingTime',
+                'version' => '2.0.0',
+                'phpmyfaq' => '>=4.3',
+                'entry' => 'phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin',
+                'capabilities' => ['settings'],
+            ], '/srv/plugins/ReadingTime'),
+            settings: [
+                new PluginSetting('wordsPerMinute', '200', 'msgPluginName', PluginSettingType::Number),
+                new PluginSetting('label', 'min read', 'msgPluginAuthor'),
+                new PluginSetting('showIcon', 'true', 'msgPluginVersion', PluginSettingType::Toggle),
+            ],
+        );
     }
 
     private function createControllerContainer(): ContainerInterface

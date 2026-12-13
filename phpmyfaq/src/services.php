@@ -202,6 +202,7 @@ use phpMyFAQ\Plugin\PluginIntegrity;
 use phpMyFAQ\Plugin\PluginLifecycleManager;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginRepository;
+use phpMyFAQ\Plugin\PluginRootPath;
 use phpMyFAQ\Plugin\PluginServices;
 use phpMyFAQ\Plugin\PluginSettings;
 use phpMyFAQ\Push\PushSubscriptionRepository;
@@ -879,6 +880,9 @@ return static function (ContainerConfigurator $container): void {
     // The full walk of a plugin directory against the "files" block of its plugin.json, for
     // install, activate and update; a request checks only presence (PluginPresenceCheck).
     $services->set('phpmyfaq.plugin.integrity-check', PluginIntegrity::class);
+    $services->set('phpmyfaq.plugin.root-path', PluginRootPath::class)->args([
+        PMF_CONTENT_DIR . '/plugins',
+    ]);
     // Logs through the logger of the configuration, which forConfiguration() takes itself.
     $services->set('phpmyfaq.plugin.lifecycle-manager', PluginLifecycleManager::class)
         ->factory([PluginLifecycleManager::class, 'forConfiguration'])
@@ -1469,6 +1473,10 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminPluginController::class, AdminPluginController::class)->args([
         service('phpmyfaq.plugin.catalogue'),
+        service('phpmyfaq.plugin.plugin-manager'),
+        service('phpmyfaq.plugin.settings'),
+        service('phpmyfaq.plugin.integrity-check'),
+        service('phpmyfaq.plugin.root-path'),
     ]);
     $services->set(AdminRatingController::class, AdminRatingController::class)->args([
         service('phpmyfaq.admin.rating-statistics'),
