@@ -287,7 +287,14 @@ final class GroupController extends AbstractAdministrationApiController
             $rightId,
             $categoryIds,
         );
-        if ($outcome->isRefused() && $categoryIds === [] && $storedCategoryIds !== []) {
+        // Only a scope refusal is answered with the restrictions that stay; every other refusal,
+        // an unknown group with leftover rows among them, keeps its own answer.
+        if (
+            $outcome->isRefused()
+            && $categoryIds === []
+            && $storedCategoryIds !== []
+            && $this->exceedsScope($outcome->verdict())
+        ) {
             return $this->storedRestrictionsStay(
                 'ad_category_restrictions_kept',
                 $permission,
@@ -408,7 +415,14 @@ final class GroupController extends AbstractAdministrationApiController
             $rightId,
             $languages,
         );
-        if ($outcome->isRefused() && $languages === [] && $storedLanguages !== []) {
+        // Only a scope refusal is answered with the restrictions that stay; every other refusal,
+        // an unknown group with leftover rows among them, keeps its own answer.
+        if (
+            $outcome->isRefused()
+            && $languages === []
+            && $storedLanguages !== []
+            && $this->exceedsScope($outcome->verdict())
+        ) {
             return $this->storedRestrictionsStay(
                 'ad_language_restrictions_kept',
                 $permission,
@@ -682,6 +696,15 @@ final class GroupController extends AbstractAdministrationApiController
             ], Response::HTTP_FORBIDDEN),
             default => $this->json(['error' => $forbiddenError], Response::HTTP_FORBIDDEN),
         };
+    }
+
+    /**
+     * Whether a refusal is about the acting user's scope, the only case in which stored
+     * restrictions that may not be cleared are worth naming.
+     */
+    private function exceedsScope(DelegationVerdict $verdict): bool
+    {
+        return in_array($verdict->refusal(), [Refusal::HandOutExceedsScope, Refusal::ChangeExceedsScope], strict: true);
     }
 
     /**

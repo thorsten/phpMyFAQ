@@ -38,6 +38,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed reordering the category tree with a category edit right restricted to languages; the order applies to every language, so only an unrestricted right can change it (Thorsten)
 - fixed saving the members of a group taking every kept member out and adding them again; a save now writes only the members it adds and removes, so a failed write no longer drops a kept member (Thorsten)
 - fixed deleting a group removing the group before its members, restrictions and rights; the group is now deleted last, so a failed cleanup leaves it in place for another try (Thorsten)
+- fixed saving an empty category or language restriction list for a group that does not exist answering that the stored restrictions stay when leftover restriction rows exist; it now answers that the group is unknown (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 
