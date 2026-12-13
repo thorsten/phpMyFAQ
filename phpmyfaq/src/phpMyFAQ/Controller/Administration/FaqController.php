@@ -23,6 +23,7 @@ use phpMyFAQ\Administration\Revision;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Category;
 use phpMyFAQ\Category\Relation;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Entity\SeoEntity;
@@ -526,6 +527,36 @@ final class FaqController extends AbstractAdministrationController
     }
 
     /**
+     * Returns the open question the current user may pre-fill the answer editor with.
+     *
+     * FAQ_ADD alone only covers publicly visible questions. Questions still waiting for moderation
+     * (is_visible = 'N') are only listed in the open questions queue, so reading them requires the
+     * same right as that queue: QUESTION_DELETE.
+     *
+     * @return array<string, int|string>
+     * @throws ForbiddenException
+     */
+    private function getAnswerableQuestion(int $questionId): array
+    {
+        /** @var Question $question */
+        $question = $this->container->get(id: 'phpmyfaq.question');
+        $questionData = $question->get($questionId);
+
+        if ($questionData === [] || ($questionData['is_visible'] ?? 'N') === 'Y') {
+            return $questionData;
+        }
+
+        $this->userHasPermission(PermissionType::QUESTION_DELETE);
+
+        return $questionData;
+    }
+
+    private function currentUserHasPermission(PermissionType $permissionType): bool
+    {
+        return $this->currentUser->perm->hasPermission($this->currentUser->getUserId(), $permissionType->value);
+    }
+
+    /**
      * @throws Exception
      * @throws LoaderError
      * @throws \Exception
@@ -557,9 +588,9 @@ final class FaqController extends AbstractAdministrationController
             'admin-answer-question ' . $questionId,
         );
 
-        /** @var Question $question */
-        $question = $this->container->get(id: 'phpmyfaq.question');
-        $questionData = $question->get($questionId);
+        $questionData = $this->getAnswerableQuestion($questionId);
+        // The questioner's name and email are moderation data: only the open questions queue shows them.
+        $questioner = $this->currentUserHasPermission(PermissionType::QUESTION_DELETE) ? $questionData : [];
 
         $faqData = [
             'id' => 0,
@@ -590,8 +621,8 @@ final class FaqController extends AbstractAdministrationController
             'faqRevisionId' => 0,
             'faqData' => $faqData,
             'openQuestionId' => 0,
-            'notifyUser' => $questionData['username'] ?? $this->currentUser->getUserData('display_name'),
-            'notifyEmail' => $questionData['email'] ?? $this->currentUser->getUserData('email'),
+            'notifyUser' => $questioner['username'] ?? $this->currentUser->getUserData('display_name'),
+            'notifyEmail' => $questioner['email'] ?? $this->currentUser->getUserData('email'),
             'categoryOptions' => $categoryHelper->renderOptions($categories),
             'languageOptions' => LanguageHelper::renderSelectLanguage($faqLanguage, false, [], 'lang'),
             'attachments' => [],

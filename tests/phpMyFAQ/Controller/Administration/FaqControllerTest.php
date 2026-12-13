@@ -6,6 +6,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Question;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
@@ -98,6 +99,100 @@ class FaqControllerTest extends TestCase
 
         $this->expectException(ForbiddenException::class);
         $controller->translate($request);
+    }
+
+    /**
+     * Builds a controller whose container serves the given open question row for any id.
+     *
+     * @param array<string, int|string> $questionRow
+     */
+    private function controllerServingQuestion(array $questionRow, CurrentUser $actingUser): FaqController
+    {
+        $question = $this->createMock(Question::class);
+        $question->method('get')->willReturn($questionRow);
+
+        $controller = (new ReflectionClass(FaqController::class))->newInstanceWithoutConstructor();
+
+        $container = $this->createMock(ContainerBuilder::class);
+        $container
+            ->method('get')
+            ->willReturnCallback(static fn(string $id) => $id === 'phpmyfaq.question' ? $question : null);
+
+        $parent = (new ReflectionClass(FaqController::class))->getParentClass();
+        while ($parent !== false && !$parent->hasProperty('currentUser')) {
+            $parent = $parent->getParentClass();
+        }
+
+        $parent->getProperty('container')->setValue($controller, $container);
+        $parent->getProperty('currentUser')->setValue($controller, $actingUser);
+
+        return $controller;
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private static function openQuestionRow(string $isVisible): array
+    {
+        return [
+            'id' => 42,
+            'lang' => 'en',
+            'username' => 'Questioner',
+            'email' => 'questioner@example.org',
+            'category_id' => 1,
+            'question' => 'Hidden question text',
+            'created' => '20261201000000',
+            'is_visible' => $isVisible,
+        ];
+    }
+
+    /**
+     * Open questions waiting for moderation (is_visible = 'N') are only listed in the open questions
+     * queue, which requires QUESTION_DELETE. The answer page must not hand their text to a user
+     * holding only FAQ_ADD.
+     */
+    public function testAnswerRejectsHiddenQuestionForUserHoldingOnlyFaqAddPermission(): void
+    {
+        $controller = $this->controllerServingQuestion(
+            self::openQuestionRow('N'),
+            $this->userHolding([PermissionType::FAQ_ADD]),
+        );
+
+        $this->expectException(ForbiddenException::class);
+        (new ReflectionMethod(FaqController::class, 'getAnswerableQuestion'))->invoke($controller, 42);
+    }
+
+    public function testAnswerReturnsHiddenQuestionForUserHoldingQuestionDeletePermission(): void
+    {
+        $controller = $this->controllerServingQuestion(
+            self::openQuestionRow('N'),
+            $this->userHolding([PermissionType::FAQ_ADD, PermissionType::QUESTION_DELETE]),
+        );
+
+        $questionData = (new ReflectionMethod(FaqController::class, 'getAnswerableQuestion'))->invoke($controller, 42);
+
+        $this->assertSame('Hidden question text', $questionData['question']);
+    }
+
+    public function testAnswerReturnsVisibleQuestionForUserHoldingOnlyFaqAddPermission(): void
+    {
+        $controller = $this->controllerServingQuestion(
+            self::openQuestionRow('Y'),
+            $this->userHolding([PermissionType::FAQ_ADD]),
+        );
+
+        $questionData = (new ReflectionMethod(FaqController::class, 'getAnswerableQuestion'))->invoke($controller, 42);
+
+        $this->assertSame('Hidden question text', $questionData['question']);
+    }
+
+    public function testAnswerReturnsEmptyResultForUnknownQuestion(): void
+    {
+        $controller = $this->controllerServingQuestion([], $this->userHolding([PermissionType::FAQ_ADD]));
+
+        $questionData = (new ReflectionMethod(FaqController::class, 'getAnswerableQuestion'))->invoke($controller, 42);
+
+        $this->assertSame([], $questionData);
     }
 
     /**
