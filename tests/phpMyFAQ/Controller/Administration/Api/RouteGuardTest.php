@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\IsGrantedAny;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -40,7 +41,12 @@ final class RouteGuardTest extends TestCase
     /**
      * Access attributes that the AccessControlListener enforces before the method runs.
      */
-    private const array GUARD_ATTRIBUTES = [IsGranted::class, IsGrantedAny::class, Authenticated::class];
+    private const array GUARD_ATTRIBUTES = [
+        IsGranted::class,
+        IsGrantedAny::class,
+        Authenticated::class,
+        SuperAdmin::class,
+    ];
 
     private const string CONTROLLER_DIR = PMF_SRC_DIR . '/phpMyFAQ/Controller/Administration/Api';
 

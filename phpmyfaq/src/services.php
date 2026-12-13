@@ -88,6 +88,7 @@ use phpMyFAQ\Controller\Administration\Api\JobsController as AdminApiJobsControl
 use phpMyFAQ\Controller\Administration\Api\LdapController as AdminApiLdapController;
 use phpMyFAQ\Controller\Administration\Api\OpenSearchController as AdminApiOpenSearchController;
 use phpMyFAQ\Controller\Administration\Api\PageController as AdminApiPageController;
+use phpMyFAQ\Controller\Administration\Api\PluginController as AdminApiPluginController;
 use phpMyFAQ\Controller\Administration\Api\QuestionController as AdminApiQuestionController;
 use phpMyFAQ\Controller\Administration\Api\ContentGapController as AdminApiContentGapController;
 use phpMyFAQ\Controller\Administration\Api\StatisticsController as AdminApiStatisticsController;
@@ -1257,6 +1258,15 @@ return static function (ContainerConfigurator $container): void {
     $services->set(AdminApiPageController::class, AdminApiPageController::class)->args([
         service('phpmyfaq.instance.elasticsearch'),
         service('phpmyfaq.instance.opensearch'),
+    ]);
+    // The lifecycle operations the administration calls; Task 4.5 decorates them with the admin log.
+    $services->alias('phpmyfaq.plugin.lifecycle-actions', 'phpmyfaq.plugin.lifecycle-manager');
+    $services->set(AdminApiPluginController::class, AdminApiPluginController::class)->args([
+        service('phpmyfaq.plugin.lifecycle-actions'),
+        service('phpmyfaq.plugin.plugin-manager'),
+        service('phpmyfaq.plugin.settings'),
+        service('phpmyfaq.plugin.repository'),
+        service('phpmyfaq.plugin.root-path'),
     ]);
     $services->set(AdminApiQuestionController::class, AdminApiQuestionController::class)->args([
         service('phpmyfaq.question'),
