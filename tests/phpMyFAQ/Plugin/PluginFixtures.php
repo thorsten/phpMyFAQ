@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
-use Closure;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
-use ReflectionFunction;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -30,14 +28,7 @@ trait PluginFixtures
         new Filesystem()->remove($this->pluginRoot);
 
         // The plugin autoloader is process-wide; later tests in this worker must not run into it
-        foreach (spl_autoload_functions() as $autoloader) {
-            if (
-                $autoloader instanceof Closure
-                && new ReflectionFunction($autoloader)->getClosureScopeClass()?->getName() === PluginLoader::class
-            ) {
-                spl_autoload_unregister($autoloader);
-            }
-        }
+        PluginLoader::reset();
     }
 
     /**

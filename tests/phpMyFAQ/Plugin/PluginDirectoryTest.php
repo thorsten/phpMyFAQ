@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Plugin;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\Attributes\UsesNamespace;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+#[CoversClass(PluginDirectory::class)]
+#[UsesNamespace('phpMyFAQ')]
+final class PluginDirectoryTest extends TestCase
+{
+    use PluginFixtures;
+
+    private function directory(): PluginDirectory
+    {
+        return new PluginDirectory($this->pluginRoot, new Filesystem());
+    }
+
+    #[TestWith(['../x'])]
+    #[TestWith([''])]
+    #[TestWith(['lower'])]
+    public function testRemovingAnInvalidNameIsRefused(string $name): void
+    {
+        $problem = $this->directory()->remove($name);
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('not a valid plugin name', $problem);
+    }
+
+    public function testAMissingDirectoryCountsAsRemoved(): void
+    {
+        $this->assertNull($this->directory()->remove('Gone'));
+    }
+
+    public function testTheDirectoryOfThePluginIsRemoved(): void
+    {
+        mkdir($this->pluginRoot . '/FaqTools');
+        file_put_contents($this->pluginRoot . '/FaqTools/plugin.json', '{}');
+
+        $this->assertNull($this->directory()->remove('FaqTools'));
+
+        $this->assertDirectoryDoesNotExist($this->pluginRoot . '/FaqTools');
+    }
+
+    /**
+     * On a case-insensitive file system "Faqtools" would open the directory "FaqTools": an orphan
+     * row of another name must never delete it.
+     */
+    public function testADirectoryWhoseNameDiffersInCaseIsNeverRemoved(): void
+    {
+        mkdir($this->pluginRoot . '/FaqTools');
+        file_put_contents($this->pluginRoot . '/FaqTools/plugin.json', '{}');
+
+        $this->assertNull($this->directory()->remove('Faqtools'));
+
+        $this->assertFileExists($this->pluginRoot . '/FaqTools/plugin.json');
+    }
+}

@@ -59,7 +59,7 @@ final readonly class PluginDirectory
     public function remove(string $name): ?string
     {
         if (preg_match(PluginManifest::NAME_PATTERN, $name) !== 1) {
-            return null;
+            return sprintf('"%s" is not a valid plugin name; no directory was removed.', $name);
         }
 
         $path = $this->pathOf($name);
@@ -67,11 +67,22 @@ final readonly class PluginDirectory
 
         try {
             $isLink = is_link($path);
-            $exists = $isLink || file_exists($path);
+            // On a case-insensitive file system file_exists("Faqtools") is true for "FaqTools":
+            // only an entry of exactly this name in the plugin root counts
+            $entries = scandir($this->pluginDirectory);
+            $exists = is_array($entries) && in_array($name, $entries, strict: true);
             $realRoot = realpath($this->pluginDirectory);
             $realPath = $exists && !$isLink ? realpath($path) : false;
         } finally {
             restore_error_handler();
+        }
+
+        if (!is_array($entries)) {
+            return sprintf(
+                'The plugin directory "%s" cannot be read. Remove "%s" by hand.',
+                $this->pluginDirectory,
+                $name,
+            );
         }
 
         if ($isLink) {
@@ -86,7 +97,7 @@ final readonly class PluginDirectory
             $realRoot === false
             || $realPath === false
             || dirname($realPath) !== $realRoot
-            || strcasecmp(basename($realPath), $name) !== 0
+            || basename($realPath) !== $name
         ) {
             return sprintf(
                 '"%s" does not resolve to a directory inside the plugin directory. Remove it by hand.',

@@ -505,4 +505,20 @@ final class PluginManifestTest extends TestCase
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $manifest->hash());
     }
+
+    /**
+     * phpMyFAQ\Plugin\Testing\ holds core classes (plugin API v2, Phase 5): no plugin may own it.
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith(['Testing'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['TESTING'])]
+    public function testAReservedNameIsRefused(string $name): void
+    {
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage('reserved');
+
+        PluginManifest::fromArray(
+            self::data(['name' => $name, 'entry' => 'phpMyFAQ\\Plugin\\' . $name . '\\TestingPlugin']),
+            $this->root . '/' . $name,
+        );
+    }
 }

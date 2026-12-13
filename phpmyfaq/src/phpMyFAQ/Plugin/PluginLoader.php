@@ -23,6 +23,7 @@ use Closure;
 use phpMyFAQ\Configuration;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
+use Throwable;
 
 /**
  * The only place that includes plugin code. Callers decide whether a plugin may be loaded at all
@@ -32,13 +33,24 @@ use ReflectionClass;
  * the plugin directory itself is no symbolic link, and, when plugin.json lists its files, the file
  * is one of them. Core\Error turns every PHP warning into an ErrorException, so these checks run
  * under an error handler that swallows warnings; the handler is restored before any plugin code runs.
+ * Output of plugin code is discarded (PluginOutput).
+ *
+ * A plugin stays autoloadable only after a successful load() and until forget() or reset(); a failed
+ * load() removes it at once. PHP cannot undeclare a class: classes a plugin declared stay declared
+ * for the rest of the process. The loader therefore records the SHA-256 of every plugin file it
+ * included and refuses to load a plugin again once one of those files changed on disk, because the
+ * old code would run under the new manifest; such a plugin needs a new process (or a new request
+ * in a worker). forget() and reset() keep that record.
  */
 final class PluginLoader
 {
     private const string RELATIVE_CLASS_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*$/D';
 
-    /** @var array<string, array{PluginManifest, string}> namespace prefix => manifest and real directory */
+    /** @var array<string, array{PluginManifest, string, LoggerInterface}> namespace prefix => manifest, real directory, logger */
     private static array $plugins = [];
+
+    /** @var array<string, array<string, string>> namespace prefix => real path of an included file => its SHA-256 */
+    private static array $included = [];
 
     private static ?Closure $autoloader = null;
 
@@ -49,14 +61,52 @@ final class PluginLoader
     }
 
     /**
-     * @throws PluginException when the plugin directory or the entry file may not be included, or
-     *     the entry class is missing, declared elsewhere or no Plugin; and whatever the plugin throws
+     * @throws PluginException when the plugin directory or the entry file may not be included, the
+     *     entry class is missing, declared elsewhere or no Plugin, or code of another version of the
+     *     plugin is already loaded; and whatever the plugin throws
      */
     public function load(PluginManifest $manifest): LoadedPlugin
     {
         $realDirectory = $this->realDirectory($manifest);
-        self::registerAutoloader($manifest, $realDirectory);
+        self::refuseChangedCode($manifest);
+        self::register($manifest, $realDirectory, $this->logger);
 
+        try {
+            return PluginOutput::discard($manifest->name, $this->logger, fn(): LoadedPlugin => $this->instantiate(
+                $manifest,
+                $realDirectory,
+            ));
+        } catch (Throwable $throwable) {
+            self::forget($manifest->name);
+            throw $throwable;
+        }
+    }
+
+    /**
+     * Makes the plugin no longer autoloadable. Classes it declared stay declared.
+     */
+    public static function forget(string $name): void
+    {
+        unset(self::$plugins['phpMyFAQ\\Plugin\\' . $name . '\\']);
+        if (self::$plugins === []) {
+            self::unregisterAutoloader();
+        }
+    }
+
+    /**
+     * Makes no plugin autoloadable any more; called before every request of a long-running worker.
+     */
+    public static function reset(): void
+    {
+        self::$plugins = [];
+        self::unregisterAutoloader();
+    }
+
+    /**
+     * @throws PluginException
+     */
+    private function instantiate(PluginManifest $manifest, string $realDirectory): LoadedPlugin
+    {
         $entry = $manifest->entry;
         $entryFile = self::includableFile($manifest, $realDirectory, basename($manifest->entryFile()));
         if (!is_string($entryFile)) {
@@ -69,8 +119,9 @@ final class PluginLoader
             ));
         }
 
-        if (!class_exists($entry, autoload: false)) {
-            self::includeFile($entryFile);
+        $declaredBefore = class_exists($entry, autoload: false);
+        if (!$declaredBefore) {
+            self::includeFile($manifest->namespacePrefix(), $entryFile);
         }
 
         if (!class_exists($entry, autoload: false)) {
@@ -90,6 +141,10 @@ final class PluginLoader
                 $manifest->name,
                 $manifest->entryFile(),
             ));
+        }
+
+        if ($declaredBefore && !array_key_exists($entryFile, self::$included[$manifest->namespacePrefix()] ?? [])) {
+            throw self::alreadyLoaded($manifest, $manifest->entryFile());
         }
 
         if (!$class->implementsInterface(Plugin::class) || !$class->isInstantiable()) {
@@ -146,6 +201,42 @@ final class PluginLoader
     }
 
     /**
+     * Refuses a plugin when a file it included earlier in this process has changed since.
+     *
+     * @throws PluginException
+     */
+    private static function refuseChangedCode(PluginManifest $manifest): void
+    {
+        foreach (self::$included[$manifest->namespacePrefix()] ?? [] as $file => $hash) {
+            if (!hash_equals($hash, self::hashOf($file))) {
+                throw self::alreadyLoaded($manifest, $file);
+            }
+        }
+    }
+
+    private static function alreadyLoaded(PluginManifest $manifest, string $file): PluginException
+    {
+        return new PluginException(sprintf(
+            'Code of plugin "%s" from another version is already loaded in this process ("%s" was included before it changed, or not by the plugin loader). Repeat the operation in a new request, or restart the PHP process.',
+            $manifest->name,
+            $file,
+        ));
+    }
+
+    private static function hashOf(string $file): string
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            $hash = is_file($file) && is_readable($file) ? hash_file('sha256', $file) : false;
+        } finally {
+            restore_error_handler();
+        }
+
+        return $hash === false ? '' : $hash;
+    }
+
+    /**
      * The real path of a file the loader may include, or why it may not.
      */
     private static function includableFile(
@@ -170,7 +261,7 @@ final class PluginLoader
             restore_error_handler();
         }
 
-        if (is_string($realFile) && str_starts_with($realFile, $realDirectory . '/')) {
+        if (is_string($realFile) && str_starts_with($realFile, $realDirectory . DIRECTORY_SEPARATOR)) {
             return $realFile;
         }
 
@@ -183,9 +274,9 @@ final class PluginLoader
      * always applies the manifest of the latest load, so an earlier manifest of the same plugin
      * (for example one without "files") never widens what is included.
      */
-    private static function registerAutoloader(PluginManifest $manifest, string $realDirectory): void
+    private static function register(PluginManifest $manifest, string $realDirectory, LoggerInterface $logger): void
     {
-        self::$plugins[$manifest->namespacePrefix()] = [$manifest, $realDirectory];
+        self::$plugins[$manifest->namespacePrefix()] = [$manifest, $realDirectory, $logger];
         self::$autoloader ??= self::autoload(...);
         if (in_array(self::$autoloader, spl_autoload_functions(), strict: true)) {
             return;
@@ -194,9 +285,16 @@ final class PluginLoader
         spl_autoload_register(self::$autoloader);
     }
 
+    private static function unregisterAutoloader(): void
+    {
+        if (self::$autoloader instanceof Closure) {
+            spl_autoload_unregister(self::$autoloader);
+        }
+    }
+
     private static function autoload(string $class): void
     {
-        foreach (self::$plugins as $prefix => [$manifest, $realDirectory]) {
+        foreach (self::$plugins as $prefix => [$manifest, $realDirectory, $logger]) {
             if (!str_starts_with($class, $prefix)) {
                 continue;
             }
@@ -209,7 +307,7 @@ final class PluginLoader
             $relativePath = str_replace('\\', replace: '/', subject: $relativeClass) . '.php';
             $file = self::includableFile($manifest, $realDirectory, $relativePath);
             if (is_string($file)) {
-                self::includeFile($file);
+                PluginOutput::discard($manifest->name, $logger, static fn() => self::includeFile($prefix, $file));
             }
 
             return;
@@ -217,10 +315,12 @@ final class PluginLoader
     }
 
     /**
-     * Includes a file without access to the loader's scope.
+     * Includes a file without access to the loader's scope and records its hash.
      */
-    private static function includeFile(string $file): void
+    private static function includeFile(string $prefix, string $file): void
     {
+        self::$included[$prefix][$file] = self::hashOf($file);
+
         (static function (string $file): void {
             require_once $file;
         })($file);

@@ -322,4 +322,189 @@ final class PluginLoaderTest extends TestCase
 
         $this->loader()->load($manifest);
     }
+
+    // ---- fix round 1 -----------------------------------------------------------------------
+
+    private function otherClassSource(string $name, string $class = 'Other'): string
+    {
+        return sprintf("<?php\nnamespace phpMyFAQ\\Plugin\\%s;\nfinal class %s {}\n", $name, $class);
+    }
+
+    public function testAFailedLoadLeavesNothingAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            register: "throw new \\RuntimeException('register failed');",
+            files: ['Other.php' => $this->otherClassSource($name)],
+        );
+
+        try {
+            $this->loader()->load($manifest);
+            $this->fail('The plugin was loaded.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Other'));
+    }
+
+    public function testAForgottenPluginIsNoLongerAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name, files: ['Other.php' => $this->otherClassSource($name)]);
+        $this->loader()->load($manifest);
+
+        PluginLoader::forget($name);
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Other'));
+    }
+
+    public function testResetForgetsEveryPlugin(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name, files: ['Other.php' => $this->otherClassSource($name)]);
+        $this->loader()->load($manifest);
+
+        PluginLoader::reset();
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Other'));
+        $this->assertNotContains(
+            true,
+            array_map(
+                static fn(mixed $autoloader): bool => $autoloader instanceof \Closure
+                    && new \ReflectionFunction($autoloader)->getClosureScopeClass()?->getName() === PluginLoader::class,
+                spl_autoload_functions(),
+            ),
+            'The plugin autoloader is still registered.',
+        );
+    }
+
+    public function testAPluginNeverServesTheNamespaceOfAPluginWithALongerName(): void
+    {
+        $name = 'Faq' . bin2hex(random_bytes(4));
+        $manifest = $this->writePlugin($name);
+        mkdir($this->pluginRoot . '/' . $name . 'Tools');
+        file_put_contents($this->pluginRoot . '/' . $name . 'Tools/X.php', $this->otherClassSource($name . 'Tools', 'X'));
+        file_put_contents($this->pluginRoot . '/' . $name . '/Tools.php', $this->otherClassSource($name, 'Tools'));
+
+        $this->loader()->load($manifest);
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . 'Tools\\X'));
+    }
+
+    public function testAClassBehindALinkedSubdirectoryOutsideThePluginIsNotIncluded(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name);
+        mkdir($this->pluginRoot . '/outside');
+        file_put_contents($this->pluginRoot . '/outside/Thing.php', sprintf(
+            "<?php\nnamespace phpMyFAQ\\Plugin\\%s\\Lib;\nfinal class Thing {}\n",
+            $name,
+        ));
+        symlink($this->pluginRoot . '/outside', $manifest->directory . '/Lib');
+
+        $this->loadUnderThrowingErrorHandler($manifest);
+
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Lib\\Thing'));
+    }
+
+    public function testCodeOfAnotherVersionThatIsAlreadyLoadedIsRefused(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->loader()->load($manifest);
+        file_put_contents($manifest->entryFile(), "\n// version 1.1.0\n", FILE_APPEND);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->expectException(PluginException::class);
+        $this->expectExceptionMessage('already loaded');
+
+        $this->loader()->load(PluginManifest::fromFile($manifest->directory . '/plugin.json'));
+    }
+
+    public function testAnAutoloadedClassOfAnotherVersionThatIsAlreadyLoadedIsRefused(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->loader()->load($manifest);
+        file_put_contents($manifest->directory . '/CreateTable.php', "\n// changed\n", FILE_APPEND);
+
+        $this->expectException(PluginException::class);
+        $this->expectExceptionMessage('CreateTable.php');
+
+        $this->loader()->load($manifest);
+    }
+
+    public function testAnEntryClassTheLoaderDidNotIncludeIsRefused(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name);
+        require $manifest->entryFile();
+
+        $this->expectException(PluginException::class);
+        $this->expectExceptionMessage('already loaded');
+
+        $this->loader()->load($manifest);
+    }
+
+    public function testOutputOfThePluginIsDiscardedAndLogged(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name, register: "echo 'from register';");
+        file_put_contents(
+            $manifest->entryFile(),
+            str_replace(
+                'use phpMyFAQ\\Plugin\\Plugin;',
+                "echo 'from file scope';\nuse phpMyFAQ\\Plugin\\Plugin;",
+                (string) file_get_contents($manifest->entryFile()),
+            ),
+        );
+        $handler = new \Monolog\Handler\TestHandler();
+        $level = ob_get_level();
+
+        $this->expectOutputString('');
+        new PluginLoader($this->createStub(Configuration::class), new \Monolog\Logger('t', [$handler]))->load(
+            PluginManifest::fromFile($manifest->directory . '/plugin.json'),
+        );
+
+        $this->assertSame($level, ob_get_level());
+        $this->assertTrue($handler->hasWarningThatContains('output'));
+        $record = $handler->getRecords()[0];
+        $this->assertSame($name, $record->context['plugin']);
+        $this->assertSame(strlen('from file scope') + strlen('from register'), $record->context['bytes']);
+    }
+
+    public function testTheOutputBufferLevelIsRestoredWhenThePluginClosesOrOpensBuffers(): void
+    {
+        $manifest = $this->writePlugin(
+            $this->uniquePluginName(),
+            register: "ob_end_clean(); ob_start(); ob_start(); echo 'x';",
+        );
+        $level = ob_get_level();
+
+        $this->expectOutputString('');
+        $this->loader()->load($manifest);
+
+        $this->assertSame($level, ob_get_level());
+    }
+
+    public function testTheErrorHandlerIsRestoredWhenPluginCodeThrows(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName(), register: 'strlen([]);');
+        $handler = static fn(): bool => false;
+        set_error_handler($handler);
+
+        try {
+            try {
+                $this->loader()->load($manifest);
+            } catch (TypeError) {
+            }
+
+            $current = set_error_handler(static fn(): bool => false);
+            restore_error_handler();
+            $this->assertSame($handler, $current);
+        } finally {
+            restore_error_handler();
+        }
+    }
 }

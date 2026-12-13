@@ -382,12 +382,8 @@ class BasicPermissionTest extends TestCase
         $this->dbHandle->query('UPDATE faquser SET is_superadmin = 0 WHERE user_id = 1');
         $this->dbHandle->query("INSERT INTO faquser_right_language (user_id, right_id, language) VALUES (1, 1, 'de')");
 
-        $this->assertTrue(
-            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'),
-        );
-        $this->assertFalse(
-            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'),
-        );
+        $this->assertTrue($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'));
+        $this->assertFalse($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'));
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faquser_right_language WHERE user_id = 1 AND right_id = 1');

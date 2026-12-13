@@ -11,6 +11,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\PdoSqlite;
 use phpMyFAQ\Http\ContentSecurityPolicyNonce;
 use phpMyFAQ\Instance\Database as InstanceDatabase;
+use phpMyFAQ\Plugin\PluginLoader;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -30,6 +31,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 #[UsesClass(Database::class)]
 #[UsesClass(PdoSqlite::class)]
 #[UsesClass(InstanceDatabase::class)]
+#[UsesClass(PluginLoader::class)]
 #[UsesClass(Token::class)]
 #[UsesClass(Strings::class)]
 #[UsesClass(Translation::class)]
@@ -121,5 +123,15 @@ final class WorkerStateTest extends TestCase
         $this->assertSame('default', TwigWrapper::getTemplateSetName());
         $this->assertNull(new ReflectionProperty(Token::class, 'token')->getValue());
         $this->assertNull(InstanceDatabase::getInstance());
+    }
+
+    public function testResetForgetsEveryPluginOfTheAutoloader(): void
+    {
+        $plugins = new ReflectionProperty(PluginLoader::class, 'plugins');
+        $plugins->setValue(null, ['phpMyFAQ\\Plugin\\Demo\\' => []]);
+
+        WorkerState::reset();
+
+        $this->assertSame([], $plugins->getValue());
     }
 }

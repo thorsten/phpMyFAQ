@@ -24,6 +24,7 @@ use phpMyFAQ\Container\ContainerRegistry;
 use phpMyFAQ\Database;
 use phpMyFAQ\Http\ContentSecurityPolicyNonce;
 use phpMyFAQ\Instance\Database as InstanceDatabase;
+use phpMyFAQ\Plugin\PluginLoader;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -33,7 +34,8 @@ use phpMyFAQ\Twig\TwigWrapper;
  * phpMyFAQ keeps the configuration, the database connection, the translation, the CSRF token and a few other
  * objects in static singletons that are created once per PHP process. In FrankenPHP worker mode one process
  * serves many requests, so these singletons must be dropped before every request; otherwise the language, the
- * tenant database or the session of one visitor would leak into the next request.
+ * tenant database or the session of one visitor would leak into the next request. The plugin autoloader is
+ * emptied as well: plugins are loaded again, after their checks, in every request.
  */
 final readonly class WorkerState
 {
@@ -48,5 +50,6 @@ final readonly class WorkerState
         ContainerRegistry::reset();
         ContentSecurityPolicyNonce::reset();
         TwigWrapper::setTemplateSetName();
+        PluginLoader::reset();
     }
 }

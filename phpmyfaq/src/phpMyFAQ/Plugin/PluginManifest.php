@@ -42,6 +42,12 @@ final readonly class PluginManifest
 
     private const string HASH_PATTERN = '/^sha256:[0-9a-f]{64}$/D';
 
+    /**
+     * Sub-namespaces of phpMyFAQ\Plugin that hold core classes; no plugin may take them as its name.
+     * Add every core sub-directory of phpmyfaq/src/phpMyFAQ/Plugin/ here.
+     */
+    private const array RESERVED_NAMES = ['Testing'];
+
     private const string CLASS_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/D';
 
     /**
@@ -133,7 +139,7 @@ final readonly class PluginManifest
      */
     public static function fromArray(array $data, string $directory): self
     {
-        $directory = rtrim($directory, characters: '/');
+        $directory = rtrim($directory, characters: '/' . DIRECTORY_SEPARATOR);
         $name = self::name($data['name'] ?? null);
         if (basename($directory) !== $name) {
             throw new InvalidManifest(sprintf(
@@ -260,6 +266,14 @@ final readonly class PluginManifest
             throw new InvalidManifest(
                 'The "name" of a plugin must start with an upper-case letter and consist of 2 to 64 letters and digits.',
             );
+        }
+
+        // PHP compares namespaces case-insensitively
+        if (array_any(self::RESERVED_NAMES, static fn(string $reserved): bool => strcasecmp($reserved, $name) === 0)) {
+            throw new InvalidManifest(sprintf(
+                'The plugin name "%s" is reserved for classes of phpMyFAQ itself; choose another name.',
+                $name,
+            ));
         }
 
         return $name;

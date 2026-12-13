@@ -100,7 +100,7 @@ final readonly class ManifestPresenceCheck implements PluginIntegrityCheck
         }
 
         $realFile = realpath($file);
-        if ($realFile === false || !str_starts_with($realFile, $realDirectory . '/')) {
+        if ($realFile === false || !str_starts_with($realFile, $realDirectory . DIRECTORY_SEPARATOR)) {
             return $relativePath . ' lies outside the plugin directory';
         }
 

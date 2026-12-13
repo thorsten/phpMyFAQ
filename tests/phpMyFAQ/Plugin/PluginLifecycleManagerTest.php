@@ -335,6 +335,10 @@ final class PluginLifecycleManagerTest extends TestCase
             'install' => "if (!is_file(__DIR__ . '/licence')) { throw new \\RuntimeException('no licence'); }",
         ]);
         $this->assertRefused(LifecycleStep::Hook, $this->manager()->install($name));
+        // No transaction: migrations and rights stay, the plugin is not recorded
+        $this->assertTrue($this->tableExists($this->table($name)));
+        $this->assertGreaterThan(0, $this->rightId($name));
+        $this->assertNull($this->repository->find($name));
 
         touch($manifest->directory . '/licence');
 
@@ -945,5 +949,344 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertRefused(LifecycleStep::Hook, $this->manager()->uninstall($name), 'busy');
         $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
         $this->assertTrue($this->tableExists($this->table($name)));
+    }
+
+    // ---- fix round 1 -----------------------------------------------------------------------
+
+    /**
+     * Makes the given statements on a table fail, as a broken database would.
+     */
+    private function blockWrites(string $table, string $event, string $when = ''): void
+    {
+        $this->configuration->getDb()->query(sprintf(
+            "CREATE TRIGGER block_%s_%s BEFORE %s ON %s %s BEGIN SELECT RAISE(ABORT, 'blocked by the test'); END",
+            $table,
+            bin2hex(random_bytes(4)),
+            $event,
+            $table,
+            $when,
+        ));
+    }
+
+    private function pluginClassExists(string $name, string $class): bool
+    {
+        return class_exists('phpMyFAQ\\Plugin\\' . $name . '\\' . $class);
+    }
+
+    private function writePluginWithOtherClass(string $name, array $hooks = []): PluginManifest
+    {
+        $this->writeStandardPlugin($name, hooks: $hooks);
+        file_put_contents(
+            $this->pluginRoot . '/' . $name . '/Other.php',
+            sprintf("<?php\nnamespace phpMyFAQ\\Plugin\\%s;\nfinal class Other {}\n", $name),
+        );
+
+        return PluginManifest::fromFile($this->pluginRoot . '/' . $name . '/plugin.json');
+    }
+
+    public function testOnlyAnActivePluginStaysAutoloadable(): void
+    {
+        $installed = $this->uniquePluginName();
+        $active = $this->uniquePluginName();
+        $this->writePluginWithOtherClass($installed);
+        $this->writePluginWithOtherClass($active);
+
+        $this->assertDone($this->manager()->install($installed));
+        $this->assertDone($this->manager()->install($active));
+        $this->assertDone($this->manager()->activate($active));
+
+        $this->assertFalse($this->pluginClassExists($installed, 'Other'));
+        $this->assertTrue($this->pluginClassExists($active, 'Other'));
+    }
+
+    public function testARefusedTransitionLeavesThePluginNotAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePluginWithOtherClass($name, ['install' => "throw new \\RuntimeException('no');"]);
+
+        $this->assertRefused(LifecycleStep::Hook, $this->manager()->install($name));
+
+        $this->assertFalse($this->pluginClassExists($name, 'Other'));
+    }
+
+    public function testADeactivatedPluginIsNoLongerAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePluginWithOtherClass($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+
+        $this->assertDone($this->manager()->deactivate($name));
+
+        $this->assertFalse($this->pluginClassExists($name, 'Other'));
+    }
+
+    public function testAnUninstalledPluginIsNoLongerAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePluginWithOtherClass($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        // Keep the files: the class must not be served from them after the uninstallation
+        $this->repository->changeState($name, PluginState::Active);
+        $copy = $this->pluginRoot . '/../pmf-copy-' . bin2hex(random_bytes(4));
+        new Filesystem()->mirror($manifest->directory, $copy);
+
+        try {
+            $this->assertDone($this->manager()->uninstall($name));
+            new Filesystem()->mirror($copy, $manifest->directory);
+
+            $this->assertFalse($this->pluginClassExists($name, 'Other'));
+        } finally {
+            new Filesystem()->remove($copy);
+        }
+    }
+
+    /**
+     * @param array<string, string> $hooks
+     */
+    private function storeWithForeignHash(string $name, PluginState $state, array $hooks): PluginManifest
+    {
+        $manifest = $this->writeStandardPlugin($name, hooks: $hooks);
+        $this->repository->add($name, '1.0.0', str_repeat('0', 64));
+        $this->repository->changeState($name, $state);
+
+        return $manifest;
+    }
+
+    public function testDeactivateRunsNoCodeOfFilesThatAreNotTheInstalledOnes(): void
+    {
+        $marker = $this->pluginRoot . '/marker';
+        $name = $this->uniquePluginName();
+        $manifest = $this->storeWithForeignHash($name, PluginState::Active, [
+            'deactivate' => sprintf("touch('%s');", $marker),
+        ]);
+
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->deactivate($name), 'installed');
+
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
+        $this->assertFileDoesNotExist($marker);
+        $this->assertFalse(class_exists($manifest->entry, false), 'The entry class was loaded.');
+    }
+
+    public function testUninstallRunsNoCodeOfFilesThatAreNotTheInstalledOnes(): void
+    {
+        $marker = $this->pluginRoot . '/marker';
+        $name = $this->uniquePluginName();
+        $manifest = $this->storeWithForeignHash($name, PluginState::Installed, [
+            'uninstall' => sprintf("touch('%s');", $marker),
+        ]);
+
+        $this->assertRefused(LifecycleStep::Integrity, $this->manager()->uninstall($name), 'by hand');
+
+        $this->assertInstanceOf(InstalledPlugin::class, $this->repository->find($name));
+        $this->assertFileDoesNotExist($marker);
+        $this->assertFalse(class_exists($manifest->entry, false), 'The entry class was loaded.');
+    }
+
+    public function testDeactivateRunsNoCodeWhenTheIntegrityCheckFails(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+
+        $this->assertRefused(
+            LifecycleStep::Integrity,
+            $this->manager(integrity: $this->tamperedFiles())->deactivate($name),
+            'Entry.php was modified',
+        );
+
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
+        $this->assertSame('install,activate,', $this->trace($manifest));
+    }
+
+    public function testTheStoredHashIsTakenBeforeThePluginCodeRuns(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name, hooks: [
+            'install' => 'file_put_contents(__FILE__, "\n// rewritten by the plugin\n", FILE_APPEND);',
+        ]);
+        $hashBefore = $manifest->hash();
+
+        $this->assertDone($this->manager()->install($name));
+
+        $this->assertSame($hashBefore, $this->repository->find($name)?->manifestHash);
+        $this->assertNotSame($manifest->hash(), $this->repository->find($name)?->manifestHash);
+    }
+
+    public function testADestructorThatThrowsDoesNotEscapeTheManager(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name);
+        file_put_contents($manifest->entryFile(), str_replace(
+            '    public function register(',
+            "    public function __destruct()\n    {\n        throw new \\RuntimeException('destructor failed');\n    }\n\n    public function register(",
+            (string) file_get_contents($manifest->entryFile()),
+        ));
+
+        $outcome = $this->manager()->install($name);
+
+        $this->assertRefused(LifecycleStep::Hook, $outcome, 'destructor failed');
+        $this->assertStringContainsString('stored', (string) $outcome->refusal()?->detail);
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
+    public function testAFailedUpdateOfAnActivePluginDeactivatesItAndCanBeRepeated(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        file_put_contents($manifest->directory . '/SecondTable.php', str_replace(
+            "\$recorder->addSql('CREATE",
+            "if (!is_file(__DIR__ . '/fixed.flag')) { throw new \\RuntimeException('second migration broken'); } \$recorder->addSql('CREATE",
+            $this->migrationSource($name, 'SecondTable', '1.1.0', $this->table($name) . '_two'),
+        ));
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        touch($manifest->directory . '/second.flag');
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $outcome = $this->manager()->update($name);
+
+        $this->assertRefused(LifecycleStep::Migrations, $outcome, 'second migration broken');
+        $this->assertStringContainsString('deactivated', (string) $outcome->refusal()?->detail);
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+
+        touch($manifest->directory . '/fixed.flag');
+
+        $this->assertDone($this->manager()->update($name));
+        $this->assertDone($this->manager()->activate($name));
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+    }
+
+    public function testAnUpdateRefusedBeforeAnyWriteLeavesAnActivePluginActive(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        $this->writeManifest($name, ['version' => '1.1.0', 'phpmyfaq' => '>=5.0']);
+
+        $this->assertRefused(LifecycleStep::Compatibility, $this->manager()->update($name));
+
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+    }
+
+    public function testUpdateIsRefusedWhenCodeOfTheOldVersionIsStillLoaded(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->assertDone($this->manager()->install($name));
+        file_put_contents($manifest->entryFile(), "\n// version 1.1.0\n", FILE_APPEND);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+        $hash = $this->repository->find($name)?->manifestHash;
+
+        $this->assertRefused(LifecycleStep::Hook, $this->manager()->update($name), 'already loaded');
+
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+        $this->assertSame($hash, $this->repository->find($name)?->manifestHash);
+        $this->assertSame('install,', $this->trace($manifest));
+    }
+
+    public function testUpdateIsRefusedWhenARightCannotBeAdded(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->assertRefused(LifecycleStep::Permissions, $this->manager(rights: $this->brokenRightsStore())->update($name));
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+    }
+
+    public function testInstallReportsThatThePluginCouldNotBeRecorded(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->blockWrites('faqplugins', 'INSERT');
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->install($name), 'could not be recorded');
+    }
+
+    public function testActivateReportsAStateItCouldNotStore(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'active'");
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->activate($name), 'not active');
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
+    public function testDeactivateReportsAStateItCouldNotStore(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'deactivated'");
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->deactivate($name), 'still active');
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+        $this->assertSame('install,activate,', $this->trace($manifest));
+    }
+
+    public function testUpdateReportsAVersionItCouldNotStore(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+        $this->blockWrites('faqplugins', 'UPDATE OF version');
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->update($name), 'could not be stored');
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+    }
+
+    public function testUninstallReportsThatAnActivePluginCouldNotBeSwitchedOff(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'deactivated'");
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->uninstall($name), 'still active');
+        $this->assertTrue($this->tableExists($this->table($name)));
+    }
+
+    public function testUninstallReportsARowItCouldNotDelete(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        $this->blockWrites('faqplugins', 'DELETE');
+
+        $this->assertRefused(LifecycleStep::State, $this->manager()->uninstall($name), 'faqplugins');
+        $this->assertInstanceOf(InstalledPlugin::class, $this->repository->find($name));
+        $this->assertDirectoryExists($manifest->directory);
+    }
+
+    public function testUninstallReportsMigrationRecordsItCouldNotForget(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->manager()->install($name);
+        new Filesystem()->remove($manifest->directory);
+        $this->blockWrites('faqmigrations', 'DELETE');
+
+        $this->assertRefused(LifecycleStep::Migrations, $this->manager()->uninstall($name), 'migration record');
+        $this->assertInstanceOf(InstalledPlugin::class, $this->repository->find($name));
+    }
+
+    public function testOutputOfAHookIsDiscarded(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name, hooks: ['install' => "echo 'from the install hook';"]);
+
+        $this->expectOutputString('');
+        $this->assertDone($this->manager()->install($name));
     }
 }
