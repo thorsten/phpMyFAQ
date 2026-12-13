@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DelegationRule::class)]
 #[CoversClass(DelegationVerdict::class)]
+#[CoversClass(GrantHandOut::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class DelegationRuleTest extends TestCase
 {
@@ -173,25 +174,56 @@ final class DelegationRuleTest extends TestCase
     {
         self::assertSame(
             Refusal::RightNotHeld,
-            $this->rule->mayHandOutAsOneGrant($this->delegator([]), self::RIGHT)->refusal(),
+            $this->rule->handOutAsOneGrant($this->delegator([]), self::RIGHT)->verdict()->refusal(),
         );
     }
 
     public function testSeparateGrantsCannotBeHandedOutAsOneGrant(): void
     {
-        $verdict = $this->rule->mayHandOutAsOneGrant($this->separatelyGranted(), self::RIGHT);
+        $handOut = $this->rule->handOutAsOneGrant($this->separatelyGranted(), self::RIGHT);
 
-        self::assertSame(Refusal::SeparateGrants, $verdict->refusal());
-        self::assertSame(self::RIGHT, $verdict->rightId());
+        self::assertFalse($handOut->isAllowed());
+        self::assertSame(Refusal::SeparateGrants, $handOut->verdict()->refusal());
+        self::assertSame(self::RIGHT, $handOut->verdict()->rightId());
     }
 
-    public function testTheWidestSingleGrantIsTheOwnScope(): void
+    public function testTheGrantHandedOutAsOneGrantIsTheOwnScope(): void
     {
-        $grant = $this->rule->widestSingleGrant($this->germanOnly(), self::RIGHT);
+        $handOut = $this->rule->handOutAsOneGrant($this->germanOnly(), self::RIGHT);
 
-        self::assertNull($grant->categoryIds);
-        self::assertSame(['de'], $grant->languages);
-        self::assertTrue($this->rule->widestSingleGrant($this->delegator([], true), self::RIGHT)->isUnrestricted());
+        self::assertTrue($handOut->isAllowed());
+        self::assertNull($handOut->grant()->categoryIds);
+        self::assertSame(['de'], $handOut->grant()->languages);
+        self::assertTrue($this->rule->handOutAsOneGrant($this->delegator([], true), self::RIGHT)->grant()->isUnrestricted());
+    }
+
+    public function testAHandOutAsOneGrantReadsTheScopeOnce(): void
+    {
+        $permission = $this->createMock(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->expects($this->once())
+            ->method('getScopeForRight')
+            ->willReturnOnConsecutiveCalls(
+                RightScope::ofGrants(new RightGrant(null, ['de'])),
+                RightScope::ofGrants(new RightGrant(null, ['de']), new RightGrant([1], null)),
+            );
+
+        $handOut = $this->rule->handOutAsOneGrant(Delegator::acting(5, false, $permission), self::RIGHT);
+
+        self::assertSame(['de'], $handOut->grant()->languages);
+    }
+
+    public function testARightHeldInAnEmptyScopeIsNotHandedOutAsAnUnrestrictedGrant(): void
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission->method('getScopeForRight')->willReturn(RightScope::none());
+
+        $handOut = $this->rule->handOutAsOneGrant(Delegator::acting(5, false, $permission), self::RIGHT);
+
+        self::assertFalse($handOut->isAllowed());
+        self::assertSame(Refusal::RightNotHeld, $handOut->verdict()->refusal());
     }
 
     public function testStoredLanguagesAreNarrowedToTheOwnScope(): void
@@ -242,18 +274,11 @@ final class DelegationRuleTest extends TestCase
         DelegationVerdict::allowed()->refusal();
     }
 
-    public function testTheWidestSingleGrantFailsClosedForANonHolder(): void
+    public function testARefusedHandOutHasNoGrant(): void
     {
         $this->expectException(\LogicException::class);
 
-        $this->rule->widestSingleGrant($this->delegator([]), self::RIGHT);
-    }
-
-    public function testTheWidestSingleGrantFailsClosedForSeparateGrants(): void
-    {
-        $this->expectException(\LogicException::class);
-
-        $this->rule->widestSingleGrant($this->separatelyGranted(), self::RIGHT);
+        $this->rule->handOutAsOneGrant($this->separatelyGranted(), self::RIGHT)->grant();
     }
 
     public function testNarrowingToAnEmptyOwnScopeFailsClosed(): void

@@ -100,41 +100,31 @@ final class DelegationRule
     }
 
     /**
-     * A group grant carries one set of languages and one set of categories. Every language and
-     * category the acting user holds is only safe to hand out together if they hold each
-     * combination; holding them through separate grants must not merge into a wider grant.
+     * The grant a right is handed out in when the acting user passes on all they hold. A group
+     * grant carries one set of languages and one set of categories. Every language and category
+     * the acting user holds is only safe to hand out together if they hold each combination;
+     * holding them through separate grants must not merge into a wider grant.
+     *
+     * The acting user's scope is read once, and the grant and the verdict both come from that
+     * read, so a scope that changes meanwhile cannot make them disagree. A right held in an empty
+     * scope is refused: its grant would read as unrestricted.
      */
-    public function mayHandOutAsOneGrant(Delegator $delegator, int $rightId): DelegationVerdict
+    public function handOutAsOneGrant(Delegator $delegator, int $rightId): GrantHandOut
     {
         if (!$delegator->holds($rightId)) {
-            return DelegationVerdict::refused(Refusal::RightNotHeld, $rightId);
+            return GrantHandOut::refused(Refusal::RightNotHeld, $rightId);
         }
 
         $scope = $delegator->scopeOf($rightId);
-
-        return $scope->covers($scope->categoryIdsInAnyLanguage(), $scope->languagesInAnyCategory())
-            ? DelegationVerdict::allowed()
-            : DelegationVerdict::refused(Refusal::SeparateGrants, $rightId);
-    }
-
-    /**
-     * The grant a right is handed out in when the acting user passes on all they hold. Ask
-     * mayHandOutAsOneGrant() first: a right that is not held has no such grant.
-     *
-     * @throws LogicException if the right cannot be handed out as one grant
-     */
-    public function widestSingleGrant(Delegator $delegator, int $rightId): RightGrant
-    {
-        if (!$this->mayHandOutAsOneGrant($delegator, $rightId)->isAllowed()) {
-            throw new LogicException(sprintf(
-                'The right %d cannot be handed out as one grant; ask mayHandOutAsOneGrant() first.',
-                $rightId,
-            ));
+        if ($scope->isEmpty()) {
+            return GrantHandOut::refused(Refusal::RightNotHeld, $rightId);
         }
 
-        $scope = $delegator->scopeOf($rightId);
+        $grant = new RightGrant($scope->categoryIdsInAnyLanguage(), $scope->languagesInAnyCategory());
 
-        return new RightGrant($scope->categoryIdsInAnyLanguage(), $scope->languagesInAnyCategory());
+        return $scope->covers($grant->categoryIds, $grant->languages)
+            ? GrantHandOut::allowed($grant)
+            : GrantHandOut::refused(Refusal::SeparateGrants, $rightId);
     }
 
     /**
