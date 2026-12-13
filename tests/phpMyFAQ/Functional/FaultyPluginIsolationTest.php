@@ -6,6 +6,8 @@ namespace phpMyFAQ\Functional;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Event\Search\SearchPerformed;
+use phpMyFAQ\Plugin\PluginFileHashes;
+use phpMyFAQ\Plugin\PluginLoadFailures;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginRepository;
@@ -18,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use ReflectionProperty;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Acceptance criterion of issue #4915: a faulty plugin cannot take down frontend or admin.
@@ -28,6 +31,14 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesNamespace('phpMyFAQ')]
 final class FaultyPluginIsolationTest extends ControllerWebTestCase
 {
+    private const string LISTENER_MESSAGE = 'ThrowsInListener: the listener failed';
+    private const string HOOK_MESSAGE = 'ThrowsInTemplateHook: the extension point failed';
+    private const array MESSAGES = [
+        'ThrowsOnLoad: the entry file cannot be included',
+        'ThrowsOnRegister: register() failed',
+        self::LISTENER_MESSAGE,
+        self::HOOK_MESSAGE,
+    ];
     private const array PLUGINS = ['ThrowsOnLoad', 'ThrowsOnRegister', 'ThrowsInListener', 'ThrowsInTemplateHook'];
 
     protected function tearDown(): void
@@ -41,19 +52,40 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * Marker: an id attribute only the real page renders. The admin plugin list shows why a plugin
+     * was skipped to the super admin, so it may carry the messages of the plugins that fail to
+     * load; no other page may carry any message of a fixture.
+     *
+     * @return iterable<string, array{string, string, string, list<string>}>
      */
     public static function pageProvider(): iterable
     {
-        yield 'frontend start page' => ['public', '/'];
-        yield 'frontend search, which dispatches search.performed' => ['public', '/search.html?search=phpmyfaq'];
-        yield 'admin dashboard' => ['admin', '/'];
-        yield 'admin plugin list' => ['admin', '/plugins'];
+        yield 'frontend start page' => ['public', '/', 'id="footer-links"', self::MESSAGES];
+        yield 'frontend search, which dispatches search.performed' => [
+            'public',
+            '/search.html?search=phpmyfaq',
+            'id="pmf-main-search"',
+            self::MESSAGES,
+        ];
+        yield 'admin dashboard' => ['admin', '/', 'id="pmf-dashboard-metrics"', self::MESSAGES];
+        yield 'admin plugin list' => [
+            'admin',
+            '/plugins',
+            'id="pmf-plugin-list"',
+            [self::LISTENER_MESSAGE, self::HOOK_MESSAGE],
+        ];
     }
 
+    /**
+     * @param list<string> $forbidden
+     */
     #[DataProvider('pageProvider')]
-    public function testThePageStillRendersWithFourFaultyPluginsActive(string $context, string $uri): void
-    {
+    public function testThePageStillRendersWithFourFaultyPluginsActive(
+        string $context,
+        string $uri,
+        string $marker,
+        array $forbidden,
+    ): void {
         $configuration = $this->activateFaultyPlugins($context);
 
         $response = $context === 'admin' ? $this->requestAdmin('GET', $uri) : $this->requestPublic('GET', $uri);
@@ -64,6 +96,70 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
             new PluginRepository($configuration)->find('ThrowsOnLoad')?->loadFailures,
             'The request did not load the plugins: the test proves nothing.',
         );
+        $this->assertIsTheRealPage($response, $marker, $forbidden);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function healthyPageProvider(): iterable
+    {
+        yield 'frontend start page' => ['public', '/', 'id="footer-links"'];
+        yield 'admin plugin list' => ['admin', '/plugins', 'id="pmf-plugin-list"'];
+    }
+
+    #[DataProvider('healthyPageProvider')]
+    public function testThePageIsHealthyAfterThePluginsWereDeactivated(
+        string $context,
+        string $uri,
+        string $marker,
+    ): void {
+        $configuration = $this->activateFaultyPlugins($context);
+        $repository = new PluginRepository($configuration);
+
+        foreach ([1, 2, 3] as $ignored) {
+            $configuration->getPluginManager()->registrations();
+            $configuration->setPluginManager();
+        }
+
+        $failed = ['ThrowsOnLoad', 'ThrowsOnRegister'];
+        foreach ($failed as $plugin) {
+            self::assertSame(PluginState::Deactivated, $repository->find($plugin)?->state, $plugin);
+            self::assertSame(PluginLoadFailures::MAX_LOAD_FAILURES, $repository->find($plugin)?->loadFailures, $plugin);
+        }
+
+        $response = $context === 'admin' ? $this->requestAdmin('GET', $uri) : $this->requestPublic('GET', $uri);
+
+        self::assertResponseStatusCodeSame(200, $response);
+        $this->assertIsTheRealPage($response, $marker, [self::LISTENER_MESSAGE, self::HOOK_MESSAGE]);
+        foreach ($failed as $plugin) {
+            self::assertSame(
+                PluginLoadFailures::MAX_LOAD_FAILURES,
+                $repository->find($plugin)?->loadFailures,
+                $plugin . ' was loaded again.',
+            );
+        }
+
+        if ($context === 'admin') {
+            $content = (string) $response->getContent();
+            self::assertStringContainsString('The plugin &quot;ThrowsOnLoad&quot; is deactivated: ', $content);
+            self::assertStringContainsString('The plugin &quot;ThrowsOnRegister&quot; is deactivated: ', $content);
+            self::assertStringContainsString('badge text-bg-warning', $content);
+            self::assertStringContainsString('Deactivated', $content);
+        }
+    }
+
+    /**
+     * @param list<string> $forbidden
+     */
+    private function assertIsTheRealPage(Response $response, string $marker, array $forbidden): void
+    {
+        $content = (string) $response->getContent();
+
+        self::assertStringContainsString($marker, $content, 'The response is not the page that was asked for.');
+        foreach ($forbidden as $message) {
+            self::assertStringNotContainsString($message, $content);
+        }
     }
 
     public function testTheStartPageRanTheFailingTemplateExtensionPoint(): void
@@ -74,7 +170,11 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
         $response = $this->requestPublic('GET', '/');
 
         self::assertResponseStatusCodeSame(200, $response);
-        self::assertGreaterThan(0, ThrowingHookSubscriber::$calls, 'The listener was not called: the test proves nothing.');
+        self::assertGreaterThan(
+            0,
+            ThrowingHookSubscriber::$calls,
+            'The listener was not called: the test proves nothing.',
+        );
     }
 
     public function testTheSearchPageRanTheFailingListener(): void
@@ -148,8 +248,17 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
         foreach (['ThrowsOnLoad', 'ThrowsOnRegister'] as $plugin) {
             $failed = $repository->find($plugin);
             self::assertSame(PluginState::Deactivated, $failed?->state, $plugin);
-            self::assertNotSame('', $failed?->deactivationReason, $plugin);
         }
+
+        // The reason PluginLoadFailures writes. A file that threw while it was included is recorded by
+        // require_once, so a second load in the same PHP process reports a missing entry class
+        // instead of the plugin's own message: ThrowsOnLoad is checked on the prefix only.
+        $prefix = sprintf('Failed to load %d times in a row: ', PluginLoadFailures::MAX_LOAD_FAILURES);
+        self::assertStringStartsWith($prefix, (string) $repository->find('ThrowsOnLoad')?->deactivationReason);
+        self::assertSame(
+            $prefix . 'ThrowsOnRegister: register() failed.',
+            $repository->find('ThrowsOnRegister')?->deactivationReason,
+        );
 
         // A plugin that loads keeps its counter at zero and stays active: a failing listener is
         // not a failed load.
@@ -171,6 +280,7 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
         $filesystem = new Filesystem();
 
         foreach (self::PLUGINS as $plugin) {
+            $this->assertFixtureIsSealed($plugin);
             $target = PMF_CONTENT_DIR . '/plugins/' . $plugin;
             $filesystem->remove($target);
             $filesystem->mirror(PMF_TEST_DIR . '/fixtures/plugins/' . $plugin, $target);
@@ -191,5 +301,28 @@ final class FaultyPluginIsolationTest extends ControllerWebTestCase
         $config->setValue($configuration, $values);
 
         return $configuration;
+    }
+
+    /**
+     * An edit or a formatter run of a fixture file breaks its committed hash, and the integrity check
+     * then refuses the plugin: the page tests would fail with a misleading message.
+     */
+    private function assertFixtureIsSealed(string $plugin): void
+    {
+        $directory = PMF_TEST_DIR . '/fixtures/plugins/' . $plugin;
+        $committed = PluginManifest::fromFile($directory . '/' . PluginManifest::FILE_NAME)->files;
+        $actual = PluginFileHashes::compute($directory);
+
+        $stale = array_keys(array_diff_assoc($actual, $committed) + array_diff_assoc($committed, $actual));
+        self::assertSame(
+            [],
+            $stale,
+            sprintf(
+                'Fixture plugin %s: the hash of %s in plugin.json is stale. Re-hash with: php bin/console phpmyfaq:plugin:hash %s',
+                $plugin,
+                implode(', ', $stale),
+                'tests/fixtures/plugins/' . $plugin,
+            ),
+        );
     }
 }
