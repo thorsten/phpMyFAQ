@@ -1105,6 +1105,79 @@ final class GroupControllerTest extends TestCase
         self::assertSame(Translation::get('ad_group_error_delete'), $payload['error']);
     }
 
+    /**
+     * A member list that cannot be read fails the save before anything is written, so nothing is
+     * logged as changed while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateMembersLogsNothingWhenTheMemberListCannotBeRead(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group RENAME TO faquser_group_stored'));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-members');
+        $this->setCsrfCookie('update-group-members', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog->expects($this->never())->method('log');
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainerWithAdminLog($session, $adminLog));
+
+        $response = $controller->updateMembers(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'memberIds' => [1],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('update-group-members');
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group_stored RENAME TO faquser_group'));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_msg_mysqlerr'), $payload['error']);
+    }
+
+    /**
+     * A member list that cannot be read fails the deletion before anything is deleted, so nothing
+     * is logged as deleted while the answer stays the error it was.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteGroupLogsNothingWhenTheMemberListCannotBeRead(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group RENAME TO faquser_group_stored'));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('delete-group');
+        $this->setCsrfCookie('delete-group', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog->expects($this->never())->method('log');
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainerWithAdminLog($session, $adminLog));
+
+        $response = $controller->deleteGroup(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('delete-group');
+        self::assertNotFalse($this->dbHandle->query('ALTER TABLE faquser_group_stored RENAME TO faquser_group'));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_group_error_delete'), $payload['error']);
+        self::assertSame(1, $this->dbHandle->numRows($this->dbHandle->query(sprintf(
+            'SELECT group_id FROM faqgroup WHERE group_id = %d',
+            self::TEST_GROUP_ID,
+        ))));
+    }
+
     private function createSuperAdminContainerWithAdminLog(Session $session, AdminLog $adminLog): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);

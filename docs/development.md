@@ -659,8 +659,13 @@ Two permission objects are involved and never merged: what the acting user holds
 group are the exception: a member change reads them once through the store, and that one list is
 judged and written against. An operation asks
 the rule first and writes only when it allows. A write operation answers with a
-`DelegationOutcome` that is done, refused (before any write, with the `DelegationVerdict`) or
-failed (a write did not succeed). The `may...` operations return the `DelegationVerdict` itself.
+`DelegationOutcome` that is done, refused (before any write, with the `DelegationVerdict`),
+failed before writing (`failedBeforeWriting()`, for instance when the member list of a group
+cannot be read, so nothing could be judged and nothing was written) or failed while writing
+(`failed()`, a write did not succeed and what was written before it stays written). Both failures
+answer `isFailed()`; `mayHaveWritten()` tells them apart, and a controller logs an incomplete
+change, and ends the account's session after a rights save, only when it is true. The `may...`
+operations return the `DelegationVerdict` itself.
 Within one operation the order of writes is fixed: stored restrictions are captured, then rights
 are revoked, then restricted, then granted. A right is restricted before it is granted, so a
 failed restriction never leaves an unrestricted right behind.

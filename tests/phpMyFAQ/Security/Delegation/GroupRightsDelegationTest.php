@@ -636,6 +636,7 @@ final class GroupRightsDelegationTest extends TestCase
                     : $delegation->deleteGroup($delegator, $groupId);
 
                 self::assertTrue($outcome->isFailed(), $operation);
+                self::assertFalse($outcome->mayHaveWritten(), $operation);
             }
         }
 

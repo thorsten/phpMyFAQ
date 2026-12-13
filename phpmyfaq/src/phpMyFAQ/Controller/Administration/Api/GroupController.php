@@ -585,12 +585,15 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
-        // A failed save fails only after it started writing: the members changed all the same.
+        // A save that failed after it started writing changed the members all the same, so it is
+        // logged as incomplete; one that failed before its first write changed nothing.
         if ($outcome->isFailed()) {
-            $this->adminLog?->log(
-                $this->currentUser,
-                AdminLogType::GROUP_EDIT->value . ' (members, incomplete):' . $groupId,
-            );
+            if ($outcome->mayHaveWritten()) {
+                $this->adminLog?->log(
+                    $this->currentUser,
+                    AdminLogType::GROUP_EDIT->value . ' (members, incomplete):' . $groupId,
+                );
+            }
 
             return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -653,12 +656,15 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
-        // A failed save fails only after it started writing: the rights changed all the same.
+        // A save that failed after it started writing changed the rights all the same, so it is
+        // logged as incomplete; one that failed before its first write changed nothing.
         if ($outcome->isFailed()) {
-            $this->adminLog?->log(
-                $this->currentUser,
-                AdminLogType::GROUP_CHANGE_PERMISSIONS->value . ' (incomplete):' . $groupId,
-            );
+            if ($outcome->mayHaveWritten()) {
+                $this->adminLog?->log(
+                    $this->currentUser,
+                    AdminLogType::GROUP_CHANGE_PERMISSIONS->value . ' (incomplete):' . $groupId,
+                );
+            }
 
             return $this->json(['error' => Translation::get('ad_msg_mysqlerr')], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -774,10 +780,16 @@ final class GroupController extends AbstractAdministrationApiController
             );
         }
 
-        // A failed deletion cannot tell whether a step before the failing one removed something,
-        // so it is logged as incomplete.
+        // A deletion that failed while deleting cannot tell whether a step before the failing one
+        // removed something, so it is logged as incomplete; one that failed before its first write
+        // removed nothing.
         if ($outcome->isFailed()) {
-            $this->adminLog?->log($this->currentUser, AdminLogType::GROUP_DELETE->value . ' (incomplete):' . $groupId);
+            if ($outcome->mayHaveWritten()) {
+                $this->adminLog?->log(
+                    $this->currentUser,
+                    AdminLogType::GROUP_DELETE->value . ' (incomplete):' . $groupId,
+                );
+            }
 
             return $this->json([
                 'error' => Translation::get('ad_group_error_delete'),
