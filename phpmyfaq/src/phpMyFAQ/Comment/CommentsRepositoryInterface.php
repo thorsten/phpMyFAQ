@@ -23,6 +23,9 @@ interface CommentsRepositoryInterface
     /** @return array<int, \stdClass> */
     public function fetchByReferenceIdAndType(int $referenceId, string $type): array;
 
+    /**
+     * Stores the comment and sets the generated id on it.
+     */
     public function insert(Comment $comment): bool;
 
     public function deleteByTypeAndId(string $type, int $commentId): bool;

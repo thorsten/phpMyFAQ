@@ -152,6 +152,12 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
 
     public function insert(Comment $comment): bool
     {
+        $commentId = $this->coreConfiguration->getDb()->nextId(
+            Database::getTablePrefix() . 'faqcomments',
+            'id_comment',
+        );
+        $comment->setId($commentId);
+
         $helpedValue = $comment->hasHelped();
         $helpedSql = $helpedValue === null ? 'NULL' : "'" . ($helpedValue ? 'y' : 'n') . "'";
 
@@ -165,7 +171,7 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
         $query = sprintf(
             $sql,
             Database::getTablePrefix(),
-            $this->coreConfiguration->getDb()->nextId(Database::getTablePrefix() . 'faqcomments', 'id_comment'),
+            $commentId,
             $comment->getRecordId(),
             $this->coreConfiguration->getDb()->escape($comment->getType()),
             $this->coreConfiguration->getDb()->escape($comment->getUsername()),

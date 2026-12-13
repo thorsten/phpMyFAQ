@@ -13,6 +13,8 @@ use phpMyFAQ\Event\Faq\FaqCreated;
 use phpMyFAQ\Event\Faq\FaqDeleted;
 use phpMyFAQ\Event\Faq\FaqPublished;
 use phpMyFAQ\Event\Faq\FaqUpdated;
+use phpMyFAQ\Event\Comment\CommentCreated;
+use phpMyFAQ\Event\Comment\CommentDeleted;
 use phpMyFAQ\Event\Question\QuestionAnswered;
 use phpMyFAQ\Event\Question\QuestionDeleted;
 use phpMyFAQ\Event\Question\QuestionSubmitted;
@@ -47,6 +49,8 @@ final class EventSamples
             new QuestionSubmitted(5, 'en', 3, true, $at),
             new QuestionAnswered(5, 'en', 7, 3, $at),
             new QuestionDeleted(5, 'en', $at),
+            new CommentCreated(11, 7, 'faq', $at),
+            new CommentDeleted(11, 'faq', $at),
         ];
     }
 }

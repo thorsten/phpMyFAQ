@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use DateTimeInterface;
+use phpMyFAQ\Comment\CommentEvents;
 use phpMyFAQ\Comment\CommentsRepository;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\CommentType;
@@ -32,11 +33,14 @@ class Comments
 {
     private CommentsRepository $commentsRepository;
 
+    private CommentEvents $commentEvents;
+
     /**
      * Constructor.
      */
     public function __construct(Configuration $configuration, ?CommentsRepository $commentsRepository = null)
     {
+        $this->commentEvents = new CommentEvents($configuration);
         $this->commentsRepository = $commentsRepository ?? new CommentsRepository($configuration);
     }
 
@@ -126,7 +130,10 @@ class Comments
      */
     public function create(Comment $comment): bool
     {
-        return $this->commentsRepository->insert($comment);
+        $created = $this->commentsRepository->insert($comment);
+        $this->commentEvents->created($created, $comment);
+
+        return $created;
     }
 
     /**
@@ -136,7 +143,10 @@ class Comments
      */
     public function delete(string $type, int $commentId): bool
     {
-        return $this->commentsRepository->deleteByTypeAndId($type, $commentId);
+        $deleted = $this->commentsRepository->deleteByTypeAndId($type, $commentId);
+        $this->commentEvents->deleted($deleted, $type, $commentId);
+
+        return $deleted;
     }
 
     /**
