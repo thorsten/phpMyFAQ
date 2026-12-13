@@ -1689,4 +1689,43 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertSame('7', new PluginSettings($this->configuration)->get($slug, 'extra'));
         $this->assertSame('1.1.0', $this->repository->find($name)?->version);
     }
+
+    public function testUninstallRemovesRegisteredSettingsAndTheValuesAnAdministratorSaved(): void
+    {
+        $name = $this->uniquePluginName('Cleanup');
+        $slug = PluginManifest::slugOf($name);
+        $manifest = $this->writePlugin(
+            $name,
+            register: <<<PHP
+                \$registrar->addSetting(new \\phpMyFAQ\\Plugin\\PluginSetting('threshold', '5', 'plugin.{$slug}.threshold'));
+                \$registrar->addPermission(new \\phpMyFAQ\\Plugin\\PluginPermission('{$slug}', 'manage', 'Manage the test plugin'));
+                \$registrar->addMigration(new CreateTable());
+                PHP,
+            files: ['CreateTable.php' => $this->migrationSource($name, 'CreateTable', '1.0.0', $this->table($name))],
+        );
+        $settings = new PluginSettings($this->configuration);
+
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        // What the settings page does, a key no version registers any more, and a neighbour.
+        $this->assertTrue($settings->save($slug, 'threshold', '9'));
+        $this->assertTrue($settings->save($slug, 'leftover', 'x'));
+        $this->assertTrue($settings->save($slug . '-extra', 'threshold', '1'));
+
+        // threshold, leftover and the "trace" the default hooks of the fixture write
+        $this->assertSame(3, $this->storedSettings($name));
+        $this->assertTrue($this->tableExists($this->table($name)));
+        $this->assertGreaterThan(0, $this->rightId($name));
+
+        $this->assertDone($this->manager()->uninstall($name));
+
+        $this->assertSame(0, $this->storedSettings($name), 'settings of the plugin are left behind');
+        $this->assertNull($settings->get($slug, 'threshold'));
+        $this->assertSame('1', $settings->get($slug . '-extra', 'threshold'), 'a setting of another plugin was deleted');
+        $this->assertFalse($this->tableExists($this->table($name)), 'the table of the plugin is left behind');
+        $this->assertSame(0, $this->rightId($name), 'the right of the plugin is left behind');
+        $this->assertFalse($this->tracker->isApplied($this->migrationKey($name, '1.0.0')));
+        $this->assertNull($this->repository->find($name), 'the plugin row is left behind');
+        $this->assertDirectoryDoesNotExist($manifest->directory);
+    }
 }
