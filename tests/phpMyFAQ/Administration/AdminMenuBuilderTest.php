@@ -200,6 +200,41 @@ class AdminMenuBuilderTest extends TestCase
         $this->assertEquals($expected, $actual);
     }
 
+    public function testAPluginEntryIsShownOnlyToAUserHoldingThePluginRight(): void
+    {
+        $this->instance->setUser($this->createUserWithRights([
+            ['name' => 'plugin.demo-plugin.manage', 'right_id' => 9001],
+        ]));
+        self::assertStringContainsString(
+            'href="./plugins/demo-plugin/settings"',
+            $this->instance->addMenuEntry('plugin.demo-plugin.manage', 'msgPlugins', 'plugins/demo-plugin/settings'),
+        );
+
+        $this->instance = new AdminMenuBuilder();
+        $this->instance->setUser($this->createUserWithRights([]));
+        self::assertSame(
+            '',
+            $this->instance->addMenuEntry('plugin.demo-plugin.manage', 'msgPlugins', 'plugins/demo-plugin/settings'),
+        );
+    }
+
+    public function testThePathAndTheCaptionOfAPluginCannotInjectMarkup(): void
+    {
+        $directory = sys_get_temp_dir() . '/pmf-menu-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = '<script>alert(1)</script>';\n");
+        Translation::getInstance()->registerPluginTranslations('demo-plugin', $directory);
+
+        $actual = $this->instance->addMenuEntry('', 'plugin.demo-plugin.menu', '"><script>x</script>', false);
+
+        unlink($directory . '/language_en.php');
+        rmdir($directory);
+        self::assertSame(
+            '<a class="nav-link" href="./&quot;&gt;&lt;script&gt;x&lt;/script&gt;">&lt;script&gt;alert(1)&lt;/script&gt;</a>' . "\n",
+            $actual,
+        );
+    }
+
     public function testRenderMetaRobotsDropdown(): void
     {
         $expected =

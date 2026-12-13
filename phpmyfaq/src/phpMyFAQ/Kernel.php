@@ -138,6 +138,23 @@ class Kernel implements HttpKernelInterface
         return $this->container;
     }
 
+    /**
+     * The routes of this Kernel's routing context, core and plugin: the collection boot() built,
+     * from the route cache or not.
+     */
+    public function getRoutes(): RouteCollection
+    {
+        if (!$this->booted) {
+            $this->boot();
+        }
+
+        if ($this->routes === null) {
+            throw new \LogicException('The Kernel booted without loading its routes.');
+        }
+
+        return $this->routes;
+    }
+
     public function getRoutingContext(): string
     {
         return $this->routingContext;

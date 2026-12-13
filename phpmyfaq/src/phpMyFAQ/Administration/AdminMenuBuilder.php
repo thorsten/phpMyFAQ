@@ -58,7 +58,18 @@ class AdminMenuBuilder
             $renderedCaption = 'No string for ' . $caption;
         }
 
-        $output = sprintf('<a class="nav-link" href="./%s">%s</a>%s', $route, $renderedCaption, "\n");
+        // The captions of the core are trusted and some languages write them with HTML entities
+        // (language_lv.php): only the text of a plugin is escaped.
+        if (str_starts_with($caption, 'plugin.')) {
+            $renderedCaption = htmlspecialchars($renderedCaption, flags: ENT_QUOTES, encoding: 'UTF-8');
+        }
+
+        $output = sprintf(
+            '<a class="nav-link" href="./%s">%s</a>%s',
+            htmlspecialchars((string) $route, flags: ENT_QUOTES, encoding: 'UTF-8'),
+            $renderedCaption,
+            "\n",
+        );
 
         if ($checkPerm) {
             return $this->evaluatePermission($restrictions) ? $output : '';
@@ -79,7 +90,7 @@ class AdminMenuBuilder
     private function evaluatePermission(string $restrictions): bool
     {
         if (str_contains($restrictions, '+')) {
-            return array_any(explode('+', $restrictions), fn($restriction) => $this->evaluatePermission($restriction));
+            return array_any(explode('+', $restrictions), $this->evaluatePermission(...));
         }
 
         if (str_contains($restrictions, '*')) {

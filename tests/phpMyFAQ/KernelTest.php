@@ -331,6 +331,36 @@ class KernelTest extends TestCase
         $this->assertTrue($reflection->getProperty('booted')->getValue($kernel));
     }
 
+    public function testGetRoutesReturnsTheRoutesOfTheRoutingContext(): void
+    {
+        $kernel = new Kernel(routingContext: 'admin', debug: true);
+
+        $this->assertNotNull($kernel->getRoutes()->get('admin.configuration.plugins'));
+        $this->assertNull($kernel->getRoutes()->get('public.index'));
+    }
+
+    public function testGetRoutesReturnsTheCollectionTheBootBuiltWithoutBuildingItAgain(): void
+    {
+        $kernel = new Kernel(routingContext: 'admin', debug: true);
+        $kernel->boot();
+
+        $built = new ReflectionProperty(Kernel::class, 'routes')->getValue($kernel);
+
+        $this->assertSame($built, $kernel->getRoutes());
+        $this->assertSame($kernel->getRoutes(), $kernel->getRoutes());
+    }
+
+    public function testGetRoutesRejectsABootedKernelWithoutRoutes(): void
+    {
+        $kernel = new Kernel(routingContext: 'public', debug: true);
+        new ReflectionProperty(Kernel::class, 'booted')->setValue($kernel, true);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The Kernel booted without loading its routes.');
+
+        $kernel->getRoutes();
+    }
+
     public function testGetContainerReturnsExistingContainerWhenBooted(): void
     {
         $kernel = $this->createKernelWithMockedBoot();

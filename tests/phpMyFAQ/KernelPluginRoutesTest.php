@@ -8,9 +8,13 @@ use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger;
 use phpMyFAQ\Container\ContainerRegistry;
+use phpMyFAQ\Plugin\AdminNavigationEntry;
+use phpMyFAQ\Plugin\PluginAdminNavigation;
 use phpMyFAQ\Plugin\PluginLoader;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginManifest;
+use phpMyFAQ\Plugin\PluginPermission;
+use phpMyFAQ\Plugin\PluginRegistrations;
 use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Plugin\PluginState;
 use phpMyFAQ\Routing\RouteCollectionBuilder;
@@ -216,5 +220,46 @@ final class KernelPluginRoutesTest extends TestCase
         self::assertSame([], self::pluginRouteNames($routes));
         self::assertSame(array_keys(new RouteCollectionBuilder()->build('admin')->all()), array_keys($routes->all()));
         self::assertTrue($this->log->hasRecordThatContains('The plugin registry exploded.', Level::Error));
+    }
+
+    public function testTheRoutesOfTheBootedKernelFeedTheAdminNavigationOfThePlugin(): void
+    {
+        $this->activateRoutedPlugin();
+        $pluginManager = $this->pluginManager();
+        $this->usePluginManager($pluginManager);
+        ContainerRegistry::reset();
+        $kernel = new Kernel(routingContext: 'admin', debug: true);
+        $manage = new PluginPermission('routed-plugin', 'manage');
+        $loaded = $pluginManager->registrations()['RoutedPlugin'];
+        $registrations = [
+            'RoutedPlugin' => new PluginRegistrations(
+                manifest: $loaded->manifest,
+                permissions: $loaded->permissions,
+                controllerDirectories: $loaded->controllerDirectories,
+                adminNavigation: [
+                    new AdminNavigationEntry('plugin.routed-plugin.menu', 'plugin.routed-plugin.settings', $manage),
+                    new AdminNavigationEntry('plugin.routed-plugin.home', 'plugin.routed-plugin.home', $manage),
+                    new AdminNavigationEntry('plugin.routed-plugin.files', 'plugin.routed-plugin.files', $manage),
+                    new AdminNavigationEntry('plugin.routed-plugin.core', 'admin.configuration.plugins', $manage),
+                ],
+            ),
+        ];
+
+        $entries = PluginAdminNavigation::entries($registrations, $kernel->getRoutes(), $this->configuration->getLogger());
+
+        self::assertSame([
+            [
+                'right' => 'plugin.routed-plugin.manage',
+                'labelKey' => 'plugin.routed-plugin.menu',
+                'path' => 'plugins/routed-plugin/settings',
+            ],
+            [
+                'right' => 'editconfig*plugin.routed-plugin.manage',
+                'labelKey' => 'plugin.routed-plugin.home',
+                'path' => 'plugins/routed-plugin',
+            ],
+        ], $entries);
+        self::assertTrue($this->log->hasRecordThatContains('plugin.routed-plugin.files', Level::Warning));
+        self::assertTrue($this->log->hasRecordThatContains('admin.configuration.plugins', Level::Warning));
     }
 }

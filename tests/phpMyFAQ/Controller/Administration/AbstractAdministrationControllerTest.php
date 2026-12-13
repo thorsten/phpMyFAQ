@@ -13,7 +13,16 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Kernel;
+use phpMyFAQ\Plugin\AdminNavigationEntry;
+use phpMyFAQ\Plugin\PluginCapability;
 use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginPermission;
+use phpMyFAQ\Plugin\PluginRegistrationsTestTrait;
+use phpMyFAQ\Plugin\PluginRegistrations;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -35,6 +44,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class AbstractAdministrationControllerTest extends TestCase
 {
+    use PluginRegistrationsTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -167,6 +178,119 @@ final class AbstractAdministrationControllerTest extends TestCase
         self::assertStringContainsString('[elasticsearch]', $header['secondLevelEntries']['config']);
         self::assertStringContainsString('[opensearch]', $header['secondLevelEntries']['config']);
         self::assertStringContainsString('[ldap]', $header['secondLevelEntries']['config']);
+    }
+
+    /**
+     * @return array{Kernel, \Closure}
+     */
+    private function pluginNavigation(string $labelKey = 'plugin.demo-plugin.menu'): array
+    {
+        $registration = new PluginRegistrations(
+            manifest: $this->manifest('DemoPlugin', PluginCapability::AdminNavigation),
+            permissions: [new PluginPermission('demo-plugin', 'manage')],
+            controllerDirectories: ['admin' => [sys_get_temp_dir()]],
+            adminNavigation: [
+                new AdminNavigationEntry($labelKey, 'plugin.demo-plugin.settings', new PluginPermission(
+                    'demo-plugin',
+                    'manage',
+                )),
+            ],
+        );
+        $routes = new RouteCollection();
+        $routes->add('plugin.demo-plugin.settings', new Route('/plugins/demo-plugin/settings', [
+            '_controller' => PluginMenuFixtureController::class . '::manage',
+        ]));
+        $kernel = $this->createStub(Kernel::class);
+        $kernel->method('getRoutes')->willReturn($routes);
+
+        return [$kernel, static fn(): array => ['DemoPlugin' => $registration]];
+    }
+
+    private function registerDemoPluginLabel(): void
+    {
+        $directory = sys_get_temp_dir() . '/pmf-admin-nav-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = 'Demo';\n");
+        Translation::getInstance()->registerPluginTranslations('demo-plugin', $directory);
+        unlink($directory . '/language_en.php');
+        rmdir($directory);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testHeaderShowsThePluginEntriesInTheirOwnSection(): void
+    {
+        $this->registerDemoPluginLabel();
+        [$kernel, $registrations] = $this->pluginNavigation();
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(kernel: $kernel, registrations: $registrations));
+
+        $header = $controller->fetchHeader(new Request(attributes: ['_route' => 'plugin.demo-plugin.settings']));
+
+        self::assertSame('[plugins/demo-plugin/settings]', $header['secondLevelEntries']['plugins']);
+        self::assertSame(
+            'plugin.demo-plugin.manage',
+            $this->menuPermissions['plugins/demo-plugin/settings'],
+        );
+        self::assertSame('Plugins', $header['menuPlugins']);
+        self::assertTrue($header['pluginPage']);
+        self::assertStringNotContainsString('demo-plugin', $header['secondLevelEntries']['config']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testHeaderHasNoPluginSectionWithoutPluginsOrAKernel(): void
+    {
+        [$kernel] = $this->pluginNavigation();
+        $controller = new AbstractAdministrationControllerTestStub();
+
+        $controller->setContainer($this->createControllerContainer(kernel: $kernel));
+        $withoutPlugins = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.dashboard']));
+
+        $controller->setContainer($this->createControllerContainer(registrations: $this->pluginNavigation()[1]));
+        $withoutKernel = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.dashboard']));
+
+        self::assertSame('', $withoutPlugins['secondLevelEntries']['plugins']);
+        self::assertSame('', $withoutKernel['secondLevelEntries']['plugins']);
+        self::assertFalse($withoutPlugins['pluginPage']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testHeaderSurvivesAPluginRegistryThatThrows(): void
+    {
+        [$kernel] = $this->pluginNavigation();
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(
+            kernel: $kernel,
+            registrations: static fn(): array => throw new \RuntimeException('registry unreadable'),
+        ));
+
+        $header = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.dashboard']));
+
+        self::assertSame('', $header['secondLevelEntries']['plugins']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testHeaderSurvivesAKernelThatThrows(): void
+    {
+        $this->registerDemoPluginLabel();
+        $kernel = $this->createStub(Kernel::class);
+        $kernel->method('getRoutes')->willThrowException(new \LogicException('no routes'));
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(
+            kernel: $kernel,
+            registrations: $this->pluginNavigation()[1],
+        ));
+
+        $header = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.dashboard']));
+
+        self::assertSame('', $header['secondLevelEntries']['plugins']);
     }
 
     /**
@@ -323,12 +447,15 @@ final class AbstractAdministrationControllerTest extends TestCase
         ?AdminLog $adminLog = null,
         array $configurationValues = [],
         bool $ldapActive = false,
+        ?Kernel $kernel = null,
+        ?\Closure $registrations = null,
     ): ContainerInterface {
         $this->overrideConfigurationValues($configurationValues);
 
         $pluginManager = $this->createStub(PluginManager::class);
         $pluginManager->method('getAllPluginStylesheets')->willReturn(['plugin.css']);
         $pluginManager->method('getAllPluginScripts')->willReturn(['plugin.js']);
+        $pluginManager->method('registrations')->willReturnCallback($registrations ?? static fn(): array => []);
         $this->forcePluginManager($pluginManager);
 
         $permission = $this->createMock(PermissionInterface::class);
@@ -360,9 +487,13 @@ final class AbstractAdministrationControllerTest extends TestCase
             });
 
         $container = $this->createStub(ContainerInterface::class);
+        $container->method('has')->willReturnCallback(static fn(string $id): bool => (
+            $id === 'kernel' && $kernel !== null
+        ));
         $container
             ->method('get')
             ->willReturnCallback(function (string $id) use (
+                $kernel,
                 $currentUser,
                 $session,
                 $adminLog,
@@ -412,6 +543,11 @@ final class AbstractAdministrationControllerTest extends TestCase
                             return $this->inner->getTitle();
                         }
 
+                        public function getLogger(): \Monolog\Logger
+                        {
+                            return new \Monolog\Logger('test');
+                        }
+
                         public function getPluginManager(): PluginManager
                         {
                             return $this->inner->getPluginManager();
@@ -421,6 +557,7 @@ final class AbstractAdministrationControllerTest extends TestCase
                     'session' => $session,
                     'phpmyfaq.admin.admin-log' => $adminLog,
                     'phpmyfaq.admin.helper' => $adminHelper,
+                    'kernel' => $kernel,
                     default => null,
                 };
             });
@@ -494,5 +631,14 @@ final class AbstractAdministrationControllerTestStub extends AbstractAdministrat
     public function fetchFooter(): array
     {
         return $this->getFooter();
+    }
+}
+
+final class PluginMenuFixtureController
+{
+    #[IsGranted(new PluginPermission('demo-plugin', 'manage'))]
+    public function manage(): Response
+    {
+        return new Response('manage');
     }
 }

@@ -20,6 +20,9 @@ declare(strict_types=1);
 namespace phpMyFAQ\Twig;
 
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 class AdminTemplateTest extends TestCase
 {
@@ -62,5 +65,44 @@ class AdminTemplateTest extends TestCase
         static::assertStringContainsString('data-bs-theme="{{ forcedLayoutMode ?? (', $html);
         static::assertStringContainsString("root.getAttribute('data-pmf-allow-user-theme') !== 'false'", $html);
         static::assertStringContainsString("root.getAttribute('data-pmf-default-theme')", $html);
+    }
+
+    /**
+     * @param array<string, mixed> $secondLevelEntries
+     */
+    private function renderAdminLayout(array $secondLevelEntries, bool $pluginPage = false): string
+    {
+        $twig = new Environment(new FilesystemLoader(PMF_ROOT_DIR . '/assets/templates/admin'), [
+            'strict_variables' => false,
+        ]);
+        $twig->addFunction(new TwigFunction('cspNonce', static fn(): string => 'nonce'));
+        $twig->addFilter(new \Twig\TwigFilter('translate', static fn(string $key): string => $key));
+        $twig->addFunction(new TwigFunction('asset', static fn(string $path): string => $path));
+
+        return $twig->render('index.twig', [
+            'userHasAccessPermission' => true,
+            'menuPlugins' => 'Plugins',
+            'secondLevelEntries' => $secondLevelEntries + ['user' => '', 'content' => '', 'config' => ''],
+            'pluginPage' => $pluginPage,
+        ]);
+    }
+
+    public function testAdminMenuHasNoPluginSectionWhenNoPluginEntryIsVisible(): void
+    {
+        static::assertStringNotContainsString('collapsePluginsAdmin', $this->renderAdminLayout(['plugins' => '']));
+        static::assertStringNotContainsString('collapsePluginsAdmin', $this->renderAdminLayout([]));
+    }
+
+    public function testAdminMenuRendersThePluginEntriesInACollapsibleSection(): void
+    {
+        $entry = '<a class="nav-link" href="./plugins/demo/settings">Demo</a>';
+
+        $html = $this->renderAdminLayout(['plugins' => $entry]);
+        $open = $this->renderAdminLayout(['plugins' => $entry], pluginPage: true);
+
+        static::assertStringContainsString($entry, $html);
+        static::assertStringContainsString('data-bs-target="#collapsePluginsAdmin"', $html);
+        static::assertStringContainsString('class="collapse" id="collapsePluginsAdmin"', $html);
+        static::assertStringContainsString('class="" id="collapsePluginsAdmin"', $open);
     }
 }

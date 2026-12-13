@@ -251,6 +251,23 @@
               </div>
             {% endif %}
 
+            <!-- Plugins -->
+            {% if secondLevelEntries['plugins'] is defined and secondLevelEntries['plugins'] != '' %}
+              <a class="nav-link {{ pluginPage|default(false) ? '' : 'collapsed' }}" href="./plugins"
+                 data-bs-toggle="collapse" data-bs-target="#collapsePluginsAdmin" aria-expanded="false"
+                 aria-controls="collapsePluginsAdmin">
+                <div class="pmf-admin-nav-link-icon"><i aria-hidden="true" class="bi bi-plug"></i></div>
+                {{ menuPlugins }}
+                <div class="pmf-admin-sidenav-collapse-arrow"><i class="bi bi-chevron-down"></i></div>
+              </a>
+              <div class="{{ pluginPage|default(false) ? '' : 'collapse' }}" id="collapsePluginsAdmin"
+                   aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
+                <nav class="pmf-admin-sidenav-menu-nested nav">
+                  {{ secondLevelEntries['plugins'] | raw }}
+                </nav>
+              </div>
+            {% endif %}
+
           </div>
         </div>
         {% if isSessionTimeoutCounterEnabled %}

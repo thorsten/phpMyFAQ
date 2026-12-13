@@ -26,12 +26,17 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Helper\LanguageHelper;
+use phpMyFAQ\Kernel;
+use phpMyFAQ\Plugin\NonThrowingLogger;
+use phpMyFAQ\Plugin\PluginAdminNavigation;
+use phpMyFAQ\Plugin\PluginRoutes;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Template\LayoutMode;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -135,6 +140,7 @@ abstract class AbstractAdministrationController extends AbstractController
             'menuImportsExports' => Translation::get(key: 'admin_mainmenu_imports_exports'),
             'menuBackup' => Translation::get(key: 'admin_mainmenu_backup'),
             'menuConfiguration' => Translation::get(key: 'admin_mainmenu_configuration'),
+            'menuPlugins' => Translation::get(key: 'msgPlugins'),
             'isSessionTimeoutCounterEnabled' => $this->configuration->get(
                 item: 'security.enableAdminSessionTimeoutCounter',
             ),
@@ -343,7 +349,42 @@ abstract class AbstractAdministrationController extends AbstractController
             'system',
         );
 
+        $secLevelEntries['plugins'] = $this->getPluginMenuEntries($adminHelper);
+
         return $secLevelEntries;
+    }
+
+    /**
+     * The menu entries active plugins registered, each shown only to a user who holds its right.
+     * The routes come from the Kernel that is handling this request. A broken plugin, an unreadable
+     * plugin registry or a missing Kernel leaves the section empty; it never breaks the page.
+     */
+    private function getPluginMenuEntries(AdminMenuBuilder $adminHelper): string
+    {
+        try {
+            $kernel = $this->container->has(id: 'kernel')
+                ? $this->container->get(id: 'kernel', invalidBehavior: ContainerInterface::NULL_ON_INVALID_REFERENCE)
+                : null;
+            if (!$kernel instanceof Kernel || $this->configuration->getPluginManager()->isLoading()) {
+                return '';
+            }
+
+            $registrations = PluginRoutes::registrationsOf($this->configuration);
+            if ($registrations === []) {
+                return '';
+            }
+
+            return PluginAdminNavigation::menu(
+                $registrations,
+                $kernel->getRoutes(),
+                new NonThrowingLogger($this->configuration->getLogger()),
+                $adminHelper,
+            );
+        } catch (\Throwable $throwable) {
+            error_log('phpMyFAQ: the plugin entries of the admin menu were not built: ' . $throwable->getMessage());
+
+            return '';
+        }
     }
 
     /**
@@ -445,6 +486,7 @@ abstract class AbstractAdministrationController extends AbstractController
             'exportsPage' => $exportsPage,
             'backupPage' => $backupPage,
             'configurationPage' => $configurationPage,
+            'pluginPage' => str_starts_with((string) $request->attributes->get('_route'), 'plugin.'),
         ];
     }
 
