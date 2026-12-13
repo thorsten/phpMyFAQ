@@ -265,6 +265,31 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * The generic list never shows a plugin setting, whatever tab is asked for.
+     *
+     * @throws \Exception
+     */
+    public function testListShowsNoPluginSetting(): void
+    {
+        $this->configuration->delete('plugin.demo.secret');
+        $this->configuration->add('plugin.demo.secret', 'TOPSECRET-PLUGIN-VALUE');
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        foreach (['plugin', 'main', 'security', 'records'] as $mode) {
+            $content = (string) $controller->list(new Request([], [], ['mode' => $mode]))->getContent();
+
+            self::assertStringNotContainsString('TOPSECRET-PLUGIN-VALUE', $content, $mode);
+            self::assertStringNotContainsString('plugin.demo', $content, $mode);
+        }
+
+        $this->configuration->delete('plugin.demo.secret');
+    }
+
+    /**
      * @throws \Exception
      */
     public function testListReturnsRenderedKeycloakConfigurationTabForAuthenticatedUser(): void
@@ -859,6 +884,41 @@ final class ConfigurationTabControllerTest extends TestCase
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame(sprintf(Translation::get('msgInvalidConfigurationUrl'), $key), $payload['error']);
         self::assertSame($originalValue, $this->configuration->get($key));
+        $this->removeCsrfCookie('configuration');
+    }
+
+    /**
+     * Plugin settings belong to the plugin settings route (super admins only, checked by type):
+     * a holder of CONFIGURATION_EDIT cannot overwrite one through the generic save, while the
+     * core keys of the same request are saved.
+     *
+     * @throws \Exception
+     */
+    public function testSaveNeverWritesAPluginSetting(): void
+    {
+        $this->configuration->delete('plugin.demo.key');
+        $this->configuration->add('plugin.demo.key', 'stored');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+        $this->setCsrfCookie('configuration', $csrfToken);
+
+        $controller = $this->createControllerWithUrlValidator(new UrlSafetyValidator(static fn(string $host): array => [
+            '93.184.216.34',
+        ]));
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $values = ['plugin.demo.key' => 'overwritten', 'records.allowedMediaHosts' => 'media.example.test'];
+        $response = $controller->save(new Request([], [
+            'pmf-csrf-token' => $csrfToken,
+            'availableFields' => json_encode(array_keys($values), JSON_THROW_ON_ERROR),
+            'edit' => $values,
+        ]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('stored', $this->configuration->get('plugin.demo.key'));
+        self::assertSame('media.example.test', $this->configuration->get('records.allowedMediaHosts'));
+        $this->configuration->delete('plugin.demo.key');
         $this->removeCsrfCookie('configuration');
     }
 

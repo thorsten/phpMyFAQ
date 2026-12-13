@@ -118,7 +118,12 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         return $this->render(file: '@admin/configuration/tab-list.twig', context: [
             'mode' => $mode,
             'configurationList' => $configurationList,
-            'configurationData' => $this->configuration->getAll(),
+            // Plugin settings are shown on the plugin settings page only, which is for super admins
+            'configurationData' => array_filter(
+                $this->configuration->getAll(),
+                static fn(string $key): bool => !str_starts_with($key, 'plugin.'),
+                ARRAY_FILTER_USE_KEY,
+            ),
             'specialCases' => [
                 'ldapSupport' => extension_loaded(extension: 'ldap'),
                 'useSslForLogins' => Request::createFromGlobals()->isSecure(),

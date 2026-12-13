@@ -159,6 +159,27 @@ class ConfigurationTest extends TestCase
         $this->assertSame('original-package.zip', $this->configuration->get($key));
     }
 
+    /**
+     * Plugin settings are written only through the plugin settings route and the plugin's own
+     * context, never through the bulk configuration API.
+     */
+    public function testUpdateIgnoresPluginSettings(): void
+    {
+        $key = 'plugin.demo.key';
+        $this->configuration->delete($key);
+        $this->configuration->add($key, 'stored');
+
+        $this->configuration->update([$key => 'overwritten', 'records.numberOfRecordsPerPage' => '17']);
+
+        $this->assertSame('stored', $this->configuration->get($key));
+        $this->assertSame('17', (string) $this->configuration->get('records.numberOfRecordsPerPage'));
+
+        $settings = new \phpMyFAQ\Plugin\PluginSettings($this->configuration);
+        $this->assertTrue($settings->save('demo', 'key', 'changed by the plugin settings'));
+        $this->assertSame('changed by the plugin settings', $settings->get('demo', 'key'));
+        $this->configuration->delete($key);
+    }
+
     public function testUpdateWritesRegularConfigKey(): void
     {
         $key = 'records.numberOfRecordsPerPage';

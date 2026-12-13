@@ -621,6 +621,12 @@ trait ConfigurationMethodsTrait
         ];
 
         foreach ($newConfigs as $name => $value) {
+            // Plugin settings are written by PluginSettings and the plugin's own context only: the
+            // plugin settings route is for super admins and checks every value by its type.
+            if (str_starts_with($name, 'plugin.')) {
+                continue;
+            }
+
             if (
                 !(
                     !hash_equals($name, user_string: 'main.phpMyFAQToken')
