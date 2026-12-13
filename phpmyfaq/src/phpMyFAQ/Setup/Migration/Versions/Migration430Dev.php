@@ -38,7 +38,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking; FAQ templates';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking; FAQ templates; plugin registry';
     }
 
     /**
@@ -72,6 +72,7 @@ readonly class Migration430Dev extends AbstractMigration
         $this->upgradeContentGaps($recorder);
         $this->replaceSessionTracking($recorder);
         $this->addFaqTemplates($recorder);
+        $this->addPluginRegistry($recorder);
     }
 
     /**
@@ -100,6 +101,35 @@ readonly class Migration430Dev extends AbstractMigration
             $this->integerType(),
             $this->varcharType(255),
             $this->isMySql() ? 'LONGTEXT' : $this->textType(),
+            $this->isMySql() ? ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB' : '',
+        );
+    }
+
+    /**
+     * The registry of installed plugins and their state (plugin API v2).
+     */
+    private function addPluginRegistry(OperationRecorder $recorder): void
+    {
+        if ($this->tableExists('faqplugins', 'name')) {
+            return;
+        }
+
+        $recorder->addSql($this->createPluginsTable(), 'Create faqplugins');
+    }
+
+    private function createPluginsTable(): string
+    {
+        return sprintf(
+            'CREATE TABLE %s (name %s NOT NULL, version %s NOT NULL, state %s NOT NULL, installed_at %s NOT NULL, updated_at %s NOT NULL, deactivation_reason %s NULL, manifest_hash %s NOT NULL, load_failures %s NOT NULL DEFAULT 0, PRIMARY KEY (name))%s',
+            $this->table('faqplugins'),
+            $this->varcharType(64),
+            $this->varcharType(32),
+            $this->varcharType(20),
+            $this->varcharType(25),
+            $this->varcharType(25),
+            $this->varcharType(255),
+            $this->varcharType(64),
+            $this->integerType(),
             $this->isMySql() ? ' DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB' : '',
         );
     }

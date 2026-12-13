@@ -230,9 +230,9 @@ class MysqliTest extends TestCase
     {
         $tableNames = $this->mysqli->getTableNames('pmf_');
 
-        $this->assertCount(59, $tableNames);
+        $this->assertCount(60, $tableNames);
         $this->assertSame('pmf_faqadmindashboard', $tableNames[0]);
-        $this->assertSame('pmf_faqvoting', $tableNames[58]);
+        $this->assertSame('pmf_faqvoting', $tableNames[59]);
         $this->assertSame($tableNames, $this->mysqli->tableNames);
     }
 

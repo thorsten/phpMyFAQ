@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 class Migration430DevTest extends TestCase
 {
+    private const string CREATE_PLUGINS_TABLE = 'CREATE TABLE faqplugins (name VARCHAR(64) NOT NULL, version VARCHAR(32) NOT NULL, state VARCHAR(20) NOT NULL, installed_at VARCHAR(25) NOT NULL, updated_at VARCHAR(25) NOT NULL, deactivation_reason VARCHAR(255) NULL, manifest_hash VARCHAR(64) NOT NULL, load_failures INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name))';
+
     private Migration430Dev $migration;
 
     private Configuration $configuration;
@@ -36,6 +38,7 @@ class Migration430DevTest extends TestCase
 
         $this->configuration = new Configuration($dbHandle);
         $this->migration = new Migration430Dev($this->configuration);
+        $this->createCurrentPluginsTable();
     }
 
     protected function tearDown(): void
@@ -519,6 +522,65 @@ class Migration430DevTest extends TestCase
         }
     }
 
+    public function testUpCreatesThePluginRegistryWhenItIsMissing(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
+        $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
+        $this->createCurrentFaqUserTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([self::CREATE_PLUGINS_TABLE], array_values($recorder->getSqlQueries()));
+        foreach ($recorder->getOperationsByType('sql') as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $db = $this->configuration->getDb();
+        $this->assertNotFalse($db->query(
+            "INSERT INTO faqplugins (name, version, state, installed_at, updated_at, manifest_hash) VALUES ('Demo', '1.0.0', 'installed', 'now', 'now', 'abc')",
+        ));
+        $row = $db->fetchObject($db->query("SELECT load_failures FROM faqplugins WHERE name = 'Demo'"));
+        $this->assertSame(0, (int) $row->load_failures);
+    }
+
+    public function testUpLeavesAnExistingPluginRegistryAlone(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
+        $this->createCurrentFaqUserTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $recorder->getSqlQueries());
+    }
+
+    public function testThePluginRegistryIsCreatedWithTheMysqlTableOptions(): void
+    {
+        $databaseType = new \ReflectionProperty(Database::class, 'dbType');
+        $previous = $databaseType->getValue();
+        $databaseType->setValue(null, 'mysqli');
+
+        try {
+            $migration = new Migration430Dev($this->configuration);
+            $sql = new \ReflectionMethod($migration, 'createPluginsTable')->invoke($migration);
+        } finally {
+            $databaseType->setValue(null, $previous);
+        }
+
+        $this->assertStringStartsWith('CREATE TABLE faqplugins (name VARCHAR(64) NOT NULL,', $sql);
+        $this->assertStringEndsWith(
+            'PRIMARY KEY (name)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
+            $sql,
+        );
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */
@@ -565,6 +627,11 @@ class Migration430DevTest extends TestCase
         foreach ($sessionTimes as $sid => $time) {
             $db->query(sprintf("INSERT INTO faqsessions (sid, user_id, ip, time) VALUES (%d, 0, '192.168.0.0', %d)", $sid + 1, $time));
         }
+    }
+
+    private function createCurrentPluginsTable(): void
+    {
+        $this->configuration->getDb()->query(self::CREATE_PLUGINS_TABLE);
     }
 
     private function createCurrentFaqTemplatesTable(): void

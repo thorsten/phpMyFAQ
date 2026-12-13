@@ -1,0 +1,211 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Plugin;
+
+use phpMyFAQ\Configuration;
+use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+
+#[CoversClass(PluginRepository::class)]
+#[CoversClass(InstalledPlugin::class)]
+#[CoversClass(PluginTimestamps::class)]
+#[CoversClass(PluginState::class)]
+#[UsesNamespace('phpMyFAQ')]
+final class PluginRepositoryTest extends TestCase
+{
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
+
+    private PluginRepository $repository;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->configuration = $this->createTestConfiguration();
+        $this->repository = new PluginRepository($this->configuration);
+    }
+
+    public function testANewPluginIsStoredAsInstalled(): void
+    {
+        $this->assertTrue($this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+
+        $installed = $this->repository->find('ReadingTime');
+
+        $this->assertInstanceOf(InstalledPlugin::class, $installed);
+        $this->assertSame('ReadingTime', $installed->name);
+        $this->assertSame('2.0.0', $installed->version);
+        $this->assertSame(PluginState::Installed, $installed->state);
+        $this->assertSame(str_repeat('a', 64), $installed->manifestHash);
+        $this->assertSame('', $installed->deactivationReason);
+        $this->assertSame(0, $installed->loadFailures);
+        $this->assertNotFalse(\DateTimeImmutable::createFromFormat(DATE_ATOM, $installed->timestamps->installedAt));
+        $this->assertSame($installed->timestamps->installedAt, $installed->timestamps->updatedAt);
+    }
+
+    public function testAnUnknownPluginIsNotFound(): void
+    {
+        $this->assertNull($this->repository->find('Missing'));
+    }
+
+    public function testTheSameNameCannotBeAddedTwice(): void
+    {
+        $this->assertTrue($this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+        $this->assertFalse($this->repository->add('ReadingTime', '2.1.0', str_repeat('b', 64)));
+        $this->assertSame('2.0.0', $this->repository->find('ReadingTime')?->version);
+    }
+
+    public function testPluginsAreListedByNameAndActiveOnesSeparately(): void
+    {
+        $this->repository->add('Zeta', '1.0.0', str_repeat('a', 64));
+        $this->repository->add('Alpha', '1.0.0', str_repeat('b', 64));
+        $this->repository->add('Beta', '1.0.0', str_repeat('c', 64));
+        $this->repository->changeState('Zeta', PluginState::Active);
+        $this->repository->changeState('Beta', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
+
+        $names = static fn(array $plugins): array => array_map(
+            static fn(InstalledPlugin $plugin): string => $plugin->name,
+            $plugins,
+        );
+
+        $this->assertSame(['Alpha', 'Beta', 'Zeta'], $names($this->repository->all()));
+        $this->assertSame(['Zeta'], $names($this->repository->active()));
+    }
+
+    public function testAStateChangeStoresTheReason(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->assertTrue($this->repository->changeState('ReadingTime', PluginState::Deactivated, "It's broken"));
+
+        $installed = $this->repository->find('ReadingTime');
+        $this->assertSame(PluginState::Deactivated, $installed?->state);
+        $this->assertSame("It's broken", $installed?->deactivationReason);
+
+        $this->assertTrue($this->repository->changeState('ReadingTime', PluginState::Active));
+        $this->assertSame('', $this->repository->find('ReadingTime')?->deactivationReason);
+    }
+
+    public function testAVeryLongReasonIsCutToTheColumnLength(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->repository->changeState('ReadingTime', PluginState::Deactivated, str_repeat('x', 400));
+
+        $this->assertSame(255, strlen((string) $this->repository->find('ReadingTime')?->deactivationReason));
+    }
+
+    public function testAVersionChangeStoresTheNewHash(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->assertTrue($this->repository->changeVersion('ReadingTime', '2.1.0', str_repeat('b', 64)));
+
+        $installed = $this->repository->find('ReadingTime');
+        $this->assertSame('2.1.0', $installed?->version);
+        $this->assertSame(str_repeat('b', 64), $installed?->manifestHash);
+        $this->assertSame(PluginState::Installed, $installed?->state);
+    }
+
+    public function testLoadFailuresAreCountedAndReset(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->assertSame(1, $this->repository->recordLoadFailure('ReadingTime'));
+        $this->assertSame(2, $this->repository->recordLoadFailure('ReadingTime'));
+        $this->assertTrue($this->repository->resetLoadFailures('ReadingTime'));
+        $this->assertSame(0, $this->repository->find('ReadingTime')?->loadFailures);
+    }
+
+    public function testAFailureOfAnUnknownPluginCountsAsZero(): void
+    {
+        $this->assertSame(0, $this->repository->recordLoadFailure('Missing'));
+    }
+
+    public function testAPluginIsRemoved(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->assertTrue($this->repository->remove('ReadingTime'));
+        $this->assertNull($this->repository->find('ReadingTime'));
+    }
+
+    public function testAMissingTableReadsAsNoPlugins(): void
+    {
+        $this->configuration->getDb()->query('DROP TABLE faqplugins');
+
+        $this->assertSame([], $this->repository->all());
+        $this->assertSame([], $this->repository->active());
+        $this->assertNull($this->repository->find('ReadingTime'));
+        $this->assertFalse($this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+    }
+
+    public function testARowWithAnUnknownStateIsSkipped(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+        $this->configuration->getDb()->query("UPDATE faqplugins SET state = 'exploded' WHERE name = 'ReadingTime'");
+
+        $this->assertSame([], $this->repository->all());
+        $this->assertNull($this->repository->find('ReadingTime'));
+    }
+
+    public function testASecondNameWithTheSameSlugIsRefused(): void
+    {
+        $this->assertTrue($this->repository->add('ABc', '1.0.0', str_repeat('a', 64)));
+        $this->assertFalse($this->repository->add('Abc', '1.0.0', str_repeat('b', 64)));
+
+        $this->assertNull($this->repository->find('Abc'));
+        $this->assertCount(1, $this->repository->all());
+    }
+
+    public function testAPluginIsFoundBySlug(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->assertSame('ReadingTime', $this->repository->findBySlug('reading-time')?->name);
+        $this->assertNull($this->repository->findBySlug('missing'));
+    }
+
+    public function testASlugOfAnUnreadableRowStillBlocksTheName(): void
+    {
+        $this->repository->add('ABc', '1.0.0', str_repeat('a', 64));
+        $this->configuration->getDb()->query("UPDATE faqplugins SET state = 'exploded' WHERE name = 'ABc'");
+
+        $this->assertFalse($this->repository->add('Abc', '1.0.0', str_repeat('b', 64)));
+    }
+
+    public function testASkippedRowIsLogged(): void
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<string> */
+            public array $warnings = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                if ($level === 'warning') {
+                    $this->warnings[] = (string) $message;
+                }
+            }
+        };
+        $repository = new PluginRepository($this->configuration, $logger);
+        $repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+        $this->configuration->getDb()->query("UPDATE faqplugins SET state = 'exploded' WHERE name = 'ReadingTime'");
+
+        $this->assertSame([], $repository->all());
+        $this->assertCount(1, $logger->warnings);
+    }
+
+    public function testAnInjectionAttemptInANameIsStoredAsText(): void
+    {
+        $name = "x'; DROP TABLE faqplugins; --";
+
+        $this->assertTrue($this->repository->add($name, '1.0.0', str_repeat('a', 64)));
+        $this->assertSame($name, $this->repository->find($name)?->name);
+    }
+}

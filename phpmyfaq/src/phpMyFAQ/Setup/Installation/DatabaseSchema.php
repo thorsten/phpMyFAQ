@@ -78,6 +78,7 @@ class DatabaseSchema
             'faqnews' => $this->faqnews(),
             'faqcustompages' => $this->faqcustompages(),
             'faqjobs' => $this->faqjobs(),
+            'faqplugins' => $this->faqplugins(),
             'faqscheduler_tasks' => $this->faqschedulerTasks(),
             'faqquestions' => $this->faqquestions(),
             'faqquestion_history' => $this->faqquestionHistory(),
@@ -602,6 +603,21 @@ class DatabaseSchema
             ->index('idx_faqjobs_queue_available', ['queue', 'available_at'])
             ->index('idx_faqjobs_delivered_at', 'delivered_at')
             ->index('idx_faqjobs_failed_at', 'failed_at');
+    }
+
+    public function faqplugins(): TableBuilder
+    {
+        return new TableBuilder($this->dialect)
+            ->table('faqplugins')
+            ->varchar('name', 64, false)
+            ->varchar('version', 32, false)
+            ->varchar('state', 20, false)
+            ->varchar('installed_at', 25, false)
+            ->varchar('updated_at', 25, false)
+            ->varchar('deactivation_reason', 255)
+            ->varchar('manifest_hash', 64, false)
+            ->integer('load_failures', false, 0)
+            ->primaryKey('name');
     }
 
     public function faqschedulerTasks(): TableBuilder

@@ -428,6 +428,7 @@ class Sqlsrv implements DatabaseDriver
             $prefix . 'faqinstances',
             $prefix . 'faqinstances_config',
             $prefix . 'faqjobs',
+            $prefix . 'faqplugins',
             $prefix . 'faqscheduler_tasks',
             $prefix . 'faqnews',
             $prefix . 'faqoauth_access_tokens',
