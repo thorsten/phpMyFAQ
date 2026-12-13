@@ -1010,7 +1010,7 @@ final class FaqRepository implements FaqRepositoryInterface
         );
     }
 
-    public function insert(FaqEntity $faqEntity): void
+    public function insert(FaqEntity $faqEntity): bool
     {
         $publicationWindow = $faqEntity->getPublicationWindow() ?? PublicationWindow::unlimited();
 
@@ -1040,10 +1040,10 @@ final class FaqRepository implements FaqRepositoryInterface
             $this->configuration->getDb()->escape($faqEntity->getNotes()),
         );
 
-        $this->configuration->getDb()->query($query);
+        return $this->configuration->getDb()->query($query) !== false;
     }
 
-    public function update(FaqEntity $faqEntity): void
+    public function update(FaqEntity $faqEntity): bool
     {
         $query = sprintf(
             "UPDATE %sfaqdata SET
@@ -1094,7 +1094,7 @@ final class FaqRepository implements FaqRepositoryInterface
             $this->configuration->getDb()->escape($faqEntity->getLanguage()),
         );
 
-        $this->configuration->getDb()->query($query);
+        return $this->configuration->getDb()->query($query) !== false;
     }
 
     /**
@@ -1107,7 +1107,7 @@ final class FaqRepository implements FaqRepositoryInterface
      * it from every non-admin reader, and would destroy its tags, votes, bookmarks and
      * comments. They are therefore only removed once the last translation is gone.
      */
-    public function deleteByIdAndLanguage(int $faqId, string $faqLang): void
+    public function deleteByIdAndLanguage(int $faqId, string $faqLang): bool
     {
         $queries = [
             sprintf(
@@ -1142,12 +1142,13 @@ final class FaqRepository implements FaqRepositoryInterface
             ),
         ];
 
+        $succeeded = true;
         foreach ($queries as $query) {
-            $this->configuration->getDb()->query($query);
+            $succeeded = $this->configuration->getDb()->query($query) !== false && $succeeded;
         }
 
         if ($this->exists($faqId)) {
-            return;
+            return $succeeded;
         }
 
         $sharedQueries = [
@@ -1173,8 +1174,10 @@ final class FaqRepository implements FaqRepositoryInterface
         ];
 
         foreach ($sharedQueries as $query) {
-            $this->configuration->getDb()->query($query);
+            $succeeded = $this->configuration->getDb()->query($query) !== false && $succeeded;
         }
+
+        return $succeeded;
     }
 
     public function queryRenderableFaqsByCategoryId(

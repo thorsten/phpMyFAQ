@@ -7,6 +7,8 @@ namespace phpMyFAQ\Event;
 use DateTimeImmutable;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Event\Faq\FaqCreated;
+use phpMyFAQ\Event\Faq\FaqDeleted;
+use phpMyFAQ\Event\Faq\FaqPublished;
 
 /**
  * One instance of every domain event, with a fixed time. Add a sample when you add an event class.
@@ -27,6 +29,8 @@ final class EventSamples
 
         return [
             new FaqCreated(7, 'en', 1007, FaqStatus::Draft, $at),
+            new FaqPublished(7, 'en', $at),
+            new FaqDeleted(7, 'en', 1007, $at),
         ];
     }
 }

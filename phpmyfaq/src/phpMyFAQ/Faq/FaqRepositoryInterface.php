@@ -219,18 +219,18 @@ interface FaqRepositoryInterface
     /**
      * Inserts a new FAQ row. The entity must already carry its id, solution id and revision id.
      */
-    public function insert(FaqEntity $faqEntity): void;
+    public function insert(FaqEntity $faqEntity): bool;
 
     /**
      * Updates an existing FAQ row identified by the entity's id and language.
      */
-    public function update(FaqEntity $faqEntity): void;
+    public function update(FaqEntity $faqEntity): bool;
 
     /**
      * Deletes a FAQ and its related rows (category relations, revisions, visits, permissions,
      * tags, comments, votes, bookmarks, changelog) across all affected tables.
      */
-    public function deleteByIdAndLanguage(int $faqId, string $faqLang): void;
+    public function deleteByIdAndLanguage(int $faqId, string $faqLang): bool;
 
     /**
      * Runs the category FAQ-list query used for HTML rendering and returns the raw database

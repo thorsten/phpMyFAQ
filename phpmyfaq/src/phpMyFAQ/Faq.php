@@ -29,6 +29,7 @@ use League\CommonMark\Exception\CommonMarkException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Entity\FaqEntity;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\Faq\FaqEvents;
 use phpMyFAQ\Faq\FaqRepository;
 use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\ReadScope;
@@ -770,7 +771,8 @@ class Faq
 
         $faqEntity->setRevisionId(0);
 
-        $this->faqRepository->insert($faqEntity);
+        $inserted = $this->faqRepository->insert($faqEntity);
+        new FaqEvents($this->configuration)->created($inserted, $faqEntity);
 
         return $faqEntity;
     }
@@ -820,7 +822,7 @@ class Faq
     {
         $solutionId = $this->getSolutionIdFromId($faqId, $faqLang);
 
-        $this->faqRepository->deleteByIdAndLanguage($faqId, $faqLang);
+        $deleted = $this->faqRepository->deleteByIdAndLanguage($faqId, $faqLang);
 
         // Delete possible attachments of the deleted translation. The language must be
         // passed explicitly: fetchByRecordId() otherwise falls back to the language of
@@ -836,6 +838,9 @@ class Faq
             $elasticsearch = new Elasticsearch($this->configuration);
             $elasticsearch->delete($solutionId);
         }
+
+        // The attachments and the search document are gone as well by now: this is the last write.
+        new FaqEvents($this->configuration)->deleted($deleted, $faqId, $faqLang, $solutionId);
 
         return true;
     }

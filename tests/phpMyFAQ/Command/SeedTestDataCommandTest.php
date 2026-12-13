@@ -25,6 +25,13 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 #[CoversClass(SeedTestDataCommand::class)]
 #[UsesClass(\phpMyFAQ\Core\Json::class)]
+#[UsesClass(\phpMyFAQ\Event\DomainEventDispatcher::class)]
+#[UsesClass(\phpMyFAQ\Event\Faq\FaqCreated::class)]
+#[UsesClass(\phpMyFAQ\Event\Faq\FaqPublished::class)]
+#[UsesClass(\phpMyFAQ\Event\QueuedEvents::class)]
+#[UsesClass(\phpMyFAQ\Faq\FaqEvents::class)]
+#[UsesClass(\phpMyFAQ\Queue\DatabaseMessageBus::class)]
+#[UsesClass(\phpMyFAQ\Queue\Transport\DatabaseTransport::class)]
 #[UsesClass(\phpMyFAQ\Category::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryCache::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryPermissionContext::class)]
