@@ -281,6 +281,32 @@ readonly class BasicPermissionRepository
     }
 
     /**
+     * Deletes a right. Every grant of the right is deleted first, so a failure in between leaves a
+     * right nobody holds rather than grants of a right that no longer exists.
+     */
+    public function deleteRight(int $rightId): bool
+    {
+        $db = $this->configuration->getDb();
+        $tables = [
+            'faquser_right',
+            'faquser_right_language',
+            'faqgroup_right',
+            'faqgroup_right_category',
+            'faqgroup_right_language',
+            'faqright',
+        ];
+
+        foreach ($tables as $table) {
+            $delete = sprintf('DELETE FROM %s%s WHERE right_id = %d', Database::getTablePrefix(), $table, $rightId);
+            if (!$db->query($delete)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Returns an array that contains all rights stored in the database.
      *
      * @param string $order Ordering (ASC or DESC)

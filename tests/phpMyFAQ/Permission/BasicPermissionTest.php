@@ -382,12 +382,52 @@ class BasicPermissionTest extends TestCase
         $this->dbHandle->query('UPDATE faquser SET is_superadmin = 0 WHERE user_id = 1');
         $this->dbHandle->query("INSERT INTO faquser_right_language (user_id, right_id, language) VALUES (1, 1, 'de')");
 
-        $this->assertTrue($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'));
-        $this->assertFalse($this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'));
+        $this->assertTrue(
+            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('de'),
+        );
+        $this->assertFalse(
+            $this->basicPermission->getScopeForRight(1, PermissionType::USER_ADD)->allowsLanguageInAnyCategory('en'),
+        );
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faquser_right_language WHERE user_id = 1 AND right_id = 1');
         $this->dbHandle->query('UPDATE faquser SET is_superadmin = 1 WHERE user_id = 1');
+    }
+
+    public function testRemoveRightsWithPrefixTakesUnderscoreAndPercentLiterally(): void
+    {
+        $this->basicPermission->addRight(['name' => 'plugin.a_b.manage', 'description' => '']);
+        $this->basicPermission->addRight(['name' => 'plugin.axb.manage', 'description' => '']);
+        $this->basicPermission->addRight(['name' => 'plugin.a%.manage', 'description' => '']);
+        $kept = $this->basicPermission->getRightId('plugin.axb.manage');
+        $this->dbHandle->query(sprintf('INSERT INTO faquser_right (user_id, right_id) VALUES (1, %d)', $kept));
+
+        $this->assertTrue($this->basicPermission->removeRightsWithPrefix('plugin.a_b.'));
+        $this->assertTrue($this->basicPermission->removeRightsWithPrefix('plugin.a%.'));
+
+        $this->assertSame(0, $this->basicPermission->getRightId('plugin.a_b.manage'));
+        $this->assertSame(0, $this->basicPermission->getRightId('plugin.a%.manage'));
+        $this->assertSame($kept, $this->basicPermission->getRightId('plugin.axb.manage'));
+        $this->assertTrue($this->basicPermission->checkUserRight(1, $kept));
+    }
+
+    public function testRemoveRightsWithAnEmptyPrefixRemovesNothing(): void
+    {
+        $rights = count($this->basicPermission->getAllRightsData());
+
+        $this->assertFalse($this->basicPermission->removeRightsWithPrefix(''));
+
+        $this->assertCount($rights, $this->basicPermission->getAllRightsData());
+    }
+
+    public function testRemoveRightsWithPrefixReportsAFailedDelete(): void
+    {
+        $repository = $this->createMock(BasicPermissionRepository::class);
+        $repository->method('getAllRightsData')->willReturn([['right_id' => 99, 'name' => 'plugin.x.manage']]);
+        $repository->expects($this->once())->method('deleteRight')->with(99)->willReturn(false);
+        $this->injectRepository($repository);
+
+        $this->assertFalse($this->basicPermission->removeRightsWithPrefix('plugin.x.'));
     }
 
     private function injectRepository(BasicPermissionRepository $repository): void

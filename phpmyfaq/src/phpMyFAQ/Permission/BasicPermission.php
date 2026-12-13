@@ -255,6 +255,29 @@ class BasicPermission implements PermissionInterface
     }
 
     /**
+     * Removes every right whose name starts with the given prefix, together with all its grants.
+     * Used when a plugin is uninstalled ("plugin.<slug>."). The prefix is compared exactly in PHP,
+     * so "_" and "%" in it are no wildcards.
+     */
+    public function removeRightsWithPrefix(string $prefix): bool
+    {
+        if ($prefix === '') {
+            return false;
+        }
+
+        $removed = true;
+        foreach ($this->repository->getAllRightsData() as $right) {
+            if (!str_starts_with((string) ($right['name'] ?? ''), $prefix)) {
+                continue;
+            }
+
+            $removed = $this->repository->deleteRight((int) ($right['right_id'] ?? 0)) && $removed;
+        }
+
+        return $removed;
+    }
+
+    /**
      * Returns an array that contains all rights stored in the
      * database. Each array element is an associative array with
      * the complete right-data. By passing the optional parameter
