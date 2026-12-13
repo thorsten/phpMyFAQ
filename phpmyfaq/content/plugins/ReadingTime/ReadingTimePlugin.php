@@ -1,15 +1,8 @@
 <?php
 
 /**
- * The ReadingTime Plugin
- *
- * This plugin estimates and displays the reading time for FAQ articles.
- *
- * Add
- *
- *      {{ phpMyFAQPlugin('reading.time', answer) | raw }}
- *
- * into the Twig template.
+ * The ReadingTime plugin shows the estimated reading time above the answer of an FAQ.
+ * It uses the template extension point "template.faq.before_answer"; no template change is needed.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -27,124 +20,28 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin\ReadingTime;
 
-use phpMyFAQ\Plugin\PluginInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use phpMyFAQ\Plugin\Plugin;
+use phpMyFAQ\Plugin\PluginRegistrar;
+use phpMyFAQ\Plugin\PluginSetting;
+use phpMyFAQ\Plugin\PluginSettingType;
 
-require_once __DIR__ . '/ReadingTimePluginConfiguration.php';
-
-class ReadingTimePlugin implements PluginInterface
+final class ReadingTimePlugin implements Plugin
 {
-    private ReadingTimePluginConfiguration $config;
-
-    public function __construct()
+    public function register(PluginRegistrar $registrar): void
     {
-        $this->config = new ReadingTimePluginConfiguration();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getName(): string
-    {
-        return 'ReadingTime';
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getVersion(): string
-    {
-        return '0.2.0';
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getDescription(): string
-    {
-        return 'Example plugin that shows estimated reading time for FAQ articles with plugin configuration example.';
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getAuthor(): string
-    {
-        return 'phpMyFAQ Team';
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getDependencies(): array
-    {
-        return [];
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getConfig(): ?ReadingTimePluginConfiguration
-    {
-        return $this->config;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getStylesheets(): array
-    {
-        return []; // No stylesheets for this plugin
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getTranslationsPath(): ?string
-    {
-        return null; // No translations for this plugin
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getScripts(): array
-    {
-        return []; // No scripts for this plugin
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function registerEvents(EventDispatcherInterface $eventDispatcher): void
-    {
-        $eventDispatcher->addListener('reading.time', [$this, 'addReadingTime']);
-    }
-
-    public function addReadingTime($event): void
-    {
-        $content = $event->getData();
-        $readingTime = $this->calculateReadingTime($content);
-        $badge = $this->generateBadge($readingTime);
-
-        $event->setOutput($badge);
-    }
-
-    private function calculateReadingTime(string $content): int
-    {
-        $plainText = strip_tags($content);
-
-        $wordCount = str_word_count($plainText);
-
-        return max(1, (int) ceil($wordCount / $this->config->wordsPerMinute));
-    }
-
-    private function generateBadge(int $minutes): string
-    {
-        $showIcon = $this->config->showIcon;
-
-        $icon = $showIcon ? '<i class="bi bi-clock"></i> ' : '';
-
-        return sprintf('%s ~ %d min', $icon, $minutes);
+        $registrar->addTranslations('translations');
+        $registrar->addSetting(new PluginSetting(
+            'wordsPerMinute',
+            (string) ReadingTimeSubscriber::DEFAULT_WORDS_PER_MINUTE,
+            'plugin.reading-time.wordsPerMinute',
+            PluginSettingType::Number,
+        ));
+        $registrar->addSetting(new PluginSetting(
+            'showIcon',
+            'true',
+            'plugin.reading-time.showIcon',
+            PluginSettingType::Toggle,
+        ));
+        $registrar->addSubscriber(new ReadingTimeSubscriber($registrar->context()));
     }
 }

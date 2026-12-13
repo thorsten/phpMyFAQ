@@ -1,9 +1,13 @@
 <?php
 
 /**
- * The Hello World Plugin example class
+ * The Hello World plugin: the smallest possible plugin.
  *
- * The PluginEvent class is used to pass data between plugins and the application.
+ * Add
+ *
+ *     {{ phpMyFAQPlugin('hello.world', 'World') | raw }}
+ *
+ * to a Twig template.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -21,68 +25,25 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin\HelloWorld;
 
+use phpMyFAQ\Plugin\Plugin;
 use phpMyFAQ\Plugin\PluginEvent;
-use phpMyFAQ\Plugin\PluginInterface;
-use phpMyFAQ\Plugin\PluginConfigurationInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use phpMyFAQ\Plugin\PluginRegistrar;
+use phpMyFAQ\Plugin\TemplateExtensionSubscriber;
 
-class HelloWorldPlugin implements PluginInterface
+final class HelloWorldPlugin implements Plugin, TemplateExtensionSubscriber
 {
-
-    public function getName(): string
+    public function register(PluginRegistrar $registrar): void
     {
-        return 'HelloWorld';
+        $registrar->addSubscriber($this);
     }
 
-    public function getVersion(): string
+    public static function getSubscribedEvents(): array
     {
-        return '0.2.0';
-    }
-
-    public function getDescription(): string
-    {
-        return 'A simple Hello World plugin';
-    }
-
-    public function getAuthor(): string
-    {
-        return 'phpMyFAQ Team';
-    }
-
-    public function getDependencies(): array
-    {
-        return [];
-    }
-
-    public function getConfig(): ?PluginConfigurationInterface
-    {
-        return null; // No configuration needed for this simple plugin
-    }
-
-    public function getStylesheets(): array
-    {
-        return []; // No stylesheets for this simple plugin
-    }
-
-    public function getTranslationsPath(): ?string
-    {
-        return null; // No translations for this simple plugin
-    }
-
-    public function getScripts(): array
-    {
-        return []; // No scripts for this simple plugin
-    }
-
-    public function registerEvents(EventDispatcherInterface $eventDispatcher): void
-    {
-        $eventDispatcher->addListener('hello.world', [$this, 'onContentLoaded']);
+        return ['hello.world' => 'onContentLoaded'];
     }
 
     public function onContentLoaded(PluginEvent $event): void
     {
-        $content = $event->getData();
-        $output = 'phpMyFAQ says ' . $content . '<br>';
-        $event->setOutput($output);
+        $event->setOutput('phpMyFAQ says ' . (string) $event->getData() . '<br>');
     }
 }
