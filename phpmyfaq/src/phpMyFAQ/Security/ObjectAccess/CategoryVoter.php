@@ -31,10 +31,12 @@ final readonly class CategoryVoter implements ObjectVoter
     #[\Override]
     public function supports(ObjectAction $action, object $subject): bool
     {
-        return (
-            $action instanceof CategoryAction
-            && ($subject instanceof Placement || $subject instanceof WholeCategoryTree)
-        );
+        if ($subject instanceof WholeCategoryTree) {
+            // Reordering is the only action on the whole tree, and it is an edit.
+            return $action === CategoryAction::Edit;
+        }
+
+        return $action instanceof CategoryAction && $subject instanceof Placement;
     }
 
     #[\Override]
