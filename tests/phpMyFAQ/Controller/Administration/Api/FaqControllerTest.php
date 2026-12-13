@@ -3852,7 +3852,7 @@ final class FaqControllerTest extends TestCase
      *
      * @return array<string, int|string>
      */
-    private function openQuestionRow(int $questionId): array
+    private function openQuestionRow(int $questionId, string $isVisible = 'Y'): array
     {
         return [
             'id' => $questionId,
@@ -3862,7 +3862,7 @@ final class FaqControllerTest extends TestCase
             'category_id' => 1,
             'question' => 'An open question',
             'created' => '20260101120000',
-            'is_visible' => 'Y',
+            'is_visible' => $isVisible,
         ];
     }
 
@@ -3936,6 +3936,91 @@ final class FaqControllerTest extends TestCase
                 'openQuestionId' => 999,
                 'notifyEmail' => 'victim@example.org',
                 'notifyUser' => 'Victim',
+            ],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithDependencies(
+            faq: $faq,
+            notification: $notification,
+            question: $question,
+            questionHistory: $questionHistory,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->create($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->removeCsrfCookie('pmf-csrf-token');
+    }
+
+    /**
+     * A question still waiting for moderation (is_visible = 'N') belongs to the open questions
+     * queue, which requires QUESTION_DELETE. A user holding FAQ_ADD only must neither close it
+     * nor have its author notified by sending its id along with a new FAQ.
+     *
+     * @throws \Exception
+     */
+    public function testCreateNeitherClosesNorNotifiesForAHiddenOpenQuestionWithoutQuestionRight(): void
+    {
+        self::assertTrue($this->configuration->set('security.permLevel', 'basic'));
+        self::assertTrue($this->configuration->set('records.enableDeleteQuestion', true));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
+        $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
+
+        $faqEntity = new \phpMyFAQ\Entity\FaqEntity()
+            ->setId(656)
+            ->setLanguage('en')
+            ->setSolutionId(1656)
+            ->setStatus(FaqStatus::Published)
+            ->setSticky(false)
+            ->setQuestion('Answered FAQ')
+            ->setAnswer('Answered answer')
+            ->setKeywords('answered')
+            ->setAuthor('Author')
+            ->setEmail('author@example.com')
+            ->setComment(true)
+            ->setCreatedDate(new \DateTime())
+            ->setNotes('');
+
+        $faq = $this->createMock(Faq::class);
+        $faq->expects($this->once())->method('create')->willReturn($faqEntity);
+
+        $question = $this->createMock(Question::class);
+        $question->expects($this->once())->method('get')->with(56)->willReturn($this->openQuestionRow(56, 'N'));
+        $question->expects($this->never())->method('delete');
+        $question->expects($this->never())->method('updateQuestionAnswer');
+
+        $questionHistory = $this->createMock(QuestionHistoryRepository::class);
+        $questionHistory->expects($this->never())->method('add');
+
+        $notification = $this->createMock(Notification::class);
+        $notification->expects($this->never())->method('sendOpenQuestionAnswered');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'data' => [
+                'pmf-csrf-token' => $csrfToken,
+                'question' => 'Answered FAQ',
+                'categories[]' => 1,
+                'lang' => 'en',
+                'tags' => '',
+                'status' => 'published',
+                'sticky' => 'no',
+                'answer' => 'Answered answer',
+                'keywords' => 'answered',
+                'author' => 'Author',
+                'email' => 'author@example.com',
+                'comment' => 'y',
+                'userpermission' => 'restricted',
+                'restricted_users' => [],
+                'grouppermission' => 'restricted',
+                'restricted_groups' => [],
+                'changed' => 'Initial import',
+                'notes' => '',
+                'serpTitle' => '',
+                'serpDescription' => '',
+                'openQuestionId' => 56,
             ],
         ], JSON_THROW_ON_ERROR));
 

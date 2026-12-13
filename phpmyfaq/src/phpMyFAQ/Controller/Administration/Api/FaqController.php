@@ -262,7 +262,7 @@ final class FaqController extends AbstractAdministrationApiController
             // recipient and any address.
             $openQuestionId = (int) Filter::filterVar($data->openQuestionId ?? null, FILTER_VALIDATE_INT);
             $openQuestion = $openQuestionId > 0 ? $this->question->get($openQuestionId) : [];
-            if ($openQuestion !== []) {
+            if ($this->userMayAnswerOpenQuestion($openQuestion)) {
                 try {
                     $this->questionHistory->add(new QuestionHistoryEntity(
                         questionId: $openQuestionId,
@@ -1516,5 +1516,28 @@ final class FaqController extends AbstractAdministrationApiController
         }
 
         return array_values(array_unique(array_map(intval(...), $userIds)));
+    }
+
+    /**
+     * Whether the current user may answer the given open question. A publicly visible question is
+     * open to everyone who may add FAQs; one still waiting for moderation (is_visible = 'N') only
+     * to the users of the open questions queue, which requires QUESTION_DELETE.
+     *
+     * @param array<string, int|string> $openQuestion the stored question, [] if there is none
+     */
+    private function userMayAnswerOpenQuestion(array $openQuestion): bool
+    {
+        if ($openQuestion === []) {
+            return false;
+        }
+
+        if (($openQuestion['is_visible'] ?? 'N') === 'Y') {
+            return true;
+        }
+
+        return $this->currentUser->perm->hasPermission(
+            $this->currentUser->getUserId(),
+            PermissionType::QUESTION_DELETE->value,
+        );
     }
 }
