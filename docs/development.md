@@ -681,7 +681,8 @@ maps the `Refusal` of a refused outcome to a response. The `Refusal` cases mean:
   never alters, nor adds to or removes from the member list of a group. Deleting a group takes
   every member out of it, so a non-superadmin does not delete a group with a superadmin or
   protected member either. Replacing the rights of a group is judged by the rights of the group
-  alone, whoever its members are.
+  alone, whoever its members are. For the same reason `group/users`, the list of accounts offered
+  as group members, leaves superadmin and protected accounts out for a non-superadmin.
 - `StatusReserved`: the status `protected` may only be assigned by a superadmin.
 - `GroupSupportMissing`: the permission backend of the acting user cannot enumerate group
   rights, so the rights of the group cannot be proven to be held and the operation is refused.

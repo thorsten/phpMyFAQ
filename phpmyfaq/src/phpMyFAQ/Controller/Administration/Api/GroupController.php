@@ -82,11 +82,19 @@ final class GroupController extends AbstractAdministrationApiController
     )]
     public function listUsers(): JsonResponse
     {
+        // A non-SuperAdmin cannot add a SuperAdmin or protected account to a group, so neither is
+        // offered. The acting user is captured before any account is loaded below.
+        $delegator = $this->delegator();
+
         $currentUser = CurrentUser::getCurrentUser($this->configuration);
 
         $users = [];
         foreach ($currentUser->getAllUsers(true, false) as $singleUser) {
             $currentUser->getUserById($singleUser, true);
+            if (!$this->userRights()->mayTouchAccount($delegator, $currentUser)->isAllowed()) {
+                continue;
+            }
+
             $users[] = [
                 'user_id' => $currentUser->getUserId(),
                 'login' => $currentUser->getLogin(),
