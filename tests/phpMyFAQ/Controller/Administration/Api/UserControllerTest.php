@@ -4106,4 +4106,109 @@ final class UserControllerTest extends TestCase
         self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
         self::assertSame(Translation::get(key: 'msgNoPermission'), $payload['error']);
     }
+
+    /**
+     * The status of a protected account may be stored in any case; the list, the search and the
+     * CSV export hide it from a non-SuperAdmin all the same, as the single-account guard does.
+     *
+     * @throws \Exception
+     */
+    public function testListAndCsvExportHideAnAccountProtectedInMixedCaseFromANonSuperAdmin(): void
+    {
+        $protectedUserId = $this->seedManagedUser(login: 'mixed-case-listed', status: 'Protected');
+        $controller = $this->buildController(
+            new Session(new MockArraySessionStorage()),
+            $this->buildActingUser(userId: 5, isSuperAdmin: false),
+        );
+
+        self::assertNotContains($protectedUserId, $this->listedUserIds($controller->list(new Request())));
+        self::assertSame(
+            [],
+            json_decode(
+                (string) $controller->list(new Request(['filter' => 'mixed-case']))->getContent(),
+                true,
+                512,
+                JSON_THROW_ON_ERROR,
+            ),
+        );
+        self::assertStringNotContainsString('mixed-case-listed', (string) $controller->csvExport()->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListAndCsvExportShowAnAccountProtectedInMixedCaseToASuperAdmin(): void
+    {
+        $protectedUserId = $this->seedManagedUser(login: 'mixed-case-listed', status: 'Protected');
+        $controller = $this->buildController(
+            new Session(new MockArraySessionStorage()),
+            $this->buildActingUser(userId: 1, isSuperAdmin: true),
+        );
+
+        self::assertContains($protectedUserId, $this->listedUserIds($controller->list(new Request())));
+        $found = json_decode(
+            (string) $controller->list(new Request(['filter' => 'mixed-case']))->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        self::assertSame([$protectedUserId], array_column($found, 'value'));
+        self::assertStringContainsString('mixed-case-listed', (string) $controller->csvExport()->getContent());
+    }
+
+    /**
+     * @return list<int>
+     * @throws \JsonException
+     */
+    private function listedUserIds(Response $response): array
+    {
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return array_column(
+            json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR),
+            'id',
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUserPermissionsNonSuperAdminCannotReadAnAccountProtectedInMixedCase(): void
+    {
+        $targetUserId = $this->seedManagedUser(login: 'mixed-case-rights', status: 'Protected');
+        $controller = $this->buildController(
+            new Session(new MockArraySessionStorage()),
+            $this->buildActingUser(userId: 5, isSuperAdmin: false),
+        );
+
+        $response = $controller->userPermissions(new Request([], [], ['userId' => $targetUserId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get(key: 'msgNoPermission'), $payload['error']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDeleteUserRefusesAnAccountProtectedInMixedCase(): void
+    {
+        $this->seedCurrentUserSession();
+        $targetUserId = $this->seedManagedUser(login: 'mixed-case-undeletable', status: 'Protected');
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'delete-user');
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->deleteUser($this->jsonRequest(['csrfToken' => $token, 'userId' => $targetUserId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_user_error_protectedAccount'), $payload['error']);
+        self::assertTrue(new User($this->configuration)->getUserById($targetUserId, true));
+    }
 }

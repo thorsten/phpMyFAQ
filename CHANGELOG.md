@@ -33,6 +33,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed delegated group administrators adding superadmin and protected accounts to the member list of a group or removing them from it; only a superadmin can (Thorsten)
 - fixed delegated group administrators deleting a group with a superadmin or protected member; only a superadmin can (Thorsten)
 - fixed the list of accounts offered as group members showing superadmin and protected accounts to administrators who are not superadmins, who cannot add them (Thorsten)
+- fixed the user list, the user search, the CSV export of users and the rights of an account showing an account whose protected status is stored in another letter case to administrators who are not superadmins (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

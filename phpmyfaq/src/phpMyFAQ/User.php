@@ -709,10 +709,15 @@ class User
      * SQL condition matching only accounts a non-SuperAdmin admin may see: neither
      * SuperAdmin nor protected. Mirrors the 403 guard on the single-user admin endpoints,
      * so enumeration paths cannot leak accounts the detail endpoints refuse (see #4782).
+     * The status is also compared in lower case, as DelegationRule::mayTouchAccount() does, so an
+     * account stored as "Protected" is hidden as well.
      */
     public static function getNonPrivilegedCondition(): string
     {
-        return "COALESCE(is_superadmin, 0) = 0 AND COALESCE(account_status, '') <> 'protected'";
+        return (
+            "COALESCE(is_superadmin, 0) = 0 AND COALESCE(account_status, '') <> 'protected'"
+            . " AND LOWER(COALESCE(account_status, '')) <> 'protected'"
+        );
     }
 
     /**
