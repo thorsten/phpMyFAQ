@@ -23,7 +23,10 @@ use Exception;
 use phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Search;
+use phpMyFAQ\Search\SearchResultSet;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\AI\McpSdk\Capability\Tool\IdentifierInterface;
 use Symfony\AI\McpSdk\Capability\Tool\ToolCall;
 use Symfony\AI\McpSdk\Capability\Tool\ToolCallResult;
@@ -42,6 +45,8 @@ readonly class FaqSearchToolExecutor implements ToolExecutorInterface, Identifie
         private Configuration $configuration,
         private Search $search,
         private Faq $faq,
+        private ?CurrentUser $anonymousUser = null,
+        private ?Permission $faqPermission = null,
     ) {
     }
 
@@ -86,11 +91,17 @@ readonly class FaqSearchToolExecutor implements ToolExecutorInterface, Identifie
                 return new ToolCallResult($emptyResult, 'text', 'application/json');
             }
 
+            // Search::search() does not check FAQ permissions, so drop everything an anonymous user must not see
+            $searchResultSet = new SearchResultSet(
+                $this->anonymousUser ?? new CurrentUser($this->configuration),
+                $this->faqPermission ?? new Permission($this->configuration),
+                $this->configuration,
+            );
+            $searchResultSet->reviewResultSet($searchResults);
+
             // Format the results
             $validResults = [];
-            foreach ($searchResults as $searchResult) {
-                $this->configuration->getLogger()->info(var_export($searchResult, true));
-
+            foreach ($searchResultSet->getResultSet() as $searchResult) {
                 $validResults[] = [
                     'id' => $searchResult->id,
                     'language' => $searchResult->lang,

@@ -6,8 +6,10 @@ use Exception;
 use Monolog\Logger;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Language;
 use phpMyFAQ\Search;
+use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpSdk\Capability\Tool\ToolCall;
@@ -39,6 +41,7 @@ class PhpMyFaqMcpServerTest extends TestCase
             ->willReturnMap([
                 ['main.languageDetection', true],
                 ['main.language',          'en'],
+                ['security.permLevel',     'basic'],
             ]);
 
         $this->server = new PhpMyFaqMcpServer($this->configMock, $languageMock, $this->searchMock, $this->faqMock);
@@ -67,7 +70,18 @@ class PhpMyFaqMcpServerTest extends TestCase
      */
     public function testFaqSearchToolExecutorReturnsValidJsonFormat(): void
     {
-        $executor = new FaqSearchToolExecutor($this->configMock, $this->searchMock, $this->faqMock);
+        $anonymousUser = $this->createStub(CurrentUser::class);
+        $anonymousUser->method('getUserId')->willReturn(-1);
+        $faqPermission = $this->createStub(Permission::class);
+        $faqPermission->method('get')->willReturn([-1]);
+
+        $executor = new FaqSearchToolExecutor(
+            $this->configMock,
+            $this->searchMock,
+            $this->faqMock,
+            $anonymousUser,
+            $faqPermission,
+        );
 
         // Mock search results
         $searchResults = [
@@ -94,7 +108,7 @@ class PhpMyFaqMcpServerTest extends TestCase
         $this->assertArrayHasKey('results', $jsonData);
         $this->assertArrayHasKey('total_found', $jsonData);
         $this->assertIsArray($jsonData['results']);
-        $this->assertIsInt($jsonData['total_found']);
+        $this->assertSame(1, $jsonData['total_found']);
     }
 
     public function testFaqSearchToolExecutorHandlesEmptyQuery(): void
