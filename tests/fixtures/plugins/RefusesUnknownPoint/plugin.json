@@ -8,6 +8,6 @@
   "requires": {},
   "capabilities": ["subscribers"],
   "files": {
-    "RefusesUnknownPointPlugin.php": "sha256:0e21963a8723d049f5fa1461878cf690b927ca93255fea78e6a6fae14b31e2c4"
+    "RefusesUnknownPointPlugin.php": "sha256:10a410eec3340d4fdecfcda41e07dc029eeb65abe4ba83aedd1f7d0978f86683"
   }
 }

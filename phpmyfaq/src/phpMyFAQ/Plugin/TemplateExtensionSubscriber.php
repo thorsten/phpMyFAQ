@@ -23,7 +23,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Marks a subscriber that listens to template extension points. Its listeners receive a
- * PluginEvent and add output with PluginEvent::setOutput(). A subscriber without this marker
- * listens to domain events.
+ * PluginEvent and add output with PluginEvent::setOutput(). It listens to a TemplateExtensionPoint
+ * value or to a point of its own, whose name does not start with "template."; a site owner places
+ * such a point with {{ phpMyFAQPlugin('name', data) }}. A subscriber without this marker listens to
+ * domain events.
  */
 interface TemplateExtensionSubscriber extends EventSubscriberInterface {}

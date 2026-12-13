@@ -39,8 +39,8 @@ use UnexpectedValueException;
  * verifies every file. Run `phpmyfaq:plugin:hash` before you ship.
  *
  * Subscribers are validated by the rules of production (PluginSubscriberWiring::declaredListeners()):
- * a subscriber that production refuses, such as a template extension subscriber listening to a name
- * that is no TemplateExtensionPoint, fails the test with the refusal text of production.
+ * a subscriber that production refuses, such as a template extension subscriber listening to an unknown
+ * name that starts with "template.", fails the test with the refusal text of production.
  *
  * Remaining differences from production: an exception thrown by a listener is not caught and fails
  * the test (production logs it); listeners of an AsynchronousSubscriber run inline (production queues

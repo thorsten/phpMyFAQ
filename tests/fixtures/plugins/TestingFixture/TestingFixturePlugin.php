@@ -27,12 +27,18 @@ final class TestingFixturePlugin implements Plugin, TemplateExtensionSubscriber
         return [
             TemplateExtensionPoint::PageFooter->value => 'onPoint',
             TemplateExtensionPoint::PageHeader->value => 'onThrows',
+            'testing.own_point' => 'onOwnPoint',
         ];
     }
 
     public function onPoint(PluginEvent $event): void
     {
         $event->setOutput($this->prefix . ':' . (string) $event->getData());
+    }
+
+    public function onOwnPoint(PluginEvent $event): void
+    {
+        $event->setOutput('own:' . (string) $event->getData());
     }
 
     public function onThrows(PluginEvent $event): void

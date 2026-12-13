@@ -22,7 +22,7 @@ final class PluginTestCaseRefusalTest extends TestCase
     {
         yield 'template subscriber on an unknown point' => [
             'RefusesUnknownPoint',
-            '"testing.point" is not a template extension point',
+            '"template.does_not_exist" is not a template extension point',
         ];
         yield 'domain subscriber on a template point' => [
             'RefusesDomainOnTemplatePoint',

@@ -52,6 +52,11 @@ final class PluginTestCaseTest extends PluginTestCase
         $this->assertSame('fixture:hello', $this->triggerTemplatePoint('template.page.footer', 'hello'));
     }
 
+    public function testAPointOfThePluginItselfIsAcceptedAndRendered(): void
+    {
+        $this->assertSame('own:hello', $this->triggerTemplatePoint('testing.own_point', 'hello'));
+    }
+
     public function testASettingSavedBeforeRegistrationReachesThePlugin(): void
     {
         $this->context()->saveSetting('prefix', 'custom');

@@ -22,9 +22,16 @@ namespace phpMyFAQ\Plugin;
 /**
  * The value is the event name a TemplateExtensionSubscriber listens to and the first argument of
  * the Twig function phpMyFAQPlugin(). Output set by a listener is printed unescaped.
+ *
+ * These are the points core offers. A plugin may also define a point of its own, such as
+ * "hello.world", that a site owner places in a template with phpMyFAQPlugin(); only names that
+ * start with RESERVED_PREFIX are kept for core.
  */
 enum TemplateExtensionPoint: string
 {
+    /** Names with this prefix are core points: a plugin cannot define one. */
+    public const string RESERVED_PREFIX = 'template.';
+
     /** Public pages, directly below the main navigation. Data: null. */
     case PageHeader = 'template.page.header';
 

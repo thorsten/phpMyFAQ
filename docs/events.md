@@ -58,7 +58,9 @@ subscriber that cannot be added (an unknown method, a priority that is not an in
 that throws) is logged with the name of the plugin and the class and skipped as a whole, and neither
 the other subscribers nor the other plugins are affected. A plugin subscriber listens to the event
 names it declares, and to nothing at a template extension point: subscribers of those implement
-`phpMyFAQ\Plugin\TemplateExtensionSubscriber` instead and are not domain event subscribers.
+`phpMyFAQ\Plugin\TemplateExtensionSubscriber` instead and are not domain event subscribers. Such a
+subscriber listens to a core point (`template.*`) or to a point of its own, whose name must not start
+with `template.`; a site owner places that point with `{{ phpMyFAQPlugin('name', data) | raw }}`.
 
 What a plugin listener can rely on:
 

@@ -49,6 +49,9 @@ class PluginManager
     /** @var array<string, PluginRegistrations> plugin name => what it registered */
     private array $registrations = [];
 
+    /** @var array<string, true> the points active plugins listen to, by name */
+    private array $templatePoints = [];
+
     /** @var array<string, string> plugin name => why it is active but was not loaded */
     private array $skipped = [];
 
@@ -126,6 +129,21 @@ class PluginManager
         ksort($skipped, SORT_STRING);
 
         return $skipped;
+    }
+
+    /**
+     * Whether a template may ask for this point: a core point, or a point an active plugin listens to.
+     * Any other name could be a domain event, whose listeners do not expect a PluginEvent.
+     */
+    public function definesTemplatePoint(string $eventName): bool
+    {
+        if (TemplateExtensionPoint::tryFrom($eventName) instanceof TemplateExtensionPoint) {
+            return true;
+        }
+
+        $this->loadPlugins();
+
+        return array_key_exists($eventName, $this->templatePoints);
     }
 
     /**
@@ -306,10 +324,11 @@ class PluginManager
      */
     private function wireLoadedPlugins(): void
     {
-        new PluginSubscriberWiring($this->logger)->wireTemplateSubscribers(
+        $points = new PluginSubscriberWiring($this->logger)->wireTemplateSubscribers(
             $this->registrations,
             $this->eventDispatcher,
         );
+        $this->templatePoints = array_fill_keys($points, value: true);
         new PluginTranslations($this->logger)->register($this->registrations);
     }
 

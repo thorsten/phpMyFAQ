@@ -19,7 +19,7 @@ final class RefusesUnknownPointPlugin implements Plugin, TemplateExtensionSubscr
 
     public static function getSubscribedEvents(): array
     {
-        return ['testing.point' => 'onPoint'];
+        return ['template.does_not_exist' => 'onPoint'];
     }
 
     public function onPoint(PluginEvent $event): void

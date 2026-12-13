@@ -67,9 +67,12 @@ final readonly class PluginSubscriberWiring
 
     /**
      * @param array<string, PluginRegistrations> $registrations
+     * @return list<string> the names of the points that plugins listen to, core points and their own
      */
-    public function wireTemplateSubscribers(array $registrations, EventDispatcherInterface $dispatcher): void
+    public function wireTemplateSubscribers(array $registrations, EventDispatcherInterface $dispatcher): array
     {
+        $points = [];
+
         foreach ($registrations as $registration) {
             $slug = $registration->manifest->slug();
 
@@ -78,17 +81,20 @@ final readonly class PluginSubscriberWiring
                     continue;
                 }
 
-                $this->guarded($slug, $subscriber, function () use ($subscriber, $dispatcher, $slug): void {
+                $this->guarded($slug, $subscriber, function () use ($subscriber, $dispatcher, $slug, &$points): void {
                     foreach (self::declaredListeners($subscriber, template: true) as [$eventName, $method, $priority]) {
                         $dispatcher->addListener(
                             $eventName,
-                            fn(PluginEvent $event) => $this->callTemplateListener($slug, $subscriber, $method, $event),
+                            fn(object $event) => $this->callTemplateListener($slug, $subscriber, $method, $event),
                             $priority,
                         );
+                        $points[$eventName] = $eventName;
                     }
                 });
             }
         }
+
+        return array_values($points);
     }
 
     /**
@@ -99,8 +105,13 @@ final readonly class PluginSubscriberWiring
         string $slug,
         TemplateExtensionSubscriber $subscriber,
         string $method,
-        PluginEvent $event,
+        object $event,
     ): void {
+        // A point named like a domain event would deliver that event here: it is not for this listener
+        if (!$event instanceof PluginEvent) {
+            return;
+        }
+
         try {
             PluginOutput::discard($slug, $this->logger, static fn() => new ReflectionMethod(
                 $subscriber,
@@ -162,10 +173,13 @@ final readonly class PluginSubscriberWiring
             }
 
             $point = TemplateExtensionPoint::tryFrom($eventName);
-            if ($template && !$point instanceof TemplateExtensionPoint) {
+            if ($template && !$point instanceof TemplateExtensionPoint && self::isReserved($eventName)) {
                 throw new UnexpectedValueException(sprintf(
-                    '"%s" is not a template extension point; use a TemplateExtensionPoint value.',
+                    '"%s" is not a template extension point: the prefix "%s" is reserved for core, use one of %s '
+                    . 'or a name of your own.',
                     $eventName,
+                    TemplateExtensionPoint::RESERVED_PREFIX,
+                    implode(', ', array_column(TemplateExtensionPoint::cases(), 'value')),
                 ));
             }
 
@@ -191,6 +205,11 @@ final readonly class PluginSubscriberWiring
         }
 
         return $listeners;
+    }
+
+    private static function isReserved(string $eventName): bool
+    {
+        return str_starts_with($eventName, TemplateExtensionPoint::RESERVED_PREFIX);
     }
 
     /**

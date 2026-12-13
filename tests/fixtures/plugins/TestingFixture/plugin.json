@@ -9,6 +9,6 @@
   "capabilities": ["subscribers"],
   "files": {
     "HappenedSubscriber.php": "sha256:2a356dc151fe9d361cc93f0f1ad18b6dfd0a2e1ed234920364316069a197ce93",
-    "TestingFixturePlugin.php": "sha256:14ea1d4232cdb1cebc7dc0d60184320a7e60430d2d5a04d500c88538a87197fb"
+    "TestingFixturePlugin.php": "sha256:c2e44ed1555b11b5f5dbb9c66d8b70bd33b40a1b5adfa14f49878a4ff532cac7"
   }
 }

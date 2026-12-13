@@ -315,10 +315,39 @@ final class PluginSubscriberWiringTest extends TestCase
         self::assertTrue($handler->hasRecordThatContains('demo-plugin', Level::Error));
     }
 
-    public function testATemplateSubscriberCanOnlyListenAtTheFiveExtensionPoints(): void
+    public function testATemplateSubscriberMayListenAtAPointOfItsOwn(): void
+    {
+        $subscriber = new class implements TemplateExtensionSubscriber {
+            public static function getSubscribedEvents(): array
+            {
+                return ['hello.world' => 'onHello'];
+            }
+
+            public function onHello(PluginEvent $event): void
+            {
+                $event->setOutput('phpMyFAQ says ' . (string) $event->getData() . '<br>');
+            }
+        };
+        $registrations = [
+            'DemoPlugin' => new PluginRegistrations(
+                manifest: $this->manifest('DemoPlugin', PluginCapability::Subscribers),
+                subscribers: [$subscriber],
+            ),
+        ];
+        $dispatcher = new EventDispatcher();
+
+        $points = new PluginSubscriberWiring(new Logger('test'))->wireTemplateSubscribers($registrations, $dispatcher);
+
+        self::assertSame(['hello.world'], $points);
+        $event = new PluginEvent('World');
+        $dispatcher->dispatch($event, 'hello.world');
+        self::assertSame('phpMyFAQ says World<br>', $event->getOutput());
+    }
+
+    public function testATemplateSubscriberCannotListenAtAnUnknownPointOfTheReservedPrefix(): void
     {
         $subscriber = $this->subscriberDeclaring(
-            [TemplateExtensionPoint::PageFooter->value => 'onEvent', 'faq.created' => 'onEvent'],
+            [TemplateExtensionPoint::PageFooter->value => 'onEvent', 'template.does_not_exist' => 'onEvent'],
             template: true,
         );
         $registrations = [
@@ -330,11 +359,33 @@ final class PluginSubscriberWiringTest extends TestCase
         $handler = new TestHandler();
         $dispatcher = new EventDispatcher();
 
-        new PluginSubscriberWiring(new Logger('test', [$handler]))->wireTemplateSubscribers($registrations, $dispatcher);
+        $points = new PluginSubscriberWiring(new Logger('test', [$handler]))->wireTemplateSubscribers(
+            $registrations,
+            $dispatcher,
+        );
 
+        self::assertSame([], $points);
         self::assertSame([], $dispatcher->getListeners(TemplateExtensionPoint::PageFooter->value));
-        self::assertSame([], $dispatcher->getListeners('faq.created'));
+        self::assertSame([], $dispatcher->getListeners('template.does_not_exist'));
         self::assertTrue($handler->hasRecordThatContains('demo-plugin', Level::Error));
+        self::assertTrue($handler->hasRecordThatContains('template.page.footer', Level::Error));
+    }
+
+    public function testATemplateListenerIgnoresAnEventThatIsNoPluginEvent(): void
+    {
+        $subscriber = $this->subscriberDeclaring(['faq.created' => 'onEvent'], template: true);
+        $registrations = [
+            'DemoPlugin' => new PluginRegistrations(
+                manifest: $this->manifest('DemoPlugin', PluginCapability::Subscribers),
+                subscribers: [$subscriber],
+            ),
+        ];
+        $dispatcher = new EventDispatcher();
+        new PluginSubscriberWiring(new Logger('test'))->wireTemplateSubscribers($registrations, $dispatcher);
+
+        $dispatcher->dispatch(new \stdClass(), 'faq.created');
+
+        self::assertCount(1, $dispatcher->getListeners('faq.created'));
     }
 
     public function testATemplateSubscriberWhoseDeclarationThrowsIsLoggedAndTheOthersAreWired(): void

@@ -10,6 +10,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\PdoSqlite;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
+use phpMyFAQ\Twig\Extensions\PluginTwigExtension;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -885,8 +886,11 @@ final class PluginManagerTest extends TestCase
      * Source of the class HeaderSubscriber of a plugin: a template extension subscriber of
      * "template.page.header" whose listener runs $body ($event is in scope).
      */
-    private function headerSubscriberSource(string $pluginName, string $body): string
-    {
+    private function headerSubscriberSource(
+        string $pluginName,
+        string $body,
+        string $point = 'template.page.header',
+    ): string {
         return <<<PHP
             <?php
 
@@ -901,7 +905,7 @@ final class PluginManagerTest extends TestCase
             {
                 public static function getSubscribedEvents(): array
                 {
-                    return ['template.page.header' => 'onHeader'];
+                    return ['{$point}' => 'onHeader'];
                 }
 
                 public function onHeader(PluginEvent \$event): void
@@ -912,14 +916,16 @@ final class PluginManagerTest extends TestCase
             PHP;
     }
 
-    private function activePluginWithHeaderSubscriber(string $body): PluginManifest
-    {
+    private function activePluginWithHeaderSubscriber(
+        string $body,
+        string $point = 'template.page.header',
+    ): PluginManifest {
         $name = $this->uniquePluginName();
         $manifest = $this->writePlugin(
             $name,
             ['capabilities' => ['subscribers']],
             register: '$registrar->addSubscriber(new HeaderSubscriber());',
-            files: ['HeaderSubscriber.php' => $this->headerSubscriberSource($name, $body)],
+            files: ['HeaderSubscriber.php' => $this->headerSubscriberSource($name, $body, $point)],
         );
         $this->record($manifest, PluginState::Active);
 
@@ -935,6 +941,54 @@ final class PluginManagerTest extends TestCase
         // Wired once while loading, not once per call: the output is not doubled.
         $this->assertSame('<p>again</p>', $manager->triggerEvent(TemplateExtensionPoint::PageHeader->value, 'again'));
         $this->assertSame('', $manager->triggerEvent(TemplateExtensionPoint::PageFooter->value));
+    }
+
+    public function testAPluginDefinedPointRendersLikeACorePoint(): void
+    {
+        $this->activePluginWithHeaderSubscriber('$event->setOutput(\'<b>\' . $event->getData() . \'</b>\');', 'hello.world');
+        $manager = $this->manager();
+
+        $this->assertTrue($manager->definesTemplatePoint('hello.world'));
+        $this->assertFalse($manager->definesTemplatePoint('hello.other'));
+        $this->assertSame('<b>World</b>', $manager->triggerEvent('hello.world', 'World'));
+        $this->assertSame('', $manager->triggerEvent(TemplateExtensionPoint::PageHeader->value, 'World'));
+    }
+
+    public function testAThrowingPluginDefinedPointRendersNothingAndIsLogged(): void
+    {
+        $manifest = $this->activePluginWithHeaderSubscriber('throw new \TypeError(\'own point exploded\');', 'hello.world');
+        $handler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($handler);
+
+        $this->assertSame('', $this->manager()->triggerEvent('hello.world', 'x'));
+        $this->assertTrue($handler->hasErrorThatContains('own point exploded'));
+        $this->assertTrue($handler->hasErrorThatContains($manifest->slug()));
+    }
+
+    public function testThePluginTwigFunctionRendersAPluginDefinedPoint(): void
+    {
+        $this->activePluginWithHeaderSubscriber('echo \'discarded\'; $event->setOutput(\'<b>\' . $event->getData() . \'</b>\');', 'hello.world');
+        $this->activePluginWithHeaderSubscriber('throw new \TypeError(\'own point exploded\');', 'hello.broken');
+        $this->useManagerOf($this->configuration, $this->manager());
+
+        ob_start();
+        $rendered = PluginTwigExtension::triggerPluginEvent('hello.world', 'World');
+        $printed = (string) ob_get_clean();
+
+        $this->assertSame('<b>World</b>', $rendered);
+        $this->assertSame('', $printed);
+        $this->assertSame('', PluginTwigExtension::triggerPluginEvent('hello.broken'));
+        $this->assertSame('', PluginTwigExtension::triggerPluginEvent('hello.unknown'));
+    }
+
+    private function useManagerOf(Configuration $configuration, PluginManager $manager): void
+    {
+        $config = new ReflectionProperty($configuration, 'config');
+        $values = $config->getValue($configuration);
+        $values['core.pluginManager'] = $manager;
+        $config->setValue($configuration, $values);
+        $instance = new ReflectionProperty(Configuration::class, 'configuration');
+        $instance->setValue(null, $configuration);
     }
 
     public function testAThrowingTemplateSubscriberRendersNothingAndIsLogged(): void
