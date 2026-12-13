@@ -235,6 +235,67 @@ final class AdminLoggedPluginLifecycleTest extends TestCase
         self::assertSame($refused, $this->lifecycle($inner, $adminLog)->{$method}($name));
     }
 
+    #[DataProvider('transitionProvider')]
+    public function testAnExceptionFromTheInnerCallIsLoggedAsFailedAndRethrownUnchanged(
+        string $method,
+        AdminLogType $type,
+    ): void {
+        $exception = new PluginRegistryUnreadable('secret /var/www/path');
+        $inner = $this->createMock(PluginLifecycleActions::class);
+        $inner->expects($this->once())->method($method)->willThrowException($exception);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->actor, $this->callback(static function (string $text) use ($type): bool {
+                return $text === $type->value . ':Sample version=-->- outcome=failed:PluginRegistryUnreadable';
+            }));
+
+        try {
+            $this->lifecycle($inner, $adminLog)->{$method}('Sample');
+            self::fail('The exception must reach the caller.');
+        } catch (PluginRegistryUnreadable $caught) {
+            self::assertSame($exception, $caught);
+        }
+    }
+
+    public function testTheExceptionMessageIsNeverWrittenToTheAdminLog(): void
+    {
+        $inner = $this->createStub(PluginLifecycleActions::class);
+        $inner->method('activate')->willThrowException(new RuntimeException('secret /var/www/path'));
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog
+            ->expects($this->once())
+            ->method('log')
+            ->with($this->actor, $this->logicalNot($this->stringContains('secret')));
+
+        $this->expectException(RuntimeException::class);
+        $this->lifecycle($inner, $adminLog)->activate('Sample');
+    }
+
+    public function testAFailingAdminLogNeverReplacesTheExceptionOfTheInnerCall(): void
+    {
+        $exception = new RuntimeException('inner failed');
+        $inner = $this->createStub(PluginLifecycleActions::class);
+        $inner->method('update')->willThrowException($exception);
+
+        $adminLog = $this->createStub(AdminLog::class);
+        $adminLog->method('log')->willThrowException(new RuntimeException('log table is locked'));
+
+        try {
+            $this->lifecycle($inner, $adminLog)->update('Sample');
+            self::fail('The exception must reach the caller.');
+        } catch (RuntimeException $caught) {
+            self::assertSame($exception, $caught);
+        }
+
+        self::assertTrue($this->applicationLog->hasErrorThatContains(
+            'plugin-update:Sample version=-->- outcome=failed:RuntimeException',
+        ));
+    }
+
     private function lifecycle(PluginLifecycleActions $inner, AdminLog $adminLog): AdminLoggedPluginLifecycle
     {
         return new AdminLoggedPluginLifecycle(

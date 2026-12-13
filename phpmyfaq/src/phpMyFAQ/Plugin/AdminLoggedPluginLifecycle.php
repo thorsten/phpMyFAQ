@@ -24,6 +24,7 @@ use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\User;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
 use Throwable;
 
 /**
@@ -91,16 +92,48 @@ final readonly class AdminLoggedPluginLifecycle implements PluginLifecycleAction
     {
         $loggedName = $this->isValidName($name) ? $name : self::INVALID_NAME;
         $versionBefore = $this->versionOf($name);
-        $outcome = $transition();
-        $refusal = $outcome->refusal();
 
+        try {
+            $outcome = $transition();
+        } catch (Throwable $throwable) {
+            // Only the class name: a message can hold paths or text an attacker influenced.
+            $this->record(
+                $type,
+                $loggedName,
+                $versionBefore,
+                $this->versionOf($name),
+                'failed:' . new ReflectionClass($throwable)->getShortName(),
+            );
+
+            throw $throwable;
+        }
+
+        $refusal = $outcome->refusal();
+        $this->record(
+            $type,
+            $loggedName,
+            $versionBefore,
+            $this->versionOf($name),
+            $refusal instanceof Refusal ? 'refused:' . $refusal->step->value : 'done',
+        );
+
+        return $outcome;
+    }
+
+    private function record(
+        AdminLogType $type,
+        string $loggedName,
+        string $versionBefore,
+        string $versionAfter,
+        string $outcome,
+    ): void {
         $logText = sprintf(
             '%s:%s version=%s->%s outcome=%s',
             $type->value,
             $loggedName,
             $versionBefore,
-            $this->versionOf($name),
-            $refusal instanceof Refusal ? 'refused:' . $refusal->step->value : 'done',
+            $versionAfter,
+            $outcome,
         );
 
         try {
@@ -110,8 +143,6 @@ final readonly class AdminLoggedPluginLifecycle implements PluginLifecycleAction
                 'exception' => $throwable,
             ]);
         }
-
-        return $outcome;
     }
 
     private function isValidName(string $name): bool
