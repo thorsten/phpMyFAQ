@@ -772,18 +772,22 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         try {
-            $user->terminateSessionId();
+            // A driver that does not throw reports a failed UPDATE as false.
+            if (!$user->terminateSessionId()) {
+                $this->sessionCouldNotBeEnded($user, $this->configuration->getDb()->error());
+            }
         } catch (\Throwable $throwable) {
             // The rights are already written; a failed session invalidation must not
             // turn the response into a raw exception page.
-            $this->configuration
-                ->getLogger()
-                ->error(sprintf(
-                    'Terminating session of user %d failed: %s',
-                    $user->getUserId(),
-                    $throwable->getMessage(),
-                ));
+            $this->sessionCouldNotBeEnded($user, $throwable->getMessage());
         }
+    }
+
+    private function sessionCouldNotBeEnded(User $user, string $reason): void
+    {
+        $this->configuration
+            ->getLogger()
+            ->error(sprintf('Terminating session of user %d failed: %s', $user->getUserId(), $reason));
     }
 
     /**
