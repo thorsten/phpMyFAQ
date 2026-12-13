@@ -35,6 +35,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed the list of accounts offered as group members showing superadmin and protected accounts to administrators who are not superadmins, who cannot add them (Thorsten)
 - fixed the user list, the user search, the CSV export of users and the rights of an account showing an account whose protected status is stored in another letter case to administrators who are not superadmins (Thorsten)
 - fixed administrators who are not superadmins and whose own account is protected being refused when they read their own account data (Thorsten)
+- fixed reordering the category tree with a category edit right restricted to languages; the order applies to every language, so only an unrestricted right can change it (Thorsten)
 
 ### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
 

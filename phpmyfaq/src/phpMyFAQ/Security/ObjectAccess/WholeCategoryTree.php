@@ -21,6 +21,7 @@ namespace phpMyFAQ\Security\ObjectAccess;
 
 /**
  * Every category at once, for an action that persists the whole tree, such as reordering it.
- * Only a right that is not restricted by category covers it.
+ * Only a right restricted neither by category nor by language covers it: the order of the tree
+ * applies to every language.
  */
 final readonly class WholeCategoryTree {}
