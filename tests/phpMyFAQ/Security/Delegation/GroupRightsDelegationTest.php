@@ -504,6 +504,44 @@ final class GroupRightsDelegationTest extends TestCase
     }
 
     /**
+     * Whether an added account exists and whether it may be added are judged on one load of it, so
+     * the two judgements cannot see different states of the account.
+     */
+    public function testEachAddedMemberIsLoadedOncePerSave(): void
+    {
+        $this->account(70);
+        $this->account(71);
+        $db = $this->configuration->getDb();
+
+        foreach ([$this->superAdmin(), $this->delegatorHolding(60, [$this->add => []])] as $delegator) {
+            $groupId = $this->group([$this->add => []]);
+            $logBefore = strlen($db->log());
+
+            self::assertTrue($this->delegation()->replaceGroupMembers($delegator, $groupId, [70, 71])->isDone());
+
+            $log = substr($db->log(), $logBefore);
+            self::assertSame(1, preg_match_all('/FROM\s+faquser\s+WHERE\s+user_id = 70\b/', $log));
+            self::assertSame(1, preg_match_all('/FROM\s+faquser\s+WHERE\s+user_id = 71\b/', $log));
+        }
+    }
+
+    /**
+     * An added id that loads no account is refused for that reason, ahead of a privileged account
+     * listed after it.
+     */
+    public function testAnUnknownAddedAccountIsRefusedAsUnknownForANonSuperAdmin(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(70, 'active', true);
+        $delegator = $this->delegatorHolding(60, [$this->add => []]);
+
+        $outcome = $this->delegation()->replaceGroupMembers($delegator, $groupId, [987654, 70]);
+
+        self::assertSame(Refusal::AccountUnknown, $outcome->verdict()->refusal());
+        self::assertSame([], $this->store->getGroupMembers($groupId));
+    }
+
+    /**
      * A member the save removes was listed by the member query, which joins the user table, so
      * the account exists. If it does not load, its privilege cannot be proven: a user table that
      * answers twice for the account stands in for a failed read.
