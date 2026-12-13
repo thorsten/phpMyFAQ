@@ -23,6 +23,7 @@ namespace phpMyFAQ;
 use Exception;
 use phpMyFAQ\Entity\NewsMessage;
 use phpMyFAQ\Link\Util\TitleSlugifier;
+use phpMyFAQ\News\NewsEvents;
 use phpMyFAQ\News\NewsRepository;
 use phpMyFAQ\News\NewsRepositoryInterface;
 use stdClass;
@@ -42,6 +43,8 @@ readonly class News
 
     private NewsRepositoryInterface $newsRepository;
 
+    private NewsEvents $newsEvents;
+
     /**
      * Constructor.
      */
@@ -49,6 +52,7 @@ readonly class News
         private Configuration $configuration,
         ?NewsRepositoryInterface $newsRepository = null,
     ) {
+        $this->newsEvents = new NewsEvents($this->configuration);
         $this->newsRepository = $newsRepository ?? new NewsRepository($this->configuration);
     }
 
@@ -267,7 +271,10 @@ readonly class News
      */
     public function create(NewsMessage $newsMessage): bool
     {
-        return $this->newsRepository->insert($this->sanitizeInformationLink($newsMessage));
+        $created = $this->newsRepository->insert($this->sanitizeInformationLink($newsMessage));
+        $this->newsEvents->created($created, $newsMessage);
+
+        return $created;
     }
 
     /**
@@ -277,7 +284,10 @@ readonly class News
      */
     public function update(NewsMessage $newsMessage): bool
     {
-        return $this->newsRepository->update($this->sanitizeInformationLink($newsMessage));
+        $updated = $this->newsRepository->update($this->sanitizeInformationLink($newsMessage));
+        $this->newsEvents->updated($updated, $newsMessage);
+
+        return $updated;
     }
 
     /**
@@ -346,7 +356,11 @@ readonly class News
      */
     public function delete(int $newsId): bool
     {
-        return $this->newsRepository->delete($newsId, $this->configuration->getLanguage()->getLanguage());
+        $language = $this->configuration->getLanguage()->getLanguage();
+        $deleted = $this->newsRepository->delete($newsId, $language);
+        $this->newsEvents->deleted($deleted, $newsId, $language);
+
+        return $deleted;
     }
 
     /**

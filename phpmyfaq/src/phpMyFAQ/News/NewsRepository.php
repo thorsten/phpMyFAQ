@@ -182,6 +182,7 @@ final readonly class NewsRepository implements NewsRepositoryInterface
     public function insert(NewsMessage $newsMessage): bool
     {
         $id = $this->configuration->getDb()->nextId(Database::getTablePrefix() . 'faqnews', column: 'id');
+        $newsMessage->setId($id);
         $query = sprintf(
             "\n            INSERT INTO %sfaqnews\n            (id, datum, lang, header, artikel, author_name, author_email, active, comment, link, linktitel, target)\n            VALUES\n            (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')",
             Database::getTablePrefix(),

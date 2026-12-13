@@ -57,6 +57,7 @@ class NewsTest extends TestCase
     {
         $newsMessage = new NewsMessage();
         $newsMessage
+            ->setId(1)
             ->setCreated(new DateTime())
             ->setLanguage('en')
             ->setHeader('Test')

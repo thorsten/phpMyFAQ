@@ -53,6 +53,9 @@ interface NewsRepositoryInterface
 
     public function getById(int $newsId, string $language): ?stdClass;
 
+    /**
+     * Stores the news entry and sets the generated id on it.
+     */
     public function insert(NewsMessage $newsMessage): bool;
 
     public function update(NewsMessage $newsMessage): bool;

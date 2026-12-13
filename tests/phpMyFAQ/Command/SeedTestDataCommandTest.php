@@ -34,6 +34,8 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[UsesClass(\phpMyFAQ\Queue\Transport\DatabaseTransport::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryEvents::class)]
 #[UsesClass(\phpMyFAQ\Event\Category\CategoryCreated::class)]
+#[UsesClass(\phpMyFAQ\News\NewsEvents::class)]
+#[UsesClass(\phpMyFAQ\Event\News\NewsCreated::class)]
 #[UsesClass(\phpMyFAQ\Category::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryCache::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryPermissionContext::class)]
