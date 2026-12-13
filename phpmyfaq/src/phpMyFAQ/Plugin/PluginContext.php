@@ -31,6 +31,8 @@ interface PluginContext
     public function setting(string $key): ?string;
 
     /**
+     * Leading and trailing whitespace of the value is removed before it is stored.
+     *
      * @param string $key the key without the "plugin.<name>." prefix
      * @throws PluginException when the value cannot be stored
      */

@@ -140,7 +140,7 @@ final class DatabasePluginContextTest extends TestCase
         $this->assertSame('tools', $this->configuration->get('plugin.faqtools.x'));
     }
 
-    public function testLikeWildcardsInAKeyDoNotWidenTheMatch(): void
+    public function testKeysAreMatchedExactlyAndUnderscoreIsLiteral(): void
     {
         $this->context->saveSetting('axb', 'other');
 
@@ -188,5 +188,31 @@ final class DatabasePluginContextTest extends TestCase
         $stored = 'plugin.' . PluginManifest::slugOf($name) . '.' . $key;
         $this->assertLessThanOrEqual(255, strlen($stored));
         $this->assertSame('v', $this->configuration->get($stored));
+    }
+
+    public function testAKeyWithATrailingNewlineIsRefusedAndNothingIsStored(): void
+    {
+        try {
+            $this->context->saveSetting("abc\n", 'v');
+            $this->fail('A key with a trailing newline was accepted.');
+        } catch (InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->assertNull($this->configuration->get('plugin.reading-time.abc'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->context->setting("abc\n");
+    }
+
+    public function testAValueIsTrimmedSoReadsAgreeBeforeAndAfterAReload(): void
+    {
+        $this->context->saveSetting('k', 'first');
+        $this->context->saveSetting('k', ' x ');
+
+        $this->assertSame('x', $this->context->setting('k'));
+
+        $reloaded = new Configuration($this->configuration->getDb());
+        $this->assertSame('x', $reloaded->get('plugin.reading-time.k'));
     }
 }
