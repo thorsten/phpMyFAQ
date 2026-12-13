@@ -195,9 +195,9 @@ use phpMyFAQ\Ldap;
 use phpMyFAQ\Mail;
 use phpMyFAQ\News;
 use phpMyFAQ\Notification;
-use phpMyFAQ\Plugin\ManifestPresenceCheck;
 use phpMyFAQ\Plugin\PluginCatalogue;
 use phpMyFAQ\Plugin\PluginDiscovery;
+use phpMyFAQ\Plugin\PluginIntegrity;
 use phpMyFAQ\Plugin\PluginLifecycleManager;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Plugin\PluginRepository;
@@ -875,8 +875,9 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.plugin.discovery'),
         service('phpmyfaq.plugin.repository'),
     ]);
-    // Replaced by the checksum verification of plugin packages (PluginIntegrity).
-    $services->set('phpmyfaq.plugin.integrity-check', ManifestPresenceCheck::class);
+    // The full walk of a plugin directory against the "files" block of its plugin.json, for
+    // install, activate and update; a request checks only presence (PluginPresenceCheck).
+    $services->set('phpmyfaq.plugin.integrity-check', PluginIntegrity::class);
     // Logs through the logger of the configuration, which forConfiguration() takes itself.
     $services->set('phpmyfaq.plugin.lifecycle-manager', PluginLifecycleManager::class)
         ->factory([PluginLifecycleManager::class, 'forConfiguration'])

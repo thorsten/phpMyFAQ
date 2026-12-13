@@ -38,11 +38,11 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Event\DispatchesDomainEvents;
 use phpMyFAQ\Event\DomainEventDispatcher;
 use phpMyFAQ\Event\QueuedEvents;
-use phpMyFAQ\Plugin\ManifestPresenceCheck;
 use phpMyFAQ\Plugin\NonThrowingLogger;
 use phpMyFAQ\Plugin\PluginConfigurationInterface;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Plugin\PluginPresenceCheck;
 use phpMyFAQ\Plugin\PluginSubscriberWiring;
 use phpMyFAQ\Queue\DatabaseMessageBus;
 use phpMyFAQ\Queue\Transport\DatabaseTransport;
@@ -794,7 +794,7 @@ trait ConfigurationMethodsTrait
             PMF_CONTENT_DIR . '/plugins',
             System::getVersion(),
             $this->getEventDispatcher(),
-            new ManifestPresenceCheck(),
+            new PluginPresenceCheck(),
         );
 
         $this->config['core.pluginManager'] = $this->pluginManager;

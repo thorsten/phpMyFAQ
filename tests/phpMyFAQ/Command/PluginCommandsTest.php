@@ -11,7 +11,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Plugin\DatabasePluginRights;
 use phpMyFAQ\Plugin\InstalledPlugin;
-use phpMyFAQ\Plugin\ManifestPresenceCheck;
+use phpMyFAQ\Plugin\PluginIntegrity;
 use phpMyFAQ\Plugin\PluginCatalogue;
 use phpMyFAQ\Plugin\PluginDiscovery;
 use phpMyFAQ\Plugin\PluginFixtures;
@@ -94,7 +94,7 @@ final class PluginCommandsTest extends TestCase
         return new PluginLifecycleManager(
             $this->configuration,
             $this->repository,
-            new ManifestPresenceCheck(),
+            new PluginIntegrity(),
             new PluginLoader($this->configuration, new Logger('plugin-test')),
             new PluginMigrations($this->configuration, $tracker, new MigrationExecutor($this->configuration, $tracker)),
             new DatabasePluginRights(new BasicPermission($this->configuration)),
@@ -553,6 +553,6 @@ final class PluginCommandsTest extends TestCase
 
         $this->assertInstanceOf(PluginLifecycleManager::class, $container->get('phpmyfaq.plugin.lifecycle-manager'));
         $this->assertInstanceOf(PluginCatalogue::class, $container->get('phpmyfaq.plugin.catalogue'));
-        $this->assertInstanceOf(ManifestPresenceCheck::class, $container->get('phpmyfaq.plugin.integrity-check'));
+        $this->assertInstanceOf(PluginIntegrity::class, $container->get('phpmyfaq.plugin.integrity-check'));
     }
 }

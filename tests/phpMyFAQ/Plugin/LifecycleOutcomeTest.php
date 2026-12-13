@@ -13,7 +13,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(Refusal::class)]
 #[CoversClass(LifecycleStep::class)]
 #[CoversClass(IntegrityResult::class)]
-#[CoversClass(ManifestPresenceCheck::class)]
+#[CoversClass(PluginPresenceCheck::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class LifecycleOutcomeTest extends TestCase
 {
@@ -54,7 +54,7 @@ final class LifecycleOutcomeTest extends TestCase
             'phpmyfaq' => '>=4.3',
             'entry' => 'phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin',
         ], $root . '/ReadingTime');
-        $check = new ManifestPresenceCheck();
+        $check = new PluginPresenceCheck();
 
         try {
             $this->assertSame(

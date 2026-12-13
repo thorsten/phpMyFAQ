@@ -85,7 +85,7 @@ final readonly class ActivePluginCheck
 
         $integrity = $this->integrityCheck->verify($manifest);
         if (!$integrity->passed()) {
-            $reason = sprintf('The files do not match plugin.json: %s.', implode('; ', $integrity->violations()));
+            $reason = sprintf('The files do not match plugin.json: %s.', $integrity->describe());
 
             return $integrity->onlyFilesUnavailable()
                 ? LoadRefusal::failure($reason)

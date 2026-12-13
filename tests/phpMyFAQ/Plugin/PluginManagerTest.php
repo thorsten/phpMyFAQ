@@ -58,7 +58,7 @@ final class PluginManagerTest extends TestCase
             $this->pluginRoot,
             $phpMyFaqVersion,
             new EventDispatcher(),
-            $integrity ?? new ManifestPresenceCheck(),
+            $integrity ?? new PluginPresenceCheck(),
         );
     }
 
@@ -692,11 +692,11 @@ final class PluginManagerTest extends TestCase
     // ---- files that cannot be read now are a load failure, changed files deactivate -----------
 
     /**
-     * Writes a plugin whose plugin.json lists Helper.php with its hash.
+     * Writes a plugin whose plugin.json lists Helper.php with its hash and whose register() uses it.
      */
     private function writePluginListingHelper(string $name): PluginManifest
     {
-        $this->writePlugin($name, files: [
+        $this->writePlugin($name, register: 'new Helper();', files: [
             'Helper.php' => sprintf("<?php\n\nnamespace phpMyFAQ\\Plugin\\%s;\n\nfinal class Helper {}\n", $name),
         ]);
         $this->writeManifest($name, ['files' => $this->fileHashes($name, ['Helper.php', $name . 'Plugin.php'])]);
@@ -742,7 +742,12 @@ final class PluginManagerTest extends TestCase
         $this->assertCountedButStillActive($manifest);
     }
 
-    public function testAMissingListedFileCountsAsALoadFailure(): void
+    /**
+     * A request hashes no file it does not include (the full walk runs in lifecycle operations), so
+     * a listed file counts only when the plugin includes it while it is loaded. The entry file was
+     * included by then; the listed file is not.
+     */
+    public function testAMissingListedFileThePluginLoadsCountsAsALoadFailure(): void
     {
         $manifest = $this->writePluginListingHelper($this->uniquePluginName());
         $this->record($manifest, PluginState::Active);
@@ -750,10 +755,14 @@ final class PluginManagerTest extends TestCase
 
         $this->assertSame([], $this->manager()->registrations());
 
-        $this->assertCountedButStillActive($manifest);
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Active, $installed?->state);
+        $this->assertSame(1, $installed?->loadFailures);
+        $this->assertTrue($this->hasLogged(Level::Error, 'Helper.php'));
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $manifest->name . '\\Helper', false));
     }
 
-    public function testAModifiedListedFileDeactivatesThePluginAtOnce(): void
+    public function testAModifiedListedFileThePluginLoadsDeactivatesThePluginAtOnceWithoutIncludingIt(): void
     {
         $manifest = $this->writePluginListingHelper($this->uniquePluginName());
         $this->record($manifest, PluginState::Active);
@@ -763,8 +772,12 @@ final class PluginManagerTest extends TestCase
 
         $installed = $this->repository->find($manifest->name);
         $this->assertSame(PluginState::Deactivated, $installed?->state);
-        $this->assertStringContainsString('Helper.php was modified', (string) $installed?->deactivationReason);
-        $this->assertFalse(class_exists($manifest->entry, false));
+        $this->assertStringContainsString(
+            '"Helper.php" of plugin "' . $manifest->name . '" was not included: it does not match its hash',
+            (string) $installed?->deactivationReason,
+        );
+        $this->assertFalse(class_exists('phpMyFAQ\\Plugin\\' . $manifest->name . '\\Helper', false));
+        $this->assertFalse($this->isAutoloadable($manifest));
     }
 
     // ---- throwing database driver --------------------------------------------------------------

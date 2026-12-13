@@ -69,6 +69,17 @@ final readonly class IntegrityResult
     }
 
     /**
+     * The violations joined by semicolons, without their full stops, for the end of a sentence.
+     */
+    public function describe(): string
+    {
+        return implode('; ', array_map(static fn(string $violation): string => rtrim(
+            $violation,
+            characters: '.',
+        ), $this->violations()));
+    }
+
+    /**
      * True when the check failed only because files are missing or cannot be read.
      */
     public function onlyFilesUnavailable(): bool

@@ -124,7 +124,7 @@ final readonly class PluginRequirements
         return sprintf(
             'The files of plugin "%s" do not match its plugin.json: %s.',
             $manifest->name,
-            implode('; ', $integrity->violations()),
+            $integrity->describe(),
         );
     }
 

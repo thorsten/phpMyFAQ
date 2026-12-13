@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Integrity check of the manifest, the entry file and the files listed in plugin.json.
+ * The integrity check a request makes before it loads an active plugin.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public License,
  * v. 2.0. If a copy of the MPL was not distributed with this file, You can
@@ -20,23 +20,21 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 /**
- * Stands in until the checksum verification of plugin packages replaces it in services.php.
+ * Asks that the plugin directory, plugin.json and the entry file exist as a directory and regular
+ * files inside it, with no symbolic link among them. It hashes nothing and does not walk the
+ * directory, so it is cheap enough for every request: the stored manifest hash already covers
+ * plugin.json and the entry file, and PluginLoader hashes every file against the "files" block of
+ * plugin.json right before it includes it (IncludablePluginFile). The full walk, which also finds
+ * files that plugin.json does not list, is PluginIntegrity and runs in lifecycle operations.
  *
- * It asks that plugin.json and the entry file exist, and compares every file listed in "files"
- * with its SHA-256 hash. The plugin directory, the two required files and every listed file must
- * be real files or directories (no symbolic link) inside the plugin directory. Files that
- * plugin.json does not list are not looked at here; PluginLoader never includes them when the
- * manifest lists files.
- *
- * A missing or unreadable file (and a missing plugin directory, or something else than a file
- * where a file is expected) is only unavailable: a deploy in progress or a network file system
- * can cause it. A file whose bytes differ, a symbolic link and a file outside the plugin directory
- * are tampering.
+ * A missing plugin directory, a missing file, or something else than a file where a file is
+ * expected is only unavailable: a deploy in progress or a network file system can cause it. A
+ * symbolic link and a file outside the plugin directory are tampering.
  *
  * Core\Error turns every PHP warning into an ErrorException, so the checks run under an error
  * handler that swallows warnings: a broken or hostile directory yields a violation.
  */
-final readonly class ManifestPresenceCheck implements PluginIntegrityCheck
+final readonly class PluginPresenceCheck implements PluginIntegrityCheck
 {
     public function verify(PluginManifest $manifest): IntegrityResult
     {
@@ -67,27 +65,14 @@ final readonly class ManifestPresenceCheck implements PluginIntegrityCheck
         }
 
         $violations = [];
-        $required = [PluginManifest::FILE_NAME, basename($manifest->entryFile())];
-        foreach ($required as $relativePath) {
+        foreach ([PluginManifest::FILE_NAME, basename($manifest->entryFile())] as $relativePath) {
             $violation = $this->fileViolation($realDirectory, $directory . '/' . $relativePath, $relativePath);
             if ($violation !== null) {
-                $violations[$violation->description] = $violation;
+                $violations[] = $violation;
             }
         }
 
-        foreach ($manifest->files as $relativePath => $expectedHash) {
-            $file = $directory . '/' . $relativePath;
-            $violation = $this->fileViolation($realDirectory, $file, $relativePath) ?? $this->hashViolation(
-                $file,
-                $relativePath,
-                $expectedHash,
-            );
-            if ($violation !== null) {
-                $violations[$violation->description] = $violation;
-            }
-        }
-
-        return array_values($violations);
+        return $violations;
     }
 
     private function fileViolation(string $realDirectory, string $file, string $relativePath): ?IntegrityViolation
@@ -110,17 +95,5 @@ final readonly class ManifestPresenceCheck implements PluginIntegrityCheck
         }
 
         return null;
-    }
-
-    private function hashViolation(string $file, string $relativePath, string $expectedHash): ?IntegrityViolation
-    {
-        $actualHash = is_readable($file) ? hash_file('sha256', $file) : false;
-        if ($actualHash === false) {
-            return IntegrityViolation::unavailable($relativePath . ' cannot be read');
-        }
-
-        return hash_equals($expectedHash, 'sha256:' . $actualHash)
-            ? null
-            : IntegrityViolation::tampered($relativePath . ' was modified');
     }
 }

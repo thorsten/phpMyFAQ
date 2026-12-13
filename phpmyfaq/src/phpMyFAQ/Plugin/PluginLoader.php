@@ -56,6 +56,9 @@ final class PluginLoader
     /** @var array<string, array<string, string>> namespace prefix => real path of an included file => "sha256:<hex>" */
     private static array $included = [];
 
+    /** @var array<string, PluginFileRefused> namespace prefix => the first file the autoloader declined */
+    private static array $declined = [];
+
     private static ?Closure $autoloader = null;
 
     public function __construct(
@@ -66,7 +69,8 @@ final class PluginLoader
 
     /**
      * @throws StalePluginCode when code of another version of the plugin is already loaded
-     * @throws PluginFileRefused when the entry file is not listed in plugin.json with its current hash
+     * @throws PluginFileRefused when the entry file is not listed in plugin.json with its current
+     *     hash, or loading failed after the autoloader declined such a file of the plugin
      * @throws PluginException when the plugin directory may not be included, the entry class is
      *     missing, declared elsewhere or no Plugin; and whatever the plugin throws
      */
@@ -76,6 +80,7 @@ final class PluginLoader
         self::refuseChangedCode($manifest);
         $previous = self::$plugins[$manifest->namespacePrefix()] ?? null;
         self::register($manifest, $realDirectory, $this->logger);
+        unset(self::$declined[$manifest->namespacePrefix()]);
 
         try {
             return PluginOutput::discard($manifest->name, $this->logger, fn(): LoadedPlugin => $this->instantiate(
@@ -90,7 +95,8 @@ final class PluginLoader
                 self::register($previous[0], $previous[1], $previous[2]);
             }
 
-            throw $throwable;
+            // A missing class is the consequence; the declined file is the cause
+            throw self::$declined[$manifest->namespacePrefix()] ?? $throwable;
         }
     }
 
@@ -111,6 +117,7 @@ final class PluginLoader
     public static function reset(): void
     {
         self::$plugins = [];
+        self::$declined = [];
         self::unregisterAutoloader();
     }
 
@@ -284,6 +291,15 @@ final class PluginLoader
 
             if ($file->isViolation()) {
                 self::reportExcluded($logger, $manifest, $relativePath, $class, $file);
+                self::$declined[$prefix] ??= new PluginFileRefused(
+                    sprintf(
+                        'The file "%s" of plugin "%s" was not included: it %s.',
+                        $relativePath,
+                        $manifest->name,
+                        $file->reason,
+                    ),
+                    $file->kind ?? IntegrityViolationKind::Unavailable,
+                );
             }
 
             return;

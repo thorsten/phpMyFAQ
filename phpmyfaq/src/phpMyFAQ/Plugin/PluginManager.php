@@ -28,13 +28,17 @@ use Throwable;
  * Loads the active plugins and answers what they registered.
  *
  * A plugin is included only when faqplugins lists it as active and ActivePluginCheck passed: a
- * valid plugin.json, unchanged since the activation, intact files, a supported phpMyFAQ version.
- * A plugin that requires other plugins is loaded after them, and only when they were loaded.
+ * valid plugin.json, unchanged since the activation, its files present, a supported phpMyFAQ
+ * version. An entry file that does not match plugin.json, or a file the autoloader declined while
+ * the plugin was loaded, deactivates it when it was tampered with and counts as a load failure
+ * when it is only unavailable. A plugin that requires other plugins is loaded after them, and only when they were loaded.
  * Nothing a plugin does while it is loaded can break the request: it is logged and the plugin is
  * skipped. Directories without plugin.json (plugin API v1) are never included.
  *
  * Cost per request: one query when no plugin is active; per active plugin plugin.json and the
- * entry file are read and hashed, the integrity check runs, and its code is included.
+ * entry file are read and hashed, the presence check runs (PluginPresenceCheck: no walk, no other
+ * hash), and its code is included, each file hashed against plugin.json right before. The full
+ * walk of the plugin directory (PluginIntegrity) runs only in lifecycle operations.
  */
 class PluginManager
 {
@@ -52,7 +56,7 @@ class PluginManager
         private readonly string $pluginDirectory,
         private readonly string $phpMyFaqVersion,
         private readonly EventDispatcherInterface $eventDispatcher,
-        private readonly PluginIntegrityCheck $integrityCheck = new ManifestPresenceCheck(),
+        private readonly PluginIntegrityCheck $integrityCheck = new PluginPresenceCheck(),
     ) {
         $this->logger = new NonThrowingLogger($configuration->getLogger());
     }

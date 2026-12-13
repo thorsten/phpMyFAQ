@@ -46,7 +46,7 @@ final class PluginLifecycleManagerTest extends TestCase
         return new PluginLifecycleManager(
             $this->configuration,
             $this->repository,
-            $integrity ?? new ManifestPresenceCheck(),
+            $integrity ?? new PluginIntegrity(),
             new PluginLoader($this->configuration, new Logger('plugin-test')),
             new PluginMigrations(
                 $this->configuration,
@@ -329,6 +329,34 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertFalse($this->tableExists($this->table($name)));
     }
 
+    /**
+     * Review Focus 4: a file dropped into the plugin directory, or a link, refuses install and
+     * activate before any code of the plugin runs.
+     */
+    public function testInstallAndActivateRefuseAnUnlistedFileAndASymbolicLink(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        file_put_contents($manifest->directory . '/shell.php', '<?php');
+
+        $outcome = $this->manager()->install($name);
+        $this->assertRefused(LifecycleStep::Integrity, $outcome, 'The file "shell.php" is not listed in plugin.json.');
+        $this->assertStringNotContainsString('..', (string) $outcome->refusal()?->detail);
+        $this->assertNull($this->repository->find($name));
+        $this->assertFalse(class_exists($manifest->entry, false));
+
+        unlink($manifest->directory . '/shell.php');
+        $this->assertDone($this->manager()->install($name));
+        symlink($manifest->directory . '/CreateTable.php', $manifest->directory . '/Alias.php');
+
+        $this->assertRefused(
+            LifecycleStep::Integrity,
+            $this->manager()->activate($name),
+            'The entry "Alias.php" is a symbolic link.',
+        );
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
     public function testAFailedInstallCanBeRepeated(): void
     {
         $name = $this->uniquePluginName();
@@ -342,6 +370,7 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertNull($this->repository->find($name));
 
         touch($manifest->directory . '/licence');
+        $this->relistFiles($name);
 
         $this->assertDone($this->manager()->install($name));
         $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
@@ -885,15 +914,20 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertDone($this->manager()->install($name));
     }
 
+    /**
+     * A link in the plugin directory before the uninstallation fails the integrity check, so the
+     * plugin's own uninstall() creates it here, after the check and before the directory is removed.
+     */
     public function testUninstallFollowsNoSymbolicLinkInsideThePluginDirectory(): void
     {
         $name = $this->uniquePluginName();
-        $manifest = $this->writeStandardPlugin($name);
-        $this->assertDone($this->manager()->install($name));
         $outside = sys_get_temp_dir() . '/pmf-outside-' . bin2hex(random_bytes(6));
         mkdir($outside);
         file_put_contents($outside . '/keep.txt', 'keep');
-        symlink($outside, $manifest->directory . '/data');
+        $manifest = $this->writeStandardPlugin($name, hooks: [
+            'uninstall' => sprintf("symlink('%s', __DIR__ . '/data');", $outside),
+        ]);
+        $this->assertDone($this->manager()->install($name));
 
         try {
             $this->assertDone($this->manager()->uninstall($name));

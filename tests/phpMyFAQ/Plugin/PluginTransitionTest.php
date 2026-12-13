@@ -23,7 +23,7 @@ final class PluginTransitionTest extends TestCase
         $repository = new PluginRepository($configuration);
         $manager = PluginLifecycleManager::forConfiguration(
             $configuration,
-            new ManifestPresenceCheck(),
+            new PluginIntegrity(),
             $this->pluginRoot,
         );
         // Not written to the plugin directory and not installed: every transition refuses it
@@ -45,7 +45,7 @@ final class PluginTransitionTest extends TestCase
         $manifest = $this->writeStandardPlugin($this->uniquePluginName());
         $manager = PluginLifecycleManager::forConfiguration(
             $configuration,
-            new ManifestPresenceCheck(),
+            new PluginIntegrity(),
             $this->pluginRoot,
         );
 

@@ -477,6 +477,20 @@ final readonly class PluginManifest
                 ));
             }
 
+            // On a case-insensitive file system both name one file, whose hash cannot be both
+            $sameFile = array_find_key(
+                $checked,
+                static fn(string $_, string $other): bool => strcasecmp($other, $path) === 0,
+            );
+            if ($sameFile !== null) {
+                throw new InvalidManifest(sprintf(
+                    'Plugin "%s": "files" lists "%s" and "%s", which differ only in case. List each file once.',
+                    $name,
+                    $sameFile,
+                    $path,
+                ));
+            }
+
             $checked[$path] = $hash;
         }
 
