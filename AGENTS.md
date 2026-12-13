@@ -132,6 +132,13 @@ entrypoint creates.
 - Hooks and CI run PHPUnit through the same `bin/phpunit-ci` script; change the PHPUnit invocation
   there, never in the hooks or the workflow directly. Change the check pipelines in `bin/run-checks`.
 
+## Changelog
+
+`CHANGELOG.md` is, in its own words, "a log of major user-visible changes in each phpMyFAQ release".
+Not every fix belongs there: add an entry only for a change a user or administrator would notice
+(a new feature, a changed requirement, a removed behaviour, a notable bug fix). Internal refactoring,
+test and CI changes, dependency bumps and minor fixes are recorded by their commit message alone.
+
 ## Coding Standards
 
 - Use PER Coding Style 3.0 for PHP code.
