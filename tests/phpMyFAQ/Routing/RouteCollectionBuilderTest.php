@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Routing;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
 class RouteCollectionBuilderTest extends TestCase
@@ -72,5 +73,32 @@ class RouteCollectionBuilderTest extends TestCase
         $routes = $this->builder->build('unknown', false);
 
         $this->assertInstanceOf(RouteCollection::class, $routes);
+    }
+
+    public function testPluginRoutesAreMatchedAfterCoreRoutesAndCannotReplaceThem(): void
+    {
+        $core = new RouteCollectionBuilder()->build('admin');
+        $coreNames = array_keys($core->all());
+        $this->assertNotSame([], $coreNames);
+
+        $pluginRoutes = new RouteCollection();
+        $pluginRoutes->add('plugin.demo-plugin.settings', new Route('/plugins/demo-plugin/settings'), 100);
+        // A core name can only get here through a bug in PluginRoutes; core must still win.
+        $pluginRoutes->add($coreNames[0], new Route('/plugins/demo-plugin/hijack'));
+
+        $routes = new RouteCollectionBuilder($pluginRoutes)->build('admin');
+
+        $this->assertSame($coreNames, array_slice(array_keys($routes->all()), 0, count($coreNames)));
+        $this->assertSame('plugin.demo-plugin.settings', array_key_last($routes->all()));
+        $this->assertSame($core->get($coreNames[0])?->getPath(), $routes->get($coreNames[0])?->getPath());
+        $this->assertCount(count($coreNames) + 1, $routes);
+    }
+
+    public function testWithoutPluginRoutesTheCoreRoutesAreUnchanged(): void
+    {
+        $core = new RouteCollectionBuilder()->build('admin');
+
+        $this->assertEquals($core->all(), new RouteCollectionBuilder(null)->build('admin')->all());
+        $this->assertEquals($core->all(), new RouteCollectionBuilder(new RouteCollection())->build('admin')->all());
     }
 }

@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security;
 
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Plugin\PluginPermission;
 use phpMyFAQ\Security\Attribute\AccessAttribute;
 use phpMyFAQ\Security\Attribute\CredentialAttribute;
 use ReflectionAttribute;
@@ -35,7 +36,7 @@ use Throwable;
 final readonly class AccessRequirement
 {
     /**
-     * @param list<PermissionType> $rights
+     * @param list<PermissionType|PluginPermission> $rights
      */
     private function __construct(
         public AccessMode $mode,

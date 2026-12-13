@@ -146,14 +146,15 @@ class AttributeRouteLoader
     }
 
     /**
-     * Create a Symfony Route from a Route attribute.
+     * Create a Symfony Route from a Route attribute. Plugin routes (PluginRoutes) are built with
+     * this method, so they get exactly the defaults and options a core route gets.
      *
      * @param ReflectionAttribute $attribute The Route attribute
      * @param string $class The controller class name
      * @param string $method The controller method name
      * @return SymfonyRoute|null The created route or null if invalid
      */
-    private function createRouteFromAttribute(
+    public function createRouteFromAttribute(
         ReflectionAttribute $attribute,
         string $class,
         string $method,

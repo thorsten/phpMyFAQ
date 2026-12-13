@@ -38,6 +38,11 @@ use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\RateLimiter;
+use phpMyFAQ\Plugin\NonThrowingLogger;
+use phpMyFAQ\Plugin\PluginRegistrations;
+use phpMyFAQ\Plugin\PluginRoutes;
+use phpMyFAQ\Plugin\RouteContext;
+use phpMyFAQ\Routing\AttributeRouteLoader;
 use phpMyFAQ\Routing\RouteCacheManager;
 use phpMyFAQ\Routing\RouteCollectionBuilder;
 use phpMyFAQ\Tenant\TenantContext;
@@ -202,16 +207,57 @@ class Kernel implements HttpKernelInterface
         $cacheEnabled = filter_var(Environment::get('ROUTING_CACHE_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN);
         $cacheDir = (string) Environment::get('ROUTING_CACHE_DIR', (string) PMF_ROOT_DIR . '/cache/routes');
 
+        $configuration = $this->installedConfiguration();
+        $registrations = $this->pluginRegistrations($configuration);
+        $build = function () use ($configuration, $registrations): RouteCollection {
+            $context = RouteContext::tryFrom($this->routingContext);
+            $pluginRoutes =
+                $registrations !== [] && $configuration instanceof Configuration && $context instanceof RouteContext
+                    ? new PluginRoutes(
+                        new AttributeRouteLoader(),
+                        new NonThrowingLogger($configuration->getLogger()),
+                    )->collect($registrations, $context)
+                    : null;
+
+            return new RouteCollectionBuilder($pluginRoutes)->build($this->routingContext);
+        };
+
         if ($cacheEnabled && !$this->debug && !Environment::isDebugMode()) {
             $cacheManager = new RouteCacheManager($cacheDir, Environment::isDebugMode());
-            return $cacheManager->getRoutes($this->routingContext, function () {
-                $builder = new RouteCollectionBuilder();
-                return $builder->build($this->routingContext);
-            });
+            return $cacheManager->getRoutes($this->routingContext, $build, PluginRoutes::variant($registrations));
         }
 
-        $builder = new RouteCollectionBuilder();
-        return $builder->build($this->routingContext);
+        return $build();
+    }
+
+    /**
+     * The configuration, or null when phpMyFAQ is not installed yet or the database is not
+     * reachable. Routing must work in both cases: the setup and the error pages need it.
+     */
+    private function installedConfiguration(): ?Configuration
+    {
+        try {
+            $configuration = $this->container?->get('phpmyfaq.configuration');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $configuration instanceof Configuration ? $configuration : null;
+    }
+
+    /**
+     * What the active plugins registered; loads them. Without an active plugin it is one query
+     * and the core routes are built exactly as before.
+     *
+     * @return array<string, PluginRegistrations>
+     */
+    private function pluginRegistrations(?Configuration $configuration): array
+    {
+        try {
+            return $configuration?->getPluginManager()->registrations() ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     private function createHttpKernel(ContainerInterface $container, RouteCollection $routes): HttpKernel

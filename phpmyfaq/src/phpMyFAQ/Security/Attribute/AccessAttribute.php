@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Security\Attribute;
 
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Plugin\PluginPermission;
 use phpMyFAQ\Security\AccessMode;
 
 /**
@@ -30,7 +31,9 @@ interface AccessAttribute
     public function mode(): AccessMode;
 
     /**
-     * @return list<PermissionType>
+     * The rights the mode refers to: core rights and rights registered by plugins.
+     *
+     * @return list<PermissionType|PluginPermission>
      */
     public function rights(): array;
 }

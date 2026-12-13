@@ -98,6 +98,13 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(TenantQuotas::class)]
 #[UsesClass(System::class)]
 #[UsesClass(ContainerRegistry::class)]
+#[UsesClass(\phpMyFAQ\Database::class)]
+#[UsesClass(\phpMyFAQ\Database\Sqlite3::class)]
+#[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginManager::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginRepository::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginRoutes::class)]
+#[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[AllowMockObjectsWithoutExpectations]
 class KernelTest extends TestCase
 {

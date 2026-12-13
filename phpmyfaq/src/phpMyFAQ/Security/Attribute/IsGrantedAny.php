@@ -22,6 +22,7 @@ namespace phpMyFAQ\Security\Attribute;
 use Attribute;
 use InvalidArgumentException;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Plugin\PluginPermission;
 use phpMyFAQ\Security\AccessMode;
 
 /**
@@ -30,13 +31,13 @@ use phpMyFAQ\Security\AccessMode;
 #[Attribute(Attribute::TARGET_CLASS | Attribute::TARGET_METHOD)]
 final readonly class IsGrantedAny implements AccessAttribute
 {
-    /** @var list<PermissionType> */
+    /** @var list<PermissionType|PluginPermission> */
     private array $rights;
 
     /**
      * @throws InvalidArgumentException if no right is given
      */
-    public function __construct(PermissionType ...$rights)
+    public function __construct(PermissionType|PluginPermission ...$rights)
     {
         if ($rights === []) {
             throw new InvalidArgumentException(

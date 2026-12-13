@@ -1,0 +1,9 @@
+{
+  "name": "RoutedPlugin",
+  "version": "1.0.0",
+  "description": "Routes a plugin may add, and routes it may not.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.0",
+  "entry": "phpMyFAQ\\Plugin\\RoutedPlugin\\RoutedPluginPlugin",
+  "capabilities": ["routes", "permissions"]
+}

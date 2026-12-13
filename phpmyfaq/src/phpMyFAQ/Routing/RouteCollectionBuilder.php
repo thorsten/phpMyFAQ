@@ -31,8 +31,13 @@ class RouteCollectionBuilder
 {
     private AttributeRouteLoader $attributeLoader;
 
-    public function __construct()
-    {
+    /**
+     * @param RouteCollection|null $pluginRoutes the routes of the active plugins for the context
+     *                                           that will be built, already checked by PluginRoutes
+     */
+    public function __construct(
+        private readonly ?RouteCollection $pluginRoutes = null,
+    ) {
         $this->attributeLoader = new AttributeRouteLoader();
     }
 
@@ -46,7 +51,23 @@ class RouteCollectionBuilder
     public function build(string $context, bool $attributesOnly = true): RouteCollection
     {
         // Load routes from controller attributes
-        return $this->loadAttributeRoutes($context);
+        $routes = $this->loadAttributeRoutes($context);
+        if (!$this->pluginRoutes instanceof RouteCollection) {
+            return $routes;
+        }
+
+        // Plugin routes come after every core route, so the router tries the core routes first,
+        // and a plugin route never replaces a core route of the same name. A priority a plugin
+        // route was added with is dropped.
+        foreach ($this->pluginRoutes->all() as $name => $route) {
+            if ($routes->get($name) !== null) {
+                continue;
+            }
+
+            $routes->add($name, $route);
+        }
+
+        return $routes;
     }
 
     /**

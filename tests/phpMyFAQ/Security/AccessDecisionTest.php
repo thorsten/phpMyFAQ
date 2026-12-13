@@ -6,7 +6,9 @@ namespace phpMyFAQ\Security;
 
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Plugin\PluginPermission;
 use phpMyFAQ\Security\Fixtures\DeclaredFixtureController;
+use phpMyFAQ\Security\Fixtures\PluginRightFixtureController;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -17,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AccessDecision::class)]
 #[CoversClass(AccessVerdict::class)]
 #[UsesClass(AccessRequirement::class)]
+#[UsesClass(PluginPermission::class)]
 #[UsesNamespace('phpMyFAQ\Security\Attribute')]
 final class AccessDecisionTest extends TestCase
 {
@@ -85,6 +88,77 @@ final class AccessDecisionTest extends TestCase
         $requirement = AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'needsBoth');
 
         self::assertSame(AccessOutcome::Unauthenticated, new AccessDecision()->decide($requirement, $user)->outcome);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>, AccessOutcome, string}>
+     */
+    public static function pluginRightProvider(): iterable
+    {
+        $pluginRight = 'plugin.demo-plugin.manage';
+        $coreRight = PermissionType::FAQ_ADD->value;
+
+        yield 'plugin right, not held' => [
+            'needsPluginRight', [], AccessOutcome::Forbidden, 'User has no "plugin.demo-plugin.manage" permission.',
+        ];
+        yield 'plugin right, held' => ['needsPluginRight', [$pluginRight], AccessOutcome::Granted, ''];
+        yield 'a core right does not stand in for a plugin right' => [
+            'needsPluginRight',
+            [$coreRight],
+            AccessOutcome::Forbidden,
+            'User has no "plugin.demo-plugin.manage" permission.',
+        ];
+        yield 'core and plugin, only core held' => [
+            'needsCoreAndPluginRight',
+            [$coreRight],
+            AccessOutcome::Forbidden,
+            'User has no "plugin.demo-plugin.manage" permission.',
+        ];
+        yield 'core and plugin, only plugin held' => [
+            'needsCoreAndPluginRight',
+            [$pluginRight],
+            AccessOutcome::Forbidden,
+            'User has no "FAQ_ADD" permission.',
+        ];
+        yield 'core and plugin, both held' => [
+            'needsCoreAndPluginRight', [$coreRight, $pluginRight], AccessOutcome::Granted, '',
+        ];
+        yield 'core or plugin, none held' => [
+            'needsCoreOrPluginRight',
+            [],
+            AccessOutcome::Forbidden,
+            'User has none of the required permissions: FAQ_ADD, plugin.demo-plugin.manage.',
+        ];
+        yield 'core or plugin, plugin held' => ['needsCoreOrPluginRight', [$pluginRight], AccessOutcome::Granted, ''];
+    }
+
+    /**
+     * @param list<string> $heldRightNames
+     */
+    #[DataProvider('pluginRightProvider')]
+    public function testDecisionWithPluginRights(
+        string $method,
+        array $heldRightNames,
+        AccessOutcome $expectedOutcome,
+        string $expectedReason,
+    ): void {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(
+                static fn(int $userId, mixed $right): bool => $userId === 42 && in_array($right, $heldRightNames, true),
+            );
+
+        $user = $this->createStub(CurrentUser::class);
+        $user->perm = $permission;
+        $user->method('isLoggedIn')->willReturn(true);
+        $user->method('getUserId')->willReturn(42);
+
+        $requirement = AccessRequirement::ofControllerMethod(PluginRightFixtureController::class, $method);
+        $verdict = new AccessDecision()->decide($requirement, $user);
+
+        self::assertSame($expectedOutcome, $verdict->outcome);
+        self::assertSame($expectedReason, $verdict->reason);
     }
 
     private function user(bool $loggedIn, PermissionType ...$held): CurrentUser

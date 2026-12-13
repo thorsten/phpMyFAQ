@@ -49,11 +49,14 @@ class RouteCacheManager
      *
      * @param string $context The routing context
      * @param callable $loader Callback that loads the routes
+     * @param string $variant distinguishes route sets of one context, e.g. the hash of the active plugins;
+     *                        '' for the plain core routes
      * @return RouteCollection The route collection
+     * @throws \InvalidArgumentException if the variant is no lower-case hexadecimal hash
      */
-    public function getRoutes(string $context, callable $loader): RouteCollection
+    public function getRoutes(string $context, callable $loader, string $variant = ''): RouteCollection
     {
-        $cacheFile = $this->getCacheFile($context);
+        $cacheFile = $this->getCacheFile($context, $variant);
 
         // In debug mode always reload; otherwise use the cache when it holds
         // a valid collection - a corrupted cache file falls through to reload.
@@ -74,6 +77,7 @@ class RouteCacheManager
 
         // Only write cache in production mode
         if (!$this->debug) {
+            $this->removeOtherVariants($context, $cacheFile);
             $this->writeCache($cacheFile, $routes);
         }
 
@@ -106,11 +110,7 @@ class RouteCacheManager
      */
     public function clearContext(string $context): void
     {
-        $cacheFile = $this->getCacheFile($context);
-
-        if (file_exists($cacheFile)) {
-            unlink($cacheFile);
-        }
+        $this->removeOtherVariants($context, '');
     }
 
     /**
@@ -128,11 +128,37 @@ class RouteCacheManager
      * Get the cache file path for a context.
      *
      * @param string $context The routing context
+     * @param string $variant '' for the core routes, else a lower-case hexadecimal hash
      * @return string The cache file path
+     * @throws \InvalidArgumentException if the variant is no lower-case hexadecimal hash
      */
-    private function getCacheFile(string $context): string
+    private function getCacheFile(string $context, string $variant = ''): string
     {
-        return $this->cacheDir . '/routes_' . $context . '.php';
+        if ($variant !== '' && preg_match('/^[0-9a-f]{1,64}$/D', $variant) !== 1) {
+            throw new \InvalidArgumentException(sprintf(
+                'Route cache variant "%s" is invalid; use a lower-case hexadecimal hash.',
+                $variant,
+            ));
+        }
+
+        return $this->cacheDir . '/routes_' . $context . ($variant === '' ? '' : '_' . $variant) . '.php';
+    }
+
+    /**
+     * A context has one cached route set at a time: the one of the plugins that are active now.
+     * Writing it removes the files of every other variant of the context, so they never pile up.
+     */
+    private function removeOtherVariants(string $context, string $currentCacheFile): void
+    {
+        $candidates = glob($this->cacheDir . '/routes_' . $context . '_*.php');
+
+        foreach ([$this->getCacheFile($context), ...($candidates === false ? [] : $candidates)] as $file) {
+            if ($file === $currentCacheFile || !is_file($file)) {
+                continue;
+            }
+
+            unlink($file);
+        }
     }
 
     /**

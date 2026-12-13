@@ -226,6 +226,78 @@ class RouteCacheManagerTest extends TestCase
         $this->assertEquals(['GET', 'POST'], $route->getMethods());
     }
 
+    public function testAVariantHasItsOwnCacheFile(): void
+    {
+        $calls = 0;
+        $loader = static function () use (&$calls): RouteCollection {
+            $calls++;
+            $routes = new RouteCollection();
+            $routes->add('test.route.' . $calls, new Route('/test/' . $calls));
+
+            return $routes;
+        };
+
+        $withoutPlugins = $this->cacheManager->getRoutes('admin', $loader);
+        $withPlugins = $this->cacheManager->getRoutes('admin', $loader, 'abc123abc123');
+        $withPluginsAgain = $this->cacheManager->getRoutes('admin', $loader, 'abc123abc123');
+
+        $this->assertSame(2, $calls);
+        $this->assertNotNull($withoutPlugins->get('test.route.1'));
+        $this->assertNotNull($withPlugins->get('test.route.2'));
+        $this->assertNotNull($withPluginsAgain->get('test.route.2'));
+        $this->assertFileExists($this->cacheDir . '/routes_admin_abc123abc123.php');
+    }
+
+    public function testWritingAVariantRemovesTheOtherVariantsOfThatContextOnly(): void
+    {
+        $loader = static function (): RouteCollection {
+            $routes = new RouteCollection();
+            $routes->add('test.route', new Route('/test'));
+
+            return $routes;
+        };
+
+        $this->cacheManager->getRoutes('admin', $loader);
+        $this->cacheManager->getRoutes('admin', $loader, 'aaaaaaaaaaaa');
+        $this->cacheManager->getRoutes('admin-api', $loader, 'aaaaaaaaaaaa');
+        $this->cacheManager->getRoutes('admin', $loader, 'bbbbbbbbbbbb');
+
+        $this->assertFileDoesNotExist($this->cacheDir . '/routes_admin.php');
+        $this->assertFileDoesNotExist($this->cacheDir . '/routes_admin_aaaaaaaaaaaa.php');
+        $this->assertFileExists($this->cacheDir . '/routes_admin_bbbbbbbbbbbb.php');
+        $this->assertFileExists($this->cacheDir . '/routes_admin-api_aaaaaaaaaaaa.php');
+
+        // Back to the core routes only (every plugin deactivated): the plugin variant goes
+        $this->cacheManager->getRoutes('admin', $loader);
+
+        $this->assertFileExists($this->cacheDir . '/routes_admin.php');
+        $this->assertFileDoesNotExist($this->cacheDir . '/routes_admin_bbbbbbbbbbbb.php');
+    }
+
+    public function testClearContextRemovesItsVariantsToo(): void
+    {
+        $loader = static fn(): RouteCollection => new RouteCollection();
+        $this->cacheManager->getRoutes('admin', $loader, 'aaaaaaaaaaaa');
+        $this->cacheManager->getRoutes('public', $loader, 'aaaaaaaaaaaa');
+
+        $this->cacheManager->clearContext('admin');
+
+        $this->assertFileDoesNotExist($this->cacheDir . '/routes_admin_aaaaaaaaaaaa.php');
+        $this->assertFileExists($this->cacheDir . '/routes_public_aaaaaaaaaaaa.php');
+    }
+
+    public function testAVariantThatIsNotAHashIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->cacheManager->getRoutes('admin', static fn(): RouteCollection => new RouteCollection(), '../evil');
+    }
+
+    public function testAVariantWithATrailingNewlineIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->cacheManager->getRoutes('admin', static fn(): RouteCollection => new RouteCollection(), "abc\n");
+    }
+
     private function removeDirectory(string $dir): void
     {
         if (!is_dir($dir)) {
