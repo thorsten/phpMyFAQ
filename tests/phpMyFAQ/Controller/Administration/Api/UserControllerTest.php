@@ -4211,4 +4211,33 @@ final class UserControllerTest extends TestCase
         self::assertSame(Translation::get('ad_user_error_protectedAccount'), $payload['error']);
         self::assertTrue(new User($this->configuration)->getUserById($targetUserId, true));
     }
+
+    /**
+     * Reading one's own data is never a privilege problem: a non-SuperAdmin whose own account is
+     * protected reads it, but still not another protected account.
+     *
+     * @throws \Exception
+     */
+    public function testUserDataAProtectedNonSuperAdminReadsOwnDataButNoOtherProtectedAccount(): void
+    {
+        $readerId = $this->seedManagedUser(login: 'protected-self-reader', status: 'protected');
+        $otherId = $this->seedManagedUser(login: 'protected-other', status: 'protected');
+        $reader = new CurrentUser($this->configuration);
+        self::assertTrue($reader->getUserById($readerId, allowBlockedUsers: true));
+        $controller = $this->buildController(new Session(new MockArraySessionStorage()), $reader, $reader);
+
+        $ownResponse = $controller->userData(new Request([], [], ['userId' => $readerId]));
+        $ownPayload = json_decode((string) $ownResponse->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $ownResponse->getStatusCode());
+        self::assertSame($readerId, $ownPayload['userId']);
+        self::assertSame('protected-self-reader', $ownPayload['login']);
+        self::assertSame('protected', $ownPayload['status']);
+
+        $otherResponse = $controller->userData(new Request([], [], ['userId' => $otherId]));
+        $otherPayload = json_decode((string) $otherResponse->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $otherResponse->getStatusCode());
+        self::assertSame(Translation::get(key: 'msgNoPermission'), $otherPayload['error']);
+    }
 }

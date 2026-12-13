@@ -177,14 +177,18 @@ final class UserController extends AbstractAdministrationApiController
         $target = clone $this->currentUserService;
         $target->userdata = null;
 
+        $userId = (int) $request->attributes->get(key: 'userId');
+
         // An unknown id answers alike for every caller. The copy still carries the acting user's
         // own flags when nothing loads, so it must not reach the privilege guard below.
-        if (!$target->getUserById((int) $request->attributes->get(key: 'userId'), allowBlockedUsers: true)) {
+        if (!$target->getUserById($userId, allowBlockedUsers: true)) {
             return $this->json([], Response::HTTP_OK);
         }
 
-        // A non-SuperAdmin must never be able to read a SuperAdmin or protected account.
-        if (!$this->userRights()->mayTouchAccount($this->delegator(), $target)->isAllowed()) {
+        // A non-SuperAdmin must never be able to read a SuperAdmin or protected account other than
+        // their own.
+        $delegator = $this->delegator();
+        if ($userId !== $delegator->userId && !$this->userRights()->mayTouchAccount($delegator, $target)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
