@@ -517,6 +517,11 @@ class Configuration
         return $this->layoutSettings->getCustomCss();
     }
 
+    public function getContactInformation(): string
+    {
+        return $this->layoutSettings->getContactInformation();
+    }
+
     /**
      * @throws PluginException
      */

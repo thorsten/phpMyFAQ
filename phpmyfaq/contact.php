@@ -34,11 +34,8 @@ $captcha = $container->get('phpmyfaq.captcha');
 
 $captchaHelper = $container->get('phpmyfaq.captcha.helper.captcha_helper');
 
-if ($faqConfig->get('layout.contactInformationHTML')) {
-    $contactText = html_entity_decode((string) $faqConfig->get('main.contactInformation'));
-} else {
-    $contactText = nl2br((string) $faqConfig->get('main.contactInformation'));
-}
+// Sanitized or escaped depending on layout.contactInformationHTML, safe for Twig's |raw filter
+$contactText = $faqConfig->getContactInformation();
 
 $twig = new TwigWrapper(PMF_ROOT_DIR . '/assets/templates/');
 $twigTemplate = $twig->loadTemplate('./contact.twig');
