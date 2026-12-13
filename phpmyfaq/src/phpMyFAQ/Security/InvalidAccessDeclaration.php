@@ -31,7 +31,7 @@ final class InvalidAccessDeclaration extends LogicException
     {
         return new self(sprintf(
             '%s declares no access requirement. Add exactly one of #[IsGranted], #[IsGrantedAny], '
-            . '#[Authenticated] or #[PublicAccess] from phpMyFAQ\Security\Attribute to the method or its class.',
+            . '#[Authenticated], #[SuperAdmin] or #[PublicAccess] from phpMyFAQ\Security\Attribute to the method or its class.',
             $controllerMethod,
         ));
     }

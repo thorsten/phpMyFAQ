@@ -216,6 +216,10 @@ final class PluginAdminNavigation
             return [null, sprintf('its access declaration cannot be read: %s', $throwable->getMessage())];
         }
 
+        if ($requirement->mode === AccessMode::SuperAdmin) {
+            return [null, 'the route is reserved for super admins, which no right of the plugin can express'];
+        }
+
         $names = array_map(static fn(PermissionType|PluginPermission $right): string => $right instanceof PermissionType
             ? $right->value
             : $right->rightName(), $requirement->rights);
@@ -226,7 +230,10 @@ final class PluginAdminNavigation
         return match ($requirement->mode) {
             AccessMode::AllOf => [implode('*', $names), null],
             AccessMode::AnyOf => [implode('+', $names), null],
-            default => [null, 'the route does not require the right of the entry'],
+            AccessMode::Public, AccessMode::Authenticated, AccessMode::SuperAdmin => [
+                null,
+                'the route does not require the right of the entry',
+            ],
         };
     }
 }

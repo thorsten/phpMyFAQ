@@ -48,6 +48,9 @@ final class AccessDecision
             AccessMode::Authenticated => AccessVerdict::granted(),
             AccessMode::AllOf => self::holdingAll($requirement->rights, $holds),
             AccessMode::AnyOf => self::holdingAny($requirement->rights, $holds),
+            AccessMode::SuperAdmin => $user->isSuperAdmin()
+                ? AccessVerdict::granted()
+                : AccessVerdict::forbidden('User is not a super admin.'),
         };
     }
 

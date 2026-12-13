@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\IsGrantedAny;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -20,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * inside each controller method are therefore the only barrier between a
  * zero-rights account and admin data (CWE-862). This test asserts that every
  * routed page method outside the authentication endpoints declares a right
- * (#[IsGranted], #[IsGrantedAny]) or invokes at least one permission check — a
+ * (#[IsGranted], #[IsGrantedAny], #[SuperAdmin]) or invokes at least one permission check — a
  * mere userIsAuthenticated() does not count — so a page that stops at "logged in"
  * fails CI instead of shipping.
  *
@@ -142,7 +143,7 @@ final class RouteGuardTest extends TestCase
     private function methodChecksAPermission(ReflectionMethod $method): bool
     {
         // A declared right is enforced by the AccessControlListener before the method runs.
-        foreach ([IsGranted::class, IsGrantedAny::class] as $attribute) {
+        foreach ([IsGranted::class, IsGrantedAny::class, SuperAdmin::class] as $attribute) {
             if ($method->getAttributes($attribute) !== []) {
                 return true;
             }

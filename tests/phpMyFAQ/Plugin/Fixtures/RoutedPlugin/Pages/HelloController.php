@@ -6,6 +6,7 @@ namespace phpMyFAQ\Plugin\RoutedPlugin\Pages;
 
 use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -34,5 +35,12 @@ final class HelloController
     public function adminPrefix(): Response
     {
         return new Response('adminPrefix');
+    }
+
+    #[Route(path: '/plugin/routed-plugin/super', name: 'plugin.routed-plugin.super', methods: ['GET'])]
+    #[SuperAdmin]
+    public function superAdmin(): Response
+    {
+        return new Response('superAdmin');
     }
 }

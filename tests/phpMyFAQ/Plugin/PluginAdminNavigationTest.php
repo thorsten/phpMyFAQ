@@ -14,6 +14,7 @@ use phpMyFAQ\Security\AccessRequirement;
 use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\IsGrantedAny;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -36,6 +37,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(IsGranted::class)]
 #[UsesClass(IsGrantedAny::class)]
 #[UsesClass(Authenticated::class)]
+#[UsesClass(SuperAdmin::class)]
 #[UsesClass(AdminMenuBuilder::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(VersionConstraint::class)]
@@ -83,6 +85,7 @@ final class PluginAdminNavigationTest extends TestCase
         $routes->add('plugin.demo-plugin.both', $this->adminRoute('/plugins/demo-plugin/both', 'both'));
         $routes->add('plugin.demo-plugin.open', $this->adminRoute('/plugins/demo-plugin/open', 'open'));
         $routes->add('plugin.demo-plugin.other', $this->adminRoute('/plugins/demo-plugin/other', 'other'));
+        $routes->add('plugin.demo-plugin.super', $this->adminRoute('/plugins/demo-plugin/super', 'superAdminOnly'));
         $routes->add('plugin.demo-plugin.nocontroller', new Route('/plugins/demo-plugin/nocontroller'));
         $routes->add('plugin.demo-plugin.shadow', $this->adminRoute('/configuration'));
         $routes->add('plugin.demo-plugin.api', $this->adminRoute('/api/plugins/demo-plugin/x'));
@@ -154,6 +157,7 @@ final class PluginAdminNavigationTest extends TestCase
         yield 'route without a controller to read the access from' => ['plugin.demo-plugin.nocontroller'];
         yield 'route open to every logged-in user' => ['plugin.demo-plugin.open'];
         yield 'route that requires another right of the plugin' => ['plugin.demo-plugin.other'];
+        yield 'route reserved for super admins' => ['plugin.demo-plugin.super'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('routesThePluginDidNotRegisterInTheAdminContext')]
@@ -170,6 +174,20 @@ final class PluginAdminNavigationTest extends TestCase
         self::assertSame([], $entries);
         self::assertTrue($handler->hasRecordThatContains($routeName, Level::Warning));
         self::assertTrue($handler->hasRecordThatContains('DemoPlugin', Level::Warning));
+    }
+
+    public function testARouteReservedForSuperAdminsIsHiddenAndTheLogSaysWhy(): void
+    {
+        $handler = new TestHandler();
+
+        $entries = PluginAdminNavigation::entries(
+            $this->registrations($this->entry('plugin.demo-plugin.super')),
+            $this->routes(),
+            new Logger('test', [$handler]),
+        );
+
+        self::assertSame([], $entries);
+        self::assertTrue($handler->hasRecordThatContains('reserved for super admins', Level::Warning));
     }
 
     public function testAPluginWithoutAdminControllersShowsNothing(): void
@@ -306,5 +324,11 @@ final class AdminNavigationFixtureController
     public function other(): Response
     {
         return new Response('other');
+    }
+
+    #[SuperAdmin]
+    public function superAdminOnly(): Response
+    {
+        return new Response('superAdminOnly');
     }
 }

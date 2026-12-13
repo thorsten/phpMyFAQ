@@ -542,13 +542,18 @@ You can now make a pull request on the phpMyFAQ GitHub repository.
 
 Every routed controller method declares who may call it with exactly one attribute from
 `phpMyFAQ\Security\Attribute`:
-`#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
+`#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]`, `#[SuperAdmin]` or
 `#[PublicAccess]`. A route without one is refused with 403 and fails
-`tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
-`#[Authenticated]` route also has to be added to `public-routes.txt` /
-`authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
+`tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]`, `#[Authenticated]`
+or `#[SuperAdmin]` route also has to be added to `public-routes.txt` /
+`authenticated-only-routes.txt` / `super-admin-routes.txt` next to that test. Do not check the route's right with a call
 in the method body; the only access checks that belong there are the object check described in
 the next section and `userMay()` for single data elements.
+
+`#[SuperAdmin]` admits only a logged-in user whose super admin flag is set. No right and no group
+membership can replace the flag; a guest is answered like on any protected route (401 or the login
+page), a logged-in user who is not a super admin with 403. A plugin route may carry it in the admin
+and admin API contexts only.
 
 ### 12.6.13 Object access
 

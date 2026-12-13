@@ -32,7 +32,8 @@ use Throwable;
  * path lies below the plugin prefix of the context, it neither widens nor redirects matching (no
  * host, schemes, condition, compiler class, reserved defaults or reserved placeholders), and it
  * requires core rights or the rights its own plugin registered. #[PublicAccess] is refused under
- * the admin and admin API entry points.
+ * the admin and admin API entry points; #[SuperAdmin] is refused under the public and API entry
+ * points, where a route is no part of the administration.
  */
 final readonly class PluginRouteRules
 {
@@ -169,6 +170,13 @@ final readonly class PluginRouteRules
 
     private function accessViolation(AccessRequirement $requirement): ?string
     {
+        if (
+            $requirement->mode === AccessMode::SuperAdmin
+            && !in_array($this->context, [RouteContext::Admin, RouteContext::AdminApi], strict: true)
+        ) {
+            return '#[SuperAdmin] is only allowed in the admin and admin API contexts';
+        }
+
         if (
             $requirement->mode === AccessMode::Public
             && in_array($this->context, [RouteContext::Admin, RouteContext::AdminApi], strict: true)

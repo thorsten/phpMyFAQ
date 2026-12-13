@@ -12,6 +12,7 @@ use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 
 /**
  * One method per declaration the access control has to tell apart.
@@ -86,5 +87,25 @@ final class DeclaredFixtureController
     public function grantWithoutRight(): string
     {
         return 'grantWithoutRight';
+    }
+
+    #[SuperAdmin]
+    public function superAdminOnly(): string
+    {
+        return 'superAdminOnly';
+    }
+
+    #[SuperAdmin]
+    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
+    public function superAdminAndRight(): string
+    {
+        return 'superAdminAndRight';
+    }
+
+    #[SuperAdmin]
+    #[PublicAccess]
+    public function superAdminAndPublic(): string
+    {
+        return 'superAdminAndPublic';
     }
 }

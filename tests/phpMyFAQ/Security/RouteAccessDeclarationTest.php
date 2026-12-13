@@ -39,7 +39,8 @@ final class RouteAccessDeclarationTest extends TestCase
             $undeclared,
             sprintf(
                 'These routed controller methods declare no valid access requirement. Add #[IsGranted], '
-                . "#[IsGrantedAny], #[Authenticated] or #[PublicAccess] from phpMyFAQ\\Security\\Attribute:\n%s",
+                . '#[IsGrantedAny], #[Authenticated], #[SuperAdmin] or #[PublicAccess] from '
+                . "phpMyFAQ\\Security\\Attribute:\n%s",
                 self::asPhpList($undeclared),
             ),
         );
@@ -61,6 +62,16 @@ final class RouteAccessDeclarationTest extends TestCase
             self::methodsWithMode(AccessMode::Authenticated),
             'A route needs a login but no right only when it is listed in '
             . 'tests/phpMyFAQ/Security/authenticated-only-routes.txt.',
+        );
+    }
+
+    public function testSuperAdminRoutesAreTheReviewedOnes(): void
+    {
+        self::assertSame(
+            self::expectedList('super-admin-routes.txt'),
+            self::methodsWithMode(AccessMode::SuperAdmin),
+            'A route is reserved for super admins only when it is listed in '
+            . 'tests/phpMyFAQ/Security/super-admin-routes.txt.',
         );
     }
 

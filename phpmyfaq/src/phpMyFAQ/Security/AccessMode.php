@@ -32,4 +32,7 @@ enum AccessMode
 
     /** Logged in and holding at least one listed right. */
     case AnyOf;
+
+    /** Logged in and a super admin; no right can replace this. */
+    case SuperAdmin;
 }

@@ -113,6 +113,7 @@ final class PluginRoutesTest extends TestCase
                 'plugin.routed-plugin.first',
                 'plugin.routed-plugin.home',
                 'plugin.routed-plugin.settings',
+                'plugin.routed-plugin.super',
             ],
             $this->namesOf($routes),
         );
@@ -198,6 +199,22 @@ final class PluginRoutesTest extends TestCase
         $this->assertWarned('"plugin.routed-plugin.admin-prefix"', 'its path must');
     }
 
+    public function testPublicContextRefusesASuperAdminRoute(): void
+    {
+        $routes = $this->collect($this->routedPlugin(), RouteContext::PublicPages);
+
+        self::assertNotContains('plugin.routed-plugin.super', $this->namesOf($routes));
+        $this->assertWarned('"plugin.routed-plugin.super"', '#[SuperAdmin]');
+    }
+
+    public function testApiContextRefusesASuperAdminRoute(): void
+    {
+        $routes = $this->collect($this->routedPlugin(), RouteContext::Api);
+
+        self::assertNotContains('plugin.routed-plugin.api.super', $this->namesOf($routes));
+        $this->assertWarned('"plugin.routed-plugin.api.super"', '#[SuperAdmin]');
+    }
+
     public function testApiContextKeepsItsRoute(): void
     {
         $routes = $this->collect($this->routedPlugin(), RouteContext::Api);
@@ -209,7 +226,10 @@ final class PluginRoutesTest extends TestCase
     {
         $routes = $this->collect($this->routedPlugin(), RouteContext::AdminApi);
 
-        self::assertSame(['plugin.routed-plugin.admin-api.status'], $this->namesOf($routes));
+        self::assertSame(
+            ['plugin.routed-plugin.admin-api.status', 'plugin.routed-plugin.admin-api.super'],
+            $this->namesOf($routes),
+        );
         $this->assertWarned('"plugin.routed-plugin.admin-api.open"', '#[PublicAccess]');
     }
 

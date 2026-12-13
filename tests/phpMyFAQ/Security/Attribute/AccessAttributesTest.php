@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PublicAccess::class)]
 #[CoversClass(Authenticated::class)]
+#[CoversClass(SuperAdmin::class)]
 #[CoversClass(IsGranted::class)]
 #[CoversClass(IsGrantedAny::class)]
 #[CoversClass(ApiToken::class)]
@@ -32,6 +33,14 @@ final class AccessAttributesTest extends TestCase
         $attribute = new Authenticated();
 
         self::assertSame(AccessMode::Authenticated, $attribute->mode());
+        self::assertSame([], $attribute->rights());
+    }
+
+    public function testSuperAdminNeedsNoRight(): void
+    {
+        $attribute = new SuperAdmin();
+
+        self::assertSame(AccessMode::SuperAdmin, $attribute->mode());
         self::assertSame([], $attribute->rights());
     }
 

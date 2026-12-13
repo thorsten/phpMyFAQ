@@ -7,6 +7,7 @@ namespace phpMyFAQ\Plugin\RoutedPlugin\AdminApi;
 use phpMyFAQ\Plugin\PluginPermission;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -29,5 +30,12 @@ final class StatusController
     public function open(): Response
     {
         return new JsonResponse(['open' => true]);
+    }
+
+    #[Route(path: '/plugins/routed-plugin/super', name: 'plugin.routed-plugin.admin-api.super', methods: ['GET'])]
+    #[SuperAdmin]
+    public function superAdmin(): Response
+    {
+        return new Response('superAdmin');
     }
 }

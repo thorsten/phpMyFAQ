@@ -306,11 +306,10 @@ abstract class AbstractAdministrationController extends AbstractController
             );
         }
 
-        $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
-            PermissionType::CONFIGURATION_EDIT->value,
-            'msgPlugins',
-            'plugins',
-        );
+        // The plugin pages are reserved for super admins: no right opens them.
+        if ($this->currentUser->isSuperAdmin()) {
+            $secLevelEntries['config'] .= $adminHelper->addMenuEntry('', 'msgPlugins', 'plugins', checkPerm: false);
+        }
         if ($this->configuration->get(item: 'search.enableElasticsearch')) {
             $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
                 PermissionType::CONFIGURATION_EDIT->value,

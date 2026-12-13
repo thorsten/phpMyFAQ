@@ -128,4 +128,26 @@ final class AccessRequirementTest extends TestCase
             self::assertInstanceOf(InvalidArgumentException::class, $exception->getPrevious());
         }
     }
+
+    public function testSuperAdminIsRead(): void
+    {
+        $requirement = AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'superAdminOnly');
+
+        self::assertSame(AccessMode::SuperAdmin, $requirement->mode);
+        self::assertSame([], $requirement->rights);
+    }
+
+    public function testSuperAdminTogetherWithARightIsAmbiguous(): void
+    {
+        $this->expectException(InvalidAccessDeclaration::class);
+        $this->expectExceptionMessage('SuperAdmin');
+        AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'superAdminAndRight');
+    }
+
+    public function testSuperAdminTogetherWithPublicAccessIsAmbiguous(): void
+    {
+        $this->expectException(InvalidAccessDeclaration::class);
+        $this->expectExceptionMessage('SuperAdmin');
+        AccessRequirement::ofControllerMethod(DeclaredFixtureController::class, 'superAdminAndPublic');
+    }
 }

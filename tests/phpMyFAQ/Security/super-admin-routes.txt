@@ -1,0 +1,1 @@
+phpMyFAQ\Controller\Administration\PluginController::index

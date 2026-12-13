@@ -128,6 +128,8 @@ final class PluginRouteRequestTest extends TestCase
         $user->perm = $this->permission;
         $user->method('isLoggedIn')->willReturn($userId !== null);
         $user->method('getUserId')->willReturn($userId ?? -1);
+        // User 1 is the super admin of the test database
+        $user->method('isSuperAdmin')->willReturn($userId === 1);
 
         return $user;
     }
@@ -162,6 +164,33 @@ final class PluginRouteRequestTest extends TestCase
         self::assertSame(
             Response::HTTP_OK,
             $this->request(RouteContext::Admin, '/plugins/routed-plugin/settings', 1)->getStatusCode(),
+        );
+    }
+
+    public function testASuperAdminRouteAdmitsOnlyASuperAdmin(): void
+    {
+        $this->permission->addRight(['name' => self::RIGHT, 'description' => 'Manage']);
+        self::assertTrue($this->permission->grantUserRight($this->userId, $this->permission->getRightId(self::RIGHT)));
+
+        self::assertSame(
+            Response::HTTP_FOUND,
+            $this->request(RouteContext::Admin, '/plugins/routed-plugin/super', null)->getStatusCode(),
+        );
+        self::assertSame(
+            Response::HTTP_FORBIDDEN,
+            $this->request(RouteContext::Admin, '/plugins/routed-plugin/super', $this->userId)->getStatusCode(),
+        );
+        self::assertSame(
+            'superAdmin',
+            $this->request(RouteContext::Admin, '/plugins/routed-plugin/super', 1)->getContent(),
+        );
+    }
+
+    public function testASuperAdminRouteIsNotRegisteredInThePublicContext(): void
+    {
+        self::assertSame(
+            Response::HTTP_NOT_FOUND,
+            $this->request(RouteContext::PublicPages, '/plugin/routed-plugin/super', 1)->getStatusCode(),
         );
     }
 

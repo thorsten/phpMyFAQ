@@ -289,11 +289,11 @@ To add a new route:
 2. Add the #[Route] attribute to your controller method. Path parameters in curly braces
    (`/faq/{categoryId}/{faqId}`) are injected as typed method arguments (`int $categoryId, int $faqId`).
 3. Declare who may call it with exactly one attribute from `phpMyFAQ\Security\Attribute`:
-   `#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]` or
+   `#[IsGranted(PermissionType::X)]`, `#[IsGrantedAny(...)]`, `#[Authenticated]`, `#[SuperAdmin]` or
    `#[PublicAccess]`. A route without one is refused with 403 and fails
-   `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]` or
-   `#[Authenticated]` route also has to be added to `public-routes.txt` /
-   `authenticated-only-routes.txt` next to that test. Do not check the route's right with a call
+   `tests/phpMyFAQ/Security/RouteAccessDeclarationTest.php`. A `#[PublicAccess]`, `#[Authenticated]`
+   or `#[SuperAdmin]` route also has to be added to `public-routes.txt` /
+   `authenticated-only-routes.txt` / `super-admin-routes.txt` next to that test. Do not check the route's right with a call
    in the method body; the only access checks that belong there are the object check of step 4
    and `userMay()` for single data elements.
 4. If the route acts on an FAQ, a category or an attachment, ask in the method body whether the

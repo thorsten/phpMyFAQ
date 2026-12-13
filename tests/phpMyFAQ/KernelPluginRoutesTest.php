@@ -143,10 +143,14 @@ final class KernelPluginRoutesTest extends TestCase
                 'plugin.routed-plugin.first',
                 'plugin.routed-plugin.home',
                 'plugin.routed-plugin.settings',
+                'plugin.routed-plugin.super',
             ],
         ];
         yield 'api' => ['api', ['plugin.routed-plugin.api.status']];
-        yield 'admin api' => ['admin-api', ['plugin.routed-plugin.admin-api.status']];
+        yield 'admin api' => [
+            'admin-api',
+            ['plugin.routed-plugin.admin-api.status', 'plugin.routed-plugin.admin-api.super'],
+        ];
     }
 
     /**

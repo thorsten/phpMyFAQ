@@ -20,10 +20,9 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
-use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Plugin\PluginCatalogue;
 use phpMyFAQ\Plugin\PluginRegistryUnreadable;
-use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -43,7 +42,7 @@ final class PluginController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/plugins', name: 'admin.configuration.plugins', methods: ['GET'])]
-    #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
+    #[SuperAdmin]
     public function index(Request $request): Response
     {
         try {

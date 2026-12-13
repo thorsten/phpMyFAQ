@@ -10,6 +10,7 @@ use phpMyFAQ\Security\Attribute\Authenticated;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Security\Attribute\SuperAdmin;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -298,5 +299,12 @@ final class SettingsController
     public function helper(): string
     {
         return 'helper';
+    }
+
+    #[Route(path: '/plugins/routed-plugin/super', name: 'plugin.routed-plugin.super', methods: ['GET'])]
+    #[SuperAdmin]
+    public function superAdmin(): Response
+    {
+        return new Response('superAdmin');
     }
 }
