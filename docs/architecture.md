@@ -285,6 +285,22 @@ classDiagram
 > The native `Mysqli`, `Pgsql`, `Sqlite3`, and `Sqlsrv` drivers are deprecated in
 > favor of the PDO variants and scheduled for removal in phpMyFAQ 5.0.
 
+### Planned for phpMyFAQ 5.0: transactions
+
+`DatabaseDriver` has no transactions: the native drivers cannot offer them in a uniform way, so
+they come with phpMyFAQ 5.0, once only the PDO drivers are left. Until then a write that spans
+several statements orders them so that every partial state is the safer one, and reports a
+failure instead of rolling back. The following work waits for transactions:
+
+- replacing the rights of an account or a group atomically
+  (`UserRightsDelegation::replaceUserRights()`, `GroupRightsDelegation::replaceGroupRights()`),
+- deleting a group with a rollback (`MediumPermission::deleteGroup()` deletes the rights first and
+  the group row last instead),
+- judging and writing a member change or a group deletion against a member list that cannot change
+  in between (`GroupRightsDelegation::replaceGroupMembers()`, `::deleteGroup()`),
+- closing the gap between the check and the insert in `MediumPermission::addToGroup()`, through
+  which a membership can survive the deletion of its group.
+
 ---
 
 ## 13.4 Authentication, User and Permission
