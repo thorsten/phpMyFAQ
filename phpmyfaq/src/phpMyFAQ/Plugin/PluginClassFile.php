@@ -39,6 +39,23 @@ final readonly class PluginClassFile
 
     private const array CLASS_MODIFIERS = [T_FINAL, T_ABSTRACT, T_READONLY];
 
+    /** The tokens of a declare value: an integer or a string literal. */
+    private const array DECLARE_VALUES = [T_LNUMBER, T_CONSTANT_ENCAPSED_STRING];
+
+    /** The tokens between "use" and ";" of an import, grouped ones included. */
+    private const array USE_PARTS = [
+        T_STRING,
+        T_NAME_QUALIFIED,
+        T_NAME_FULLY_QUALIFIED,
+        T_NS_SEPARATOR,
+        T_AS,
+        T_FUNCTION,
+        T_CONST,
+        44, // ","
+        123, // "{"
+        125, // "}"
+    ];
+
     private const array CLASS_HEADER = [
         T_EXTENDS,
         T_IMPLEMENTS,
@@ -85,12 +102,20 @@ final readonly class PluginClassFile
     private function check(): ?string
     {
         $position = $this->skipDeclares(0);
+        if (is_string($position)) {
+            return $position;
+        }
+
         $position = $this->expectNamespace($position);
         if (is_string($position)) {
             return $position;
         }
 
         $position = $this->skipUses($position);
+        if (is_string($position)) {
+            return $position;
+        }
+
         $position = $this->expectClass($position);
         if (is_string($position)) {
             return $position;
@@ -104,16 +129,34 @@ final readonly class PluginClassFile
         return self::unexpected($rest[0], 'after the class');
     }
 
-    private function skipDeclares(int $position): int
+    /**
+     * Accepts only "declare(name=literal, ...);". Any other form has a body: a statement, a block or
+     * the alternative syntax up to enddeclare, and that body is code.
+     */
+    private function skipDeclares(int $position): int|string
     {
         while ($this->at($position)?->is(T_DECLARE) === true) {
-            $end = $this->find($position, ';');
-            if ($end === null || $this->find($position, '{', $end) !== null) {
-                // A declare block is code; the namespace check below refuses it
-                return $position;
+            $index = $position + 1;
+            $shape = $this->id($index) === ord('(');
+            while ($shape) {
+                $shape =
+                    $this->at($index + 1)?->is(T_STRING) === true
+                    && $this->id($index + 2) === ord('=')
+                    && $this->at($index + 3)?->is(self::DECLARE_VALUES) === true;
+                $index += 4;
+                if ($this->id($index) !== ord(',')) {
+                    break;
+                }
             }
 
-            $position = $end + 1;
+            if (!$shape || $this->id($index) !== ord(')') || $this->id($index + 1) !== ord(';')) {
+                return sprintf(
+                    'its declare statement on line %d is not of the form "declare(name=literal);"',
+                    $this->tokens[$position]->line,
+                );
+            }
+
+            $position = $index + 2;
         }
 
         return $position;
@@ -125,7 +168,7 @@ final readonly class PluginClassFile
         if (
             $this->at($position)?->is(T_NAMESPACE) !== true
             || $name?->is([T_STRING, T_NAME_QUALIFIED]) !== true
-            || $this->at($position + 2)?->text !== ';'
+            || $this->id($position + 2) !== ord(';')
         ) {
             return sprintf('it does not declare the namespace "%s" as its first statement', $this->namespace);
         }
@@ -137,15 +180,27 @@ final readonly class PluginClassFile
         return $position + 3;
     }
 
-    private function skipUses(int $position): int
+    /**
+     * Accepts only imports: between "use" and ";" nothing but names, "as", "function", "const",
+     * commas and the braces of a grouped import. A close tag also ends a statement, so code could
+     * follow it before the next ";".
+     */
+    private function skipUses(int $position): int|string
     {
         while ($this->at($position)?->is(T_USE) === true) {
-            $end = $this->find($position, ';');
-            if ($end === null) {
-                return $position;
+            $index = $position + 1;
+            while ($this->at($index)?->is(self::USE_PARTS) === true) {
+                $index++;
             }
 
-            $position = $end + 1;
+            if ($this->id($index) !== ord(';')) {
+                return sprintf(
+                    'its use statement on line %d holds something other than names',
+                    $this->tokens[$position]->line,
+                );
+            }
+
+            $position = $index + 1;
         }
 
         return $position;
@@ -179,11 +234,11 @@ final readonly class PluginClassFile
         }
 
         $position += 2;
-        while ($this->at($position)?->is(self::CLASS_HEADER) === true || $this->at($position)?->text === ',') {
+        while ($this->at($position)?->is(self::CLASS_HEADER) === true || $this->id($position) === ord(',')) {
             $position++;
         }
 
-        $end = $this->at($position)?->text === '{' ? $this->closing($position, '{', '}') : null;
+        $end = $this->id($position) === ord('{') ? $this->closing($position, '{', '}') : null;
 
         return $end === null ? sprintf('the body of the class "%s" is not closed', $this->class) : $end + 1;
     }
@@ -194,41 +249,34 @@ final readonly class PluginClassFile
     }
 
     /**
-     * The position of the first token with the text at or after $position (and before $before).
+     * The token id at the position, or 0 past the end. A one-character token has the code of its
+     * character as id; a token that merely holds such a character (inline HTML "}", a string
+     * part "{") has another id, so it is never taken for it.
      */
-    private function find(int $position, string $text, ?int $before = null): ?int
+    private function id(int $position): int
     {
-        $limit = $before ?? count($this->tokens);
-        for ($index = $position; $index < $limit; $index++) {
-            if ($this->tokens[$index]->text === $text) {
-                return $index;
-            }
-        }
-
-        return null;
+        return $this->at($position)->id ?? 0;
     }
 
     /**
      * The position of the token that closes the bracket opened at $position. "#[" opens a square
-     * bracket, "{$" and "${" in strings open a curly one.
+     * bracket, "{$" and "${" in strings open a curly one. Brackets are matched by token id only.
      */
     private function closing(int $position, string $open, string $close): ?int
     {
+        $opening = match ($open) {
+            '[' => [ord('['), T_ATTRIBUTE],
+            default => [ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES],
+        };
         $depth = 0;
         $count = count($this->tokens);
         for ($index = $position; $index < $count; $index++) {
-            $token = $this->tokens[$index];
-            $text = $token->text;
-            // T_CURLY_OPEN ("{$") has the text "{" and is counted by it
-            if (
-                $text === $open
-                || $open === '[' && $token->is(T_ATTRIBUTE)
-                || $open === '{' && $token->is(T_DOLLAR_OPEN_CURLY_BRACES)
-            ) {
+            $id = $this->tokens[$index]->id;
+            if (in_array($id, $opening, strict: true)) {
                 $depth++;
             }
 
-            if ($text === $close && --$depth === 0) {
+            if ($id === ord($close) && --$depth === 0) {
                 return $index;
             }
         }

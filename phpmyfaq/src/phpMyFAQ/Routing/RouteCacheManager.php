@@ -189,7 +189,12 @@ class RouteCacheManager
 
         $content .= PHP_EOL . 'return $routes;' . PHP_EOL;
 
-        $temporaryFile = $cacheFile . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        // Without randomness for a unique name the routes stay uncached
+        $temporaryFile = self::quietly(static fn(): string => $cacheFile . '.' . bin2hex(random_bytes(8)) . '.tmp');
+        if (!is_string($temporaryFile)) {
+            return;
+        }
+
         $written = self::quietly(
             static fn(): bool => (
                 file_put_contents($temporaryFile, $content) === strlen($content)

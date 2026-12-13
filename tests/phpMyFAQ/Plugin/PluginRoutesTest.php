@@ -227,6 +227,15 @@ final class PluginRoutesTest extends TestCase
         self::assertCount(0, $this->collect(['RoutedPlugin' => $only], RouteContext::Api));
     }
 
+    public function testRegistrationsOfNeverThrowsEvenWhenTheLoggerCannotBeHad(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getPluginManager')->willThrowException(new \RuntimeException('no plugin manager'));
+        $configuration->method('getLogger')->willThrowException(new \RuntimeException('no logger'));
+
+        self::assertSame([], PluginRoutes::registrationsOf($configuration));
+    }
+
     public function testWithoutPluginsNothingIsCollected(): void
     {
         self::assertCount(0, $this->collect([], RouteContext::Admin));
@@ -553,6 +562,16 @@ final class PluginRoutesTest extends TestCase
             'ExtraController.php',
             '<?php namespace {NAMESPACE}; interface ExtraController {}',
             'code outside the class declaration: "interface"',
+        ];
+        yield 'declare with a statement as its body' => [
+            'ExtraController.php',
+            "<?php declare(ticks=1) echo 'loaded'; namespace {NAMESPACE}; final class ExtraController {}",
+            'its declare statement on line 1 is not of the form',
+        ];
+        yield 'close tag ending a use' => [
+            'ExtraController.php',
+            "<?php namespace {NAMESPACE}; use A\\B ?><?php echo 'loaded'; final class ExtraController {}",
+            'its use statement on line 1 holds something other than names',
         ];
         yield 'oversized file' => [
             'ExtraController.php',

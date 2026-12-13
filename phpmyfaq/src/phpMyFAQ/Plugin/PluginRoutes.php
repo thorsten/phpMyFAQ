@@ -81,13 +81,26 @@ final readonly class PluginRoutes
         try {
             return $configuration->getPluginManager()->registrations();
         } catch (Throwable $throwable) {
-            new NonThrowingLogger($configuration->getLogger())->error(
-                sprintf('The routes of the active plugins were not loaded: %s', $throwable->getMessage()),
-                ['exception' => $throwable],
-            );
+            self::reportUnloadedRoutes($configuration, $throwable);
 
             return [];
         }
+    }
+
+    /**
+     * Logs why the plugin routes are missing; a configuration without a logger leaves it unlogged.
+     */
+    private static function reportUnloadedRoutes(Configuration $configuration, Throwable $cause): void
+    {
+        try {
+            $logger = new NonThrowingLogger($configuration->getLogger());
+        } catch (Throwable) {
+            return;
+        }
+
+        $logger->error(sprintf('The routes of the active plugins were not loaded: %s', $cause->getMessage()), [
+            'exception' => $cause,
+        ]);
     }
 
     public static function pathPrefix(string $slug, RouteContext $context): string
