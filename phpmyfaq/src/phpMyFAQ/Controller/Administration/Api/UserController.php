@@ -225,10 +225,7 @@ final class UserController extends AbstractAdministrationApiController
         $currentUser->getUserById((int) $userId, allowBlockedUsers: true);
 
         // A non-SuperAdmin must never be able to read a SuperAdmin or protected account's rights.
-        if (
-            !$this->currentUser->isSuperAdmin()
-            && ($currentUser->isSuperAdmin() || $currentUser->getStatus() === 'protected')
-        ) {
+        if (!$this->userRights()->mayTouchAccount($this->delegator(), $currentUser)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -416,7 +413,7 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         $superAdminIds = User::getSuperAdminIds($this->configuration);
-        if ($currentUser->getStatus() === 'protected' || in_array($userId, $superAdminIds, strict: true)) {
+        if (strtolower($currentUser->getStatus()) === 'protected' || in_array($userId, $superAdminIds, strict: true)) {
             return $this->json([
                 'error' => Translation::get(key: 'ad_user_error_protectedAccount'),
             ], Response::HTTP_BAD_REQUEST);
