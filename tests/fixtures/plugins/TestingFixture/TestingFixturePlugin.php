@@ -7,6 +7,7 @@ namespace phpMyFAQ\Plugin\TestingFixture;
 use phpMyFAQ\Plugin\Plugin;
 use phpMyFAQ\Plugin\PluginEvent;
 use phpMyFAQ\Plugin\PluginRegistrar;
+use phpMyFAQ\Plugin\TemplateExtensionPoint;
 use phpMyFAQ\Plugin\TemplateExtensionSubscriber;
 use RuntimeException;
 
@@ -23,7 +24,10 @@ final class TestingFixturePlugin implements Plugin, TemplateExtensionSubscriber
 
     public static function getSubscribedEvents(): array
     {
-        return ['testing.point' => 'onPoint', 'testing.throws' => 'onThrows'];
+        return [
+            TemplateExtensionPoint::PageFooter->value => 'onPoint',
+            TemplateExtensionPoint::PageHeader->value => 'onThrows',
+        ];
     }
 
     public function onPoint(PluginEvent $event): void

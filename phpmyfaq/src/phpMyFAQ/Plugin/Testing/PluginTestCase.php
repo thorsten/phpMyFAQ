@@ -19,15 +19,18 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin\Testing;
 
+use Closure;
 use phpMyFAQ\Event\DomainEvent;
 use phpMyFAQ\Plugin\Plugin;
 use phpMyFAQ\Plugin\PluginEvent;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginRegistrar;
 use phpMyFAQ\Plugin\PluginRegistrations;
+use phpMyFAQ\Plugin\PluginSubscriberWiring;
 use phpMyFAQ\Plugin\TemplateExtensionSubscriber;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use UnexpectedValueException;
 
 /**
  * Plugin classes are loaded WITHOUT the integrity gate of PluginLoader: a plugin author does not
@@ -35,7 +38,17 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
  * only in this class, which production code never loads; installing and activating a plugin still
  * verifies every file. Run `phpmyfaq:plugin:hash` before you ship.
  *
- * An exception thrown by a listener is not caught and fails the test; in production it is logged.
+ * Subscribers are validated by the rules of production (PluginSubscriberWiring::declaredListeners()):
+ * a subscriber that production refuses, such as a template extension subscriber listening to a name
+ * that is no TemplateExtensionPoint, fails the test with the refusal text of production.
+ *
+ * Remaining differences from production: an exception thrown by a listener is not caught and fails
+ * the test (production logs it); listeners of an AsynchronousSubscriber run inline (production queues
+ * them); the output of a listener is not discarded (production wraps listeners in PluginOutput::discard()).
+ *
+ * The class loader of the plugin is registered on the first call of registrations() and removed in
+ * tearDown(): a test that overrides tearDown() has to call parent::tearDown().
+ *
  * PHPUnit is a development dependency: nothing in the application references this class.
  */
 abstract class PluginTestCase extends TestCase
@@ -45,6 +58,18 @@ abstract class PluginTestCase extends TestCase
     private ?InMemoryPluginContext $context = null;
 
     private ?PluginRegistrations $registrations = null;
+
+    private ?Closure $autoloader = null;
+
+    protected function tearDown(): void
+    {
+        if ($this->autoloader instanceof Closure) {
+            spl_autoload_unregister($this->autoloader);
+            $this->autoloader = null;
+        }
+
+        parent::tearDown();
+    }
 
     /** Absolute path of the plugin.json under test. */
     abstract protected function manifestFile(): string;
@@ -68,7 +93,7 @@ abstract class PluginTestCase extends TestCase
         }
 
         $manifest = $this->manifest();
-        self::autoload($manifest);
+        $this->autoload($manifest);
 
         $entry = $manifest->entry;
         self::assertTrue(
@@ -80,7 +105,10 @@ abstract class PluginTestCase extends TestCase
         /* @mago-expect analysis:unsafe-instantiation - the manifest guarantees a class-string<Plugin> */
         new $entry()->register($registrar);
 
-        return $this->registrations = $registrar->registrations();
+        $registrations = $registrar->registrations();
+        $this->refuseWhatProductionRefuses($registrations);
+
+        return $this->registrations = $registrations;
     }
 
     /** What `{{ phpMyFAQPlugin($name, $data) }}` renders with only this plugin loaded. */
@@ -98,6 +126,26 @@ abstract class PluginTestCase extends TestCase
         $this->dispatcher(template: false)->dispatch($event, $event->name());
     }
 
+    /** @throws \PHPUnit\Framework\AssertionFailedError when production would not add a subscriber */
+    private function refuseWhatProductionRefuses(PluginRegistrations $registrations): void
+    {
+        foreach ($registrations->subscribers as $subscriber) {
+            try {
+                PluginSubscriberWiring::declaredListeners(
+                    $subscriber,
+                    $subscriber instanceof TemplateExtensionSubscriber,
+                );
+            } catch (UnexpectedValueException $unexpectedValueException) {
+                self::fail(sprintf(
+                    'The subscriber %s of plugin "%s" would not be added: %s',
+                    $subscriber::class,
+                    $registrations->manifest->slug(),
+                    $unexpectedValueException->getMessage(),
+                ));
+            }
+        }
+    }
+
     /** As phpMyFAQ does: template extension subscribers and domain subscribers are wired apart. */
     private function dispatcher(bool $template): EventDispatcher
     {
@@ -107,28 +155,40 @@ abstract class PluginTestCase extends TestCase
                 continue;
             }
 
-            $eventDispatcher->addSubscriber($subscriber);
+            foreach (PluginSubscriberWiring::declaredListeners($subscriber, $template) as [$name, $method, $priority]) {
+                $eventDispatcher->addListener($name, [$subscriber, $method], $priority);
+            }
         }
 
         return $eventDispatcher;
     }
 
     /** Maps the namespace of the entry class to the plugin directory, as the plugin loader does. */
-    private static function autoload(PluginManifest $manifest): void
+    private function autoload(PluginManifest $manifest): void
     {
+        if ($this->autoloader instanceof Closure) {
+            return;
+        }
+
         $prefix = $manifest->namespacePrefix();
         $directory = $manifest->directory;
 
-        spl_autoload_register(static function (string $class) use ($prefix, $directory): void {
+        $this->autoloader = static function (string $class) use ($prefix, $directory): void {
             if (!str_starts_with($class, $prefix)) {
                 return;
             }
 
-            $file =
-                $directory . '/' . str_replace('\\', replace: '/', subject: substr($class, strlen($prefix))) . '.php';
+            // Only plain class names: no empty, "." or ".." segment, no "/", so no path leaves the directory
+            $relative = substr($class, strlen($prefix));
+            if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*$/D', $relative) !== 1) {
+                return;
+            }
+
+            $file = $directory . '/' . str_replace('\\', replace: '/', subject: $relative) . '.php';
             if (is_file($file)) {
                 require_once $file;
             }
-        });
+        };
+        spl_autoload_register($this->autoloader);
     }
 }

@@ -14,11 +14,7 @@ final class HappenedSubscriber implements EventSubscriberInterface
 
     public static function getSubscribedEvents(): array
     {
-        return [
-            'testing.happened' => 'onHappened',
-            // A domain subscriber is never asked for a template extension point.
-            'testing.point' => 'onHappened',
-        ];
+        return ['testing.happened' => 'onHappened'];
     }
 
     public function onHappened(object $event): void

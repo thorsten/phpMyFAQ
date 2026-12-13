@@ -8,7 +8,7 @@
   "requires": {},
   "capabilities": ["subscribers"],
   "files": {
-    "HappenedSubscriber.php": "sha256:875a874d88689f8f2157f5d826fd089c65f8ce9b637913c43a4e09f9a2b5249c",
-    "TestingFixturePlugin.php": "sha256:71d3bad4f72b4618f8fd2c2e893b916e101579a680ee14ae3c348b53addec284"
+    "HappenedSubscriber.php": "sha256:2a356dc151fe9d361cc93f0f1ad18b6dfd0a2e1ed234920364316069a197ce93",
+    "TestingFixturePlugin.php": "sha256:14ea1d4232cdb1cebc7dc0d60184320a7e60430d2d5a04d500c88538a87197fb"
   }
 }

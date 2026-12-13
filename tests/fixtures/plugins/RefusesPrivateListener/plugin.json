@@ -1,0 +1,13 @@
+{
+  "name": "RefusesPrivateListener",
+  "version": "1.0.0",
+  "description": "Fixture: a subscriber that is refused.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\RefusesPrivateListener\\RefusesPrivateListenerPlugin",
+  "requires": {},
+  "capabilities": ["subscribers"],
+  "files": {
+    "RefusesPrivateListenerPlugin.php": "sha256:f5c33385404e099ea582959cad4d7026b3ed37f6482154db380414fafb4ade60"
+  }
+}

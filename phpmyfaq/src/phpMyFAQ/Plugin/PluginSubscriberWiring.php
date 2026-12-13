@@ -144,10 +144,12 @@ final readonly class PluginSubscriberWiring
      * Reads and validates getSubscribedEvents(). It accepts the three shapes of Symfony:
      * 'event' => 'method', 'event' => ['method', priority], 'event' => [['method', priority], ...].
      *
+     * Public so that the test utilities of plugin authors apply the very same rules.
+     *
      * @return list<array{string, string, int}> event name, method, priority
      * @throws UnexpectedValueException when anything of the declaration is not usable
      */
-    private static function declaredListeners(EventSubscriberInterface $subscriber, bool $template): array
+    public static function declaredListeners(EventSubscriberInterface $subscriber, bool $template): array
     {
         $listeners = [];
 

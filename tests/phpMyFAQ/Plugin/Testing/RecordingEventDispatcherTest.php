@@ -6,8 +6,8 @@ namespace phpMyFAQ\Plugin\Testing;
 
 use DateTimeImmutable;
 use phpMyFAQ\Event\DomainEvent;
-use PHPUnit\Framework\AssertionFailedError;
 use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;

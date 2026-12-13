@@ -1,0 +1,13 @@
+{
+  "name": "RefusesDomainOnTemplatePoint",
+  "version": "1.0.0",
+  "description": "Fixture: a subscriber that is refused.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\RefusesDomainOnTemplatePoint\\RefusesDomainOnTemplatePointPlugin",
+  "requires": {},
+  "capabilities": ["subscribers"],
+  "files": {
+    "RefusesDomainOnTemplatePointPlugin.php": "sha256:cc7f51391f4daa83c05433636027cdb9d3306641e12a2e28c0a58da4d6761a3a"
+  }
+}

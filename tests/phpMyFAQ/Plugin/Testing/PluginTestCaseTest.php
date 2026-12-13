@@ -49,28 +49,19 @@ final class PluginTestCaseTest extends PluginTestCase
 
     public function testATemplatePointReturnsTheOutputOfThePlugin(): void
     {
-        $this->assertSame('fixture:hello', $this->triggerTemplatePoint('testing.point', 'hello'));
+        $this->assertSame('fixture:hello', $this->triggerTemplatePoint('template.page.footer', 'hello'));
     }
 
     public function testASettingSavedBeforeRegistrationReachesThePlugin(): void
     {
         $this->context()->saveSetting('prefix', 'custom');
 
-        $this->assertSame('custom:hello', $this->triggerTemplatePoint('testing.point', 'hello'));
+        $this->assertSame('custom:hello', $this->triggerTemplatePoint('template.page.footer', 'hello'));
     }
 
     public function testATemplatePointWithoutAListenerRendersNothing(): void
     {
         $this->assertSame('', $this->triggerTemplatePoint('nobody.listens'));
-    }
-
-    public function testATemplatePointDoesNotReachADomainSubscriber(): void
-    {
-        HappenedSubscriber::$received = [];
-
-        $this->triggerTemplatePoint('testing.point', 'hello');
-
-        $this->assertSame([], HappenedSubscriber::$received);
     }
 
     public function testADomainEventIsDeliveredToTheSubscriber(): void
@@ -108,7 +99,7 @@ final class PluginTestCaseTest extends PluginTestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('boom');
 
-        $this->triggerTemplatePoint('testing.throws');
+        $this->triggerTemplatePoint('template.page.header');
     }
 
     public function testTheFixtureStaysIntactForTheRealLoadingPath(): void
