@@ -162,7 +162,7 @@ final class PluginRegistrarHostileInputTest extends TestCase
     public function testDirectoriesAreStoredAbsoluteAndReal(): void
     {
         $registrar = $this->registrar(PluginCapability::Routes, PluginCapability::Templates);
-        $registrar->addControllers('./Controller/', RouteContext::AdminApi);
+        $registrar->addControllers('./Controller', RouteContext::AdminApi);
         $registrar->addTemplatePath('templates');
 
         $recorded = $registrar->registrations();
@@ -473,18 +473,19 @@ final class PluginRegistrarHostileInputTest extends TestCase
         $registrar->addScheduledTask($this->task('plugin.demo-plugin.sync'));
     }
 
-    public function testASnapshotDoesNotChangeWhenTheRegistrarIsUsedAgain(): void
+    public function testASnapshotKeepsWhatWasRegisteredBeforeItWasTaken(): void
     {
-        $registrar = $this->registrar(PluginCapability::Commands, PluginCapability::Templates);
+        $registrar = $this->registrar(PluginCapability::Commands);
         $registrar->addCommand(new Command('demo-plugin:one'));
         $snapshot = $registrar->registrations();
 
-        $registrar->addCommand(new Command('demo-plugin:two'));
-        $registrar->addTemplatePath('templates');
-
-        self::assertCount(1, $snapshot->commands);
-        self::assertSame([], $snapshot->templatePaths);
-        self::assertCount(2, $registrar->registrations()->commands);
+        try {
+            $registrar->addCommand(new Command('demo-plugin:two'));
+            self::fail('A late registration was accepted.');
+        } catch (PluginException) {
+            self::assertCount(1, $snapshot->commands);
+            self::assertCount(1, $registrar->registrations()->commands);
+        }
     }
 
     public function testAMigrationOrSubscriberIsNeverUsedHere(): void
@@ -504,6 +505,155 @@ final class PluginRegistrarHostileInputTest extends TestCase
 
         self::assertSame(0, $subscriber::$asked);
         self::assertSame([$subscriber], $registrar->registrations()->subscribers);
+    }
+
+    public function testEveryAddMethodFailsAfterTheRegistrationsWereTaken(): void
+    {
+        $registrar = $this->registrar(
+            PluginCapability::Templates,
+            PluginCapability::Services,
+            PluginCapability::Commands,
+        );
+        $registrar->registrations();
+
+        foreach ([
+            static fn() => $registrar->addTemplatePath('templates'),
+            static fn() => $registrar->addService('late', static fn(): object => new \stdClass()),
+            static fn() => $registrar->addCommand(new Command('demo-plugin:late')),
+        ] as $late) {
+            try {
+                $late();
+                self::fail('A late registration was accepted.');
+            } catch (PluginException $exception) {
+                self::assertStringContainsString('registrations are closed', $exception->getMessage());
+                self::assertStringContainsString('DemoPlugin', $exception->getMessage());
+            }
+        }
+
+        $again = $registrar->registrations();
+        self::assertSame([], $again->templatePaths);
+        self::assertSame([], $again->services);
+        self::assertSame([], $again->commands);
+    }
+
+    public function testRegistrationsCanBeReadRepeatedly(): void
+    {
+        $registrar = $this->registrar(PluginCapability::Templates);
+        $registrar->addTemplatePath('templates');
+
+        self::assertEquals($registrar->registrations(), $registrar->registrations());
+    }
+
+    public function testAControllerDirectoryBelongsToOneContext(): void
+    {
+        $registrar = $this->registrar(PluginCapability::Routes);
+        $registrar->addControllers('Controller', RouteContext::Api);
+
+        foreach ([RouteContext::Api, RouteContext::Admin] as $context) {
+            try {
+                $registrar->addControllers('./Controller', $context);
+                self::fail('The directory was registered twice.');
+            } catch (PluginException $exception) {
+                self::assertStringContainsString('already registered', $exception->getMessage());
+            }
+        }
+
+        self::assertCount(1, $registrar->registrations()->controllerDirectories['api']);
+        self::assertArrayNotHasKey('admin', $registrar->registrations()->controllerDirectories);
+    }
+
+    public function testTemplateAndTranslationDirectoriesAreRegisteredOnce(): void
+    {
+        $registrar = $this->registrar(PluginCapability::Templates, PluginCapability::Translations);
+        $registrar->addTemplatePath('templates');
+        $registrar->addTranslations('translations');
+
+        foreach ([
+            static fn() => $registrar->addTemplatePath('./templates'),
+            static fn() => $registrar->addTranslations('./translations'),
+        ] as $again) {
+            try {
+                $again();
+                self::fail('Registered twice.');
+            } catch (PluginException $exception) {
+                self::assertStringContainsString('already registered', $exception->getMessage());
+            }
+        }
+
+        self::assertCount(1, $registrar->registrations()->templatePaths);
+        self::assertCount(1, $registrar->registrations()->translationDirectories);
+    }
+
+    public function testAnAssetIsRegisteredOnce(): void
+    {
+        $registrar = $this->registrar(PluginCapability::Assets);
+        $registrar->addStylesheet('assets/demo.css');
+        $registrar->addScript('assets/demo.js');
+
+        foreach ([
+            static fn() => $registrar->addStylesheet('./assets/demo.css'),
+            static fn() => $registrar->addScript('./assets/demo.js'),
+        ] as $again) {
+            try {
+                $again();
+                self::fail('Registered twice.');
+            } catch (PluginException $exception) {
+                self::assertStringContainsString('already registered', $exception->getMessage());
+            }
+        }
+
+        self::assertSame(['assets/demo.css'], $registrar->registrations()->stylesheets);
+        self::assertSame(['assets/demo.js'], $registrar->registrations()->scripts);
+    }
+
+    public function testASubscriberInstanceIsRegisteredOnce(): void
+    {
+        $subscriber = new class implements \Symfony\Component\EventDispatcher\EventSubscriberInterface {
+            public static function getSubscribedEvents(): array
+            {
+                return [];
+            }
+        };
+        $registrar = $this->registrar(PluginCapability::Subscribers);
+        $registrar->addSubscriber($subscriber);
+
+        try {
+            $registrar->addSubscriber($subscriber);
+            self::fail('Registered twice.');
+        } catch (PluginException $exception) {
+            self::assertStringContainsString('already registered', $exception->getMessage());
+        }
+
+        self::assertCount(1, $registrar->registrations()->subscribers);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function malformedAssetPaths(): array
+    {
+        return [
+            'empty segment' => ['assets//demo.js'],
+            'trailing slash' => ['assets/demo.js/'],
+            'leading slash' => ['/assets/demo.js'],
+        ];
+    }
+
+    #[DataProvider('malformedAssetPaths')]
+    public function testMalformedAssetPathsAreRefused(string $path): void
+    {
+        $registrar = $this->registrar(PluginCapability::Assets);
+
+        $this->expectException(PluginException::class);
+        $registrar->addScript($path);
+    }
+
+    public function testTheStoredAssetPathComesFromTheRealFile(): void
+    {
+        $registrar = $this->registrar(PluginCapability::Assets);
+        $registrar->addScript('./assets/./demo.js');
+
+        self::assertSame(['assets/demo.js'], $registrar->registrations()->scripts);
     }
 
     private function task(string $name): ScheduledTaskInterface

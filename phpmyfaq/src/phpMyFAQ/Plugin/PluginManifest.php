@@ -45,8 +45,14 @@ final readonly class PluginManifest
     /**
      * Sub-namespaces of phpMyFAQ\Plugin that hold core classes; no plugin may take them as its name.
      * Add every core sub-directory of phpmyfaq/src/phpMyFAQ/Plugin/ here.
+     *
+     * "Phpmyfaq" would give the plugin the console namespace "phpmyfaq:" of the core commands;
+     * "Help", "List" and "Completion" are the names of Symfony Console built-in commands, which a
+     * plugin command "<slug>:..." must not resemble. Service ids, route names, translation keys
+     * and settings of a plugin all live under "plugin.<slug>.", so no other slug can collide with
+     * a core identifier; nothing more is reserved on that account.
      */
-    private const array RESERVED_NAMES = ['Testing'];
+    private const array RESERVED_NAMES = ['Testing', 'Phpmyfaq', 'Help', 'List', 'Completion'];
 
     private const string CLASS_NAME_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/D';
 

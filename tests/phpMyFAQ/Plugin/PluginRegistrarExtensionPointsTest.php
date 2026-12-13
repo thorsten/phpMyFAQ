@@ -230,7 +230,7 @@ final class PluginRegistrarExtensionPointsTest extends TestCase
     {
         $registrar = $this->registrar(PluginCapability::Assets);
         $registrar->addStylesheet('./assets/demo.css');
-        $registrar->addScript('assets//demo.js');
+        $registrar->addScript('assets/demo.js');
 
         self::assertSame(['assets/demo.css'], $registrar->registrations()->stylesheets);
         self::assertSame(['assets/demo.js'], $registrar->registrations()->scripts);
@@ -303,5 +303,11 @@ final class PluginRegistrarExtensionPointsTest extends TestCase
             'plugin.demo-plugin.settings',
             new PluginPermission('other-plugin', 'manage'),
         ));
+    }
+
+    public function testAPluginNamedLikeTheCoreCommandNamespaceCannotBeBuilt(): void
+    {
+        $this->expectException(InvalidManifest::class);
+        $this->manifest('Phpmyfaq', PluginCapability::Commands);
     }
 }

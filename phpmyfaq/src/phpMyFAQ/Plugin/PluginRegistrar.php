@@ -41,7 +41,8 @@ final class PluginRegistrar
     /** What follows "<slug>:" in a command name. */
     private const string COMMAND_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/D';
 
-    private PluginPaths $paths;
+    /** Set by registrations(): what register() handed over is final. */
+    private bool $closed = false;
 
     /** @var list<MigrationInterface> */
     private array $migrations = [];
@@ -89,7 +90,6 @@ final class PluginRegistrar
         private readonly PluginManifest $manifest,
         private readonly PluginContext $context,
     ) {
-        $this->paths = new PluginPaths($manifest->name, $manifest->directory);
     }
 
     /**
@@ -105,7 +105,7 @@ final class PluginRegistrar
      */
     public function addMigration(MigrationInterface $migration): void
     {
-        $this->guard(PluginCapability::Migrations);
+        $this->open(__FUNCTION__, PluginCapability::Migrations);
 
         $this->migrations[] = $migration;
     }
@@ -115,7 +115,7 @@ final class PluginRegistrar
      */
     public function addPermission(PluginPermission $permission): void
     {
-        $this->guard(PluginCapability::Permissions);
+        $this->open(__FUNCTION__, PluginCapability::Permissions);
 
         if ($permission->plugin !== $this->manifest->slug()) {
             throw new PluginException(sprintf(
@@ -142,7 +142,7 @@ final class PluginRegistrar
      */
     public function addSetting(PluginSetting $setting): void
     {
-        $this->guard(PluginCapability::Settings);
+        $this->open(__FUNCTION__, PluginCapability::Settings);
 
         if (array_key_exists($setting->key, $this->settings)) {
             throw new PluginException(sprintf(
@@ -163,7 +163,11 @@ final class PluginRegistrar
      */
     public function addSubscriber(EventSubscriberInterface $subscriber): void
     {
-        $this->guard(PluginCapability::Subscribers);
+        $this->open(__FUNCTION__, PluginCapability::Subscribers);
+
+        if (in_array($subscriber, $this->subscribers, strict: true)) {
+            throw $this->refused(__FUNCTION__, sprintf('the subscriber %s is already registered', $subscriber::class));
+        }
 
         $this->subscribers[] = $subscriber;
     }
@@ -174,9 +178,20 @@ final class PluginRegistrar
      */
     public function addControllers(string $directory, RouteContext $context): void
     {
-        $this->guard(PluginCapability::Routes);
+        $this->open(__FUNCTION__, PluginCapability::Routes);
 
-        $this->controllerDirectories[$context->value][] = $this->paths->directory(__FUNCTION__, $directory);
+        $resolved = $this->paths()->directory(__FUNCTION__, $directory);
+        foreach ($this->controllerDirectories as $known => $directories) {
+            if (in_array($resolved, $directories, strict: true)) {
+                throw $this->refused(__FUNCTION__, sprintf(
+                    '"%s" is already registered for the context "%s"; a directory belongs to one context',
+                    RegistrationRefusal::printable($directory),
+                    $known,
+                ));
+            }
+        }
+
+        $this->controllerDirectories[$context->value][] = $resolved;
     }
 
     /**
@@ -186,7 +201,7 @@ final class PluginRegistrar
      */
     public function addService(string $id, callable $factory): void
     {
-        $this->guard(PluginCapability::Services);
+        $this->open(__FUNCTION__, PluginCapability::Services);
 
         if (preg_match(self::SERVICE_ID_PATTERN, $id) !== 1) {
             throw $this->refused(__FUNCTION__, sprintf(
@@ -209,9 +224,14 @@ final class PluginRegistrar
      */
     public function addTemplatePath(string $directory): void
     {
-        $this->guard(PluginCapability::Templates);
+        $this->open(__FUNCTION__, PluginCapability::Templates);
 
-        $this->templatePaths[] = $this->paths->directory(__FUNCTION__, $directory);
+        $this->templatePaths[] = $this->once(
+            __FUNCTION__,
+            $this->templatePaths,
+            $this->paths()->directory(__FUNCTION__, $directory),
+            $directory,
+        );
     }
 
     /**
@@ -220,9 +240,14 @@ final class PluginRegistrar
      */
     public function addStylesheet(string $path): void
     {
-        $this->guard(PluginCapability::Assets);
+        $this->open(__FUNCTION__, PluginCapability::Assets);
 
-        $this->stylesheets[] = $this->paths->file(__FUNCTION__, $path, '.css');
+        $this->stylesheets[] = $this->once(
+            __FUNCTION__,
+            $this->stylesheets,
+            $this->paths()->file(__FUNCTION__, $path, '.css'),
+            $path,
+        );
     }
 
     /**
@@ -231,9 +256,14 @@ final class PluginRegistrar
      */
     public function addScript(string $path): void
     {
-        $this->guard(PluginCapability::Assets);
+        $this->open(__FUNCTION__, PluginCapability::Assets);
 
-        $this->scripts[] = $this->paths->file(__FUNCTION__, $path, '.js');
+        $this->scripts[] = $this->once(
+            __FUNCTION__,
+            $this->scripts,
+            $this->paths()->file(__FUNCTION__, $path, '.js'),
+            $path,
+        );
     }
 
     /**
@@ -242,9 +272,14 @@ final class PluginRegistrar
      */
     public function addTranslations(string $directory): void
     {
-        $this->guard(PluginCapability::Translations);
+        $this->open(__FUNCTION__, PluginCapability::Translations);
 
-        $this->translationDirectories[] = $this->paths->directory(__FUNCTION__, $directory);
+        $this->translationDirectories[] = $this->once(
+            __FUNCTION__,
+            $this->translationDirectories,
+            $this->paths()->directory(__FUNCTION__, $directory),
+            $directory,
+        );
     }
 
     /**
@@ -252,7 +287,7 @@ final class PluginRegistrar
      */
     public function addAdminNavigation(AdminNavigationEntry $entry): void
     {
-        $this->guard(PluginCapability::AdminNavigation);
+        $this->open(__FUNCTION__, PluginCapability::AdminNavigation);
 
         if ($entry->permission->plugin !== $this->manifest->slug()) {
             throw $this->refused(__FUNCTION__, sprintf(
@@ -287,7 +322,7 @@ final class PluginRegistrar
      */
     public function addCommand(Command $command): void
     {
-        $this->guard(PluginCapability::Commands);
+        $this->open(__FUNCTION__, PluginCapability::Commands);
 
         try {
             $names = [(string) $command->getName(), ...array_map(strval(...), $command->getAliases())];
@@ -326,7 +361,7 @@ final class PluginRegistrar
      */
     public function addScheduledTask(ScheduledTaskInterface $task): void
     {
-        $this->guard(PluginCapability::ScheduledTasks);
+        $this->open(__FUNCTION__, PluginCapability::ScheduledTasks);
 
         try {
             $name = $task->getName();
@@ -351,6 +386,8 @@ final class PluginRegistrar
 
     public function registrations(): PluginRegistrations
     {
+        $this->closed = true;
+
         return new PluginRegistrations(
             $this->manifest,
             migrations: $this->migrations,
@@ -387,6 +424,35 @@ final class PluginRegistrar
     }
 
     /**
+     * @throws PluginException when the capability is not declared or the registrations were taken
+     */
+    private function open(string $method, PluginCapability $capability): void
+    {
+        $this->guard($capability);
+
+        if ($this->closed) {
+            throw $this->refused($method, 'registrations are closed once register() has returned');
+        }
+    }
+
+    /**
+     * @param list<string> $known
+     * @return string the resolved value, unchanged
+     * @throws PluginException
+     */
+    private function once(string $method, array $known, string $resolved, string $given): string
+    {
+        if (in_array($resolved, $known, strict: true)) {
+            throw $this->refused($method, sprintf(
+                '"%s" is already registered',
+                RegistrationRefusal::printable($given),
+            ));
+        }
+
+        return $resolved;
+    }
+
+    /**
      * The prefix of the identifiers this plugin owns: services, translation keys, route names and
      * scheduled tasks.
      */
@@ -404,6 +470,11 @@ final class PluginRegistrar
             str_starts_with($name, $this->prefix())
             && preg_match(self::NAME_PATTERN, substr($name, strlen($this->prefix()))) === 1
         );
+    }
+
+    private function paths(): PluginPaths
+    {
+        return new PluginPaths($this->manifest->name, $this->manifest->directory);
     }
 
     private function refused(string $method, string $what, ?Throwable $previous = null): PluginException

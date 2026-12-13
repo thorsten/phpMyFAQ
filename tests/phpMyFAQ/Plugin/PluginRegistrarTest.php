@@ -83,10 +83,13 @@ final class PluginRegistrarTest extends TestCase
         $registrar = $this->registrar(['settings']);
         $snapshot = $registrar->registrations();
 
-        $registrar->addSetting(new PluginSetting('wordsPerMinute', '200', 'readingTimeWordsPerMinute'));
-
-        $this->assertSame([], $snapshot->settings);
-        $this->assertCount(1, $registrar->registrations()->settings);
+        try {
+            $registrar->addSetting(new PluginSetting('wordsPerMinute', '200', 'readingTimeWordsPerMinute'));
+            $this->fail('A late registration was accepted.');
+        } catch (PluginException) {
+            $this->assertSame([], $snapshot->settings);
+            $this->assertSame([], $registrar->registrations()->settings);
+        }
     }
 
     /**

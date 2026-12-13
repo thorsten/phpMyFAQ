@@ -61,7 +61,9 @@ final readonly class PluginPaths
             throw $this->notInside($method, $path, 'file');
         }
 
-        $relative = implode('/', $segments);
+        // From the real file, so the stored form and the extension are those of the file system
+        $base = (string) self::probe(fn(): string|false => realpath($this->pluginDirectory));
+        $relative = str_replace(DIRECTORY_SEPARATOR, replace: '/', subject: substr($resolved, strlen($base) + 1));
         if (!str_ends_with($relative, $extension)) {
             throw RegistrationRefusal::of(
                 $this->pluginName,
@@ -86,18 +88,15 @@ final readonly class PluginPaths
             && preg_match('/^[A-Za-z][A-Za-z0-9+.-]*:/', $path) !== 1;
 
         $segments = $plain
-            ? array_values(array_filter(
-                explode('/', $path),
-                static fn(string $segment): bool => $segment !== '' && $segment !== '.',
-            ))
+            ? array_values(array_filter(explode('/', $path), static fn(string $segment): bool => $segment !== '.'))
             : [];
 
-        if ($segments === [] || in_array('..', $segments, strict: true)) {
+        if ($segments === [] || in_array('..', $segments, strict: true) || in_array('', $segments, strict: true)) {
             throw RegistrationRefusal::of(
                 $this->pluginName,
                 $method,
                 sprintf(
-                    '"%s" is not a plain path inside the plugin directory (relative, no "..", no absolute path, no backslash or control character)',
+                    '"%s" is not a plain path inside the plugin directory (relative, no "..", no empty segment, no absolute path, no backslash or control character)',
                     RegistrationRefusal::printable($path),
                 ),
             );
