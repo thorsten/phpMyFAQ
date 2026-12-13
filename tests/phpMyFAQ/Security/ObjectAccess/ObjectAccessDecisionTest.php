@@ -184,6 +184,27 @@ final class ObjectAccessDecisionTest extends TestCase
         self::decision()->decide($this->user($permission, loggedIn: false), CategoryAction::Edit, new StoredFaq(1));
     }
 
+    /**
+     * Only the edit action is judged for the whole category tree. Any other action on it is a
+     * programming error, even for a SuperAdmin: neither granted nor silently refused.
+     */
+    public function testDeletingTheWholeCategoryTreeIsAProgrammingError(): void
+    {
+        $permission = $this->permissionWithScope(RightScope::unrestricted());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            'No object voter supports phpMyFAQ\Security\ObjectAccess\CategoryAction::Delete on '
+            . 'phpMyFAQ\Security\ObjectAccess\WholeCategoryTree.',
+        );
+
+        self::decision()->decide(
+            $this->user($permission, superAdmin: true),
+            CategoryAction::Delete,
+            new WholeCategoryTree(),
+        );
+    }
+
     public function testADecisionNeedsASubject(): void
     {
         $this->expectException(LogicException::class);
