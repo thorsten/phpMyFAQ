@@ -1,0 +1,36 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+<div class="pmf-admin-page-header">
+  <h1 class="h2">
+    <i aria-hidden="true" class="bi bi-journal-text"></i>
+    {{ 'plugin.enhanced-example.notesHeadline' | translate }}
+  </h1>
+</div>
+
+<p id="pmf-enhanced-example-total">
+  {{ 'plugin.enhanced-example.notesTotal' | translate }}: {{ total }}
+</p>
+
+<table class="table table-striped align-middle">
+  <caption class="visually-hidden">{{ 'plugin.enhanced-example.notesHeadline' | translate }}</caption>
+  <thead>
+    <tr>
+      <th scope="col">{{ 'plugin.enhanced-example.notesColumnNote' | translate }}</th>
+      <th scope="col">{{ 'plugin.enhanced-example.notesColumnCreated' | translate }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for note in notes %}
+    <tr>
+      <td>{{ note.note }}</td>
+      <td>{{ note.created | date('Y-m-d H:i') }}</td>
+    </tr>
+    {% else %}
+    <tr>
+      <td colspan="2">{{ 'plugin.enhanced-example.notesEmpty' | translate }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

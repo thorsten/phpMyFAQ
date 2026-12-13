@@ -22,6 +22,9 @@ abstract class ControllerWebTestCase extends WebTestCase
     /** @var array<string, list<string>> */
     private array $addedConfigurationKeys = [];
 
+    /** The user requestAdmin() logs in; user 1 is the super admin of the test database. */
+    private int $authenticatedUserId = 1;
+
     protected function requestPublic(string $method, string $uri, array $parameters = [], array $server = []): Response
     {
         return $this->requestWithContext('public', $method, $uri, $parameters, $server);
@@ -30,6 +33,20 @@ abstract class ControllerWebTestCase extends WebTestCase
     protected function requestAdmin(string $method, string $uri, array $parameters = [], array $server = []): Response
     {
         return $this->requestWithContext('admin', $method, $uri, $parameters, $server, null, true);
+    }
+
+    /**
+     * An admin request of another user than the super admin, for example one who holds only some rights.
+     */
+    protected function requestAdminAs(int $userId, string $method, string $uri): Response
+    {
+        $this->authenticatedUserId = $userId;
+
+        try {
+            return $this->requestWithContext('admin', $method, $uri, [], [], null, true);
+        } finally {
+            $this->authenticatedUserId = 1;
+        }
     }
 
     protected function requestAdminGuest(
@@ -207,7 +224,7 @@ abstract class ControllerWebTestCase extends WebTestCase
 
         $configuration = $this->getConfiguration($context);
         $currentUser = new CurrentUser($configuration);
-        $currentUser->getUserById(1);
+        $currentUser->getUserById($this->authenticatedUserId);
         $currentUser->setLoggedIn(true);
         $currentUser->updateSessionId();
         $currentUser->saveToSession();

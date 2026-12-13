@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class BundledPluginsIntegrityTest extends TestCase
 {
     /** Bundled plugins that already use the plugin API v2; a plugin missing here would go unguarded. */
-    private const array MIGRATED = ['HelloWorld', 'ReadingTime'];
+    private const array MIGRATED = ['EnhancedExample', 'HelloWorld', 'ReadingTime'];
 
     /**
      * @return iterable<string, array{string}>

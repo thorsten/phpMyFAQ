@@ -1,0 +1,41 @@
+{
+  "name": "EnhancedExample",
+  "version": "2.0.0",
+  "description": "Complete example: a route, a table, a setting, a permission, a template, assets, a subscriber, a command and a scheduled task.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\EnhancedExample\\EnhancedExamplePlugin",
+  "requires": {},
+  "capabilities": [
+    "subscribers",
+    "routes",
+    "services",
+    "migrations",
+    "templates",
+    "assets",
+    "translations",
+    "settings",
+    "permissions",
+    "admin-navigation",
+    "commands",
+    "scheduled-tasks"
+  ],
+  "files": {
+    "Command/NotesCountCommand.php": "sha256:d9678d7c8594acabd2714935e9b0ace98a0eebe947ee61f8cb73b2491e7b1883",
+    "Controller/NotesController.php": "sha256:b23b9a6fb2df6ce3be7846bea5aed2928501b7688ffbfc9dad9dcc0fc01fea57",
+    "EnhancedExamplePlugin.php": "sha256:dc8895dbcd37543680296b952f6c0bbc57a03f1560211839862fca8181930c67",
+    "Migration/CreateNotesTable.php": "sha256:870c43cab996683c51cc4a2b77d5082fd7a4a6f9b2e07fe333997277d92efc87",
+    "NoteRepository.php": "sha256:e595a119a5c6f222fdf5c1dac55cca0a6aac1c2a996fa4054880fdc4ee4994d3",
+    "Subscriber/FaqCreatedSubscriber.php": "sha256:788285283f3b3974ca2c90f9f142f3ccc5aed781f0003ad67ccc8925824cea86",
+    "Subscriber/GreetingSubscriber.php": "sha256:e094f11adf9952e48de7d219f4f2fbc34041070b78a469f8ffbcfad965d1f64b",
+    "Task/PruneNotesTask.php": "sha256:4de79dcc872943810259e3489bdb0376edd482e13d1f4ef7b22fd2c82a03e3c6",
+    "assets/admin-script.js": "sha256:41b57e3b3dd23739d37d89fe879938694a9e1eb76dc73c9a799b0a32dad0b724",
+    "assets/admin-style.css": "sha256:d50a861c58ddeae1c812abe1c6529483f5dec9f4b8a850c7e31485724667c994",
+    "assets/script.js": "sha256:8f28e39f061d3d1c3382830a31a7b72f6ca589b1468492023c6f81921b00b228",
+    "assets/style.css": "sha256:58954e375534b724e2577188e82417d638e4c240f3837dbb4ecf347627520973",
+    "templates/notes.twig": "sha256:947c8afbe854f276a853a6825a70919bcedd43416e8afa6a3211aedb50ae3963",
+    "translations/language_de.php": "sha256:8e14df421b45241a1dadbb7ea9360de98ecf6eaf90b204228a79117fdc6735c5",
+    "translations/language_en.php": "sha256:96866479044a6bb49da8458798ce996a7c5a2b8bc5c1ec241cf1cb74f58f2ba0",
+    "translations/language_fr.php": "sha256:4e01c69b984e61f3198d1ca4665cbe0cf56a5d4746946a91e179b338af624325"
+  }
+}
