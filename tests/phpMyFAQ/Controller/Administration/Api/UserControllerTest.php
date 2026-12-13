@@ -4053,4 +4053,57 @@ final class UserControllerTest extends TestCase
         self::assertTrue($actingUser->isSuperAdmin());
         self::assertSame($actingDisplayName, $actingUser->getUserData('display_name'));
     }
+
+    /**
+     * An unknown id answers the same for every caller. The copy the target is loaded into
+     * starts from the acting user, so a non-SuperAdmin whose own account is protected used to
+     * be refused here as if the unknown account were theirs.
+     *
+     * @throws \Exception
+     */
+    public function testUserDataAnswersAnUnknownIdAlikeForAProtectedNonSuperAdmin(): void
+    {
+        $unknownId = new Request([], [], ['userId' => 987654]);
+
+        $ordinaryReader = new CurrentUser($this->configuration);
+        self::assertTrue($ordinaryReader->getUserById(
+            $this->seedManagedUser(login: 'ordinary-reader'),
+            allowBlockedUsers: true,
+        ));
+        $ordinaryResponse = $this
+            ->buildController(new Session(new MockArraySessionStorage()), $ordinaryReader, $ordinaryReader)
+            ->userData($unknownId);
+
+        $protectedReader = new CurrentUser($this->configuration);
+        self::assertTrue($protectedReader->getUserById(
+            $this->seedManagedUser(login: 'protected-reader', status: 'protected'),
+            allowBlockedUsers: true,
+        ));
+        $protectedResponse = $this
+            ->buildController(new Session(new MockArraySessionStorage()), $protectedReader, $protectedReader)
+            ->userData($unknownId);
+
+        self::assertSame(Response::HTTP_OK, $ordinaryResponse->getStatusCode());
+        self::assertSame('[]', $ordinaryResponse->getContent());
+        self::assertSame($ordinaryResponse->getStatusCode(), $protectedResponse->getStatusCode());
+        self::assertSame($ordinaryResponse->getContent(), $protectedResponse->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUserDataNonSuperAdminCannotReadAnAccountProtectedInMixedCase(): void
+    {
+        $reader = new CurrentUser($this->configuration);
+        self::assertTrue($reader->getUserById($this->seedManagedUser(login: 'ordinary-reader'), allowBlockedUsers: true));
+        $targetUserId = $this->seedManagedUser(login: 'mixed-case-target', status: 'Protected');
+
+        $response = $this
+            ->buildController(new Session(new MockArraySessionStorage()), $reader, $reader)
+            ->userData(new Request([], [], ['userId' => $targetUserId]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        self::assertSame(Translation::get(key: 'msgNoPermission'), $payload['error']);
+    }
 }

@@ -171,17 +171,20 @@ final class UserController extends AbstractAdministrationApiController
     #[IsGranted(PermissionType::USER_ADD, PermissionType::USER_EDIT, PermissionType::USER_DELETE)]
     public function userData(Request $request): JsonResponse
     {
-        $actingIsSuperAdmin = $this->currentUser->isSuperAdmin();
-
         // $this->currentUser and the injected service are the same shared instance. The requested
         // account is loaded into a copy with user data of its own, so the acting user stays who
         // they are for the rest of the request.
         $target = clone $this->currentUserService;
         $target->userdata = null;
-        $target->getUserById((int) $request->attributes->get(key: 'userId'), allowBlockedUsers: true);
+
+        // An unknown id answers alike for every caller. The copy still carries the acting user's
+        // own flags when nothing loads, so it must not reach the privilege guard below.
+        if (!$target->getUserById((int) $request->attributes->get(key: 'userId'), allowBlockedUsers: true)) {
+            return $this->json([], Response::HTTP_OK);
+        }
 
         // A non-SuperAdmin must never be able to read a SuperAdmin or protected account.
-        if (!$actingIsSuperAdmin && ($target->isSuperAdmin() || $target->getStatus() === 'protected')) {
+        if (!$this->userRights()->mayTouchAccount($this->delegator(), $target)->isAllowed()) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
