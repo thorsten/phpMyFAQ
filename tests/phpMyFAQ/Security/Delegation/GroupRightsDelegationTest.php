@@ -404,6 +404,33 @@ final class GroupRightsDelegationTest extends TestCase
     }
 
     /**
+     * The group row is deleted last: when the cleanup of what it carries fails, the group stays
+     * in place, so a retry still finds it instead of answering that the group is unknown.
+     */
+    public function testAGroupWhoseCleanupFailsStaysInPlaceForARetry(): void
+    {
+        $groupId = $this->group([$this->add => ['de']]);
+        $this->store->setCategoryRestrictions($groupId, $this->add, [1]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $db = $this->configuration->getDb();
+        self::assertNotFalse($db->query('ALTER TABLE faqgroup_right_language RENAME TO faqgroup_right_language_stored'));
+
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isFailed());
+        self::assertNotSame([], $this->store->getGroupData($groupId));
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+
+        self::assertNotFalse($db->query('ALTER TABLE faqgroup_right_language_stored RENAME TO faqgroup_right_language'));
+
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isDone());
+        self::assertSame([], $this->store->getGroupData($groupId));
+        self::assertSame([], $this->store->getGroupRights($groupId));
+        self::assertSame([], $this->store->getAllLanguageRestrictions($groupId));
+        self::assertSame([], $this->store->getAllCategoryRestrictions($groupId));
+        self::assertFalse($this->hasMembershipRow(50, $groupId));
+    }
+
+    /**
      * A membership written for an id that loads no account would be inherited by an account
      * created with that id later. That is a data integrity rule, so it binds a superadmin too.
      */
