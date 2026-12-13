@@ -25,7 +25,7 @@ use Psr\Log\NullLogger;
 /**
  * The stylesheets and scripts of the active plugins, as the layout templates include them. Each
  * path is resolved again against the plugin directory; one that no longer exists, is a symlink,
- * leaves the plugin directory, has the wrong extension or holds a character that could break out
+ * leaves the plugin directory, has the wrong extension, is a path the asset route would not serve, or holds a character that could break out
  * of an HTML attribute or a URL path is left out and logged.
  */
 final class PluginAssets
@@ -69,6 +69,11 @@ final class PluginAssets
         foreach ($registrations as $registration) {
             foreach ($select($registration) as $stored) {
                 $relative = $resources->file($registration->manifest, $stored, $extension);
+                if ($relative !== null && PluginAssetPath::contentTypeOf($relative) === null) {
+                    $resources->refuse($registration->manifest, $stored, 'the asset route would never serve this path');
+                    continue;
+                }
+
                 if ($relative !== null) {
                     $paths[] = self::webPath($registration->manifest, $relative);
                 }

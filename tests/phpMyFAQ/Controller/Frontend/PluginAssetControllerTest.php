@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend;
 
 use phpMyFAQ\Controller\Administration\SkipsAuthenticationCheck;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\PluginAssets;
 use phpMyFAQ\Plugin\PluginFileHashes;
+use phpMyFAQ\Plugin\PluginRegistrations;
 use phpMyFAQ\Plugin\SealedPluginFixtures;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginRepository;
@@ -17,7 +20,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,6 +34,8 @@ final class PluginAssetControllerTest extends TestCase
 
     private string $directory;
 
+    private Configuration $configuration;
+
     private PluginRepository $repository;
 
     protected function setUp(): void
@@ -41,6 +45,9 @@ final class PluginAssetControllerTest extends TestCase
         $this->directory = $this->writeSealedPlugin('Sample', [
             'assets/style.css' => 'body{}',
             'assets/app.js' => 'console.log(1)',
+            'assets/app.js.map' => '{}',
+            'assets/font.woff2' => 'wOF2',
+            'assets/font.ttf' => 'ttf',
             'assets/logo.svg' => '<svg xmlns="http://www.w3.org/2000/svg"/>',
             'src/Helper.php' => '<?php',
             'README.md' => 'readme',
@@ -53,7 +60,8 @@ final class PluginAssetControllerTest extends TestCase
             'assets/Upper.PHP' => '<?php',
             'assets/Mixed.CSS' => 'b{}',
         ]);
-        $this->repository = new PluginRepository($this->createTestConfiguration());
+        $this->configuration = $this->createTestConfiguration();
+        $this->repository = new PluginRepository($this->configuration);
     }
 
     public function testAGuestMayCallTheRoute(): void
@@ -72,6 +80,9 @@ final class PluginAssetControllerTest extends TestCase
         yield 'stylesheet' => ['assets/style.css', 'text/css; charset=utf-8'];
         yield 'script' => ['assets/app.js', 'text/javascript; charset=utf-8'];
         yield 'image' => ['assets/logo.svg', 'image/svg+xml'];
+        yield 'source map' => ['assets/app.js.map', 'application/json'];
+        yield 'font, woff2' => ['assets/font.woff2', 'font/woff2'];
+        yield 'font, ttf' => ['assets/font.ttf', 'font/ttf'];
     }
 
     #[DataProvider('servedProvider')]
@@ -81,11 +92,11 @@ final class PluginAssetControllerTest extends TestCase
 
         $response = $this->controller()->asset(new Request(), 'sample', $path);
 
-        self::assertInstanceOf(BinaryFileResponse::class, $response);
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame($contentType, $response->headers->get('Content-Type'));
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
-        self::assertSame(realpath($this->directory . '/' . $path), $response->getFile()->getRealPath());
+        self::assertSame(file_get_contents($this->directory . '/' . $path), $response->getContent());
+        self::assertSame((string) filesize($this->directory . '/' . $path), $response->headers->get('Content-Length'));
     }
 
     public function testAnSvgIsSandboxed(): void
@@ -95,6 +106,19 @@ final class PluginAssetControllerTest extends TestCase
         $response = $this->controller()->asset(new Request(), 'sample', 'assets/logo.svg');
 
         self::assertSame('sandbox', $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function testAnInactivePluginAnswers404EvenForAMatchingETag(): void
+    {
+        $this->markActive();
+        $first = $this->controller()->asset(new Request(), 'sample', 'assets/style.css');
+        $this->repository->changeState('Sample', PluginState::Deactivated, 'test');
+
+        $request = new Request();
+        $request->headers->set('If-None-Match', (string) $first->headers->get('ETag'));
+        $second = $this->controller()->asset($request, 'sample', 'assets/style.css');
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $second->getStatusCode());
     }
 
     public function testAnUnchangedAssetAnswers304(): void
@@ -263,12 +287,67 @@ final class PluginAssetControllerTest extends TestCase
         $response->prepare($request);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertInstanceOf(BinaryFileResponse::class, $response);
+        self::assertSame('', $response->getContent());
+        self::assertSame('6', $response->headers->get('Content-Length'));
     }
 
     public function testAnAssetOfALoginOnlyInstallationStaysReachableForTheLoginPage(): void
     {
         self::assertInstanceOf(SkipsAuthenticationCheck::class, $this->controller());
+    }
+
+    public function testAFileRemovedAfterTheListingIsNotFoundAndNoError(): void
+    {
+        $this->markActive();
+        unlink($this->directory . '/assets/style.css');
+
+        $response = $this->controller()->asset(new Request(), 'sample', 'assets/style.css');
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    public function testAFileLargerThanTheLimitIsNotServed(): void
+    {
+        $large = 'assets/large.js';
+        file_put_contents($this->directory . '/' . $large, str_repeat('a', PluginAssetController::MAX_ASSET_BYTES + 1));
+        $this->seal('Sample');
+        $this->markActive();
+
+        $response = $this->controller()->asset(new Request(), 'sample', $large);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    public function testEveryUrlThePluginAssetsEmitIsServed(): void
+    {
+        $manifest = PluginManifest::fromFile($this->directory . '/plugin.json');
+        $registrations = ['Sample' => new PluginRegistrations(
+            manifest: $manifest,
+            stylesheets: ['assets/style.css'],
+            scripts: ['assets/app.js'],
+        )];
+        $this->markActive();
+
+        $urls = [...PluginAssets::stylesheets($registrations), ...PluginAssets::scripts($registrations)];
+
+        self::assertCount(2, $urls);
+        foreach ($urls as $url) {
+            self::assertSame(1, preg_match('#^plugin/([a-z0-9-]+)/assets/(.+)$#', $url, $parts));
+            $response = $this->controller()->asset(new Request(), $parts[1], rawurldecode($parts[2]));
+            self::assertSame(Response::HTTP_OK, $response->getStatusCode(), $url);
+        }
+    }
+
+    public function testAGuestAssetRequestOfALoginOnlyInstallationIsServed(): void
+    {
+        $this->markActive();
+        $this->configuration->update(['security.enableLoginOnly' => 'true']);
+        $controller = $this->controller();
+
+        $this->enforceAccessControl($controller, 'asset', $this->createGuestContainer(), new Request());
+        $response = $controller->asset(new Request(), 'sample', 'assets/style.css');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     private function markActive(): void

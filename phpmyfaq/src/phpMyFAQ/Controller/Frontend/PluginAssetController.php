@@ -23,10 +23,11 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Administration\SkipsAuthenticationCheck;
 use phpMyFAQ\Plugin\ExcludedFile;
 use phpMyFAQ\Plugin\IncludablePluginFile;
+use phpMyFAQ\Plugin\PluginAssetPath;
+use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Security\Attribute\PublicAccess;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -40,35 +41,23 @@ use Throwable;
  * HTML, JSON and templates are not among them. Every refusal is the same empty "404 Not Found".
  *
  * An SVG may carry script: it is served with "Content-Security-Policy: sandbox", so it runs in no
- * origin when opened directly and still works as an image. The file is hashed right before the
- * response is built and read when the response is sent; a file replaced in between by someone who
- * can write the plugin directory is not caught, but it can never be one of the refused types.
+ * origin when opened directly and still works as an image. The file is read once, through one
+ * handle, and the response carries exactly the bytes whose hash was compared with plugin.json: a
+ * file swapped or removed afterwards changes nothing about the answer.
  *
- * The controller implements SkipsAuthenticationCheck: the stylesheet of a plugin has to load on the
+ * The controller: the stylesheet of a plugin has to load on the
  * login page of an installation that only admits logged-in users.
  */
 final class PluginAssetController extends AbstractController implements SkipsAuthenticationCheck
 {
-    /** @var array<string, string> extension (lower case) => content type */
-    private const array CONTENT_TYPES = [
-        'css' => 'text/css; charset=utf-8',
-        'js' => 'text/javascript; charset=utf-8',
-        'mjs' => 'text/javascript; charset=utf-8',
-        'map' => 'application/json',
-        'png' => 'image/png',
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'gif' => 'image/gif',
-        'webp' => 'image/webp',
-        'svg' => 'image/svg+xml',
-        'ico' => 'image/x-icon',
-        'woff' => 'font/woff',
-        'woff2' => 'font/woff2',
-        'ttf' => 'font/ttf',
-    ];
-
-    /** Segments of letters, digits, "_", "-" and "."; none empty, none starting with a dot. */
-    private const string PATH_PATTERN = '/^[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$/D';
+    /**
+     * The most bytes of one asset the controller holds in memory. The file is read once and the
+     * hash of exactly these bytes is compared with the listed one, so a larger file is answered
+     * 404 instead of streamed unverified. 8 MiB covers scripts, stylesheets, fonts and images of a
+     * plugin; the 64 MiB that PluginFileHashes allows for hashing would let anyone on the internet
+     * make a worker buffer 64 MiB per request.
+     */
+    public const int MAX_ASSET_BYTES = 8_388_608;
 
     public function __construct(
         private readonly PluginRepository $pluginRepository,
@@ -86,45 +75,35 @@ final class PluginAssetController extends AbstractController implements SkipsAut
     #[PublicAccess]
     public function asset(Request $request, string $plugin, string $path): Response
     {
-        $contentType = self::contentTypeOf($path);
+        $contentType = PluginAssetPath::contentTypeOf($path);
         $manifest = $contentType === null ? null : $this->activeManifest($plugin);
-        $file = $manifest instanceof PluginManifest ? $this->servableFile($manifest, $path) : null;
-        if ($contentType === null || !$manifest instanceof PluginManifest || $file === null) {
+        $bytes = $manifest instanceof PluginManifest ? $this->verifiedBytes($manifest, $path) : null;
+        if ($contentType === null || !$manifest instanceof PluginManifest || $bytes === null) {
             // One answer for every refusal: a client learns nothing about what exists.
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        $binaryFileResponse = new BinaryFileResponse(
-            $file,
-            Response::HTTP_OK,
-            ['Content-Type' => $contentType, 'X-Content-Type-Options' => 'nosniff'],
-            public: true,
-            autoEtag: false,
-            autoLastModified: false,
-        );
+        // No range support: the whole verified buffer is sent, a Range header is ignored.
+        $response = new Response($bytes, Response::HTTP_OK, [
+            'Content-Type' => $contentType,
+            'Content-Length' => (string) strlen($bytes),
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
         if (str_starts_with($contentType, 'image/svg')) {
-            $binaryFileResponse->headers->set('Content-Security-Policy', 'sandbox');
+            $response->headers->set('Content-Security-Policy', 'sandbox');
         }
 
         // The listed hash names the bytes: a changed plugin has another hash and revalidates.
-        $binaryFileResponse->setEtag(substr($manifest->files[$path], strlen('sha256:')));
-        $binaryFileResponse->setMaxAge(0);
-        $binaryFileResponse->headers->addCacheControlDirective('must-revalidate');
-        $binaryFileResponse->isNotModified($request);
-
-        return $binaryFileResponse;
-    }
-
-    /**
-     * @return string|null the content type, or null when the path is no plain path or has no asset type
-     */
-    private static function contentTypeOf(string $path): ?string
-    {
-        if (preg_match(self::PATH_PATTERN, $path) !== 1) {
-            return null;
+        $response->setPublic();
+        $response->setEtag(substr($manifest->files[$path], strlen('sha256:')));
+        $response->setMaxAge(0);
+        $response->headers->addCacheControlDirective('must-revalidate');
+        $response->isNotModified($request);
+        if ($request->isMethod(Request::METHOD_HEAD)) {
+            $response->setContent(null);
         }
 
-        return self::CONTENT_TYPES[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+        return $response;
     }
 
     /**
@@ -158,32 +137,47 @@ final class PluginAssetController extends AbstractController implements SkipsAut
     }
 
     /**
-     * @return string|null the real path of the file, or null when it may not be served
+     * The bytes of the file, read once, when their hash is the one plugin.json lists. Any other
+     * outcome (unlisted, link, missing or removed meanwhile, too large, changed) is null.
      */
-    private function servableFile(PluginManifest $manifest, string $path): ?string
+    private function verifiedBytes(PluginManifest $manifest, string $path): ?string
     {
         $realDirectory = $this->realPluginDirectory($manifest);
-        if ($realDirectory === null) {
+        $located = $realDirectory === null ? null : IncludablePluginFile::locate($manifest, $realDirectory, $path);
+        $bytes = is_array($located) ? PluginFileHashes::readPlainFile($located[0], self::MAX_ASSET_BYTES) : null;
+        $excluded = match (true) {
+            $located instanceof ExcludedFile => $located,
+            $bytes instanceof ExcludedFile => $bytes,
+            default => null,
+        };
+        if ($excluded instanceof ExcludedFile && $excluded->isViolation()) {
+            $this->configuration
+                ->getLogger()
+                ->warning(sprintf(
+                    'Plugin "%s" asset "%s" was not served: %s',
+                    $manifest->name,
+                    $path,
+                    $excluded->reason,
+                ));
+        }
+
+        if (!is_array($located) || !is_string($bytes)) {
             return null;
         }
 
-        $file = IncludablePluginFile::resolve($manifest, $realDirectory, $path);
-        if ($file instanceof ExcludedFile) {
-            if ($file->isViolation()) {
-                $this->configuration
-                    ->getLogger()
-                    ->warning(sprintf(
-                        'Plugin "%s" asset "%s" was not served: %s',
-                        $manifest->name,
-                        $path,
-                        $file->reason,
-                    ));
-            }
-
-            return null;
+        if (hash_equals($located[1], 'sha256:' . hash('sha256', $bytes))) {
+            return $bytes;
         }
 
-        return $file;
+        $this->configuration
+            ->getLogger()
+            ->warning(sprintf(
+                'Plugin "%s" asset "%s" was not served: does not match its hash in plugin.json',
+                $manifest->name,
+                $path,
+            ));
+
+        return null;
     }
 
     /**

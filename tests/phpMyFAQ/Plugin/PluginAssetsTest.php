@@ -100,6 +100,20 @@ final class PluginAssetsTest extends TestCase
         self::assertTrue($this->log->hasWarningThatContains('link.css'));
     }
 
+    public function testAnAssetTheAssetRouteWouldNeverServeIsSkippedAndLogged(): void
+    {
+        $manifest = $this->withFiles($this->manifest('DotPlugin', PluginCapability::Assets), '.hidden/a.css', 'ok.css');
+        $registrations = [
+            'DotPlugin' => new PluginRegistrations(manifest: $manifest, stylesheets: ['.hidden/a.css', 'ok.css']),
+        ];
+
+        self::assertSame(
+            ['plugin/' . PluginManifest::slugOf('DotPlugin') . '/assets/ok.css'],
+            PluginAssets::stylesheets($registrations, $this->logger),
+        );
+        self::assertTrue($this->log->hasWarningThatContains('would never serve'));
+    }
+
     public function testAnAssetThatLeftThePluginDirectoryIsSkipped(): void
     {
         $manifest = $this->manifest('EscapePlugin', PluginCapability::Assets);
