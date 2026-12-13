@@ -131,7 +131,7 @@ final class GroupControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createAuthenticatedContainer(?Session $session = null): ContainerInterface
+    private function createAuthenticatedContainer(?Session $session = null, bool $isSuperAdmin = false): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);
         $permission
@@ -155,6 +155,7 @@ final class GroupControllerTest extends TestCase
         $currentUser->perm = $permission;
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
+        $currentUser->method('isSuperAdmin')->willReturn($isSuperAdmin);
 
         $session ??= new Session(new MockArraySessionStorage());
         $adminLog = $this->createStub(AdminLog::class);
@@ -383,7 +384,7 @@ final class GroupControllerTest extends TestCase
         $this->seedCurrentUserSession();
 
         $controller = new GroupController();
-        $controller->setContainer($this->createAuthenticatedContainer());
+        $controller->setContainer($this->createAuthenticatedContainer(isSuperAdmin: true));
 
         $response = $controller->listUsers();
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -3132,5 +3133,51 @@ final class GroupControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([77, 78], $userIds);
+    }
+
+    /**
+     * A non-SuperAdmin cannot add a SuperAdmin or protected account to a group, so the list of
+     * accounts offered as members leaves them out, whatever the case of the status.
+     *
+     * @throws \Exception
+     */
+    public function testListUsersLeavesPrivilegedAccountsOutForANonSuperAdmin(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedMemberOfTestGroup(77, 'active', 0);
+        $this->seedMemberOfTestGroup(78, 'protected', 0);
+        $this->seedMemberOfTestGroup(79, 'Protected', 0);
+        $this->seedMemberOfTestGroup(80, 'active', 1);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $response = $controller->listUsers();
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([77], array_column($payload, 'user_id'));
+        self::assertNotContains(['user_id' => 1, 'login' => 'admin'], $payload);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListUsersListsPrivilegedAccountsForASuperAdmin(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedMemberOfTestGroup(77, 'active', 0);
+        $this->seedMemberOfTestGroup(78, 'protected', 0);
+        $this->seedMemberOfTestGroup(80, 'active', 1);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createAuthenticatedContainer(isSuperAdmin: true));
+
+        $response = $controller->listUsers();
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([1, 77, 78, 80], array_column($payload, 'user_id'));
+        self::assertContains(['user_id' => 1, 'login' => 'admin'], $payload);
     }
 }
