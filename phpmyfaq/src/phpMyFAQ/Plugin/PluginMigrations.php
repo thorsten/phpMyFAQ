@@ -78,6 +78,22 @@ final readonly class PluginMigrations
      */
     public function down(PluginManifest $manifest, array $migrations): ?string
     {
+        try {
+            return $this->revertAll($manifest, $migrations);
+        } catch (Throwable $throwable) {
+            return sprintf(
+                'The migrations of plugin "%s" could not be reverted: %s',
+                $manifest->name,
+                $throwable->getMessage(),
+            );
+        }
+    }
+
+    /**
+     * @param list<MigrationInterface> $migrations
+     */
+    private function revertAll(PluginManifest $manifest, array $migrations): ?string
+    {
         if ($migrations === [] || !$this->tracker->tableExists()) {
             return null;
         }
@@ -126,6 +142,15 @@ final readonly class PluginMigrations
             return false;
         }
 
+        try {
+            return $this->forgetRecords($slug);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function forgetRecords(string $slug): bool
+    {
         if (!$this->tracker->tableExists()) {
             return true;
         }

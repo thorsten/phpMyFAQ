@@ -21,6 +21,7 @@ namespace phpMyFAQ\Plugin;
 
 use phpMyFAQ\Configuration;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Everything is found by the slug of the plugin, so this also works when the directory of the
@@ -51,21 +52,21 @@ final readonly class PluginRemoval
             ));
         }
 
-        if (!$this->rights->removeAllOf($slug)) {
+        if (!self::succeeded(fn(): bool => $this->rights->removeAllOf($slug))) {
             return LifecycleOutcome::refused(LifecycleStep::Permissions, sprintf(
                 'A right of plugin "%s" could not be removed. Uninstall it again.',
                 $name,
             ));
         }
 
-        if (!$this->migrations->forget($slug)) {
+        if (!self::succeeded(fn(): bool => $this->migrations->forget($slug))) {
             return LifecycleOutcome::refused(LifecycleStep::Migrations, sprintf(
                 'A migration record of plugin "%s" could not be removed. Uninstall it again.',
                 $name,
             ));
         }
 
-        if (!$this->repository->remove($name)) {
+        if (!self::succeeded(fn(): bool => $this->repository->remove($name))) {
             return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                 'Plugin "%s" could not be removed from faqplugins. Uninstall it again.',
                 $name,
@@ -94,14 +95,34 @@ final readonly class PluginRemoval
 
         $prefix = 'plugin.' . $slug . '.';
         $deleted = true;
-        foreach (array_keys($this->configuration->getAll()) as $key) {
-            if (!str_starts_with($key, $prefix)) {
-                continue;
-            }
 
-            $deleted = $this->configuration->delete($key) && $deleted;
+        try {
+            foreach (array_keys($this->configuration->getAll()) as $key) {
+                if (!str_starts_with($key, $prefix)) {
+                    continue;
+                }
+
+                $deleted = $this->configuration->delete($key) && $deleted;
+            }
+        } catch (Throwable) {
+            // Most drivers throw on a failed statement
+            return false;
         }
 
         return $deleted;
+    }
+
+    /**
+     * A write that throws counts as failed, so the order of the removal holds on every driver.
+     *
+     * @param callable(): bool $write
+     */
+    private static function succeeded(callable $write): bool
+    {
+        try {
+            return $write();
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

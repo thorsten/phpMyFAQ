@@ -50,4 +50,38 @@ final class PluginRemovalTest extends TestCase
         $this->assertSame(LifecycleStep::Settings, $outcome->refusal()?->step);
         $this->assertInstanceOf(InstalledPlugin::class, $repository->find('ReadingTime'));
     }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function throwingConfigurationMethods(): iterable
+    {
+        yield 'reading the settings' => ['getAll'];
+        yield 'deleting a setting' => ['delete'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('throwingConfigurationMethods')]
+    public function testASettingsStoreThatThrowsRefusesTheRemoval(string $method): void
+    {
+        $database = $this->createTestConfiguration();
+        $repository = new PluginRepository($database);
+        $repository->add('ReadingTime', '1.0.0', str_repeat('a', 64));
+        $tracker = new MigrationTracker($database);
+        $settings = $this->createStub(Configuration::class);
+        $settings->method('getAll')->willReturn(['plugin.reading-time.words' => '200']);
+        $settings->method('delete')->willReturn(true);
+        $settings->method($method)->willThrowException(new \phpMyFAQ\Core\Exception('SQLSTATE[HY000]: failed'));
+
+        $outcome = new PluginRemoval(
+            $settings,
+            $repository,
+            new PluginMigrations($database, $tracker, new MigrationExecutor($database, $tracker)),
+            $this->createStub(PluginRightsStore::class),
+            new PluginDirectory($this->pluginRoot, new Filesystem()),
+            new NullLogger(),
+        )->removeEverythingStoredFor('ReadingTime');
+
+        $this->assertSame(LifecycleStep::Settings, $outcome->refusal()?->step);
+        $this->assertInstanceOf(InstalledPlugin::class, $repository->find('ReadingTime'));
+    }
 }

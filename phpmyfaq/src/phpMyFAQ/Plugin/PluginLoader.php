@@ -36,11 +36,12 @@ use Throwable;
  * Output of plugin code is discarded (PluginOutput).
  *
  * A plugin stays autoloadable only after a successful load() and until forget() or reset(); a failed
- * load() removes it at once. PHP cannot undeclare a class: classes a plugin declared stay declared
- * for the rest of the process. The loader therefore records the SHA-256 of every plugin file it
- * included and refuses to load a plugin again once one of those files changed on disk, because the
- * old code would run under the new manifest; such a plugin needs a new process (or a new request
- * in a worker). forget() and reset() keep that record.
+ * load() puts the registry back as it was before the call. PHP cannot undeclare a class: classes a
+ * plugin declared stay declared for the rest of the process. The loader therefore records the
+ * SHA-256 of every plugin file it included and refuses to load a plugin again once one of those
+ * files changed on disk, because the old code would run under the new manifest. Such a plugin needs
+ * a new PHP process: with PHP-FPM or CGI the next request is one, a FrankenPHP worker has to be
+ * restarted. forget() and reset() keep that record.
  */
 final class PluginLoader
 {
@@ -69,6 +70,7 @@ final class PluginLoader
     {
         $realDirectory = $this->realDirectory($manifest);
         self::refuseChangedCode($manifest);
+        $previous = self::$plugins[$manifest->namespacePrefix()] ?? null;
         self::register($manifest, $realDirectory, $this->logger);
 
         try {
@@ -77,7 +79,13 @@ final class PluginLoader
                 $realDirectory,
             ));
         } catch (Throwable $throwable) {
+            // The registry returns to its state before this call: a plugin that was loadable
+            // (an active plugin whose update failed to load) stays so, any other is forgotten
             self::forget($manifest->name);
+            if ($previous !== null) {
+                self::register($previous[0], $previous[1], $previous[2]);
+            }
+
             throw $throwable;
         }
     }
@@ -217,7 +225,7 @@ final class PluginLoader
     private static function alreadyLoaded(PluginManifest $manifest, string $file): PluginException
     {
         return new PluginException(sprintf(
-            'Code of plugin "%s" from another version is already loaded in this process ("%s" was included before it changed, or not by the plugin loader). Repeat the operation in a new request, or restart the PHP process.',
+            'Code of plugin "%s" from another version is already loaded in this PHP process ("%s" was included before it changed, or not by the plugin loader). Restart the PHP process (in FrankenPHP worker mode: restart the worker); with PHP-FPM or CGI, repeating the operation in a new request is enough.',
             $manifest->name,
             $file,
         ));

@@ -122,31 +122,62 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         try {
             $outcome = $body($progress);
+        } catch (Throwable $throwable) {
+            $outcome = $this->failedLate(LifecycleOutcome::done(), $transition, $name, $progress, $throwable);
+        }
+
+        try {
+            $progress->release();
             gc_collect_cycles();
         } catch (Throwable $throwable) {
-            $this->logger->error('A plugin failed during a lifecycle transition.', [
-                'plugin' => $name,
-                'transition' => $transition,
-                'exception' => $throwable,
-            ]);
-            $stored = $progress->whatWasStored();
-            $outcome = LifecycleOutcome::refused(
-                LifecycleStep::Hook,
-                $stored === null
-                    ? sprintf('The %s of plugin "%s" failed: %s', $transition, $name, $throwable->getMessage())
-                    : sprintf(
-                        'The %s of plugin "%s" was stored (%s), but the plugin\'s code failed afterwards: %s',
-                        $transition,
-                        $name,
-                        $stored,
-                        $throwable->getMessage(),
-                    ),
-            );
+            $outcome = $this->failedLate($outcome, $transition, $name, $progress, $throwable);
         }
 
         $this->forgetUnlessActive($name);
 
         return $outcome;
+    }
+
+    /**
+     * Plugin code threw outside the steps that turn its failures into refusals, for example from a
+     * destructor. An earlier refusal keeps its step and message; otherwise the message says what
+     * had already been stored.
+     */
+    private function failedLate(
+        LifecycleOutcome $outcome,
+        string $transition,
+        string $name,
+        TransitionProgress $progress,
+        Throwable $throwable,
+    ): LifecycleOutcome {
+        $this->logger->error('A plugin failed during a lifecycle transition.', [
+            'plugin' => $name,
+            'transition' => $transition,
+            'exception' => $throwable,
+        ]);
+
+        $refusal = $outcome->refusal();
+        if ($refusal instanceof Refusal) {
+            return LifecycleOutcome::refused(
+                $refusal->step,
+                sprintf('%s The plugin\'s code also failed afterwards: %s', $refusal->detail, $throwable->getMessage()),
+            );
+        }
+
+        $stored = $progress->whatWasStored();
+
+        return LifecycleOutcome::refused(
+            LifecycleStep::Hook,
+            $stored === null
+                ? sprintf('The %s of plugin "%s" failed: %s', $transition, $name, $throwable->getMessage())
+                : sprintf(
+                    'The %s of plugin "%s" was stored (%s), but the plugin\'s code failed afterwards: %s',
+                    $transition,
+                    $name,
+                    $stored,
+                    $throwable->getMessage(),
+                ),
+        );
     }
 
     private function forgetUnlessActive(string $name): void
@@ -178,7 +209,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        $loaded = $this->load($manifest);
+        $loaded = $this->load($manifest, $progress);
         if ($loaded instanceof LifecycleOutcome) {
             return $loaded;
         }
@@ -191,7 +222,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        if (!$this->repository->add($name, $manifest->version, $hash)) {
+        if (!self::written(fn(): bool => $this->repository->add($name, $manifest->version, $hash))) {
             return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                 'Plugin "%s" was set up, but could not be recorded in faqplugins. Install it again.',
                 $name,
@@ -235,7 +266,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        $loaded = $this->load($manifest);
+        $loaded = $this->load($manifest, $progress);
         if ($loaded instanceof LifecycleOutcome) {
             return $loaded;
         }
@@ -250,9 +281,9 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         // The state is written last: if a write fails, the plugin stays switched off
         $stored =
-            $this->repository->changeVersion($name, $manifest->version, $hash)
-            && $this->repository->resetLoadFailures($name)
-            && $this->repository->changeState($name, PluginState::Active);
+            self::written(fn(): bool => $this->repository->changeVersion($name, $manifest->version, $hash))
+            && self::written(fn(): bool => $this->repository->resetLoadFailures($name))
+            && self::written(fn(): bool => $this->repository->changeState($name, PluginState::Active));
         if (!$stored) {
             return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                 'The state of plugin "%s" could not be stored; it is not active. Activate it again.',
@@ -282,7 +313,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        if (!$this->repository->changeState($name, PluginState::Deactivated, $reason)) {
+        if (!self::written(fn(): bool => $this->repository->changeState($name, PluginState::Deactivated, $reason))) {
             return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                 'The state of plugin "%s" could not be stored. It is still active.',
                 $name,
@@ -308,7 +339,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             ));
         }
 
-        $loaded = $this->load($manifest);
+        $loaded = $this->load($manifest, $progress);
         if ($loaded instanceof LifecycleOutcome) {
             return $loaded;
         }
@@ -343,7 +374,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        $loaded = $this->load($manifest);
+        $loaded = $this->load($manifest, $progress);
         if ($loaded instanceof LifecycleOutcome) {
             return $loaded;
         }
@@ -387,7 +418,11 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return $refusal;
         }
 
-        if (!$this->repository->changeVersion($installed->name, $loaded->manifest->version, $hash)) {
+        if (!self::written(fn(): bool => $this->repository->changeVersion(
+            $installed->name,
+            $loaded->manifest->version,
+            $hash,
+        ))) {
             return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                 'Plugin "%s" was updated, but the new version could not be stored. Run the update again.',
                 $installed->name,
@@ -405,10 +440,12 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
     {
         $detail = (string) $refusal->refusal()?->detail;
         $step = $refusal->refusal()->step ?? LifecycleStep::State;
-        $deactivated = $this->repository->changeState(
-            $name,
-            PluginState::Deactivated,
-            'The update failed; repeat the update and activate the plugin again.',
+        $deactivated = self::written(
+            fn(): bool => $this->repository->changeState(
+                $name,
+                PluginState::Deactivated,
+                'The update failed; repeat the update and activate the plugin again.',
+            ),
         );
 
         return LifecycleOutcome::refused(
@@ -433,7 +470,9 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         $wasActive = $installed->state === PluginState::Active;
         if ($wasActive) {
-            if (!$this->repository->changeState($name, PluginState::Deactivated, 'Uninstalling.')) {
+            if (!self::written(
+                fn(): bool => $this->repository->changeState($name, PluginState::Deactivated, 'Uninstalling.'),
+            )) {
                 return LifecycleOutcome::refused(LifecycleStep::State, sprintf(
                     'The state of plugin "%s" could not be stored. It is still active.',
                     $name,
@@ -445,7 +484,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         $manifest = $this->directory->manifest($name);
         if ($manifest instanceof PluginManifest) {
-            $refusal = $this->runUninstallCode($manifest, $installed, $wasActive);
+            $refusal = $this->runUninstallCode($manifest, $installed, $wasActive, $progress);
             if ($refusal instanceof LifecycleOutcome) {
                 return $refusal;
             }
@@ -466,9 +505,10 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         PluginManifest $manifest,
         InstalledPlugin $installed,
         bool $wasActive,
+        TransitionProgress $progress,
     ): ?LifecycleOutcome {
         $byHand = sprintf(
-            ' To drop the plugin without running its code, remove the directory "%s" by hand and uninstall again; its tables then stay in the database.',
+            ' Either restore the installed files and uninstall again, or remove the directory "%s" by hand and uninstall again: that removes what is stored for the plugin without running its code, and its tables stay in the database.',
             $manifest->directory,
         );
 
@@ -477,7 +517,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             return LifecycleOutcome::refused(LifecycleStep::Integrity, (string) $refusal->refusal()?->detail . $byHand);
         }
 
-        $loaded = $this->load($manifest);
+        $loaded = $this->load($manifest, $progress);
         if ($loaded instanceof LifecycleOutcome) {
             return LifecycleOutcome::refused(LifecycleStep::Hook, (string) $loaded->refusal()?->detail . $byHand);
         }
@@ -533,10 +573,13 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         return LifecycleOutcome::refused(LifecycleStep::Unknown, sprintf('Plugin "%s" is not installed.', $name));
     }
 
-    private function load(PluginManifest $manifest): LoadedPlugin|LifecycleOutcome
+    private function load(PluginManifest $manifest, TransitionProgress $progress): LoadedPlugin|LifecycleOutcome
     {
         try {
-            return $this->loader->load($manifest);
+            $loaded = $this->loader->load($manifest);
+            $progress->hold($loaded);
+
+            return $loaded;
         } catch (Throwable $throwable) {
             $this->logger->error('A plugin failed while it was loaded.', [
                 'plugin' => $manifest->name,
@@ -565,7 +608,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         }
 
         foreach ($loaded->registrations->permissions as $permission) {
-            if (!$this->rights->add($permission)) {
+            if (!self::written(fn(): bool => $this->rights->add($permission))) {
                 return LifecycleOutcome::refused(LifecycleStep::Permissions, sprintf(
                     'The right "%s" of plugin "%s" could not be added.',
                     $permission->rightName(),
@@ -608,5 +651,20 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         }
 
         return null;
+    }
+
+    /**
+     * A write that throws counts as a failed write. No ordering decision of a transition depends
+     * on whether a store returns false or throws.
+     *
+     * @param callable(): bool $write
+     */
+    private static function written(callable $write): bool
+    {
+        try {
+            return $write();
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

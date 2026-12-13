@@ -1289,4 +1289,165 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->expectOutputString('');
         $this->assertDone($this->manager()->install($name));
     }
+
+    // ---- throwing database driver (fix round 2) --------------------------------------------
+
+    /**
+     * PdoSqlite throws on a failed statement, as every driver but Sqlite3 does.
+     */
+    private function useThrowingDriver(): void
+    {
+        $this->configuration = new Configuration($this->connectToTestDatabaseCopy(new \phpMyFAQ\Database\PdoSqlite()));
+        $this->configuration->getAll();
+        $this->repository = new PluginRepository($this->configuration);
+        $this->tracker = new MigrationTracker($this->configuration);
+    }
+
+    private function activeAtVersionOneOne(string $name): void
+    {
+        $this->writeStandardPlugin($name);
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        $this->writeManifest($name, ['version' => '1.1.0']);
+    }
+
+    public function testAThrowingVersionWriteDeactivatesAnActivePlugin(): void
+    {
+        $this->useThrowingDriver();
+        $name = $this->uniquePluginName();
+        $this->activeAtVersionOneOne($name);
+        $this->blockWrites('faqplugins', 'UPDATE OF version');
+
+        $outcome = $this->manager()->update($name);
+
+        $this->assertRefused(LifecycleStep::State, $outcome, 'new version could not be stored');
+        $this->assertStringContainsString('was deactivated', (string) $outcome->refusal()?->detail);
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
+        $this->assertSame('1.0.0', $this->repository->find($name)?->version);
+    }
+
+    public function testAThrowingDeactivatingWriteReportsThatThePluginIsStillActive(): void
+    {
+        $this->useThrowingDriver();
+        $name = $this->uniquePluginName();
+        $this->activeAtVersionOneOne($name);
+        $this->blockWrites('faqplugins', 'UPDATE OF version');
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'deactivated'");
+
+        $outcome = $this->manager()->update($name);
+
+        $this->assertRefused(LifecycleStep::State, $outcome, 'still active');
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+    }
+
+    public function testEveryTransitionReportsAThrowingStateWrite(): void
+    {
+        $this->useThrowingDriver();
+        $installed = $this->uniquePluginName();
+        $active = $this->uniquePluginName();
+        $refused = $this->uniquePluginName();
+        // Without migrations: dropping a table on PdoSqlite is not what this test is about
+        $this->writePlugin($installed);
+        $this->writeStandardPlugin($active);
+        $this->writeStandardPlugin($refused);
+        $this->assertDone($this->manager()->install($installed));
+        $this->assertDone($this->manager()->install($active));
+        $this->assertDone($this->manager()->activate($active));
+
+        $this->blockWrites('faqplugins', 'INSERT');
+        $this->assertRefused(LifecycleStep::State, $this->manager()->install($refused), 'could not be recorded');
+
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'active'");
+        $this->assertRefused(LifecycleStep::State, $this->manager()->activate($installed), 'not active');
+        $this->assertSame(PluginState::Installed, $this->repository->find($installed)?->state);
+
+        $this->blockWrites('faqplugins', 'UPDATE', "WHEN NEW.state = 'deactivated'");
+        $this->assertRefused(LifecycleStep::State, $this->manager()->deactivate($active), 'still active');
+        $this->assertRefused(LifecycleStep::State, $this->manager()->uninstall($active), 'still active');
+        $this->assertSame(PluginState::Active, $this->repository->find($active)?->state);
+
+        $this->blockWrites('faqplugins', 'DELETE');
+        $this->assertRefused(LifecycleStep::State, $this->manager()->uninstall($installed), 'faqplugins');
+        $this->assertInstanceOf(InstalledPlugin::class, $this->repository->find($installed));
+    }
+
+    // ---- registry and row agree after an update (fix round 2) ------------------------------
+
+    public function testASuccessfulUpdateKeepsAnActivePluginAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $this->writePluginWithOtherClass($name);
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->assertDone($this->manager()->update($name));
+
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+        $this->assertTrue($this->pluginClassExists($name, 'Other'));
+    }
+
+    /**
+     * register() of the new files throws before any write: the plugin stays active, and so does
+     * its registration in the autoloader.
+     */
+    public function testAnUpdateWhoseNewCodeFailsToLoadLeavesAnActivePluginActiveAndAutoloadable(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            register: "if (is_file(__DIR__ . '/broken.flag')) { throw new \\RuntimeException('new code broken'); }",
+            files: ['Other.php' => sprintf("<?php\nnamespace phpMyFAQ\\Plugin\\%s;\nfinal class Other {}\n", $name)],
+        );
+        $this->manager()->install($name);
+        $this->manager()->activate($name);
+        touch($manifest->directory . '/broken.flag');
+        $this->writeManifest($name, ['version' => '1.1.0']);
+
+        $this->assertRefused(LifecycleStep::Hook, $this->manager()->update($name), 'new code broken');
+
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+        $this->assertTrue($this->pluginClassExists($name, 'Other'));
+    }
+
+    public function testAnUninstallRefusedForForeignFilesNamesBothWaysOutAndTheSecondOneWorks(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->storeWithForeignHash($name, PluginState::Installed, []);
+        $slug = PluginManifest::slugOf($name);
+        $this->configuration->add('plugin.' . $slug . '.greeting', 'Hello');
+        new DatabasePluginRights(new BasicPermission($this->configuration))->add(new PluginPermission($slug, 'manage'));
+        $this->tracker->ensureTableExists();
+        $this->tracker->recordMigration($this->migrationKey($name, '1.0.0'));
+
+        $outcome = $this->manager()->uninstall($name);
+
+        $this->assertRefused(LifecycleStep::Integrity, $outcome, 'restore the installed files');
+        $this->assertStringContainsString('remove the directory', (string) $outcome->refusal()?->detail);
+
+        new Filesystem()->remove($manifest->directory);
+
+        $this->assertDone($this->manager()->uninstall($name));
+        $this->assertNull($this->repository->find($name));
+        $this->assertSame(0, $this->storedSettings($name));
+        $this->assertSame(0, $this->rightId($name));
+        $this->assertFalse($this->tracker->isApplied($this->migrationKey($name, '1.0.0')));
+    }
+
+    public function testARefusalSurvivesADestructorThatThrowsAfterwards(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name, upSql: 'CREATE TABLE');
+        file_put_contents($manifest->entryFile(), str_replace(
+            '    public function register(',
+            "    public function __destruct()\n    {\n        throw new \\RuntimeException('destructor failed');\n    }\n\n    public function register(",
+            (string) file_get_contents($manifest->entryFile()),
+        ));
+
+        $outcome = $this->manager()->install($name);
+
+        $this->assertRefused(LifecycleStep::Migrations, $outcome, $this->migrationKey($name, '1.0.0'));
+        $this->assertStringContainsString('destructor failed', (string) $outcome->refusal()?->detail);
+        $this->assertNull($this->repository->find($name));
+    }
 }

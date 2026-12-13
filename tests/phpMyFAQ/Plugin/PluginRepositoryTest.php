@@ -269,4 +269,59 @@ final class PluginRepositoryTest extends TestCase
 
         $this->assertNull($this->repository->findBySlug('reading-time'));
     }
+
+    // ---- throwing drivers (fix round 2) ----------------------------------------------------
+
+    private function throwingRepository(\Monolog\Handler\TestHandler $handler): PluginRepository
+    {
+        $databaseDriver = $this->createStub(DatabaseDriver::class);
+        $databaseDriver->method('escape')->willReturnArgument(0);
+        $databaseDriver
+            ->method('query')
+            ->willThrowException(new \phpMyFAQ\Core\Exception('SQLSTATE[HY000]: database is locked'));
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($databaseDriver);
+
+        return new PluginRepository($configuration, new \Monolog\Logger('repository', [$handler]));
+    }
+
+    /**
+     * Every driver but Sqlite3 throws on a failed statement; the repository keeps its documented
+     * failure values on all of them.
+     */
+    public function testEveryMethodKeepsItsFailureValueOnAThrowingDriver(): void
+    {
+        $handler = new \Monolog\Handler\TestHandler();
+        $repository = $this->throwingRepository($handler);
+        $hash = str_repeat('c', 64);
+
+        $this->assertSame([], $repository->all());
+        $this->assertSame([], $repository->active());
+        $this->assertNull($repository->find('ReadingTime'));
+        $this->assertNull($repository->findBySlug('reading-time'));
+        $this->assertFalse($repository->add('ReadingTime', '2.0.0', $hash));
+        $this->assertFalse($repository->changeState('ReadingTime', PluginState::Active));
+        $this->assertFalse($repository->changeVersion('ReadingTime', '2.1.0', $hash));
+        $this->assertSame(0, $repository->recordLoadFailure('ReadingTime'));
+        $this->assertFalse($repository->resetLoadFailures('ReadingTime'));
+        $this->assertFalse($repository->remove('ReadingTime'));
+
+        $this->assertTrue($handler->hasWarningThatContains('faqplugins'));
+        foreach ($handler->getRecords() as $record) {
+            $this->assertStringNotContainsString($hash, json_encode($record->context, JSON_THROW_ON_ERROR));
+        }
+    }
+
+    public function testAFailedWriteOnThePdoSqliteDriverReturnsFalse(): void
+    {
+        $configuration = new Configuration($this->connectToTestDatabaseCopy(new \phpMyFAQ\Database\PdoSqlite()));
+        $repository = new PluginRepository($configuration);
+        $this->assertTrue($repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
+        $configuration->getDb()->query(
+            "CREATE TRIGGER block_update BEFORE UPDATE ON faqplugins BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+        );
+
+        $this->assertFalse($repository->changeState('ReadingTime', PluginState::Active));
+        $this->assertSame(PluginState::Installed, $repository->find('ReadingTime')?->state);
+    }
 }

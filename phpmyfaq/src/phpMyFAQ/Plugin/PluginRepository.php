@@ -23,6 +23,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Throwable;
 
 final readonly class PluginRepository
 {
@@ -115,7 +116,7 @@ final readonly class PluginRepository
         $databaseDriver = $this->configuration->getDb();
         $now = date(DATE_ATOM);
 
-        return (bool) $databaseDriver->query(sprintf(
+        return $this->write('INSERT', $name, static fn() => $databaseDriver->query(sprintf(
             "INSERT INTO %sfaqplugins (%s) VALUES ('%s', '%s', '%s', '%s', '%s', '', '%s', 0)",
             Database::getTablePrefix(),
             self::COLUMNS,
@@ -125,7 +126,7 @@ final readonly class PluginRepository
             $now,
             $now,
             $databaseDriver->escape($manifestHash),
-        ));
+        )));
     }
 
     /**
@@ -135,14 +136,14 @@ final readonly class PluginRepository
     {
         $databaseDriver = $this->configuration->getDb();
 
-        return (bool) $databaseDriver->query(sprintf(
+        return $this->write('UPDATE state', $name, static fn() => $databaseDriver->query(sprintf(
             "UPDATE %sfaqplugins SET state = '%s', deactivation_reason = '%s', updated_at = '%s' WHERE name = '%s'",
             Database::getTablePrefix(),
             $state->value,
             $databaseDriver->escape(substr($reason, offset: 0, length: self::REASON_MAX_LENGTH)),
             date(DATE_ATOM),
             $databaseDriver->escape($name),
-        ));
+        )));
     }
 
     /**
@@ -152,14 +153,14 @@ final readonly class PluginRepository
     {
         $databaseDriver = $this->configuration->getDb();
 
-        return (bool) $databaseDriver->query(sprintf(
+        return $this->write('UPDATE version', $name, static fn() => $databaseDriver->query(sprintf(
             "UPDATE %sfaqplugins SET version = '%s', manifest_hash = '%s', updated_at = '%s' WHERE name = '%s'",
             Database::getTablePrefix(),
             $databaseDriver->escape($version),
             $databaseDriver->escape($manifestHash),
             date(DATE_ATOM),
             $databaseDriver->escape($name),
-        ));
+        )));
     }
 
     /**
@@ -168,11 +169,11 @@ final readonly class PluginRepository
     public function recordLoadFailure(string $name): int
     {
         $databaseDriver = $this->configuration->getDb();
-        $databaseDriver->query(sprintf(
+        $this->write('UPDATE load_failures', $name, static fn() => $databaseDriver->query(sprintf(
             "UPDATE %sfaqplugins SET load_failures = load_failures + 1 WHERE name = '%s'",
             Database::getTablePrefix(),
             $databaseDriver->escape($name),
-        ));
+        )));
 
         return $this->find($name)->loadFailures ?? 0;
     }
@@ -184,11 +185,11 @@ final readonly class PluginRepository
     {
         $databaseDriver = $this->configuration->getDb();
 
-        return (bool) $databaseDriver->query(sprintf(
+        return $this->write('UPDATE load_failures', $name, static fn() => $databaseDriver->query(sprintf(
             "UPDATE %sfaqplugins SET load_failures = 0 WHERE name = '%s'",
             Database::getTablePrefix(),
             $databaseDriver->escape($name),
-        ));
+        )));
     }
 
     /**
@@ -198,11 +199,11 @@ final readonly class PluginRepository
     {
         $databaseDriver = $this->configuration->getDb();
 
-        return (bool) $databaseDriver->query(sprintf(
+        return $this->write('DELETE', $name, static fn() => $databaseDriver->query(sprintf(
             "DELETE FROM %sfaqplugins WHERE name = '%s'",
             Database::getTablePrefix(),
             $databaseDriver->escape($name),
-        ));
+        )));
     }
 
     /**
@@ -213,16 +214,23 @@ final readonly class PluginRepository
     private function storedNames(): ?array
     {
         $databaseDriver = $this->configuration->getDb();
-        $result = $databaseDriver->query(sprintf('SELECT name FROM %sfaqplugins', Database::getTablePrefix()));
-        if ($result === false || $result === null) {
-            return null;
-        }
 
-        $names = [];
-        $row = $databaseDriver->fetchObject($result);
-        while (is_object($row)) {
-            $names[] = (string) $row->name;
+        try {
+            $result = $databaseDriver->query(sprintf('SELECT name FROM %sfaqplugins', Database::getTablePrefix()));
+            if ($result === false || $result === null) {
+                return null;
+            }
+
+            $names = [];
             $row = $databaseDriver->fetchObject($result);
+            while (is_object($row)) {
+                $names[] = (string) $row->name;
+                $row = $databaseDriver->fetchObject($result);
+            }
+        } catch (Throwable $throwable) {
+            $this->logFailure('SELECT names', '', $throwable);
+
+            return null;
         }
 
         return $names;
@@ -235,6 +243,20 @@ final readonly class PluginRepository
      * @return list<InstalledPlugin>
      */
     private function fetch(string $query): array
+    {
+        try {
+            return $this->fetchRows($query);
+        } catch (Throwable $throwable) {
+            $this->logFailure('SELECT', '', $throwable);
+
+            return [];
+        }
+    }
+
+    /**
+     * @return list<InstalledPlugin>
+     */
+    private function fetchRows(string $query): array
     {
         $databaseDriver = $this->configuration->getDb();
         $result = $databaseDriver->query($query);
@@ -269,5 +291,31 @@ final readonly class PluginRepository
         }
 
         return $plugins;
+    }
+
+    /**
+     * Runs a write. Most drivers throw on a failed statement, Sqlite3 returns false: either way the
+     * caller gets false, so the order of a multi-step write holds on every database.
+     *
+     * @param callable(): mixed $statement
+     */
+    private function write(string $kind, string $name, callable $statement): bool
+    {
+        try {
+            return !in_array($statement(), [false, null], strict: true);
+        } catch (Throwable $throwable) {
+            $this->logFailure($kind, $name, $throwable);
+
+            return false;
+        }
+    }
+
+    private function logFailure(string $kind, string $name, Throwable $throwable): void
+    {
+        $this->logger->warning('A statement on faqplugins failed.', [
+            'statement' => $kind,
+            'plugin' => $name,
+            'error' => $throwable::class,
+        ]);
     }
 }

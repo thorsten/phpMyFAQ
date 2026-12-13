@@ -60,4 +60,29 @@ final class PluginDirectoryTest extends TestCase
 
         $this->assertFileExists($this->pluginRoot . '/FaqTools/plugin.json');
     }
+
+    public function testAMissingPluginRootMeansNothingIsLeftToRemove(): void
+    {
+        $this->assertNull(new PluginDirectory($this->pluginRoot . '/gone', new Filesystem())->remove('FaqTools'));
+    }
+
+    public function testAPluginRootThatCannotBeReadIsARefusal(): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('chmod has no effect for root.');
+        }
+
+        mkdir($this->pluginRoot . '/locked/FaqTools', 0o777, true);
+        chmod($this->pluginRoot . '/locked', 0o311);
+
+        try {
+            $problem = new PluginDirectory($this->pluginRoot . '/locked', new Filesystem())->remove('FaqTools');
+        } finally {
+            chmod($this->pluginRoot . '/locked', 0o755);
+        }
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('cannot be read', $problem);
+        $this->assertDirectoryExists($this->pluginRoot . '/locked/FaqTools');
+    }
 }

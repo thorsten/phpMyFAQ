@@ -330,4 +330,27 @@ final class PluginMigrationsTest extends TestCase
         $this->assertFalse($this->migrations->forget(''));
         $this->assertTrue($this->tracker->isApplied('4.3.0-dev'));
     }
+
+    private function throwingConfiguration(): Configuration
+    {
+        $databaseDriver = $this->createStub(\phpMyFAQ\Database\DatabaseDriver::class);
+        $databaseDriver->method('escape')->willReturnArgument(0);
+        $databaseDriver->method('query')->willThrowException(new \phpMyFAQ\Core\Exception('SQLSTATE[HY000]: failed'));
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($databaseDriver);
+
+        return $configuration;
+    }
+
+    public function testAThrowingDriverMakesEveryOperationReportFailure(): void
+    {
+        $configuration = $this->throwingConfiguration();
+        $tracker = new MigrationTracker($configuration);
+        $migrations = new PluginMigrations($configuration, $tracker, new MigrationExecutor($configuration, $tracker));
+        $migration = $this->migration('1.0.0', 'CREATE TABLE faqplugin_rt (id INTEGER)', 'DROP TABLE faqplugin_rt');
+
+        $this->assertIsString($migrations->up($this->manifest, [$migration]));
+        $this->assertIsString($migrations->down($this->manifest, [$migration]));
+        $this->assertFalse($migrations->forget('reading-time'));
+    }
 }

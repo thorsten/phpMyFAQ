@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Plugin code that echoes at file scope, in a constructor, in register() or in a hook must not
@@ -41,19 +42,51 @@ final class PluginOutput
         try {
             return $call();
         } finally {
-            $bytes = 0;
+            self::restore($plugin, $logger, $level);
+        }
+    }
+
+    /**
+     * Never throws and never loops forever: a buffer the plugin opened without the "removable"
+     * flag cannot be closed, so the clean-up stops there and logs it.
+     */
+    private static function restore(string $plugin, LoggerInterface $logger, int $level): void
+    {
+        $bytes = 0;
+        $stuck = false;
+        set_error_handler(static fn(): bool => true);
+
+        try {
             while (ob_get_level() > $level) {
-                $bytes += strlen((string) ob_get_contents());
-                ob_end_clean();
+                $status = ob_get_status();
+                $removable = ((int) $status['flags'] & PHP_OUTPUT_HANDLER_REMOVABLE) !== 0;
+                $contents = ob_get_contents();
+                if (!$removable || !ob_end_clean()) {
+                    $stuck = true;
+                    break;
+                }
+
+                $bytes += strlen((string) $contents);
             }
 
             while (ob_get_level() < $level) {
                 ob_start();
             }
+        } catch (Throwable) {
+            $stuck = true;
+        } finally {
+            restore_error_handler();
+        }
 
-            if ($bytes > 0) {
-                $logger->warning('Plugin output was discarded.', ['plugin' => $plugin, 'bytes' => $bytes]);
-            }
+        if ($bytes > 0) {
+            $logger->warning('Plugin output was discarded.', ['plugin' => $plugin, 'bytes' => $bytes]);
+        }
+
+        if ($stuck) {
+            $logger->warning('An output buffer opened by the plugin could not be removed.', [
+                'plugin' => $plugin,
+                'level' => ob_get_level(),
+            ]);
         }
     }
 }

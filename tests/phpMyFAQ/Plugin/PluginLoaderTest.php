@@ -507,4 +507,40 @@ final class PluginLoaderTest extends TestCase
             restore_error_handler();
         }
     }
+
+    public function testAFailedLoadRestoresTheRegistrationOfAnEarlierLoad(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin(
+            $name,
+            register: "if (is_file(__DIR__ . '/broken.flag')) { throw new \\RuntimeException('broken'); }",
+            files: ['Other.php' => $this->otherClassSource($name)],
+        );
+        $this->loader()->load($manifest);
+        touch($manifest->directory . '/broken.flag');
+
+        try {
+            $this->loader()->load($manifest);
+            $this->fail('The plugin was loaded.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertTrue(class_exists('phpMyFAQ\\Plugin\\' . $name . '\\Other'));
+    }
+
+    public function testTheStaleCodeMessageSaysHowToGetANewProcess(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writePlugin($name);
+        $this->loader()->load($manifest);
+        file_put_contents($manifest->entryFile(), "\n// changed\n", FILE_APPEND);
+
+        try {
+            $this->loader()->load($manifest);
+            $this->fail('The plugin was loaded.');
+        } catch (PluginException $pluginException) {
+            $this->assertStringContainsString('restart the worker', $pluginException->getMessage());
+            $this->assertStringContainsString('with PHP-FPM or CGI', $pluginException->getMessage());
+        }
+    }
 }

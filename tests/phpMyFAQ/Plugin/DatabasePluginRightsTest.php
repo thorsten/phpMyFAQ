@@ -123,4 +123,23 @@ final class DatabasePluginRightsTest extends TestCase
 
         $this->assertCount($coreRights, $this->permission->getAllRightsData());
     }
+
+    private function throwingConfiguration(): Configuration
+    {
+        $databaseDriver = $this->createStub(\phpMyFAQ\Database\DatabaseDriver::class);
+        $databaseDriver->method('escape')->willReturnArgument(0);
+        $databaseDriver->method('query')->willThrowException(new \phpMyFAQ\Core\Exception('SQLSTATE[HY000]: failed'));
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($databaseDriver);
+
+        return $configuration;
+    }
+
+    public function testAThrowingDriverMakesBothOperationsReportFailure(): void
+    {
+        $rights = new DatabasePluginRights(new BasicPermission($this->throwingConfiguration()));
+
+        $this->assertFalse($rights->add(new PluginPermission('reading-time', 'manage')));
+        $this->assertFalse($rights->removeAllOf('reading-time'));
+    }
 }

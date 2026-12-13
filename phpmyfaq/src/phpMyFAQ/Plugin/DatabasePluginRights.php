@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Plugin;
 
 use phpMyFAQ\Permission\BasicPermission;
+use Throwable;
 
 final readonly class DatabasePluginRights implements PluginRightsStore
 {
@@ -28,16 +29,23 @@ final readonly class DatabasePluginRights implements PluginRightsStore
     ) {
     }
 
+    /**
+     * Most drivers throw on a failed statement; this store reports false instead, as Sqlite3 does.
+     */
     public function add(PluginPermission $permission): bool
     {
-        if ($this->permission->getRightId($permission->rightName()) > 0) {
-            return true;
-        }
+        try {
+            if ($this->permission->getRightId($permission->rightName()) > 0) {
+                return true;
+            }
 
-        return $this->permission->addRight([
-            'name' => $permission->rightName(),
-            'description' => $permission->description,
-        ]) > 0;
+            return $this->permission->addRight([
+                'name' => $permission->rightName(),
+                'description' => $permission->description,
+            ]) > 0;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public function removeAllOf(string $slug): bool
@@ -46,6 +54,10 @@ final readonly class DatabasePluginRights implements PluginRightsStore
             return false;
         }
 
-        return $this->permission->removeRightsWithPrefix('plugin.' . $slug . '.');
+        try {
+            return $this->permission->removeRightsWithPrefix('plugin.' . $slug . '.');
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

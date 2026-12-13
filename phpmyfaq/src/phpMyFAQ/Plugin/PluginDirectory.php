@@ -69,12 +69,18 @@ final readonly class PluginDirectory
             $isLink = is_link($path);
             // On a case-insensitive file system file_exists("Faqtools") is true for "FaqTools":
             // only an entry of exactly this name in the plugin root counts
-            $entries = scandir($this->pluginDirectory);
+            $rootExists = is_dir($this->pluginDirectory);
+            $entries = $rootExists ? scandir($this->pluginDirectory) : [];
             $exists = is_array($entries) && in_array($name, $entries, strict: true);
             $realRoot = realpath($this->pluginDirectory);
             $realPath = $exists && !$isLink ? realpath($path) : false;
         } finally {
             restore_error_handler();
+        }
+
+        if (!$rootExists) {
+            // No plugin root, so no plugin directory: nothing is left to remove
+            return null;
         }
 
         if (!is_array($entries)) {
