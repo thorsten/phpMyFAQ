@@ -349,6 +349,31 @@ final class PluginControllerTest extends TestCase
     }
 
     /**
+     * An installed plugin offers activation and removal; what its plugin.json says about itself
+     * is shown as text.
+     *
+     * @throws \Exception
+     */
+    public function testAnInstalledPluginIsListedWithItsManifestTextEscaped(): void
+    {
+        $repository = new PluginRepository($this->configuration);
+        $this->writePlugin('Waiting', [
+            'description' => '<script>alert("description")</script>',
+            'author' => '<script>alert("author")</script>',
+        ]);
+        $repository->add('Waiting', '1.0.0', str_repeat('a', 64));
+
+        $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
+
+        self::assertMatchesRegularExpression('/badge text-bg-info">\s*Installed\s*</', $content);
+        self::assertStringContainsString('data-pmf-plugin="Waiting" data-pmf-transition="activate"', $content);
+        self::assertStringContainsString('data-pmf-plugin="Waiting" data-pmf-transition="uninstall"', $content);
+        self::assertStringContainsString('&lt;script&gt;alert(&quot;description&quot;)&lt;/script&gt;', $content);
+        self::assertStringContainsString('&lt;script&gt;alert(&quot;author&quot;)&lt;/script&gt;', $content);
+        self::assertStringNotContainsString('<script>alert(', $content);
+    }
+
+    /**
      * Twig's HTML escaping replaces invalid UTF-8 in a stored reason; the page stays valid UTF-8.
      *
      * @throws \Exception

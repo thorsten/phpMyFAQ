@@ -546,8 +546,8 @@ final class PluginControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame(['error' => sprintf('The value of "%s" is not valid.', $key)], $this->payload($response));
-        if ($key !== 'label') {
-            self::assertNull($this->settings()->get('reading-time', 'label'));
+        foreach (['wordsPerMinute', 'label', 'showIcon'] as $registered) {
+            self::assertNull($this->settings()->get('reading-time', $registered), $registered);
         }
     }
 
