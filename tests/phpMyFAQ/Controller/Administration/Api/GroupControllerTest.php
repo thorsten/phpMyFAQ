@@ -922,6 +922,73 @@ final class GroupControllerTest extends TestCase
         self::assertSame(['de', 'fr'], $languages);
     }
 
+    /**
+     * Stale restriction rows of a group that no longer exists do not turn an unknown group into
+     * the answer that the stored restrictions stay.
+     *
+     * @throws \Exception
+     */
+    public function testSaveCategoryRestrictionsAnswersAnUnknownGroupWithStaleRowsAsUnknown(): void
+    {
+        $this->seedCurrentUserSession();
+        $permission = new MediumPermission($this->configuration);
+        self::assertTrue($permission->setCategoryRestrictions(987654, 1, [1]));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('save-category-restrictions');
+        $this->setCsrfCookie('save-category-restrictions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->saveCategoryRestrictions(
+            new Request(content: json_encode([
+                'groupId' => 987654,
+                'rightId' => 1,
+                'categoryIds' => [],
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('save-category-restrictions');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_group_error_unknown'), $payload['error']);
+        self::assertSame([1], $permission->getCategoryRestrictions(987654, 1));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveLanguageRestrictionsAnswersAnUnknownGroupWithStaleRowsAsUnknown(): void
+    {
+        $this->seedCurrentUserSession();
+        $permission = new MediumPermission($this->configuration);
+        self::assertTrue($permission->setLanguageRestrictions(987654, 1, ['de']));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('save-language-restrictions');
+        $this->setCsrfCookie('save-language-restrictions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->saveLanguageRestrictions(
+            new Request(content: json_encode([
+                'groupId' => 987654,
+                'rightId' => 1,
+                'languages' => [],
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('save-language-restrictions');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_group_error_unknown'), $payload['error']);
+        self::assertSame(['de'], $permission->getLanguageRestrictions(987654, 1));
+    }
+
     private function translatedRightName(MediumPermission $permission, int $rightId): string
     {
         $translated = Translation::get('permission::' . $permission->getRightData($rightId)['name']);
