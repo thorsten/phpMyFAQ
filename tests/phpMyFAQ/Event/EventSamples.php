@@ -21,6 +21,9 @@ use phpMyFAQ\Event\News\NewsUpdated;
 use phpMyFAQ\Event\Page\PageCreated;
 use phpMyFAQ\Event\Page\PageDeleted;
 use phpMyFAQ\Event\Page\PageUpdated;
+use phpMyFAQ\Event\User\UserDeleted;
+use phpMyFAQ\Event\User\UserRegistered;
+use phpMyFAQ\Event\User\UserUpdated;
 use phpMyFAQ\Event\Question\QuestionAnswered;
 use phpMyFAQ\Event\Question\QuestionDeleted;
 use phpMyFAQ\Event\Question\QuestionSubmitted;
@@ -63,6 +66,9 @@ final class EventSamples
             new PageCreated(4, 'en', 'imprint', $at),
             new PageUpdated(4, 'en', 'imprint', $at),
             new PageDeleted(4, 'en', $at),
+            new UserRegistered(9, 'jane', $at),
+            new UserUpdated(9, $at),
+            new UserDeleted(9, 'jane', $at),
         ];
     }
 }

@@ -29,6 +29,7 @@ use phpMyFAQ\Permission\MediumPermission;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Tenant\TenantQuotaEnforcer;
 use phpMyFAQ\User\UserData;
+use phpMyFAQ\User\UserEvents;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -460,7 +461,11 @@ class User
 
         $this->grantDefaultReadRight();
 
-        return $this->getUserByLogin($login, false);
+        // Reading the account back is the last step: only an account that can be loaded exists.
+        $created = $this->getUserByLogin($login, false);
+        new UserEvents($this->configuration)->registered($created, $this->getUserId(), $login);
+
+        return $created;
     }
 
     /**
@@ -673,7 +678,10 @@ class User
             $this->errors[] = self::ERROR_USER_NO_AUTH_WRITABLE;
         }
 
-        return in_array(true, $delete, strict: true);
+        $deleted = in_array(true, $delete, strict: true);
+        new UserEvents($this->configuration)->deleted($deleted, $this->userId, $this->login);
+
+        return $deleted;
     }
 
     /**

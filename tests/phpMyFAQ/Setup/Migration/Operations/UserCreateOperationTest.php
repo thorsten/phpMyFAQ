@@ -40,6 +40,13 @@ use phpMyFAQ\Tenant\TenantQuotas;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 use phpMyFAQ\User\UserData;
+use phpMyFAQ\Event\DomainEventDispatcher;
+use phpMyFAQ\Event\QueuedEvents;
+use phpMyFAQ\Event\User\UserRegistered;
+use phpMyFAQ\Event\User\UserUpdated;
+use phpMyFAQ\Queue\DatabaseMessageBus;
+use phpMyFAQ\Queue\Transport\DatabaseTransport;
+use phpMyFAQ\User\UserEvents;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -48,6 +55,13 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(UserCreateOperation::class)]
 #[UsesClass(User::class)]
+#[UsesClass(DomainEventDispatcher::class)]
+#[UsesClass(QueuedEvents::class)]
+#[UsesClass(UserRegistered::class)]
+#[UsesClass(UserUpdated::class)]
+#[UsesClass(DatabaseMessageBus::class)]
+#[UsesClass(DatabaseTransport::class)]
+#[UsesClass(UserEvents::class)]
 #[UsesClass(Auth::class)]
 #[UsesClass(AuthDatabase::class)]
 #[UsesClass(PasswordHasher::class)]

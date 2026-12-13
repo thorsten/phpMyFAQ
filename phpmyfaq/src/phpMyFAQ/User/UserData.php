@@ -408,7 +408,10 @@ class UserData
             $res = $this->configuration->getDb()->query($update);
         }
 
-        return (bool) $res;
+        $saved = (bool) $res;
+        new UserEvents($this->configuration)->updated($saved, $this->userId);
+
+        return $saved;
     }
 
     /**
