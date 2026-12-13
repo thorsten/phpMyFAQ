@@ -54,9 +54,17 @@ final class ConsoleWarningLogger extends AbstractLogger
     public function log($level, string|Stringable $message, array $context = []): void
     {
         if (in_array($level, self::LOUD_LEVELS, strict: true)) {
-            fwrite($this->stream, 'Warning: ' . (string) $message . PHP_EOL);
+            fwrite($this->stream, 'Warning: ' . self::printable((string) $message) . PHP_EOL);
         }
 
         $this->logger->log($level, $message, $context);
+    }
+
+    /**
+     * A message can carry plugin-supplied text: no control character, so no escape sequence, reaches the terminal.
+     */
+    private static function printable(string $message): string
+    {
+        return (string) preg_replace('/[^\x20-\x7e]/', replacement: '?', subject: $message);
     }
 }

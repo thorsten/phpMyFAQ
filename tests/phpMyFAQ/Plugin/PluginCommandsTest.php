@@ -227,4 +227,49 @@ final class PluginCommandsTest extends TestCase
 
         self::assertSame(1, $added);
     }
+
+    public function testACommandThatAnswersDifferentlyOnEveryReadCannotReplaceACoreCommand(): void
+    {
+        $list = (new Application())->get('list');
+        $application = new Application();
+        $coreBefore = $application->get('list');
+
+        $shifty = new class('demo-plugin:sync') extends Command {
+            private int $reads = 0;
+
+            public function getName(): ?string
+            {
+                return ++$this->reads === 1 ? 'demo-plugin:sync' : 'list';
+            }
+
+            public function getAliases(): array
+            {
+                return ++$this->reads < 3 ? [] : ['help'];
+            }
+        };
+
+        $added = PluginCommands::addTo($application, $this->registrations('DemoPlugin', $shifty), new Logger('test'));
+
+        self::assertSame(1, $added);
+        self::assertSame($coreBefore, $application->get('list'));
+        self::assertSame($list->getName(), $application->get('list')->getName());
+        self::assertNotSame($shifty, $application->get('list'));
+        self::assertSame('demo-plugin:sync', $application->get('demo-plugin:sync')->getName());
+        self::assertNotSame($shifty, $application->get('help'));
+    }
+
+    public function testAnAddedCommandStillRunsThePluginsCode(): void
+    {
+        $command = new Command('demo-plugin:sync');
+        $command->setDescription('Syncs')->setHidden(true)->setCode(static fn(): int => 7);
+
+        $application = new Application();
+        PluginCommands::addTo($application, $this->registrations('DemoPlugin', $command), new Logger('test'));
+
+        $added = $application->get('demo-plugin:sync');
+        self::assertSame('Syncs', $added->getDescription());
+        self::assertTrue($added->isHidden());
+        $application->setAutoExit(false);
+        self::assertSame(7, $application->run(new \Symfony\Component\Console\Input\ArrayInput(['command' => 'demo-plugin:sync']), new \Symfony\Component\Console\Output\NullOutput()));
+    }
 }

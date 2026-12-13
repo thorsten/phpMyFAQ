@@ -22,12 +22,14 @@ namespace phpMyFAQ\Plugin;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Command\LazyCommand;
 use Throwable;
 
 /**
  * Adds the console commands of the active plugins to the console application. It runs after the
  * core commands were added and never replaces one of them. A command object is plugin code that
- * can change its name after it was registered, so name and aliases are read and checked again here.
+ * can change its name after it was registered, so name and aliases are read and checked again here
+ * and added as they were checked.
  */
 final class PluginCommands
 {
@@ -87,7 +89,19 @@ final class PluginCommands
                     return false;
                 }
 
-                return $application->addCommand($command) instanceof Command;
+                // Symfony reads the name and the aliases of what it is given again, and a plugin's
+                // command can answer differently the second time. It is given a command that
+                // holds the answers checked here and hands the work over to the plugin's command.
+                $pinned = new LazyCommand(
+                    $names[0],
+                    array_slice($names, offset: 1),
+                    $command->getDescription(),
+                    $command->isHidden(),
+                    static fn(): Command => $command,
+                    isEnabled: null,
+                );
+
+                return $application->addCommand($pinned) instanceof Command;
             });
         } catch (Throwable $throwable) {
             $logger->error(

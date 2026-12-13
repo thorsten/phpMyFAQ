@@ -358,4 +358,29 @@ class TaskRegistryTest extends TestCase
 
         $this->assertSame(['backup' => $core], $registry->all());
     }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function unusableIntervals(): array
+    {
+        return ['zero' => [0], 'negative' => [-3600], 'under a minute' => [59]];
+    }
+
+    #[DataProvider('unusableIntervals')]
+    public function testAPluginTaskWithAnUnusableIntervalIsRefusedAndLogged(int $interval): void
+    {
+        $handler = new TestHandler();
+        $registry = $this->registry(
+            $this->pluginManagerWith($this->pluginWithTasks(
+                'DemoPlugin',
+                $this->task('plugin.demo-plugin.sync', $interval),
+            )),
+            new Logger('test', [$handler]),
+        );
+
+        $this->assertSame([], array_keys($registry->all()));
+        $this->assertTrue($handler->hasErrorThatContains('plugin.demo-plugin.sync'));
+        $this->assertTrue($handler->hasErrorThatContains('DemoPlugin'));
+    }
 }

@@ -39,6 +39,7 @@ use phpMyFAQ\Plugin\PluginCommands;
 use phpMyFAQ\Plugin\PluginConsoleLoading;
 use phpMyFAQ\Plugin\PluginLifecycleActions;
 use phpMyFAQ\Plugin\PluginTransition;
+use phpMyFAQ\Plugin\RegistrationRefusal;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use Symfony\Component\Config\FileLocator;
@@ -117,8 +118,7 @@ if ($isInstalled) {
     // way back when a plugin breaks, so a core command and the plugin commands never load them.
     // They are added last and never replace a command that already exists. A plugin that cannot
     // be loaded must not stop the core commands from working.
-    $coreCommandNames = array_keys($application->all());
-    if (PluginConsoleLoading::isNeeded($_SERVER['argv'] ?? [], $coreCommandNames)) {
+    if (PluginConsoleLoading::isNeeded($application, $_SERVER['argv'] ?? [])) {
         try {
             $configuration = $container->get('phpmyfaq.configuration');
             PluginCommands::addTo(
@@ -131,8 +131,8 @@ if ($isInstalled) {
                 STDERR,
                 sprintf(
                     'Warning: the commands of the plugins are not available: %s (%s:%d)' . PHP_EOL,
-                    $throwable->getMessage(),
-                    $throwable->getFile(),
+                    RegistrationRefusal::printable($throwable->getMessage()),
+                    RegistrationRefusal::printable($throwable->getFile()),
                     $throwable->getLine(),
                 ),
             );

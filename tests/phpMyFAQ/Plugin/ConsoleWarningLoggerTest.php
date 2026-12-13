@@ -31,4 +31,20 @@ final class ConsoleWarningLoggerTest extends TestCase
         self::assertTrue($handler->hasRecordThatContains('quiet', Level::Info));
         self::assertCount(3, $handler->getRecords());
     }
+
+    public function testControlCharactersOfPluginTextNeverReachTheTerminal(): void
+    {
+        $stream = fopen('php://memory', 'w+');
+        $logger = new ConsoleWarningLogger(new Logger('test'), $stream);
+
+        $logger->warning("Plugin \"Evil\e[31m\" broke\r\x07\n\x1b]0;title\x07");
+
+        rewind($stream);
+        $written = (string) stream_get_contents($stream);
+        self::assertStringNotContainsString("\x1b", $written);
+        self::assertStringNotContainsString("\x07", $written);
+        self::assertStringNotContainsString("\r", $written);
+        self::assertStringContainsString('Evil', $written);
+        self::assertSame(1, substr_count($written, "\n"));
+    }
 }
