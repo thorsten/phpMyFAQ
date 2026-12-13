@@ -4,6 +4,8 @@ namespace phpMyFAQ\Administration;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\StatusScope;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -136,7 +138,7 @@ class ReportTest extends TestCase
         $this->mockDb->method('query')->willReturn(true);
         $this->mockDb->method('fetchObject')->willReturn(false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertEmpty($result);
     }
@@ -160,7 +162,7 @@ class ReportTest extends TestCase
         $this->mockDb->method('query')->willReturn(true);
         $this->mockDb->method('fetchObject')->willReturn($mockResult, false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertCount(1, $result);
         $this->assertEquals(1, $result[1]['faq_id']);
@@ -210,7 +212,7 @@ class ReportTest extends TestCase
         $this->mockDb->method('query')->willReturn(true);
         $this->mockDb->method('fetchObject')->willReturn($mockResult1, $mockResult2, false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertCount(2, $result);
 
@@ -258,7 +260,7 @@ class ReportTest extends TestCase
         // The German FAQ has two changelog entries, so it comes back twice
         $this->mockDb->method('fetchObject')->willReturn($mockResult1, $mockResult2, clone $mockResult2, false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertCount(1, $result); // Only one entry (latest translation overwrites)
         // One translation besides the first language; repeated rows of a language do not count
@@ -285,7 +287,7 @@ class ReportTest extends TestCase
         $this->mockDb->method('query')->willReturn(true);
         $this->mockDb->method('fetchObject')->willReturn($mockResult, false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertCount(1, $result);
         $this->assertNull($result[1]['category_id']);
@@ -317,7 +319,7 @@ class ReportTest extends TestCase
 
         $this->mockDb->method('fetchObject')->willReturn(false);
 
-        $result = $this->report->getReportingData();
+        $result = $this->report->getReportingData($this->createStub(QueryHelper::class), StatusScope::any());
 
         $this->assertEmpty($result);
     }

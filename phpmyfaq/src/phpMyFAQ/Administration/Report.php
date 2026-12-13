@@ -22,6 +22,8 @@ namespace phpMyFAQ\Administration;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Date;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\StatusScope;
 
 /**
  * Class Report
@@ -41,14 +43,15 @@ readonly class Report
     }
 
     /**
-     * Generates a huge array for the report.
+     * Generates a huge array for the report, limited to the FAQs the requester may read
+     * and to the editorial status they may see.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getReportingData(): array
+    public function getReportingData(QueryHelper $requester, StatusScope $statusScope): array
     {
         $report = [];
-        $rows = $this->reportRepository->fetchAllReportData();
+        $rows = $this->reportRepository->fetchAllReportData($requester, $statusScope);
 
         // A FAQ has one row per language, category and changelog entry: count its languages
         $languages = [];

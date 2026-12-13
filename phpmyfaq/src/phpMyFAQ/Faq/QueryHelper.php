@@ -240,7 +240,11 @@ readonly class QueryHelper
             case self::FAQ_QUERY_TYPE_EXPORT_PDF:
             case self::FAQ_QUERY_TYPE_EXPORT_JSON:
             default:
-                $query .= StatusScope::publishedOnly()->toSqlFragment('fd');
+                // An export carries what readers may open: a scheduled or expired FAQ stays out.
+                $query .= StatusScope::visibleToReaders()->toSqlFragment('fd');
+                // The record ACL applies to an export like to every other listing: holding the
+                // export right does not waive the user and group restrictions of a FAQ.
+                $query .= ' ' . $this->queryPermissionExistsAll($this->hasGroupSupport());
                 break;
         }
 
@@ -254,6 +258,11 @@ readonly class QueryHelper
         };
 
         return $query;
+    }
+
+    private function hasGroupSupport(): bool
+    {
+        return $this->configuration->get(item: 'security.permLevel') !== 'basic';
     }
 
     /**

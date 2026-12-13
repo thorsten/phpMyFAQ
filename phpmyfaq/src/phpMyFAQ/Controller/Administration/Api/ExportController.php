@@ -29,11 +29,15 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Export;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\ReadScope;
+use phpMyFAQ\Faq\StatusScope;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,6 +71,10 @@ final class ExportController extends AbstractController
 
         $category = new Category($this->configuration, [], false);
         $category->buildCategoryTree($categoryId);
+
+        // The export right allows producing an export, not reading FAQs the requester may not read.
+        [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        $this->faq->setUser($currentUserId)->setGroups($currentGroups);
 
         try {
             $export = Export::create($this->faq, $category, $this->configuration, $type);
@@ -162,13 +170,32 @@ final class ExportController extends AbstractController
     }
 
     /**
+     * The FAQs a report may disclose to the requester: those their record ACL and read scope
+     * admit, and unpublished ones only for a requester who may publish FAQs.
+     *
+     * @return array{QueryHelper, StatusScope}
+     */
+    private function reportVisibility(): array
+    {
+        [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        $permission = $this->currentUser->perm;
+
+        return [
+            new QueryHelper($currentUserId, $currentGroups, ReadScope::forUser($permission, $currentUserId)),
+            $permission->hasPermission($currentUserId, PermissionType::FAQ_PUBLISH->value)
+                ? StatusScope::any()
+                : StatusScope::publishedOnly(),
+        ];
+    }
+
+    /**
      * Builds the CSV report response from the requested fields.
      *
      * @param array<int, list<mixed>> $text
      */
     private function buildReportResponse(Report $report, \stdClass $data, array $text): Response
     {
-        foreach ($report->getReportingData() as $reportData) {
+        foreach ($report->getReportingData(...$this->reportVisibility()) as $reportData) {
             $i = (int) $reportData['faq_id'];
             // Top-level categories have no parent; normalise the absent/NULL
             // value to 0 so it is treated as "no parent" instead of being

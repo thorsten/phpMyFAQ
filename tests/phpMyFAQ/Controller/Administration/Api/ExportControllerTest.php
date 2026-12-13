@@ -15,6 +15,7 @@ use phpMyFAQ\Export\Json;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -188,22 +189,30 @@ final class ExportControllerTest extends TestCase
         self::assertSame(Translation::get('msgNoPermission'), $payload['error']);
     }
 
-    private function createAuthenticatedContainer(?Session $session = null): ContainerInterface
-    {
+    /**
+     * @param list<string> $additionalRights rights held on top of export, reports and FAQ reading
+     */
+    private function createAuthenticatedContainer(
+        ?Session $session = null,
+        array $additionalRights = [],
+    ): ContainerInterface {
         $permission = $this->createStub(PermissionInterface::class);
         $permission
             ->method('hasPermission')
-            ->willReturnCallback(static function (int $userId, mixed $right): bool {
+            ->willReturnCallback(static function (int $userId, mixed $right) use ($additionalRights): bool {
                 return $userId === 42
                 && in_array(
                     $right,
                     [
                         PermissionType::EXPORT->value,
                         PermissionType::REPORTS->value,
+                        PermissionType::FAQS_VIEW->value,
+                        ...$additionalRights,
                     ],
                     true,
                 );
             });
+        $permission->method('getScopeForRight')->willReturn(RightScope::unrestricted());
 
         $currentUser = $this->createStub(CurrentUser::class);
         $currentUser->perm = $permission;
@@ -276,6 +285,7 @@ final class ExportControllerTest extends TestCase
             . "VALUES (4242, 'en', 9999, 0, 'published', 0, 'A question without a last author', "
             . "'body', 'Admin', 'admin@example.org', '20240101120000')",
         );
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (4242, -1)');
 
         $session = new Session(new MockArraySessionStorage());
         $token = Token::getInstance($session)->getTokenString('create-report');
@@ -457,6 +467,7 @@ final class ExportControllerTest extends TestCase
             . "VALUES (4243, 'en', 9998, 0, 'published', 1, 'Why does the printer jam?', "
             . "'body', 'Report Author', 'author@example.org', '20240102030405')",
         );
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (4243, -1)');
         $this->dbHandle->query(
             'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang)'
             . " VALUES (501, 'en', 4243, 'en')",
@@ -614,5 +625,116 @@ final class ExportControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame('The request body must contain a data object.', $payload['error']);
+    }
+
+    private function seedReportFaq(int $faqId, string $question, int $userId = -1, string $status = 'published'): void
+    {
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata '
+            . '(id, lang, solution_id, revision_id, status, sticky, thema, content, author, email, updated) '
+            . "VALUES (%d, 'en', %d, 0, '%s', 0, '%s', 'body', 'Admin', 'admin@example.org', '20240101120000')",
+            $faqId,
+            $faqId,
+            $status,
+            $question,
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)',
+            $faqId,
+            $userId,
+        ));
+    }
+
+    /**
+     * @param list<string> $additionalRights
+     * @throws \Exception
+     */
+    private function requestTitleReport(array $additionalRights = []): string
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $token = Token::getInstance($session)->getTokenString('create-report');
+        $_COOKIE['pmf-csrf-token-' . substr(md5('create-report'), 0, 10)] = $token;
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer($session, $additionalRights));
+
+        $response = $controller->exportReport(new Request([], [], [], [], [], [], json_encode([
+            'data' => [
+                'pmf-csrf-token' => $token,
+                'title' => true,
+            ],
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return (string) $response->getContent();
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testExportReportOmitsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->seedReportFaq(5001, 'Open to everyone');
+        $this->seedReportFaq(5002, 'Restricted to somebody else', userId: 4);
+
+        $content = $this->requestTitleReport();
+
+        self::assertStringContainsString('Open to everyone', $content);
+        self::assertStringNotContainsString('Restricted to somebody else', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testExportReportOmitsUnpublishedFaqsWithoutThePublishRight(): void
+    {
+        $this->seedReportFaq(5001, 'Already published');
+        $this->seedReportFaq(5002, 'Still in review', status: 'review');
+
+        $content = $this->requestTitleReport();
+
+        self::assertStringContainsString('Already published', $content);
+        self::assertStringNotContainsString('Still in review', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testExportReportIncludesUnpublishedFaqsWithThePublishRight(): void
+    {
+        $this->seedReportFaq(5002, 'Still in review', status: 'review');
+
+        $content = $this->requestTitleReport([PermissionType::FAQ_PUBLISH->value]);
+
+        self::assertStringContainsString('Still in review', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testExportFileBindsTheRequesterToTheExportedFaqs(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $token = Token::getInstance($session)->getTokenString('export');
+        $_COOKIE['pmf-csrf-token-' . substr(md5('export'), 0, 10)] = $token;
+
+        $faq = $this->createMock(Faq::class);
+        $faq->expects($this->once())->method('setUser')->with(42)->willReturnSelf();
+        $faq->expects($this->once())->method('setGroups')->with([-1])->willReturnSelf();
+        $faq->method('get')->willReturn([]);
+        $controller = new ExportController($faq);
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->exportFile(
+            new Request([], [
+                'pmf-csrf-token' => $token,
+                'categoryId' => 0,
+                'export-type' => 'json',
+            ]),
+        );
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        unset($_COOKIE['pmf-csrf-token-' . substr(md5('create-report'), 0, 10)]);
     }
 }
