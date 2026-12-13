@@ -38,8 +38,9 @@ trait RecordsOccurrence
      */
     private static function occurredAtFrom(array $payload): DateTimeImmutable
     {
-        $value = $payload['occurredAt'] ?? null;
-        $occurredAt = is_string($value) ? DateTimeImmutable::createFromFormat(DATE_ATOM, $value) : false;
+        $occurredAt = is_string($payload['occurredAt'] ?? null)
+            ? DateTimeImmutable::createFromFormat(DATE_ATOM, $payload['occurredAt'])
+            : false;
 
         return $occurredAt instanceof DateTimeImmutable ? $occurredAt : new DateTimeImmutable();
     }
