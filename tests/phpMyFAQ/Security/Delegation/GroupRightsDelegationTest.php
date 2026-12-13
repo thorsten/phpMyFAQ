@@ -404,10 +404,38 @@ final class GroupRightsDelegationTest extends TestCase
     }
 
     /**
-     * The group row is deleted last: when the cleanup of what it carries fails, the group stays
-     * in place, so a retry still finds it instead of answering that the group is unknown.
+     * The group row is deleted last, its rights first: when a later step fails, the group stays in
+     * place for a retry and holds no right it did not hold before, and no right without its
+     * restriction (a missing restriction row means every category or every language).
      */
     public function testAGroupWhoseCleanupFailsStaysInPlaceForARetry(): void
+    {
+        $groupId = $this->group([$this->add => ['de']]);
+        $this->store->setCategoryRestrictions($groupId, $this->add, [1]);
+        $this->account(50);
+        $this->store->addToGroup(50, $groupId);
+        $db = $this->configuration->getDb();
+        self::assertNotFalse($db->query(
+            "CREATE TRIGGER refuse_group_right_removal BEFORE DELETE ON faqgroup_right BEGIN SELECT RAISE(ABORT, 'refused'); END",
+        ));
+
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isFailed());
+        self::assertNotSame([], $this->store->getGroupData($groupId));
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+        self::assertSame(['de'], $this->store->getLanguageRestrictions($groupId, $this->add));
+        self::assertSame([1], $this->store->getCategoryRestrictions($groupId, $this->add));
+
+        self::assertNotFalse($db->query('DROP TRIGGER refuse_group_right_removal'));
+
+        self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isDone());
+        self::assertSame([], $this->store->getGroupData($groupId));
+        self::assertSame([], $this->store->getGroupRights($groupId));
+        self::assertSame([], $this->store->getAllLanguageRestrictions($groupId));
+        self::assertSame([], $this->store->getAllCategoryRestrictions($groupId));
+        self::assertFalse($this->hasMembershipRow(50, $groupId));
+    }
+
+    public function testAGroupWhoseRestrictionCleanupFailsHasLostItsRightsAlready(): void
     {
         $groupId = $this->group([$this->add => ['de']]);
         $this->store->setCategoryRestrictions($groupId, $this->add, [1]);
@@ -418,13 +446,12 @@ final class GroupRightsDelegationTest extends TestCase
 
         self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isFailed());
         self::assertNotSame([], $this->store->getGroupData($groupId));
-        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+        self::assertSame([], $this->store->getGroupRights($groupId));
 
         self::assertNotFalse($db->query('ALTER TABLE faqgroup_right_language_stored RENAME TO faqgroup_right_language'));
 
         self::assertTrue($this->delegation()->deleteGroup($this->superAdmin(), $groupId)->isDone());
         self::assertSame([], $this->store->getGroupData($groupId));
-        self::assertSame([], $this->store->getGroupRights($groupId));
         self::assertSame([], $this->store->getAllLanguageRestrictions($groupId));
         self::assertSame([], $this->store->getAllCategoryRestrictions($groupId));
         self::assertFalse($this->hasMembershipRow(50, $groupId));

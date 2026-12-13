@@ -209,13 +209,16 @@ class MediumPermission extends BasicPermission implements PermissionInterface
             return false;
         }
 
-        // What the group carries goes first and the group row last: if a step fails, the group
-        // stays in place, so deleting it can be tried again instead of leaving the rest behind.
+        // The first failure stops the deletion, so the order decides what a failure leaves behind.
+        // The rights go first: a missing restriction row means every category or every language,
+        // so deleting a restriction before its right would leave the right wider than it was.
+        // Every partial state therefore holds fewer rights than before. The group row goes last,
+        // so a failed cleanup leaves the group in place and deleting it can be tried again.
         return (
-            $this->mediumRepository->deleteGroupMemberships($groupId)
+            $this->mediumRepository->deleteGroupRights($groupId)
             && $this->categoryPermissionRepository->deleteAllForGroup($groupId)
             && $this->languageRepository->deleteAllForGroup($groupId)
-            && $this->mediumRepository->deleteGroupRights($groupId)
+            && $this->mediumRepository->deleteGroupMemberships($groupId)
             && $this->mediumRepository->deleteGroup($groupId)
         );
     }
@@ -474,6 +477,7 @@ class MediumPermission extends BasicPermission implements PermissionInterface
      */
     public function removeMembershipsOfVanishedAccounts(int $groupId): bool
     {
+        // Built here, not in the constructor: every caller of the constructor would run it otherwise.
         return new GroupMembershipRepository($this->configuration)->removeMembershipsOfVanishedAccounts($groupId);
     }
 
