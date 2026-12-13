@@ -269,6 +269,43 @@ describe('handleGroups', () => {
     expect(document.getElementById('pmf-member-count')?.textContent).toBe('1');
   });
 
+  it('should offer no remove button for a member the server marks as not removable', async () => {
+    setupFullDom();
+    mockDefaultApis();
+    (fetchAllMembers as Mock).mockResolvedValue([
+      { user_id: '1', login: 'admin', removable: false },
+      { user_id: '10', login: 'alice', removable: true },
+      { user_id: '20', login: 'bob' },
+    ]);
+
+    await handleGroups();
+    await selectFirstGroup();
+
+    const rows = document.querySelectorAll<HTMLElement>('#pmf-member-list li');
+    expect(rows.length).toBe(3);
+    expect(rows[0].querySelector('button')).toBeNull();
+    expect(rows[1].querySelector('button')).not.toBeNull();
+    expect(rows[2].querySelector('button')).not.toBeNull();
+  });
+
+  it('should still save a member the server marks as not removable', async () => {
+    setupFullDom();
+    mockDefaultApis();
+    (fetchAllMembers as Mock).mockResolvedValue([
+      { user_id: '1', login: 'admin', removable: false },
+      { user_id: '10', login: 'alice', removable: true },
+    ]);
+
+    await handleGroups();
+    await selectFirstGroup();
+
+    (document.querySelector('#pmf-member-list li button') as HTMLButtonElement).click();
+    (document.getElementById('saveMembersList') as HTMLButtonElement).click();
+    await flushPromises();
+
+    expect(updateGroupMembers).toHaveBeenCalledWith('1', [1], 'csrf-members');
+  });
+
   it('should save group details and update the visible group name', async () => {
     setupFullDom();
     mockDefaultApis();

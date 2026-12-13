@@ -151,8 +151,12 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'Group permissions are not enabled.'], Response::HTTP_BAD_REQUEST);
         }
 
+        // The acting user is captured before any account is loaded below.
+        $delegator = $this->delegator();
+
         // The list stays complete, SuperAdmin and protected members included: the client sends it
-        // back on save, and a member left out here would be removed from the group.
+        // back on save, and a member left out here would be removed from the group. Whether the
+        // acting user may take a member out is said per member instead.
         $members = [];
         foreach ($currentUser->perm->getGroupMembers($groupId) as $groupMember) {
             // A member that does not load would otherwise be listed as the account loaded before it.
@@ -163,6 +167,7 @@ final class GroupController extends AbstractAdministrationApiController
             $members[] = [
                 'user_id' => $currentUser->getUserId(),
                 'login' => $currentUser->getLogin(),
+                'removable' => $this->userRights()->mayTouchAccount($delegator, $currentUser)->isAllowed(),
             ];
         }
 
