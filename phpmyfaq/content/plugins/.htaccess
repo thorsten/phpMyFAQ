@@ -1,0 +1,10 @@
+# Deny direct web access to plugin files: plugin code is never served, and the
+# declared assets of an active plugin are delivered by the /plugin/{plugin}/assets/
+# controller. Defence in depth for the rewrite rule in the root .htaccess.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+</IfModule>

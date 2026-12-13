@@ -15,6 +15,11 @@
     # Enable compression
     encode gzip
 
+    # Plugin files are never served; assets of active plugins come from
+    # the /plugin/{plugin}/assets/ controller.
+    @plugin_files path /content/plugins/*
+    respond @plugin_files 403
+
     # PHP Handler for FrankenPHP; FRANKENPHP_WORKER_MODE=true adds the worker snippet (see docker-entrypoint.sh)
     php_server {
         import /etc/caddy/php_server.d/*.caddyfile
@@ -77,6 +82,11 @@
 
     # Enable compression
     encode gzip
+
+    # Plugin files are never served; assets of active plugins come from
+    # the /plugin/{plugin}/assets/ controller.
+    @plugin_files path /content/plugins/*
+    respond @plugin_files 403
 
     # TLS configuration with your certificate files
     tls /etc/ssl/cert.pem /etc/ssl/cert-key.pem

@@ -87,6 +87,9 @@ expect_status "/assets/public/bootstrap-icons.css" 200
 expect_status "/content/core/config/constants.php" 403
 expect_status "/content/core/config/database.php" 403
 expect_status "/content/user/attachments/.htaccess" 403
+expect_status "/content/plugins/HelloWorld/HelloWorldPlugin.php" 403
+expect_status "/content/plugins/HelloWorld/plugin.json" 403
+expect_status "/content/Plugins/HelloWorld/HelloWorldPlugin.php" 403
 expect_status "/cache/routes/" 403
 expect_status "/this-page-does-not-exist" 404
 

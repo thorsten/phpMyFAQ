@@ -137,6 +137,10 @@ DirectoryIndex index.php
     # Block direct access to attachments: downloads must go through the
     # permission-checked /attachment/{id} controller
     RewriteRule ^content/user/attachments/ - [F,L]
+    # Block direct access to plugin files: plugin code is never served, and the
+    # declared assets of an active plugin are delivered by /plugin/{plugin}/assets/.
+    # NC: on a case-insensitive file system /content/Plugins/ is the same directory.
+    RewriteRule ^content/plugins/ - [F,NC,L]
     # Exclude assets from being handled by Symfony Router
     RewriteRule ^admin/assets($|/) - [L]
     # Error pages
