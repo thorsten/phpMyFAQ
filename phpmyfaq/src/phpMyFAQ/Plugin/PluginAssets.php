@@ -85,6 +85,7 @@ final class PluginAssets
      */
     private static function webPath(PluginManifest $manifest, string $relativePath): string
     {
-        return 'content/plugins/' . $manifest->name . '/' . $relativePath;
+        // content/plugins/ is closed to the web: PluginAssetController serves the file.
+        return PluginAssetPath::of($manifest->slug(), $relativePath);
     }
 }

@@ -146,6 +146,7 @@ use phpMyFAQ\Controller\Frontend\Api\UnauthorizedUserController as FrontendApiUn
 use phpMyFAQ\Controller\Frontend\Api\UserController as FrontendApiUserController;
 use phpMyFAQ\Controller\Frontend\Api\VotingController as FrontendApiVotingController;
 use phpMyFAQ\Controller\Frontend\AttachmentController;
+use phpMyFAQ\Controller\Frontend\PluginAssetController as FrontendPluginAssetController;
 use phpMyFAQ\Controller\Frontend\AuthenticationController as FrontendAuthenticationController;
 use phpMyFAQ\Controller\Frontend\AzureAuthenticationController as FrontendAzureAuthenticationController;
 use phpMyFAQ\Controller\Frontend\CategoryController as FrontendCategoryController;
@@ -1281,6 +1282,10 @@ return static function (ContainerConfigurator $container): void {
     ]);
 
     // Batch 4: Controller/Frontend/
+    $services->set(FrontendPluginAssetController::class, FrontendPluginAssetController::class)->args([
+        service('phpmyfaq.plugin.repository'),
+        PMF_CONTENT_DIR . '/plugins',
+    ]);
     $services->set(AttachmentController::class, AttachmentController::class)->args([
         service('phpmyfaq.faq.permission'),
         service('phpmyfaq.faq'),

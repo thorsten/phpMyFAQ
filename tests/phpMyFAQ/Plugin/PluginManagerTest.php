@@ -131,10 +131,10 @@ final class PluginManagerTest extends TestCase
         $this->record($manifest, PluginState::Active);
         $manager = $this->manager();
 
-        $this->assertSame(['content/plugins/' . $name . '/demo.css'], $manager->getAllPluginStylesheets());
-        $this->assertSame(['content/plugins/' . $name . '/demo.css'], $manager->getPluginStylesheets($name));
-        $this->assertSame(['content/plugins/' . $name . '/demo.js'], $manager->getAllPluginScripts());
-        $this->assertSame(['content/plugins/' . $name . '/demo.js'], $manager->getPluginScripts($name));
+        $this->assertSame(['plugin/' . PluginManifest::slugOf($name) . '/assets/demo.css'], $manager->getAllPluginStylesheets());
+        $this->assertSame(['plugin/' . PluginManifest::slugOf($name) . '/assets/demo.css'], $manager->getPluginStylesheets($name));
+        $this->assertSame(['plugin/' . PluginManifest::slugOf($name) . '/assets/demo.js'], $manager->getAllPluginScripts());
+        $this->assertSame(['plugin/' . PluginManifest::slugOf($name) . '/assets/demo.js'], $manager->getPluginScripts($name));
         $this->assertSame([], $manager->getPluginStylesheets('NotInstalled'));
         $this->assertSame([], $manager->getPluginScripts('NotInstalled'));
     }

@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(PluginAssets::class)]
 #[CoversClass(PluginResourcePaths::class)]
+#[UsesClass(PluginAssetPath::class)]
 #[UsesClass(PluginRegistrations::class)]
 #[UsesClass(PluginManifest::class)]
 #[UsesClass(VersionConstraint::class)]
@@ -65,10 +66,10 @@ final class PluginAssetsTest extends TestCase
         ];
 
         self::assertSame(
-            ['content/plugins/FirstPlugin/assets/a.css', 'content/plugins/SecondPlugin/b.css'],
+            ['plugin/' . PluginManifest::slugOf('FirstPlugin') . '/assets/assets/a.css', 'plugin/' . PluginManifest::slugOf('SecondPlugin') . '/assets/b.css'],
             PluginAssets::stylesheets($registrations),
         );
-        self::assertSame(['content/plugins/FirstPlugin/assets/a.js'], PluginAssets::scripts($registrations));
+        self::assertSame(['plugin/' . PluginManifest::slugOf('FirstPlugin') . '/assets/assets/a.js'], PluginAssets::scripts($registrations));
     }
 
     public function testNoPluginsMeansNoAssets(): void
@@ -95,7 +96,7 @@ final class PluginAssetsTest extends TestCase
             'LinkPlugin' => new PluginRegistrations(manifest: $manifest, stylesheets: ['link.css', 'real.css']),
         ];
 
-        self::assertSame(['content/plugins/LinkPlugin/real.css'], PluginAssets::stylesheets($registrations, $this->logger));
+        self::assertSame(['plugin/' . PluginManifest::slugOf('LinkPlugin') . '/assets/real.css'], PluginAssets::stylesheets($registrations, $this->logger));
         self::assertTrue($this->log->hasWarningThatContains('link.css'));
     }
 
@@ -150,7 +151,7 @@ final class PluginAssetsTest extends TestCase
             ),
         ];
 
-        self::assertSame(['content/plugins/MixPlugin/a.css'], PluginAssets::stylesheets($registrations, $this->logger));
-        self::assertSame(['content/plugins/MixPlugin/a.js'], PluginAssets::scripts($registrations, $this->logger));
+        self::assertSame(['plugin/' . PluginManifest::slugOf('MixPlugin') . '/assets/a.css'], PluginAssets::stylesheets($registrations, $this->logger));
+        self::assertSame(['plugin/' . PluginManifest::slugOf('MixPlugin') . '/assets/a.js'], PluginAssets::scripts($registrations, $this->logger));
     }
 }

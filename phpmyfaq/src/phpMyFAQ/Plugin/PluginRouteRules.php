@@ -29,7 +29,8 @@ use Throwable;
 /**
  * Decides whether one route of a plugin may be added to a routing context, and names the rule it
  * breaks otherwise. A route is confined to its plugin: its name starts with "plugin.<slug>.", its
- * path lies below the plugin prefix of the context, it neither widens nor redirects matching (no
+ * path lies below the plugin prefix of the context (a public route not below its "assets" segment, which
+ * PluginAssetController serves), it neither widens nor redirects matching (no
  * host, schemes, condition, compiler class, reserved defaults or reserved placeholders), and it
  * requires core rights or the rights its own plugin registered. #[PublicAccess] is refused under
  * the admin and admin API entry points; #[SuperAdmin] is refused under the public and API entry
@@ -38,6 +39,9 @@ use Throwable;
 final readonly class PluginRouteRules
 {
     private const string NAME_PATTERN = '/^[A-Za-z0-9_.-]+$/D';
+
+    /** The first segment below /plugin/<slug>/ that belongs to PluginAssetController. */
+    private const string ASSET_SEGMENT = 'assets';
 
     /** Defaults the route loader sets itself, overwriting whatever the attribute declared. */
     private const array LOADER_DEFAULTS = ['_controller', '_route'];
@@ -93,6 +97,14 @@ final readonly class PluginRouteRules
         }
 
         $segments = str_starts_with($path, $prefix) ? explode('/', substr($path, strlen($prefix))) : [];
+        if ($this->context === RouteContext::PublicPages && ($segments[0] ?? '') === self::ASSET_SEGMENT) {
+            return sprintf(
+                'its path may not start with "%s%s": PluginAssetController serves the assets of a plugin there',
+                $prefix,
+                self::ASSET_SEGMENT,
+            );
+        }
+
         if (
             $segments !== []
             && array_all(

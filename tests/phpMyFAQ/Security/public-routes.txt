@@ -89,6 +89,7 @@ phpMyFAQ\Controller\Frontend\OidcAuthenticationController::logout
 phpMyFAQ\Controller\Frontend\OverviewController::index
 phpMyFAQ\Controller\Frontend\PageNotFoundController::index
 phpMyFAQ\Controller\Frontend\PdfController::index
+phpMyFAQ\Controller\Frontend\PluginAssetController::asset
 phpMyFAQ\Controller\Frontend\PrivacyController::index
 phpMyFAQ\Controller\Frontend\QuestionsController::ask
 phpMyFAQ\Controller\Frontend\QuestionsController::index
