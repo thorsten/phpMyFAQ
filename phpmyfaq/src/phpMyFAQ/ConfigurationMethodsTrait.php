@@ -551,11 +551,18 @@ trait ConfigurationMethodsTrait
     }
 
     /**
-     * Deletes a configuration item for the database.
+     * Deletes a configuration item for the database. The item is also forgotten in memory, so a
+     * later get() or add() in the same request does not see the deleted value.
      */
     public function delete(string $name): bool
     {
-        return $this->configurationRepository->delete($name);
+        if (!$this->configurationRepository->delete($name)) {
+            return false;
+        }
+
+        unset($this->config[$name]);
+
+        return true;
     }
 
     /**

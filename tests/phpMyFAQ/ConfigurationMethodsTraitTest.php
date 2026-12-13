@@ -98,6 +98,18 @@ final class ConfigurationMethodsTraitTest extends TestCase
         $this->assertNull($this->reloadedConfiguration()->get('test.toDelete'));
     }
 
+    public function testADeletedKeyIsForgottenInMemoryAndCanBeAddedAgain(): void
+    {
+        $this->configuration->add('test.toDelete', 'value');
+        $this->assertSame('value', $this->configuration->get('test.toDelete'));
+
+        $this->assertTrue($this->configuration->delete('test.toDelete'));
+
+        $this->assertNull($this->configuration->get('test.toDelete'));
+        $this->assertTrue($this->configuration->add('test.toDelete', 'again'));
+        $this->assertSame('again', $this->reloadedConfiguration()->get('test.toDelete'));
+    }
+
     public function testRenameMovesTheValueToTheNewKey(): void
     {
         $this->configuration->add('test.oldName', 'kept');

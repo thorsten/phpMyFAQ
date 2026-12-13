@@ -1,0 +1,110 @@
+<?php
+
+/**
+ * The plugin root directory as the lifecycle manager sees it.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2026-12-13
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Plugin;
+
+use Symfony\Component\Filesystem\Filesystem;
+use Throwable;
+
+/**
+ * Reads the manifest of a plugin and removes its directory. Only a valid plugin name ever becomes a
+ * path, and only a real directory directly below the plugin root is ever deleted.
+ */
+final readonly class PluginDirectory
+{
+    public function __construct(
+        private string $pluginDirectory,
+        private Filesystem $filesystem,
+    ) {
+    }
+
+    /**
+     * @return PluginManifest|string the manifest, or why there is none
+     */
+    public function manifest(string $name): PluginManifest|string
+    {
+        if (preg_match(PluginManifest::NAME_PATTERN, $name) !== 1) {
+            return sprintf('"%s" is not a valid plugin name.', $name);
+        }
+
+        try {
+            return PluginManifest::fromFile($this->pathOf($name) . '/' . PluginManifest::FILE_NAME);
+        } catch (Throwable $throwable) {
+            return $throwable->getMessage();
+        }
+    }
+
+    /**
+     * Deletes the directory of the plugin without following symbolic links. A directory that is a
+     * link itself, or that does not resolve to <plugin root>/<name>, is left alone.
+     *
+     * @return string|null why the directory was not removed, or null when it is gone
+     */
+    public function remove(string $name): ?string
+    {
+        if (preg_match(PluginManifest::NAME_PATTERN, $name) !== 1) {
+            return null;
+        }
+
+        $path = $this->pathOf($name);
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            $isLink = is_link($path);
+            $exists = $isLink || file_exists($path);
+            $realRoot = realpath($this->pluginDirectory);
+            $realPath = $exists && !$isLink ? realpath($path) : false;
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($isLink) {
+            return sprintf('"%s" is a symbolic link and was not followed. Remove it by hand.', $path);
+        }
+
+        if (!$exists) {
+            return null;
+        }
+
+        if (
+            $realRoot === false
+            || $realPath === false
+            || dirname($realPath) !== $realRoot
+            || strcasecmp(basename($realPath), $name) !== 0
+        ) {
+            return sprintf(
+                '"%s" does not resolve to a directory inside the plugin directory. Remove it by hand.',
+                $path,
+            );
+        }
+
+        try {
+            $this->filesystem->remove($path);
+        } catch (Throwable $throwable) {
+            return sprintf('"%s" could not be removed: %s Remove it by hand.', $path, $throwable->getMessage());
+        }
+
+        return null;
+    }
+
+    private function pathOf(string $name): string
+    {
+        return rtrim($this->pluginDirectory, characters: '/') . '/' . $name;
+    }
+}
