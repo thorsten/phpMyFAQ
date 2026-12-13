@@ -438,7 +438,9 @@ class CategoryRepository implements CategoryRepositoryInterface
             $categoryEntity->getShowHome(),
         );
 
-        $this->configuration->getDb()->query($query);
+        if ($this->configuration->getDb()->query($query) === false) {
+            return null;
+        }
 
         return $categoryEntity->getId();
     }

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use phpMyFAQ\Category\CategoryCache;
+use phpMyFAQ\Category\CategoryEvents;
 use phpMyFAQ\Category\CategoryPermissionContext;
 use phpMyFAQ\Category\CategoryRepository;
 use phpMyFAQ\Category\CategoryRepositoryInterface;
@@ -625,7 +626,10 @@ class Category
 
     public function create(CategoryEntity $categoryEntity): ?int
     {
-        return $this->getCategoryRepository()->create($categoryEntity);
+        $categoryId = $this->getCategoryRepository()->create($categoryEntity);
+        new CategoryEvents($this->configuration)->created($categoryId, $categoryEntity);
+
+        return $categoryId;
     }
 
     public function checkIfCategoryExists(CategoryEntity $categoryEntity): int
@@ -639,7 +643,10 @@ class Category
 
     public function update(CategoryEntity $categoryEntity): bool
     {
-        return $this->getCategoryRepository()->update($categoryEntity);
+        $updated = $this->getCategoryRepository()->update($categoryEntity);
+        new CategoryEvents($this->configuration)->updated($updated, $categoryEntity);
+
+        return $updated;
     }
 
     public function moveOwnership(int $currentOwner, int $newOwner): bool
@@ -663,7 +670,10 @@ class Category
 
     public function delete(int $categoryId, string $categoryLang): bool
     {
-        return $this->getCategoryRepository()->delete($categoryId, $categoryLang);
+        $deleted = $this->getCategoryRepository()->delete($categoryId, $categoryLang);
+        new CategoryEvents($this->configuration)->deleted($deleted, $categoryId, $categoryLang);
+
+        return $deleted;
     }
 
     /**

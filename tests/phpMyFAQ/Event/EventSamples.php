@@ -6,6 +6,9 @@ namespace phpMyFAQ\Event;
 
 use DateTimeImmutable;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\Event\Category\CategoryCreated;
+use phpMyFAQ\Event\Category\CategoryDeleted;
+use phpMyFAQ\Event\Category\CategoryUpdated;
 use phpMyFAQ\Event\Faq\FaqCreated;
 use phpMyFAQ\Event\Faq\FaqDeleted;
 use phpMyFAQ\Event\Faq\FaqPublished;
@@ -34,6 +37,9 @@ final class EventSamples
             new FaqPublished(7, 'en', $at),
             new FaqDeleted(7, 'en', 1007, $at),
             new FaqUpdated(7, 'en', 3, FaqStatus::Review, $at),
+            new CategoryCreated(3, 'en', 0, 'Billing', $at),
+            new CategoryUpdated(3, 'en', 'Invoices', $at),
+            new CategoryDeleted(3, 'en', $at),
             new WorkflowTransitioned(7, 'en', FaqStatus::Draft, FaqStatus::Review, 42, $at),
         ];
     }
