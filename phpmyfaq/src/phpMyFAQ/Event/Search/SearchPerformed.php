@@ -30,7 +30,7 @@ final readonly class SearchPerformed implements DomainEvent
     public const string NAME = 'search.performed';
 
     /**
-     * @param string   $searchTerm  the term as it was typed, not HTML-encoded
+     * @param string   $searchTerm  the term after the search service stripped its HTML tags (not HTML-encoded)
      * @param int|null $resultCount null when the search itself failed
      * @param int|null $categoryId  null for a search in all categories
      */
