@@ -35,9 +35,31 @@ class EncryptedFile extends AbstractFile
     private const string CHUNK_DELIMITER = 'ฒૐᥤ';
 
     /**
+     * Marker at the start of files that carry a random IV per chunk.
+     * Files without it were written with the legacy key-derived IV.
+     */
+    private const string FORMAT_MARKER = "PMFENC\x02\x00";
+
+    /**
+     * Length of the AES-CBC initialization vector (in bytes).
+     */
+    private const int IV_LENGTH = 16;
+
+    /**
      * AES instance.
      */
     protected AES $aes;
+
+    /**
+     * IV used by files written before the random IV was introduced. It is
+     * only kept to read those files, never to encrypt new ones.
+     */
+    private readonly string $legacyIv;
+
+    /**
+     * Whether the opened file uses the legacy format; null until detected.
+     */
+    private ?bool $legacyFormat = null;
 
     /**
      * @param string $filepath Path to the file in the filesystem
@@ -50,16 +72,42 @@ class EncryptedFile extends AbstractFile
         // The AES cipher mode is fixed and independent of the fopen() mode.
         $this->aes = new AES('cbc');
         $this->aes->setKey($key);
-        $this->aes->setIV(substr(hash('sha256', $key, binary: true), offset: 0, length: 16));
+        $this->legacyIv = substr(hash('sha256', $key, binary: true), offset: 0, length: self::IV_LENGTH);
 
         parent::__construct($filepath, $mode);
     }
 
+    /**
+     * @inheritdoc
+     */
+    public function setMode($mode): bool
+    {
+        // The file is reopened (and truncated in write mode), so the format
+        // has to be detected again.
+        $this->legacyFormat = null;
+
+        return parent::setMode($mode);
+    }
+
     public function putChunk(string $chunk): int|false
     {
-        $content = $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER;
+        if ($this->legacyFormat === null && !$this->initializeWrite()) {
+            return false;
+        }
 
-        return fwrite($this->handle, $content);
+        if ($this->legacyFormat) {
+            // Appending to a legacy file: keep its format, so it stays readable.
+            $this->aes->setIV($this->legacyIv);
+
+            return fwrite($this->handle, $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER);
+        }
+
+        // A fresh random IV per chunk, stored in front of its ciphertext, so
+        // identical plaintext never results in identical ciphertext.
+        $iv = random_bytes(self::IV_LENGTH);
+        $this->aes->setIV($iv);
+
+        return fwrite($this->handle, $iv . $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER);
     }
 
     /**
@@ -88,6 +136,10 @@ class EncryptedFile extends AbstractFile
 
     public function getChunk(): string
     {
+        if ($this->legacyFormat === null) {
+            $this->initializeRead();
+        }
+
         $readEnd = false;
         $chunk = '';
         $chunkDelimLen = strlen(self::CHUNK_DELIMITER);
@@ -99,6 +151,60 @@ class EncryptedFile extends AbstractFile
 
         $chunk = substr($chunk, 0, -$chunkDelimLen);
 
-        return $chunk === '' || $chunk === '0' ? '' : $this->aes->decrypt($chunk);
+        if ($chunk === '' || $chunk === '0') {
+            return '';
+        }
+
+        if ($this->legacyFormat) {
+            $this->aes->setIV($this->legacyIv);
+
+            return $this->aes->decrypt($chunk);
+        }
+
+        if (strlen($chunk) <= self::IV_LENGTH) {
+            return '';
+        }
+
+        $this->aes->setIV(substr($chunk, offset: 0, length: self::IV_LENGTH));
+
+        return $this->aes->decrypt(substr($chunk, offset: self::IV_LENGTH));
+    }
+
+    /**
+     * Detects the format of the file opened for reading and positions the
+     * handle on the first chunk.
+     */
+    private function initializeRead(): void
+    {
+        $marker = fread($this->handle, strlen(self::FORMAT_MARKER));
+        $this->legacyFormat = $marker !== self::FORMAT_MARKER;
+
+        if ($this->legacyFormat) {
+            rewind($this->handle);
+        }
+    }
+
+    /**
+     * Writes the format marker to a new file, or detects the format of an
+     * existing file that is appended to.
+     */
+    private function initializeWrite(): bool
+    {
+        $stat = fstat($this->handle);
+
+        if (is_array($stat) && $stat['size'] > 0) {
+            $marker = file_get_contents($this->path, length: strlen(self::FORMAT_MARKER));
+            $this->legacyFormat = $marker !== self::FORMAT_MARKER;
+
+            return true;
+        }
+
+        if (fwrite($this->handle, self::FORMAT_MARKER) === false) {
+            return false;
+        }
+
+        $this->legacyFormat = false;
+
+        return true;
     }
 }
