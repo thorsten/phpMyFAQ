@@ -21,6 +21,7 @@ namespace phpMyFAQ\Event;
 
 use Closure;
 use Psr\Log\LoggerInterface;
+use ReflectionMethod;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Throwable;
@@ -100,7 +101,22 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
             throw UndeliverableEvent::unknownListener($subscriberClass, $method);
         }
 
-        $this->methodListener($registration['subscriber'], $method)($eventClass::fromArray($payload));
+        $event = $this->rebuild($eventClass, $payload);
+        $this->methodListener($registration['subscriber'], $method)($event);
+    }
+
+    /**
+     * @param class-string<DomainEvent> $eventClass
+     * @param array<string, mixed> $payload
+     */
+    private function rebuild(string $eventClass, array $payload): DomainEvent
+    {
+        $event = new ReflectionMethod($eventClass, 'fromArray')->invoke(null, $payload);
+        if (!$event instanceof DomainEvent) {
+            throw UndeliverableEvent::unknownEventClass($eventClass);
+        }
+
+        return $event;
     }
 
     private function methodListener(EventSubscriberInterface $subscriber, string $method): Closure
@@ -124,20 +140,23 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
     /**
      * Normalises one value of getSubscribedEvents(): 'method', ['method', priority] or a list of these.
      *
+     * @param string|array<array-key, string|int|array<array-key, string|int>> $subscription
      * @return list<array{string, int}>
      */
-    private static function listenersOf(mixed $subscription): array
+    private static function listenersOf(string|array $subscription): array
     {
         if (is_string($subscription)) {
             return [[$subscription, 0]];
         }
 
-        if (!is_array($subscription) || $subscription === []) {
+        if ($subscription === []) {
             return [];
         }
 
         if (is_string($subscription[0] ?? null)) {
-            return [[$subscription[0], (int) ($subscription[1] ?? 0)]];
+            $priority = $subscription[1] ?? 0;
+
+            return [[$subscription[0], is_int($priority) ? $priority : 0]];
         }
 
         $listeners = [];
@@ -146,7 +165,8 @@ final class DomainEventDispatcher implements DispatchesDomainEvents
                 continue;
             }
 
-            $listeners[] = [$entry[0], (int) ($entry[1] ?? 0)];
+            $priority = $entry[1] ?? 0;
+            $listeners[] = [$entry[0], is_int($priority) ? $priority : 0];
         }
 
         return $listeners;
