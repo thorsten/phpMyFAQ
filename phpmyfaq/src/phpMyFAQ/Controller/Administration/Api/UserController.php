@@ -249,6 +249,12 @@ final class UserController extends AbstractController
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
+        // Activating a blocked account reverses a block decision and rotates its password, so the
+        // acting user must hold every right the target has, as for editing and deleting.
+        if (!$this->actingUserHoldsAllRightsOf($currentUser)) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        }
+
         try {
             if ($currentUser->activateUser()) {
                 return $this->json(['success' => $currentUser->getStatus()], Response::HTTP_OK);

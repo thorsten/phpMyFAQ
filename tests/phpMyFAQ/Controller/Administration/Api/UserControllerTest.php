@@ -855,6 +855,41 @@ class UserControllerTest extends TestCase
     }
 
     /**
+     * Activating a blocked account reverses a block decision and rotates the account's password,
+     * so a non-SuperAdmin may not activate an account holding rights they do not hold.
+     */
+    public function testActivateNonSuperAdminCannotActivateMorePrivilegedAccount(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $actingUser = $this->buildNonSuperAdminHoldingNoRightIds(userId: 5);
+        $controller = $this->buildController($session, $actingUser);
+        $csrf = $this->primeCsrf($session, 'activate-user');
+
+        $executed = [];
+        $parent = (new ReflectionClass(UserController::class))->getParentClass();
+        $parent->getProperty('configuration')->setValue($controller, $this->buildConfigurationWithTargetHoldingRight(
+            7,
+            $executed,
+        ));
+
+        $request = $this->jsonRequest([
+            'userId' => 7,
+            'csrfToken' => $csrf,
+        ]);
+
+        $response = $controller->activate($request);
+
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        foreach ($executed as $query) {
+            $this->assertStringNotContainsString(
+                'UPDATE',
+                $query,
+                'Neither the password nor the status may change when the request is refused.',
+            );
+        }
+    }
+
+    /**
      * Editing an account changes its recovery email and can wipe its TOTP secret, which hands the
      * password-reset flow of that account to the editor. A non-SuperAdmin must therefore not be
      * able to edit an account holding rights they do not hold themselves.
