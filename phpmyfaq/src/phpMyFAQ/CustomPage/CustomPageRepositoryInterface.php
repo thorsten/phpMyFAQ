@@ -69,6 +69,9 @@ interface CustomPageRepositoryInterface
      */
     public function getExistingLanguages(int $pageId): array;
 
+    /**
+     * Stores the page and sets the generated id on it; returns 0 when the insert failed.
+     */
     public function insert(CustomPageEntity $page): int;
 
     public function insertTranslation(CustomPageEntity $page, int $pageId): bool;

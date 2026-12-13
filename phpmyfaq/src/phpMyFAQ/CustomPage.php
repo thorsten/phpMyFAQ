@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use DateTime;
+use phpMyFAQ\CustomPage\CustomPageEvents;
 use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\CustomPage\CustomPageRepositoryInterface;
 use phpMyFAQ\Entity\CustomPageEntity;
@@ -194,11 +195,14 @@ readonly class CustomPage
      * Create a new custom page.
      *
      * @param CustomPageEntity $page Custom page entity
-     * @return int The new page ID
+     * @return int The new page ID, 0 when the page could not be stored
      */
     public function create(CustomPageEntity $page): int
     {
-        return $this->repository->insert($page);
+        $pageId = $this->repository->insert($page);
+        new CustomPageEvents($this->configuration)->created($pageId > 0, $pageId, $page);
+
+        return $pageId;
     }
 
     /**
@@ -210,7 +214,10 @@ readonly class CustomPage
      */
     public function createTranslation(CustomPageEntity $page, int $pageId): bool
     {
-        return $this->repository->insertTranslation($page, $pageId);
+        $created = $this->repository->insertTranslation($page, $pageId);
+        new CustomPageEvents($this->configuration)->created($created, $pageId, $page);
+
+        return $created;
     }
 
     /**
@@ -224,7 +231,11 @@ readonly class CustomPage
         if (!$page->getUpdated()) {
             $page->setUpdated(new DateTime());
         }
-        return $this->repository->update($page);
+
+        $updated = $this->repository->update($page);
+        new CustomPageEvents($this->configuration)->updated($updated, $page);
+
+        return $updated;
     }
 
     /**
@@ -237,7 +248,10 @@ readonly class CustomPage
     public function delete(int $pageId, ?string $language = null): bool
     {
         $language ??= $this->configuration->getLanguage()->getLanguage();
-        return $this->repository->delete($pageId, $language);
+        $deleted = $this->repository->delete($pageId, $language);
+        new CustomPageEvents($this->configuration)->deleted($deleted, $pageId, $language);
+
+        return $deleted;
     }
 
     /**

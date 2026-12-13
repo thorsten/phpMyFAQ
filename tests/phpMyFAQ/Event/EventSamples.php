@@ -18,6 +18,9 @@ use phpMyFAQ\Event\Comment\CommentDeleted;
 use phpMyFAQ\Event\News\NewsCreated;
 use phpMyFAQ\Event\News\NewsDeleted;
 use phpMyFAQ\Event\News\NewsUpdated;
+use phpMyFAQ\Event\Page\PageCreated;
+use phpMyFAQ\Event\Page\PageDeleted;
+use phpMyFAQ\Event\Page\PageUpdated;
 use phpMyFAQ\Event\Question\QuestionAnswered;
 use phpMyFAQ\Event\Question\QuestionDeleted;
 use phpMyFAQ\Event\Question\QuestionSubmitted;
@@ -57,6 +60,9 @@ final class EventSamples
             new NewsCreated(2, 'en', $at),
             new NewsUpdated(2, 'en', $at),
             new NewsDeleted(2, 'en', $at),
+            new PageCreated(4, 'en', 'imprint', $at),
+            new PageUpdated(4, 'en', 'imprint', $at),
+            new PageDeleted(4, 'en', $at),
         ];
     }
 }

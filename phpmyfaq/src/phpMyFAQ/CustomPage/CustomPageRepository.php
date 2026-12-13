@@ -311,8 +311,12 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
                 : 'NULL',
             $this->configuration->getDb()->escape($page->getSeoRobots()),
         );
-        $this->configuration->getDb()->query($query);
+        if ($this->configuration->getDb()->query($query) === false) {
+            return 0;
+        }
+
         $page->setId($id);
+
         return $id;
     }
 
