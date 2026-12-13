@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Api;
 
 use OpenApi\Attributes as OA;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Entity\QuestionEntity;
 use phpMyFAQ\Question;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,14 +54,13 @@ final class OpenQuestionController extends AbstractController
         [
             {
                 "id": 1,
-                "lang": "en",
+                "language": "en",
                 "username": "phpMyFAQ User",
-                "email": "user@example.org",
                 "categoryId": 3,
                 "question": "Foo? Bar? Baz?",
-                "created": "20190106180429",
+                "created": "2019-01-06 18:04",
                 "answerId": 0,
-                "isVisible": "N"
+                "isVisible": true
               }
         ]'),
     )]
@@ -79,6 +79,20 @@ final class OpenQuestionController extends AbstractController
             return $this->json([], Response::HTTP_NOT_FOUND);
         }
 
-        return $this->json($result, Response::HTTP_OK);
+        return $this->json(array_map($this->sanitizePublicQuestion(...), $result), Response::HTTP_OK);
+    }
+
+    /**
+     * Strips the questioner's e-mail address, which must never leave the system through the public API.
+     *
+     * @return array<string, mixed>
+     */
+    private function sanitizePublicQuestion(QuestionEntity $questionEntity): array
+    {
+        $record = get_object_vars($questionEntity);
+
+        unset($record['email']);
+
+        return $record;
     }
 }

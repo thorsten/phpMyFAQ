@@ -1258,7 +1258,7 @@
             "content": {
               "application/json": {
                 "schema": {},
-                "example": "\n        [\n            {\n                \"id\": 1,\n                \"lang\": \"en\",\n                \"username\": \"phpMyFAQ User\",\n                \"email\": \"user@example.org\",\n                \"categoryId\": 3,\n                \"question\": \"Foo? Bar? Baz?\",\n                \"created\": \"20190106180429\",\n                \"answerId\": 0,\n                \"isVisible\": \"N\"\n              }\n        ]"
+                "example": "\n        [\n            {\n                \"id\": 1,\n                \"language\": \"en\",\n                \"username\": \"phpMyFAQ User\",\n                \"categoryId\": 3,\n                \"question\": \"Foo? Bar? Baz?\",\n                \"created\": \"2019-01-06 18:04\",\n                \"answerId\": 0,\n                \"isVisible\": true\n              }\n        ]"
               }
             }
           },
