@@ -1,0 +1,340 @@
+<?php
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Plugin;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+
+#[CoversClass(PluginManifest::class)]
+#[CoversClass(InvalidManifest::class)]
+#[CoversClass(PluginCapability::class)]
+#[UsesClass(VersionConstraint::class)]
+final class PluginManifestTest extends TestCase
+{
+    private string $root;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->root = sys_get_temp_dir() . '/pmf-manifest-' . bin2hex(random_bytes(6));
+        mkdir($this->root . '/ReadingTime', 0o777, true);
+    }
+
+    protected function tearDown(): void
+    {
+        new Filesystem()->remove($this->root);
+
+        parent::tearDown();
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    private static function data(array $overrides = []): array
+    {
+        return [
+            'name' => 'ReadingTime',
+            'version' => '2.0.0',
+            'description' => 'Shows the estimated reading time of an FAQ.',
+            'author' => 'phpMyFAQ Team',
+            'phpmyfaq' => '>=4.3 <5.0',
+            'entry' => 'phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin',
+            'requires' => ['OtherPlugin' => '^1.2'],
+            'capabilities' => ['subscribers', 'settings'],
+            'files' => ['ReadingTimePlugin.php' => 'sha256:' . str_repeat('a', 64)],
+            ...$overrides,
+        ];
+    }
+
+    private function directory(): string
+    {
+        return $this->root . '/ReadingTime';
+    }
+
+    public function testAValidManifestIsRead(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory() . '/');
+
+        $this->assertSame('ReadingTime', $manifest->name);
+        $this->assertSame('2.0.0', $manifest->version);
+        $this->assertSame('Shows the estimated reading time of an FAQ.', $manifest->description);
+        $this->assertSame('phpMyFAQ Team', $manifest->author);
+        $this->assertSame('>=4.3 <5.0', $manifest->phpMyFaqRange);
+        $this->assertSame('phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin', $manifest->entry);
+        $this->assertSame($this->directory(), $manifest->directory);
+        $this->assertSame(['OtherPlugin' => '^1.2'], $manifest->requires);
+        $this->assertSame([PluginCapability::Subscribers, PluginCapability::Settings], $manifest->capabilities);
+        $this->assertSame(['ReadingTimePlugin.php' => 'sha256:' . str_repeat('a', 64)], $manifest->files);
+    }
+
+    public function testOptionalKeysDefaultToEmpty(): void
+    {
+        $data = self::data();
+        unset($data['description'], $data['author'], $data['requires'], $data['capabilities'], $data['files']);
+
+        $manifest = PluginManifest::fromArray($data, $this->directory());
+
+        $this->assertSame('', $manifest->description);
+        $this->assertSame('', $manifest->author);
+        $this->assertSame([], $manifest->requires);
+        $this->assertSame([], $manifest->capabilities);
+        $this->assertSame([], $manifest->files);
+    }
+
+    public function testTheSlugIsTheNameInLowerKebabCase(): void
+    {
+        $this->assertSame('reading-time', PluginManifest::fromArray(self::data(), $this->directory())->slug());
+        $this->assertSame('hello-world2', PluginManifest::slugOf('HelloWorld2'));
+        $this->assertSame('faqtools', PluginManifest::slugOf('FAQTools'));
+    }
+
+    public function testItKnowsItsDeclaredCapabilities(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory());
+
+        $this->assertTrue($manifest->declares(PluginCapability::Settings));
+        $this->assertFalse($manifest->declares(PluginCapability::Routes));
+    }
+
+    public function testItKnowsWhichPhpMyFaqVersionsItSupports(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory());
+
+        $this->assertTrue($manifest->supports('4.3.0-dev'));
+        $this->assertTrue($manifest->supports('4.4.1'));
+        $this->assertFalse($manifest->supports('4.2.5'));
+        $this->assertFalse($manifest->supports('5.0.0'));
+    }
+
+    public function testItLocatesItsEntryFileAndNamespace(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory());
+
+        $this->assertSame($this->directory() . '/ReadingTimePlugin.php', $manifest->entryFile());
+        $this->assertSame('phpMyFAQ\\Plugin\\ReadingTime\\', $manifest->namespacePrefix());
+    }
+
+    /**
+     * Review Focus 3: a manifest that is valid JSON but hostile must not become an object.
+     *
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function refusedManifests(): iterable
+    {
+        yield 'name with a path' => [['name' => '../x'], 'name'];
+        yield 'name in lower case' => [['name' => 'readingtime'], 'name'];
+        yield 'name that is empty' => [['name' => ''], 'name'];
+        yield 'name with a slash' => [['name' => 'Reading/Time'], 'name'];
+        yield 'name with a dot' => [['name' => 'Reading.Time'], 'name'];
+        yield 'name with a trailing newline' => [['name' => "ReadingTime\n"], 'name'];
+        yield 'name with a NUL byte' => [['name' => "ReadingTime\0"], 'name'];
+        yield 'name too long' => [['name' => 'R' . str_repeat('a', 64)], 'name'];
+        yield 'name with a blank' => [['name' => 'Reading Time'], 'name'];
+        yield 'name that is not a string' => [['name' => 7], 'name'];
+        yield 'name that differs from the directory' => [['name' => 'OtherName'], 'directory'];
+        yield 'version without patch level' => [['version' => '2.0'], 'version'];
+        yield 'version that is a word' => [['version' => 'latest'], 'version'];
+        // "plugin.reading-time.1.0.0-" is 26 characters; 25 more exceed the 50 of faqmigrations.version
+        yield 'version too long for a migration record' => [
+            ['version' => '1.0.0-' . str_repeat('a', 25)],
+            'too long',
+        ];
+        yield 'missing range' => [['phpmyfaq' => ''], 'phpmyfaq'];
+        yield 'range that cannot be evaluated' => [['phpmyfaq' => '>= 4.3'], 'phpmyfaq'];
+        yield 'entry outside the plugin namespace' => [['entry' => 'phpMyFAQ\\Configuration'], 'entry'];
+        yield 'entry in the namespace of another plugin' => [
+            ['entry' => 'phpMyFAQ\\Plugin\\OtherPlugin\\OtherPlugin'],
+            'entry',
+        ];
+        yield 'entry in a sub-namespace' => [['entry' => 'phpMyFAQ\\Plugin\\ReadingTime\\Sub\\Entry'], 'entry'];
+        yield 'entry with a leading backslash' => [
+            ['entry' => '\\phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin'],
+            'entry',
+        ];
+        yield 'entry with a trailing newline' => [
+            ['entry' => "phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin\n"],
+            'entry',
+        ];
+        yield 'entry in the namespace of a name that only starts like the plugin' => [
+            ['entry' => 'phpMyFAQ\\Plugin\\ReadingTimeEvil\\Entry'],
+            'entry',
+        ];
+        yield 'entry in the global namespace' => [['entry' => 'ReadingTimePlugin'], 'entry'];
+        yield 'entry that is empty' => [['entry' => ''], 'entry'];
+        yield 'entry that is a path' => [['entry' => 'phpMyFAQ\\Plugin\\ReadingTime\\..\\x'], 'entry'];
+        yield 'entry that is not a string' => [['entry' => ['x']], 'entry'];
+        yield 'version that is not a string' => [['version' => 2], 'version'];
+        yield 'version with a trailing newline' => [['version' => "2.0.0\n"], 'version'];
+        yield 'range that is not a string' => [['phpmyfaq' => ['>=4.3']], 'phpmyfaq'];
+        yield 'author that is not a string' => [['author' => 7], 'author'];
+        yield 'requires that is a string' => [['requires' => 'OtherPlugin'], 'requires'];
+        yield 'requires with a constraint that is not a string' => [['requires' => ['OtherPlugin' => 1]], 'requires'];
+        yield 'capabilities that are a string' => [['capabilities' => 'routes'], 'capabilities'];
+        yield 'capability that is not a string' => [['capabilities' => [1]], 'capabilities'];
+        yield 'files that are a string' => [['files' => 'x.php'], 'files'];
+        yield 'file that is empty' => [['files' => ['' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a NUL byte' => [['files' => ["x\0.php" => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a numeric name' => [['files' => ['7' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'hash that is not a string' => [['files' => ['x.php' => 1]], 'files'];
+        yield 'hash with a trailing newline' => [['files' => ['x.php' => 'sha256:' . str_repeat('a', 64) . "\n"]], 'files'];
+        yield 'hash that is too long' => [['files' => ['x.php' => 'sha256:' . str_repeat('a', 65)]], 'files'];
+        yield 'description that is not a string' => [['description' => ['x']], 'description'];
+        yield 'requires that is a list' => [['requires' => ['OtherPlugin']], 'requires'];
+        yield 'requires with an invalid plugin name' => [['requires' => ['../x' => '^1.0']], 'requires'];
+        yield 'requires itself' => [['requires' => ['ReadingTime' => '^1.0']], 'requires'];
+        yield 'requires with an invalid constraint' => [['requires' => ['OtherPlugin' => 'any']], 'requires'];
+        yield 'unknown capability' => [['capabilities' => ['subscribers', 'kernel']], 'capabilities'];
+        yield 'capability listed twice' => [['capabilities' => ['routes', 'routes']], 'capabilities'];
+        yield 'capabilities that are a map' => [['capabilities' => ['routes' => true]], 'capabilities'];
+        yield 'file above the plugin directory' => [['files' => ['../x.php' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a parent segment inside' => [
+            ['files' => ['src/../../x.php' => 'sha256:' . str_repeat('a', 64)]],
+            'files',
+        ];
+        yield 'absolute file' => [['files' => ['/etc/passwd' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a backslash' => [['files' => ['src\\x.php' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a drive letter' => [['files' => ['C:/x.php' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with an empty segment' => [['files' => ['src//x.php' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'file with a current-directory segment' => [
+            ['files' => ['./x.php' => 'sha256:' . str_repeat('a', 64)]],
+            'files',
+        ];
+        yield 'the manifest lists itself' => [['files' => ['plugin.json' => 'sha256:' . str_repeat('a', 64)]], 'files'];
+        yield 'hash with another algorithm' => [['files' => ['x.php' => 'md5:' . str_repeat('a', 32)]], 'files'];
+        yield 'hash that is too short' => [['files' => ['x.php' => 'sha256:abc']], 'files'];
+        yield 'hash in upper case' => [['files' => ['x.php' => 'sha256:' . str_repeat('A', 64)]], 'files'];
+        yield 'files that are a list' => [['files' => ['x.php']], 'files'];
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     */
+    #[DataProvider('refusedManifests')]
+    public function testAHostileOrBrokenManifestIsRefused(array $overrides, string $namedKey): void
+    {
+        try {
+            PluginManifest::fromArray(self::data($overrides), $this->directory());
+            $this->fail('The manifest was accepted.');
+        } catch (InvalidManifest $invalidManifest) {
+            $this->assertStringContainsString($namedKey, $invalidManifest->getMessage());
+        }
+    }
+
+    public function testNameAndVersionMayFillAMigrationRecordExactly(): void
+    {
+        // "plugin.reading-time.1.0.0-" plus 24 characters is exactly 50
+        $manifest = PluginManifest::fromArray(self::data(['version' => '1.0.0-' . str_repeat('a', 24)]), $this->directory());
+
+        $this->assertSame(50, strlen('plugin.' . $manifest->slug() . '.' . $manifest->version));
+    }
+
+    public function testAManifestIsReadFromItsFile(): void
+    {
+        file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
+
+        $manifest = PluginManifest::fromFile($this->directory() . '/plugin.json');
+
+        $this->assertSame('ReadingTime', $manifest->name);
+        $this->assertSame($this->directory(), $manifest->directory);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function brokenFiles(): iterable
+    {
+        yield 'a JSON list' => ['["a", "b"]', 'JSON object'];
+        yield 'an empty list' => ['[]', 'JSON object'];
+        yield 'a number' => ['7', 'JSON object'];
+        yield 'null' => ['null', 'JSON object'];
+        yield 'an empty file' => ['', 'JSON'];
+        yield 'broken JSON' => ['{"name": ', 'JSON'];
+        yield 'nesting beyond the depth limit' => [str_repeat('[', 40) . str_repeat(']', 40), 'JSON'];
+        yield 'a file beyond the size limit' => [
+            '{"description": "' . str_repeat('x', PluginManifest::MAX_FILE_BYTES) . '"}',
+            'too large',
+        ];
+    }
+
+    #[DataProvider('brokenFiles')]
+    public function testAFileThatIsNotAUsableManifestIsRefused(string $contents, string $namedProblem): void
+    {
+        file_put_contents($this->directory() . '/plugin.json', $contents);
+
+        try {
+            PluginManifest::fromFile($this->directory() . '/plugin.json');
+            $this->fail('The file was accepted.');
+        } catch (InvalidManifest $invalidManifest) {
+            $this->assertStringContainsString($namedProblem, $invalidManifest->getMessage());
+        }
+    }
+
+    public function testAManifestFileInAnotherDirectoryIsRefused(): void
+    {
+        mkdir($this->root . '/Other');
+        file_put_contents($this->root . '/Other/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage('directory');
+
+        PluginManifest::fromFile($this->root . '/Other/plugin.json');
+    }
+
+    public function testAMissingFileIsRefused(): void
+    {
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage('not found');
+
+        PluginManifest::fromFile($this->directory() . '/plugin.json');
+    }
+
+    public function testAFileThatIsNoJsonObjectIsRefused(): void
+    {
+        file_put_contents($this->directory() . '/plugin.json', '{"name": ');
+        try {
+            PluginManifest::fromFile($this->directory() . '/plugin.json');
+            $this->fail('Broken JSON was accepted.');
+        } catch (InvalidManifest $invalidManifest) {
+            $this->assertStringContainsString('JSON', $invalidManifest->getMessage());
+        }
+
+        file_put_contents($this->directory() . '/plugin.json', '"a string"');
+        $this->expectException(InvalidManifest::class);
+        PluginManifest::fromFile($this->directory() . '/plugin.json');
+    }
+
+    public function testTheHashCoversTheManifestFileAndTheEntryFile(): void
+    {
+        file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
+        file_put_contents($this->directory() . '/ReadingTimePlugin.php', '<?php // one');
+        $manifest = PluginManifest::fromFile($this->directory() . '/plugin.json');
+        $hash = $manifest->hash();
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
+        $this->assertSame($hash, $manifest->hash());
+
+        file_put_contents($this->directory() . '/ReadingTimePlugin.php', '<?php // two');
+        $afterEntryChange = $manifest->hash();
+        $this->assertNotSame($hash, $afterEntryChange);
+
+        file_put_contents(
+            $this->directory() . '/plugin.json',
+            json_encode(self::data(['description' => 'changed']), JSON_THROW_ON_ERROR),
+        );
+        $this->assertNotSame($afterEntryChange, $manifest->hash());
+    }
+
+    public function testTheHashOfAManifestWithoutFilesOnDiskIsStillAHash(): void
+    {
+        $manifest = PluginManifest::fromArray(self::data(), $this->directory());
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $manifest->hash());
+    }
+}
