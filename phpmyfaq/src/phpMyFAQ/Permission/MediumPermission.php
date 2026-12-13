@@ -199,7 +199,7 @@ class MediumPermission extends BasicPermission implements PermissionInterface
 
     /**
      * Removes the group given by $groupId from the database.
-     * Returns true if successful, otherwise false.
+     * Returns true if successful, otherwise false. A database exception is a failed deletion.
      *
      * @param int $groupId Group ID
      */
@@ -209,17 +209,35 @@ class MediumPermission extends BasicPermission implements PermissionInterface
             return false;
         }
 
+        try {
+            return $this->deleteGroupAndWhatItCarries($groupId);
+        } catch (Exception) {
+            return false;
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function deleteGroupAndWhatItCarries(int $groupId): bool
+    {
         // The first failure stops the deletion, so the order decides what a failure leaves behind.
         // The rights go first: a missing restriction row means every category or every language,
         // so deleting a restriction before its right would leave the right wider than it was.
         // Every partial state therefore holds fewer rights than before. The group row goes last,
         // so a failed cleanup leaves the group in place and deleting it can be tried again.
+        // The memberships are deleted twice: addToGroup() still accepts a member until the group
+        // row is gone, so a membership written by a concurrent request between the first sweep
+        // and the deletion of the row would survive it, and a group created later with the same
+        // id would inherit it. Once the row is gone no new membership is accepted, so the second
+        // sweep leaves none behind.
         return (
             $this->mediumRepository->deleteGroupRights($groupId)
             && $this->categoryPermissionRepository->deleteAllForGroup($groupId)
             && $this->languageRepository->deleteAllForGroup($groupId)
             && $this->mediumRepository->deleteGroupMemberships($groupId)
             && $this->mediumRepository->deleteGroup($groupId)
+            && $this->mediumRepository->deleteGroupMemberships($groupId)
         );
     }
 
