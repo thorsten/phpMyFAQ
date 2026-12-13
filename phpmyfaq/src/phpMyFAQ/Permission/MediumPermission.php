@@ -145,11 +145,27 @@ class MediumPermission extends BasicPermission implements PermissionInterface
         $nextId = $this->mediumRepository->nextGroupId();
         $groupData = $this->checkGroupData($groupData);
 
+        // A deletion that failed after the group row was gone cannot be tried again, and an id is
+        // handed out again once the highest one is free. Whatever still carries this id belongs to
+        // a deleted group, so it goes before the row exists: the new group starts with nothing.
+        if (!$this->removedWhatADeletedGroupLeftBehind($nextId)) {
+            return 0;
+        }
+
         if (!$this->mediumRepository->addGroup($groupData, $nextId)) {
             return 0;
         }
 
         return $nextId;
+    }
+
+    private function removedWhatADeletedGroupLeftBehind(int $groupId): bool
+    {
+        try {
+            return $this->deleteWhatGroupCarries($groupId);
+        } catch (Exception) {
+            return false;
+        }
     }
 
     /**
@@ -232,12 +248,27 @@ class MediumPermission extends BasicPermission implements PermissionInterface
         // id would inherit it. Once the row is gone addToGroup() refuses new members, so the
         // second sweep narrows that window to a request that passed addToGroup()'s check before
         // the row went and writes after the sweep; closing it for good needs a transaction.
+        // A second sweep that fails leaves memberships of a group that is gone, and the deletion
+        // cannot be tried again. No read finds them without the group row, and addGroup() removes
+        // them before it hands the id out again.
+        return (
+            $this->deleteWhatGroupCarries($groupId)
+            && $this->mediumRepository->deleteGroup($groupId)
+            && $this->mediumRepository->deleteGroupMemberships($groupId)
+        );
+    }
+
+    /**
+     * Deletes the rights, restrictions and memberships of the group $groupId, the rights first.
+     *
+     * @throws Exception
+     */
+    private function deleteWhatGroupCarries(int $groupId): bool
+    {
         return (
             $this->mediumRepository->deleteGroupRights($groupId)
             && $this->categoryPermissionRepository->deleteAllForGroup($groupId)
             && $this->languageRepository->deleteAllForGroup($groupId)
-            && $this->mediumRepository->deleteGroupMemberships($groupId)
-            && $this->mediumRepository->deleteGroup($groupId)
             && $this->mediumRepository->deleteGroupMemberships($groupId)
         );
     }

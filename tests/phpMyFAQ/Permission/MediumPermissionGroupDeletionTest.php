@@ -108,6 +108,49 @@ final class MediumPermissionGroupDeletionTest extends TestCase
         self::assertFalse($this->permission->deleteGroup($groupId));
     }
 
+    /**
+     * A deletion whose final membership sweep failed leaves memberships of a group that no longer
+     * exists. A group created later under the same id starts without them.
+     */
+    public function testANewGroupDoesNotInheritWhatADeletedGroupLeftBehind(): void
+    {
+        $leftBehindId = new MediumPermissionRepository($this->configuration)->nextGroupId();
+        $database = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+        $rightId = $this->permission->getRightId(PermissionType::FAQ_ADD->value);
+        $database->query(sprintf(
+            'INSERT INTO %sfaquser_group (user_id, group_id) VALUES (1, %d)',
+            $prefix,
+            $leftBehindId,
+        ));
+        $database->query(sprintf(
+            'INSERT INTO %sfaqgroup_right (group_id, right_id) VALUES (%d, %d)',
+            $prefix,
+            $leftBehindId,
+            $rightId,
+        ));
+
+        $groupId = $this->permission->addGroup(['name' => 'Group ' . uniqid(), 'description' => '', 'auto_join' => 0]);
+
+        self::assertSame($leftBehindId, $groupId);
+        self::assertSame([], $this->membershipRowsOf($groupId));
+        self::assertSame([], $this->permission->getGroupRights($groupId));
+    }
+
+    public function testNoGroupIsCreatedWhenTheLeftoversOfItsIdCannotBeRemoved(): void
+    {
+        $groups = $this
+            ->getMockBuilder(MediumPermissionRepository::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['deleteGroupMemberships', 'addGroup'])
+            ->getMock();
+        $groups->method('deleteGroupMemberships')->willReturn(false);
+        $groups->expects($this->never())->method('addGroup');
+        new ReflectionProperty(MediumPermission::class, 'mediumRepository')->setValue($this->permission, $groups);
+
+        self::assertSame(0, $this->permission->addGroup(['name' => 'Group ' . uniqid()]));
+    }
+
     private function groupWithRightAndMember(): int
     {
         $groupId = $this->permission->addGroup(['name' => 'Group ' . uniqid(), 'description' => '', 'auto_join' => 0]);
