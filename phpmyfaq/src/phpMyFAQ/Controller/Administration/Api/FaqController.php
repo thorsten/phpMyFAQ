@@ -797,6 +797,8 @@ final class FaqController extends AbstractAdministrationApiController
 
         $faqId = (int) Filter::filterVar($request->attributes->get(key: 'faqId'), FILTER_VALIDATE_INT);
 
+        $this->userMayEditFaqInAnyLanguage($faqId);
+
         $faqPermission = new FaqPermission($this->configuration);
 
         return $this->json([
@@ -1182,15 +1184,61 @@ final class FaqController extends AbstractAdministrationApiController
             return $this->json(['error' => 'No FAQ IDs provided.'], Response::HTTP_BAD_REQUEST);
         }
 
-        if (!$this->adminFaq->setStickyFaqOrder(
-            array_values(array_map(intval(...), $faqIds)),
-            $currentUser,
-            $currentGroups,
-        )) {
+        $faqIds = array_values(array_map(intval(...), $faqIds));
+
+        // The record ACL checked by setStickyFaqOrder() says who may read an FAQ; whether the
+        // user may edit it is decided by the category and language scope of the edit right.
+        foreach ($faqIds as $faqId) {
+            $this->userMayEditFaqInAnyLanguage($faqId);
+        }
+
+        if (!$this->adminFaq->setStickyFaqOrder($faqIds, $currentUser, $currentGroups)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
 
         return $this->json(['success' => Translation::get(key: 'ad_categ_save_order')], Response::HTTP_OK);
+    }
+
+    /**
+     * Ensures the edit right of the user covers at least one translation of the FAQ.
+     *
+     * The record permissions and the sticky order belong to the FAQ, not to one translation, so
+     * the endpoints handling them know no language. An editor of any translation works with them
+     * on the edit page; an editor of none must not reach them through the global right alone.
+     * An FAQ that does not exist has no translation to verify against, so only a user whose
+     * right is unrestricted may proceed.
+     *
+     * @throws ForbiddenException
+     */
+    private function userMayEditFaqInAnyLanguage(int $faqId): void
+    {
+        $scope = $this->currentUser->perm->getScopeForRight(
+            $this->currentUser->getUserId(),
+            PermissionType::FAQ_EDIT->value,
+        );
+
+        if ($scope->isUnrestricted()) {
+            return;
+        }
+
+        $categoryRelation = new Relation(
+            $this->configuration,
+            new Category($this->configuration, [], withPermission: false),
+        );
+
+        // Language::isLanguageAvailable() reads the id 0 as "every FAQ".
+        $languages = $faqId > 0 ? $this->configuration->getLanguage()->isLanguageAvailable($faqId) : [];
+        foreach ($languages as $language) {
+            if ($scope->allows(array_keys($categoryRelation->getCategories($faqId, $language)), $language)) {
+                return;
+            }
+        }
+
+        throw new ForbiddenException(message: sprintf(
+            'User has no "%s" permission for FAQ %d.',
+            PermissionType::FAQ_EDIT->name,
+            $faqId,
+        ));
     }
 
     /**

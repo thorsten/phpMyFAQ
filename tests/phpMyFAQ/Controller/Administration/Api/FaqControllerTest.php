@@ -509,6 +509,8 @@ final class FaqControllerTest extends TestCase
      */
     public function testListPermissionsReturnsPermissionArraysForAuthenticatedUser(): void
     {
+        $this->seedFaqRecord();
+
         $controller = $this->createController();
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -2162,6 +2164,10 @@ final class FaqControllerTest extends TestCase
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
 
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
+
         $adminFaq = $this->createMock(FaqAdministration::class);
         $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([5, 3, 1], 42, [-1])->willReturn(true);
 
@@ -2189,6 +2195,10 @@ final class FaqControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
 
         $adminFaq = $this->createMock(FaqAdministration::class);
         $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([5, 3, 1], 42, [-1])->willReturn(false);
@@ -2987,6 +2997,134 @@ final class FaqControllerTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for language "fr".');
         $controller->sticky($request);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenWhenFaqIsInRestrictedCategory(): void
+    {
+        $this->seedFaqRecord(categoryId: 666);
+        $this->seedSharedFaqRows(1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for FAQ 1.');
+        $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenWhenFaqIsInRestrictedLanguage(): void
+    {
+        $this->seedFaqRecord(language: 'fr');
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for FAQ 1.');
+        $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenForMissingFaqWhenUserIsRestricted(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for FAQ 4711.');
+        $controller->listPermissions(new Request([], [], ['faqId' => 4711]));
+    }
+
+    /**
+     * The permissions belong to the record, so the editor of one translation reads them even
+     * if another translation lies outside the scope.
+     *
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsPermissionsWhenOneTranslationIsInScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 666, language: 'fr');
+        $this->seedFaqRecord(categoryId: 1, language: 'en');
+        $this->seedSharedFaqRows(1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $response = $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([-1], $payload['user']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveOrderOfStickyFaqsReturnsForbiddenWhenAFaqIsInRestrictedCategory(): void
+    {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1);
+        $this->seedFaqRecord(categoryId: 666, faqId: 2);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->never())->method('setStickyFaqOrder');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [2, 1],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        try {
+            $controller->saveOrderOfStickyFaqs($request);
+            self::fail('Expected a ForbiddenException for the FAQ outside the edit scope.');
+        } catch (ForbiddenException $exception) {
+            self::assertSame('User has no "FAQ_EDIT" permission for FAQ 2.', $exception->getMessage());
+        } finally {
+            $this->removeCsrfCookie('order-stickyfaqs');
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveOrderOfStickyFaqsReturnsSuccessWhenEveryFaqIsInScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1);
+        $this->seedFaqRecord(categoryId: 1, faqId: 2);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([2, 1], 42, [-1])->willReturn(true);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [2, 1],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        $response = $controller->saveOrderOfStickyFaqs($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->removeCsrfCookie('order-stickyfaqs');
     }
 
     /**

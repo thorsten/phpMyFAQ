@@ -126,6 +126,9 @@ final class CategoryController extends AbstractAdministrationApiController
             }
 
             $categories = array_map(static fn(mixed $categoryId): int => (int) $categoryId, $validatedCategories);
+
+            // Permissions belong to the category, not to one translation, so no language applies.
+            $this->userHasPermissionForCategories(PermissionType::CATEGORY_EDIT, $categories);
         }
 
         return $this->json([
@@ -142,6 +145,8 @@ final class CategoryController extends AbstractAdministrationApiController
         $category = new Category($this->configuration, [], false);
 
         $categoryId = (int) Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);
+
+        $this->userHasPermissionForCategories(PermissionType::CATEGORY_EDIT, [$categoryId]);
 
         $translations = $category->getCategoryLanguagesTranslated($categoryId);
 

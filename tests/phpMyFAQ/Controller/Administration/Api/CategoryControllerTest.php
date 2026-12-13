@@ -631,6 +631,66 @@ final class CategoryControllerTest extends TestCase
         ], JSON_THROW_ON_ERROR)));
     }
 
+    /**
+     * @throws \Exception
+     */
+    public function testPermissionsReturnsForbiddenForRestrictedCategory(): void
+    {
+        $categoryPermission = $this->createMock(Permission::class);
+        $categoryPermission->expects($this->never())->method('get');
+
+        $controller = $this->createControllerWithPermissionStub($categoryPermission);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666.');
+
+        $controller->permissions(new Request([], [], ['categories' => '1,666']));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testPermissionsReturnsPermissionsForPermittedCategory(): void
+    {
+        $categoryPermission = $this->createMock(Permission::class);
+        $categoryPermission->expects($this->exactly(2))->method('get')->with(self::anything(), [1])->willReturn([-1]);
+
+        $controller = $this->createControllerWithPermissionStub($categoryPermission);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $response = $controller->permissions(new Request([], [], ['categories' => '1']));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTranslationsReturnsForbiddenForRestrictedCategory(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "CATEGORY_EDIT" permission for category 666.');
+
+        $controller->translations(new Request([], [], ['categoryId' => 666]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTranslationsReturnsArrayForPermittedCategory(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $response = $controller->translations(new Request([], [], ['categoryId' => 1]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
     private function setCsrfCookie(string $page, string $token): void
     {
         $_COOKIE['pmf-csrf-token-' . substr(md5($page), 0, 10)] = $token;
