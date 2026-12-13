@@ -35,12 +35,19 @@ use phpMyFAQ\Configuration\SearchSettings;
 use phpMyFAQ\Configuration\SecuritySettings;
 use phpMyFAQ\Configuration\UrlSettings;
 use phpMyFAQ\Database\DatabaseDriver;
+use phpMyFAQ\Event\DispatchesDomainEvents;
+use phpMyFAQ\Event\DomainEventDispatcher;
+use phpMyFAQ\Event\QueuedEvents;
 use phpMyFAQ\Plugin\PluginConfigurationInterface;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginManager;
+use phpMyFAQ\Queue\DatabaseMessageBus;
+use phpMyFAQ\Queue\Transport\DatabaseTransport;
 use phpMyFAQ\Translation\TranslationProviderFactory;
 use phpMyFAQ\Translation\TranslationProviderInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /* @mago-expect lint:too-many-methods - legacy configuration facade; split into settings services is in progress */
@@ -287,7 +294,7 @@ trait ConfigurationMethodsTrait
      *
      * @param string $item Configuration item
      *
-     * @return ($item is 'core.database'|'core.instance'|'core.language'|'core.container'|'core.elasticsearch'|'core.opensearch'|'core.elasticsearchConfig'|'core.openSearchConfig'|'core.translationProvider'|'core.pluginManager' ? object|null : string|bool|null)
+     * @return ($item is 'core.database'|'core.instance'|'core.language'|'core.container'|'core.elasticsearch'|'core.opensearch'|'core.elasticsearchConfig'|'core.openSearchConfig'|'core.translationProvider'|'core.pluginManager'|'core.eventDispatcher'|'core.domainEventDispatcher' ? object|null : string|bool|null)
      */
     public function get(string $item): mixed
     {
@@ -588,6 +595,8 @@ trait ConfigurationMethodsTrait
             'core.translationProvider',
             'core.pluginManager',
             'core.container',
+            'core.eventDispatcher',
+            'core.domainEventDispatcher',
         ];
 
         // Internal updater state that must never be writable through the bulk
@@ -658,6 +667,51 @@ trait ConfigurationMethodsTrait
     public function getCustomCss(): string
     {
         return $this->layoutSettings->getCustomCss();
+    }
+
+    /**
+     * The Symfony dispatcher of this configuration. Domain events are dispatched on it.
+     */
+    public function getEventDispatcher(): EventDispatcherInterface
+    {
+        $eventDispatcher = $this->config['core.eventDispatcher'] ?? null;
+        if (!$eventDispatcher instanceof EventDispatcherInterface) {
+            $eventDispatcher = new EventDispatcher();
+            $this->config['core.eventDispatcher'] = $eventDispatcher;
+        }
+
+        return $eventDispatcher;
+    }
+
+    public function setDomainEventDispatcher(DispatchesDomainEvents $dispatcher): void
+    {
+        $this->config['core.domainEventDispatcher'] = $dispatcher;
+    }
+
+    /**
+     * Built on first use: most requests dispatch no domain event.
+     */
+    public function getDomainEventDispatcher(): DispatchesDomainEvents
+    {
+        $dispatcher = $this->config['core.domainEventDispatcher'] ?? null;
+        if (!$dispatcher instanceof DispatchesDomainEvents) {
+            $dispatcher = $this->createDomainEventDispatcher();
+            $this->config['core.domainEventDispatcher'] = $dispatcher;
+        }
+
+        return $dispatcher;
+    }
+
+    /**
+     * Asynchronous listeners go through the database queue.
+     */
+    private function createDomainEventDispatcher(): DomainEventDispatcher
+    {
+        return new DomainEventDispatcher(
+            $this->getEventDispatcher(),
+            $this->getLogger(),
+            new QueuedEvents(new DatabaseMessageBus(new DatabaseTransport($this))),
+        );
     }
 
     /**

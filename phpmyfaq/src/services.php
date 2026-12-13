@@ -171,6 +171,7 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Date;
+use phpMyFAQ\Event\DomainEventDispatcher;
 use phpMyFAQ\EventListener\InRequestRunnerListener;
 use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\Faq;
@@ -201,11 +202,13 @@ use phpMyFAQ\Question;
 use phpMyFAQ\Question\QuestionHistoryRepository;
 use phpMyFAQ\Queue\DatabaseMessageBus;
 use phpMyFAQ\Queue\Handler\BackupHandler;
+use phpMyFAQ\Queue\Handler\DomainEventHandler;
 use phpMyFAQ\Queue\Handler\ExportHandler;
 use phpMyFAQ\Queue\Handler\IndexFaqHandler;
 use phpMyFAQ\Queue\Handler\SendMailHandler;
 use phpMyFAQ\Queue\JobDriver;
 use phpMyFAQ\Queue\Message\BackupMessage;
+use phpMyFAQ\Queue\Message\DomainEventMessage;
 use phpMyFAQ\Queue\Message\ExportMessage;
 use phpMyFAQ\Queue\Message\IndexFaqMessage;
 use phpMyFAQ\Queue\Message\SendMailMessage;
@@ -293,6 +296,13 @@ return static function (ContainerConfigurator $container): void {
     $services->set('filesystem', Filesystem::class);
     $services->set('phpmyfaq.event_dispatcher', EventDispatcher::class);
     $services->alias(EventDispatcherInterface::class, 'phpmyfaq.event_dispatcher');
+    // Owned by the Configuration, which exists before and without a container (installer, CLI,
+    // tests); this is the instance Configuration::getDomainEventDispatcher() returns. Public: the
+    // queue worker fetches it from a compiled container.
+    $services
+        ->set('phpmyfaq.event.domain-event-dispatcher', DomainEventDispatcher::class)
+        ->public()
+        ->factory([service('phpmyfaq.configuration'), 'getDomainEventDispatcher']);
     $services->set('phpmyfaq.session.storage', RecoveringSessionStorage::class);
     $services->set('session', Session::class)->args([service('phpmyfaq.session.storage')]);
     $services->alias(SessionInterface::class, 'session');
@@ -618,6 +628,9 @@ return static function (ContainerConfigurator $container): void {
         null,
         service('phpmyfaq.configuration'),
     ]);
+    $services->set('phpmyfaq.queue.handler.domain-event', DomainEventHandler::class)->args([
+        service('phpmyfaq.event.domain-event-dispatcher'),
+    ]);
 
     // Public: bin/worker.php fetches it from a compiled container, which removes private services
     $services
@@ -644,6 +657,10 @@ return static function (ContainerConfigurator $container): void {
         ->call('registerHandler', [
             BackupMessage::class,
             service('phpmyfaq.queue.handler.backup'),
+        ])
+        ->call('registerHandler', [
+            DomainEventMessage::class,
+            service('phpmyfaq.queue.handler.domain-event'),
         ]);
 
     $services->set('phpmyfaq.scheduler.task.search-optimization', SearchOptimizationTask::class)->args([
