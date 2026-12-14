@@ -148,12 +148,18 @@ final class CustomPageController extends AbstractFrontController
             return ['isNews' => false, 'externalLink' => null, 'allowComments' => false];
         }
 
+        $comments = new Comments($this->configuration)->getCommentsData($pageEntity->getId(), CommentType::PAGE);
+
         $variables = [
             'isNews' => true,
             'publishedDate' => $this->date->format($pageEntity->getPublicationDate()->format('YmdHis')),
             'publishedAt' => $pageEntity->getPublicationDate()->format('Y-m-d H:i:s'),
             'externalLink' => $pageEntity->getExternalLink(),
             'allowComments' => false,
+            'comments' => $this->prepareCommentsData($comments),
+            'msgCommentHeader' => Translation::get(key: 'msgCommentHeader'),
+            'msgWriteNoComment' => Translation::get(key: 'msgWriteNoComment'),
+            'msgShowMore' => Translation::get(key: 'msgShowMore'),
         ];
 
         $mayComment =
@@ -163,16 +169,12 @@ final class CustomPageController extends AbstractFrontController
             return $variables;
         }
 
-        $comments = new Comments($this->configuration)->getCommentsData($pageEntity->getId(), CommentType::PAGE);
-
         return [
             ...$variables,
             'allowComments' => true,
             'pageId' => $pageEntity->getId(),
             'pageLang' => $pageEntity->getLanguage(),
-            'comments' => $this->prepareCommentsData($comments),
             'msgWriteComment' => Translation::get(key: 'newsWriteComment'),
-            'msgCommentHeader' => Translation::get(key: 'msgCommentHeader'),
             'msgNewContentName' => Translation::get(key: 'msgNewContentName'),
             'msgNewContentMail' => Translation::get(key: 'msgNewContentMail'),
             'defaultContentMail' => $this->currentUser->getUserId() > 0 ? $this->currentUser->getUserData('email') : '',
@@ -189,7 +191,6 @@ final class CustomPageController extends AbstractFrontController
                 Translation::getString(key: 'msgCaptcha'),
                 $this->currentUser->isLoggedIn(),
             ),
-            'msgShowMore' => Translation::get(key: 'msgShowMore'),
         ];
     }
 

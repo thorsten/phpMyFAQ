@@ -423,6 +423,72 @@ final class CustomPageControllerTest extends TestCase
         self::assertStringNotContainsString('https://example.org/more', $content);
     }
 
+    public function testAGuestStillSeesTheExistingCommentsWhenGuestsMayNotComment(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', false);
+        $this->storeComment(610);
+        $page = $this->newsPage(610)->setAllowComments(true);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('card-header-comments', $content);
+        self::assertStringContainsString('Stored remark', $content);
+        self::assertStringNotContainsString('id="pmf-add-comment-form"', $content);
+        self::assertStringNotContainsString('data-bs-target="#pmf-modal-add-comment"', $content);
+        self::assertStringContainsString('You cannot comment on this entry', $content);
+    }
+
+    public function testANewsPageWithCommentsSwitchedOffStillShowsItsExistingComments(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $this->storeComment(611);
+        $page = $this->newsPage(611)->setAllowComments(false);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('card-header-comments', $content);
+        self::assertStringContainsString('Stored remark', $content);
+        self::assertStringNotContainsString('id="pmf-add-comment-form"', $content);
+        self::assertStringContainsString('You cannot comment on this entry', $content);
+    }
+
+    public function testANewsPageThatAllowsCommentsShowsTheExistingCommentAndTheForm(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $this->storeComment(612);
+        $page = $this->newsPage(612)->setAllowComments(true);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('card-header-comments', $content);
+        self::assertStringContainsString('Stored remark', $content);
+        self::assertStringContainsString('id="pmf-add-comment-form"', $content);
+        self::assertStringContainsString('data-bs-target="#pmf-modal-add-comment"', $content);
+    }
+
+    public function testAPlainPageWithAStrayCommentRowShowsNoComment(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $this->storeComment(613);
+        $page = $this->newsPage(613)->setPageType(PageType::Page)->setAllowComments(true);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringNotContainsString('card-header-comments', $content);
+        self::assertStringNotContainsString('Stored remark', $content);
+        self::assertStringNotContainsString('id="pmf-add-comment-form"', $content);
+    }
+
+    private function storeComment(int $pageId): void
+    {
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum, helped)
+             VALUES (%d, %d, 'page', 'Reader', 'reader@example.com', 'Stored remark', '1767225600', '')",
+            9000 + $pageId,
+            $pageId,
+        ));
+    }
+
     private function newsPage(int $id): CustomPageEntity
     {
         return new CustomPageEntity()
@@ -471,6 +537,13 @@ final class CustomPageControllerTest extends TestCase
         self::assertIsArray($config);
         $config[$key] = $value;
         $configProperty->setValue($this->configuration, $config);
+
+        // Parts of the page render reload the settings from the database, so store the value there as well.
+        $this->dbHandle->query(sprintf(
+            "UPDATE faqconfig SET config_value = '%s' WHERE config_name = '%s'",
+            is_bool($value) ? ($value ? 'true' : 'false') : (string) $value,
+            $key,
+        ));
     }
 
     private function createEditorCurrentUser(): CurrentUser
