@@ -3608,4 +3608,76 @@ final class GroupControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([1, 77], array_column($payload, 'user_id'));
     }
+
+    /**
+     * A right listed twice would hit the primary key of faqgroup_right on its second grant and
+     * fail a save that stored exactly what was asked for.
+     *
+     * @throws \Exception
+     */
+    public function testUpdatePermissionsStoresADuplicatedRightOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('update-group-permissions');
+        $this->setCsrfCookie('update-group-permissions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->updatePermissions(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'rightIds' => [2, 2, 1],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $this->removeCsrfCookie('update-group-permissions');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $rightsResponse = $controller->listPermissions(new Request([], [], ['groupId' => self::TEST_GROUP_ID]));
+        $rightIds = json_decode((string) $rightsResponse->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        sort($rightIds);
+
+        self::assertSame([1, 2], $rightIds);
+    }
+
+    /**
+     * A language listed twice would hit the primary key of the group-right language table, roll
+     * the replace back and leave the restriction unsaved.
+     *
+     * @throws \Exception
+     */
+    public function testSaveLanguageRestrictionsStoresADuplicatedLanguageOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('save-language-restrictions');
+        $this->setCsrfCookie('save-language-restrictions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->saveLanguageRestrictions(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'rightId' => 1,
+            'languages' => ['en', 'en'],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $this->removeCsrfCookie('save-language-restrictions');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $listResponse = $controller->listLanguageRestrictions(
+            new Request([], [], ['groupId' => self::TEST_GROUP_ID]),
+        );
+
+        self::assertSame(
+            ['1' => ['en']],
+            json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
 }

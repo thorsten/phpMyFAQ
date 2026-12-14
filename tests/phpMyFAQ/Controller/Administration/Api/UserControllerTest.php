@@ -4393,4 +4393,42 @@ final class UserControllerTest extends TestCase
         self::assertSame(Response::HTTP_FORBIDDEN, $otherResponse->getStatusCode());
         self::assertSame(Translation::get(key: 'msgNoPermission'), $otherPayload['error']);
     }
+
+    /**
+     * A language listed twice would hit the primary key of the user-right language table, roll
+     * the replace back and leave the restriction unsaved.
+     *
+     * @throws \Exception
+     */
+    public function testSaveUserLanguageRestrictionsStoresADuplicatedLanguageOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser();
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-user-language-restrictions');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrfToken' => $token,
+            'userId' => $managedUserId,
+            'rightId' => 1,
+            'languages' => ['en', 'en'],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->saveUserLanguageRestrictions($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $listResponse = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => $managedUserId]));
+
+        self::assertSame(
+            ['1' => ['en']],
+            json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
 }

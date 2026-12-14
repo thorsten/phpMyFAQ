@@ -850,10 +850,12 @@ final class UserController extends AbstractAdministrationApiController
         }
 
         $rawLanguages = is_array($data->languages ?? null) ? $data->languages : [];
-        $languages = array_values(array_filter(
+        // A language listed twice would hit the primary key of the restriction table and roll the
+        // replace back, leaving the restriction unsaved.
+        $languages = array_values(array_unique(array_filter(
             array_map(static fn(mixed $language): string => (string) $language, $rawLanguages),
             Language::isASupportedLanguage(...),
-        ));
+        )));
 
         // An empty set means "unrestricted". Dropping every unsupported code would
         // silently turn a narrowing request into a grant, so refuse it instead.
