@@ -280,8 +280,9 @@ capability, a name outside the plugin's prefix, a permission or label of another
 duplicate, or a path outside the plugin directory. The constructors of `PluginSetting` and
 `PluginPermission` throw an `InvalidArgumentException` for an invalid key. Unless the plugin catches
 the exception, `register()` fails and nothing of the plugin is wired: a request skips the plugin and
-counts a load failure (after three failures in a row the plugin is deactivated), and install,
-activate and update are refused. Some rules can only be checked when a registration is used; such a
+counts a load failure (after three failures in a row the plugin is deactivated: three failed
+requests, which one page view that sends several requests can produce within a second), and
+install, activate and update are refused. Some rules can only be checked when a registration is used; such a
 registration is skipped and written to the log, and the rest of the plugin works (section 14.4.1).
 
 | Method                                     | Capability         | What it does                                                                                                                                                                                                   |
@@ -488,7 +489,7 @@ normal error response, as for a core controller.
 
 | Where it fails                               | What happens                                                                                                                                       |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| loading or `register()`, a refused `add*()`  | The plugin is skipped in this request. A plugin that fails to load three times in a row is deactivated with the reason.                            |
+| loading or `register()`, a refused `add*()`  | The plugin is skipped in this request. A plugin that fails to load three times in a row is deactivated with the reason. These are three failed requests: one page view that sends several requests can produce them within a second. |
 | changed `plugin.json` or entry file          | The plugin is deactivated at the next request.                                                                                                     |
 | unsupported phpMyFAQ version                 | The plugin is deactivated at the next request.                                                                                                     |
 | required plugin not loaded                   | The plugin is skipped in this request.                                                                                                             |
@@ -510,6 +511,12 @@ The `phpmyfaq:plugin:*` commands do not load the active plugins. `phpmyfaq:plugi
 stores the new state before it runs the plugin's `deactivate()` hook, so the plugin is switched off
 even when its own code stops the command. Do not run `php bin/console list` for this: it loads the
 active plugins.
+
+Without a shell, rename or delete the directory of the plugin below `content/plugins/`, for example
+over FTP. From the next request on the plugin is skipped, because its `plugin.json` cannot be read,
+and after three failed requests in a row it is deactivated. Then restore the directory and activate
+the plugin again, or remove it on the plugin page; without its files the plugin's tables stay in
+the database.
 
 ## 14.5 Domain events
 

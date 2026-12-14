@@ -45,8 +45,8 @@ use Throwable;
  * handle, and the response carries exactly the bytes whose hash was compared with plugin.json: a
  * file swapped or removed afterwards changes nothing about the answer.
  *
- * The controller: the stylesheet of a plugin has to load on the
- * login page of an installation that only admits logged-in users.
+ * The controller skips the "login only" check (SkipsAuthenticationCheck): the stylesheet of a plugin
+ * has to load on the login page of an installation that only admits logged-in users.
  */
 final class PluginAssetController extends AbstractController implements SkipsAuthenticationCheck
 {

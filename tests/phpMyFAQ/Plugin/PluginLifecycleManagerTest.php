@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database\PdoSqlite;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Setup\Migration\MigrationExecutor;
 use phpMyFAQ\Setup\Migration\MigrationTracker;
@@ -1240,6 +1242,23 @@ final class PluginLifecycleManagerTest extends TestCase
         $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
         $this->assertSame('install,activate,', $this->trace($manifest));
         $this->assertRefused(LifecycleStep::State, $manager->install($name), 'already installed');
+    }
+
+    public function testTheManagerOfAnInstallationLogsAFailedWriteOfTheRegistry(): void
+    {
+        // Sqlite3 returns false for a failed statement; PdoSqlite throws, as most drivers do
+        $this->configuration = new Configuration($this->connectToTestDatabaseCopy(new PdoSqlite()));
+        $this->configuration->getAll();
+        $name = $this->uniquePluginName();
+        $this->writeStandardPlugin($name);
+        $log = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($log);
+        $this->blockWrites('faqplugins', 'INSERT');
+
+        $manager = PluginLifecycleManager::forConfiguration($this->configuration, new PluginIntegrity(), $this->pluginRoot);
+
+        $this->assertRefused(LifecycleStep::State, $manager->install($name), 'could not be recorded');
+        $this->assertTrue($log->hasWarningThatContains('A statement on faqplugins failed.'));
     }
 
     /**

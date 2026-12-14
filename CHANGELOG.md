@@ -17,6 +17,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - changed the web server configurations to deny every request below `content/plugins/`; plugin assets are served below `/plugin/<slug>/assets/`, own nginx, Caddy, Apache or IIS configurations need the new rules, see docs/plugins.md (Thorsten)
 - breaking change: plugins written for phpMyFAQ 4.0 to 4.2 (plugin API v1) are no longer loaded until they are migrated, see "Migrating a plugin from API v1" in docs/plugins.md (Thorsten)
 - breaking change: removed the event `scheduler.register_tasks` and the class `RegisterTasksEvent`; plugins register scheduled tasks through the plugin registrar (Thorsten)
+- breaking change: removed `System::getPluginVersion()` and the API v1 methods `registerPlugin()`, `getPlugins()`, `loadPluginConfig()` and `getIncompatiblePlugins()` of `PluginManager`; `Faq::update()` requires the `int $actorUserId` of the acting user (Thorsten)
 - improved the remember-me login (Thorsten)
 - improved the background job queue with web cron and in-request runners, scheduled tasks and an administration page (Thorsten)
 - removed the per-session visitor tracking, visits are only counted per day (Thorsten)

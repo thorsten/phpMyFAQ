@@ -92,7 +92,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         return new self(
             $configuration,
-            new PluginRepository($configuration),
+            new PluginRepository($configuration, new NonThrowingLogger($configuration->getLogger())),
             $integrityCheck,
             new PluginLoader($configuration, $configuration->getLogger()),
             new PluginMigrations($configuration, $tracker, new MigrationExecutor($configuration, $tracker)),
