@@ -87,6 +87,7 @@ readonly class Migration430Dev extends AbstractMigration
         $this->addPluginRights($recorder);
         $this->removeObsoletePluginFiles($recorder);
         $this->mergeNewsIntoPages($recorder);
+        $this->deleteOrphanNewsComments($recorder);
         $this->removeNewsModule($recorder);
     }
 
@@ -148,6 +149,35 @@ readonly class Migration430Dev extends AbstractMigration
         ] as $pageRight => [$newsRight, $description]) {
             $recorder->backfillPermission($pageRight, $description, mirrorFrom: $newsRight);
         }
+    }
+
+    /**
+     * Comments of type "news" whose news entry was deleted before the update: no code shows or deletes them any more.
+     *
+     * Recorded after the conversion of mergeNewsIntoPages() and before removeNewsModule(). The update stops at the
+     * first operation that fails (MigrationExecutor), so this DELETE only runs once every existing news entry has its
+     * comments moved to its page; what it finds then belongs to no news entry. It is checked on its own, so a run
+     * after a partial update that already dropped faqnews still removes them.
+     */
+    private function deleteOrphanNewsComments(OperationRecorder $recorder): void
+    {
+        if (!$this->tableExists('faqcomments', 'id_comment')) {
+            return;
+        }
+
+        $db = $this->configuration->getDb();
+        $newsComments = $db->query(sprintf(
+            "SELECT id_comment FROM %s WHERE type = 'news'",
+            $this->table('faqcomments'),
+        ));
+        if ($db->numRows($newsComments) === 0) {
+            return;
+        }
+
+        $recorder->addSql(
+            sprintf("DELETE FROM %s WHERE type = 'news'", $this->table('faqcomments')),
+            'Delete the comments of news entries that were deleted before the update',
+        );
     }
 
     /**

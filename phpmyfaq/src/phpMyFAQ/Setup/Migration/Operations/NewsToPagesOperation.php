@@ -41,6 +41,11 @@ final readonly class NewsToPagesOperation implements OperationInterface
     /** Length of the slug column of faqcustompages */
     private const int SLUG_LENGTH = 255;
 
+    /** The range a TIMESTAMP column of MySQL and MariaDB stores in every time zone */
+    private const string EARLIEST_DATE = '1970-01-02 00:00:00';
+
+    private const string LATEST_DATE = '2037-12-31 23:59:59';
+
     public function __construct(
         private Configuration $configuration,
     ) {
@@ -153,11 +158,18 @@ final readonly class NewsToPagesOperation implements OperationInterface
         $db = $this->configuration->getDb();
         $language = (string) $news->lang;
 
+        // The input filter of 4.2 stored quotes as entities: decoded once, the link is validated as it was meant
+        $storedLink = $this->decoded($news->link ?? null);
         $link = ExternalLink::tryFromStrings(
-            $this->nullableString($news->link ?? null),
+            $storedLink,
             $this->nullableString($news->linktitel ?? null),
             $this->nullableString($news->target ?? null),
         );
+        $content = (string) $news->artikel;
+        if (!$link instanceof ExternalLink) {
+            $content .= $this->linkInText((int) $news->id, $storedLink, $this->decoded($news->linktitel ?? null));
+        }
+
         $date = $this->dateOf((string) $news->datum);
         $quoted = static fn(?string $value): string => $value === null ? 'NULL' : sprintf("'%s'", $db->escape($value));
 
@@ -173,7 +185,7 @@ final readonly class NewsToPagesOperation implements OperationInterface
                 $db->escape($language),
                 $db->escape((string) $news->header),
                 $db->escape($this->uniqueSlug((string) $news->header, (int) $news->id, $language)),
-                $db->escape((string) $news->artikel),
+                $db->escape($content),
                 $db->escape((string) ($news->author_name ?? '')),
                 $db->escape((string) ($news->author_email ?? '')),
                 (string) $news->active === 'y' ? 'y' : 'n',
@@ -193,14 +205,73 @@ final readonly class NewsToPagesOperation implements OperationInterface
         return $value === null ? null : (string) $value;
     }
 
+    private function decoded(mixed $value): string
+    {
+        return html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+    }
+
     /**
-     * The date of a news entry is "YmdHis"; an entry with an unreadable date gets the time of the migration.
+     * phpMyFAQ 4.2 also rendered mailto: and site-relative links, which a page cannot carry as its external link:
+     * they move into the text as a paragraph of their own. Every other link is dropped and logged.
+     *
+     * @return string the paragraph to append to the content, empty when there is nothing to append
+     */
+    private function linkInText(int $newsId, string $link, string $title): string
+    {
+        if (trim($link) === '') {
+            return '';
+        }
+
+        if (!$this->isMailOrSiteRelative($link)) {
+            $this->configuration->getLogger()->warning('The link of a news entry is no http(s), mailto or site-relative link and was dropped.', [
+                'news_id' => $newsId,
+                'link' => $link,
+            ]);
+
+            return '';
+        }
+
+        $link = trim($link);
+        $title = trim($title);
+
+        return sprintf(
+            '<p><a href="%s">%s</a></p>',
+            htmlspecialchars($link, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8'),
+            htmlspecialchars($title === '' ? $link : $title, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8'),
+        );
+    }
+
+    /**
+     * A mailto: address or a reference within the site ("/", "./" or "#", but not the protocol-relative "//").
+     */
+    private function isMailOrSiteRelative(string $link): bool
+    {
+        if (preg_match('/[\x00-\x1F\x7F]/', $link) === 1) {
+            return false;
+        }
+
+        $link = trim($link);
+        if (preg_match('/^mailto:.+/i', $link) === 1) {
+            return true;
+        }
+
+        return preg_match('#^(?:/(?!/)|\./|\#)#', $link) === 1;
+    }
+
+    /**
+     * The date of a news entry is "YmdHis". An entry with a date that does not parse or that a TIMESTAMP column of
+     * MySQL and MariaDB cannot store gets the time of the migration.
      */
     private function dateOf(string $datum): string
     {
         $date = DateTime::createFromFormat('!YmdHis', $datum);
+        $errors = DateTime::getLastErrors();
+        $parsed = $date !== false && ($errors === false || ($errors['warning_count'] + $errors['error_count']) === 0);
+        if (!$parsed || $date < new DateTime(self::EARLIEST_DATE) || $date > new DateTime(self::LATEST_DATE)) {
+            $date = new DateTime();
+        }
 
-        return ($date === false ? new DateTime() : $date)->format('Y-m-d H:i:s');
+        return $date->format('Y-m-d H:i:s');
     }
 
     /**
