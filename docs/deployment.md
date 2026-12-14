@@ -50,6 +50,11 @@ transient, so they are not volumes. Backups are stored in `content/core/data/bac
 runs the server as `www-data`; the entrypoint starts as root only to prepare the volumes and then drops
 privileges. The Apache image keeps Apache's usual root master process with `www-data` workers.
 
+`content/plugins` is not a volume: it holds the plugins bundled with the image. A plugin copied into a running
+container is gone when the container is recreated, and the plugin page then lists it as "files missing". Add your
+plugins to a derived image or mount each plugin directory on its own, see
+[Installing and managing plugins](plugins.md#141-installing-and-managing-plugins).
+
 ## Prerequisites
 
 - Docker Engine 24+ with the Compose plugin (`docker compose`, v2.20 or newer)

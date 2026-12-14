@@ -357,7 +357,8 @@ php bin/scheduler.php run
 php bin/scheduler.php run --force
 ```
 
-For your own jobs and tasks, see [Plugins](plugins.md#1413-queue-jobs).
+For your own tasks, see [Scheduled tasks](plugins.md#1412-scheduled-tasks); for your own jobs, see
+[Queue jobs](plugins.md#1413-queue-jobs).
 
 ### 12.6.5 How to get the phpMyFAQ source code?
 

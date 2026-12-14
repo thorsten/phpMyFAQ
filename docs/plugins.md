@@ -14,14 +14,31 @@ Only a super admin can manage plugins.
 1. Copy the plugin directory into the `plugins` directory of the content directory
    (`content/plugins/` in a default installation), for example `content/plugins/ReadingTime/`.
    The directory name is the plugin name. phpMyFAQ has no upload for plugins.
-2. Open **Configuration → Plugins** in the administration, or use the command line in the
-   directory that holds `bin/` and the web root `phpmyfaq/`:
+2. Install and activate it on the page **Configuration → Plugins** of the administration, or on the
+   command line in the directory that holds `bin/` and the web root `phpmyfaq/`:
 
 ```bash
 php bin/console phpmyfaq:plugin:list
 php bin/console phpmyfaq:plugin:install ReadingTime
 php bin/console phpmyfaq:plugin:activate ReadingTime
 ```
+
+**Docker images.** The plugin directory `/var/www/html/content/plugins` of the official images holds
+the bundled plugins and is not a volume in `docker-compose.prod.yml`. A plugin you copy into a
+running container is lost when the container is recreated, for example on an update of the image.
+Its row in the database stays, so the plugin page then lists it as "files missing". To keep a plugin,
+add it to the image or mount it:
+
+- Build a derived image that copies the plugin directory to
+  `/var/www/html/content/plugins/<Name>`, owned by `www-data`. After an uninstallation the plugin
+  is back on the next recreation, as "available".
+- Or mount only the directory of the plugin, for example
+  `./plugins/FaqBadges:/var/www/html/content/plugins/FaqBadges`, and make its files readable for
+  `www-data`. Do not mount the whole `content/plugins` directory: that hides the bundled plugins
+  and the `.htaccess` and `web.config` files the image ships in it. Uninstalling a mounted plugin
+  deletes the files of a writable mount on the host too, and it cannot remove the mount point
+  itself: the uninstallation reports the directory as left over. Remove the mount from your
+  Compose file afterwards.
 
 ### 14.1.1 States
 
@@ -60,8 +77,11 @@ settings has a link to its settings page.
 `phpmyfaq:plugin:hash` and `phpmyfaq:plugin:create` need no database: they work before phpMyFAQ is
 installed. The other commands exist once phpMyFAQ is installed.
 
-A change made in the administration is written to the admin log. A change made on the command line
-is written to the phpMyFAQ log.
+Every install, activate, deactivate, update and uninstall started in the administration is written to
+the admin log with its outcome. On the command line nobody is logged in, so there is no admin log
+entry; the command writes the transition and its outcome to the phpMyFAQ log. In both cases a
+successful transition is also written to the phpMyFAQ log. A change of plugin settings is not
+logged.
 
 ### 14.1.3 Updating and uninstalling a plugin
 
@@ -91,6 +111,10 @@ delivered by phpMyFAQ below `/plugin/<slug>/`. The configuration files shipped w
 the rules: `.htaccess` for Apache, `web.config` for IIS, `nginx.conf` for nginx, and the Caddyfiles
 of the Docker images for FrankenPHP.
 
+The rules below assume that phpMyFAQ is installed at the root of the web server. If it lives below a
+path such as `/faq`, put that path in front of every location (`/faq/content/plugins/`,
+`/faq/plugin/`).
+
 If you maintain your own nginx configuration, add these blocks to every `server` block of phpMyFAQ.
 The regular expression location covers file systems that ignore letter case (macOS, Windows, SMB or
 NFS mounts); it has to be the first regular expression location of the `server` block, above the
@@ -115,8 +139,18 @@ location ^~ /plugin/ {
 Without the `/plugin/` block nginx answers requests for plugin stylesheets and scripts from its
 location for static files and never reaches phpMyFAQ.
 
-If you maintain your own Apache, IIS or Caddy configuration, deny every request below
-`/content/plugins/` as the shipped files do. On a file system that ignores letter case, deny every
+Apache applies the shipped `.htaccess` files only with `AllowOverride All` for the phpMyFAQ
+directory. Without it, deny the directory in the server configuration yourself, as the Apache image
+does:
+
+```apache
+<DirectoryMatch "^/var/www/html/content/plugins/">
+    Require all denied
+</DirectoryMatch>
+```
+
+Replace `/var/www/html` with the directory of your installation. If you maintain your own IIS or
+Caddy configuration, deny every request below `/content/plugins/` as the shipped files do. On a file system that ignores letter case, deny every
 spelling of the path. The Caddyfiles of the Docker images use:
 
 ```caddy
@@ -130,12 +164,17 @@ A normal PHP request (PHP-FPM, CGI, Apache module) reads the active plugins anew
 process keep state across requests:
 
 - **FrankenPHP worker mode.** The worker reads the active plugins again for every request, so an
-  activated or deactivated plugin takes effect with the next request. PHP cannot unload a class:
-  after an update of a plugin whose classes the worker has already loaded, the worker skips the
-  plugin and logs that the PHP process has to be restarted. Restart the worker after you update a
-  plugin.
-- **The queue worker** (`php bin/worker.php`) keeps the plugins it loaded until it exits. Restart it
-  after you activate, deactivate, update or uninstall a plugin.
+  activated or deactivated plugin takes effect with the next request. PHP cannot unload a class: a
+  worker that has loaded classes of a plugin refuses to load other files of that plugin. After you
+  replaced the files of a plugin, the plugin page refuses the update (and the activation) in such a
+  worker with a message that the PHP process has to be restarted, and the requests skip the plugin
+  and log the same. Restart the FrankenPHP workers after you replaced the files, then update and
+  activate the plugin. `phpmyfaq:plugin:update` and `phpmyfaq:plugin:activate` on the command line
+  run in a new process and are not affected, but the workers still need the restart before they
+  load the new version.
+- **The queue worker** (`php bin/worker.php`) loads the plugins it needs once, processes the jobs
+  that are due and exits when no job is left or its `--max-jobs` or `--time-limit` budget is spent.
+  Jobs processed in one run use the plugins of the start of that run; the next run reads them anew.
 
 ## 14.2 The manifest
 
@@ -169,7 +208,7 @@ Every plugin has a `plugin.json` in its directory. This is the manifest of the b
 | `phpmyfaq`     | yes      | The phpMyFAQ versions the plugin supports: comparisons separated by spaces, with `>=`, `>`, `<=`, `<`, `=`, `^` or `~`, for example `>=4.3 <5.0`. A pre-release of phpMyFAQ counts as its version number: `4.3.0-dev` satisfies `>=4.3`. |
 | `entry`        | yes      | Fully qualified name of the entry class, directly in the namespace `phpMyFAQ\Plugin\<name>`. Its namespace is mapped to the plugin directory, so `phpMyFAQ\Plugin\EnhancedExample\Task\PruneNotesTask` is loaded from `Task/PruneNotesTask.php`. |
 | `requires`     | no       | Other plugins this plugin needs, as `"Name": "version constraint"`. Install needs them installed, activate needs them active.                                                                                                                |
-| `capabilities` | no       | What the plugin registers, see section 14.3. Each capability once. Without a capability every call of the registrar fails.                                                                                                                    |
+| `capabilities` | no       | What the plugin registers, see section 14.3. Each capability once. Without a capability every `add*()` method of the registrar fails.                                                                                                                    |
 | `files`        | yes      | The SHA-256 hash of every file of the plugin except `plugin.json`, as `"relative/path": "sha256:<hex>"`. Install refuses an empty block.                                                                                                       |
 
 The plugin name in lower kebab case is the **slug**: `ReadingTime` has the slug `reading-time`.
@@ -229,10 +268,18 @@ final class ReadingTimePlugin implements Plugin
 }
 ```
 
-The registrar is the only way a plugin extends phpMyFAQ. Every method needs its capability in
-`plugin.json`; without it the call throws `UndeclaredCapability` and the plugin is not loaded. If
-`register()` throws, nothing of the plugin is wired. After `register()` returned, phpMyFAQ calls
-`registrations()` and the registrar accepts no further calls.
+The registrar is the only way a plugin extends phpMyFAQ. Every `add*()` method needs its capability
+in `plugin.json`; without it the call throws `UndeclaredCapability`. After `register()` returned,
+phpMyFAQ calls `registrations()` and the registrar accepts no further calls.
+
+Every `add*()` method throws a `PluginException` when it refuses a registration: a missing
+capability, a name outside the plugin's prefix, a permission or label of another plugin, a
+duplicate, or a path outside the plugin directory. The constructors of `PluginSetting` and
+`PluginPermission` throw an `InvalidArgumentException` for an invalid key. Unless the plugin catches
+the exception, `register()` fails and nothing of the plugin is wired: a request skips the plugin and
+counts a load failure (after three failures in a row the plugin is deactivated), and install,
+activate and update are refused. Some rules can only be checked when a registration is used; such a
+registration is skipped and written to the log, and the rest of the plugin works (section 14.4.1).
 
 | Method                                     | Capability         | What it does                                                                                                                                                                                                   |
 | ------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -381,16 +428,19 @@ $registrar->addAdminNavigation(new AdminNavigationEntry(
 
 An `AdminNavigationEntry` has a translation key as its label, the name of a route and a
 `PluginPermission`. The entry appears in the section "Plugins" of the admin navigation for users who
-may open the route. phpMyFAQ shows it only when the label key and the route name start with
-`plugin.<slug>.`, the label has a translation, the permission was registered by the plugin, and the
-route is an `Admin` route of the plugin without path placeholders that requires that permission. An
-entry for a `#[SuperAdmin]` route is never shown, because no right expresses it. A hidden entry is
-written to the log.
+may open the route. `addAdminNavigation()` throws when the label key or the route name does not
+start with `plugin.<slug>.` or the permission belongs to another plugin. When the navigation is
+built, phpMyFAQ hides the entry unless the label has a translation, the permission was registered
+with `addPermission()`, and the route is an `Admin` route of the plugin without path placeholders
+that requires that permission. An entry for a `#[SuperAdmin]` route is never shown, because no right
+expresses it. A hidden entry is written to the log.
 
 ### 14.3.6 Console commands
 
 `addCommand()` takes a Symfony console command. Its name and aliases start with `<slug>:`, for
-example `enhanced-example:notes:count`. A command never replaces a command that exists already.
+example `enhanced-example:notes:count`. `addCommand()` throws for a name or alias outside that
+prefix, a name that cannot be read and a name registered twice. A command never replaces a command
+that exists already: such a command is skipped when the console starts, with a warning.
 
 The console does not load the active plugins to start a core command; a core command that dispatches
 a domain event loads them for that event (section 14.5). The console loads them for `list`, `help`
@@ -429,19 +479,21 @@ hooks and migrations so that they can run again.
 ### 14.4.1 When a plugin fails
 
 Plugin code runs with its output discarded. What a plugin throws, an `Error` such as a `TypeError`
-included, is written to the phpMyFAQ log with the name of the plugin, and the request goes on:
+included, is written to the phpMyFAQ log with the name of the plugin, and the request goes on. An
+exception in a controller of the plugin is the exception of that request: phpMyFAQ answers with its
+normal error response, as for a core controller.
 
 | Where it fails                               | What happens                                                                                                                                       |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| loading or `register()`                      | The plugin is skipped in this request. A plugin that fails to load three times in a row is deactivated with the reason.                            |
+| loading or `register()`, a refused `add*()`  | The plugin is skipped in this request. A plugin that fails to load three times in a row is deactivated with the reason.                            |
 | changed `plugin.json` or entry file          | The plugin is deactivated at the next request.                                                                                                     |
 | unsupported phpMyFAQ version                 | The plugin is deactivated at the next request.                                                                                                     |
 | required plugin not loaded                   | The plugin is skipped in this request.                                                                                                             |
 | a subscriber that cannot be added            | The subscriber is skipped; the other subscribers and plugins are wired.                                                                            |
 | a domain event listener                      | The other listeners still run. An asynchronous listener fails its job, and the queue retries it.                                                   |
 | a template extension listener                | The listener renders nothing; the other listeners still render.                                                                                    |
-| a route, a navigation entry, a command       | It is not added; the reason is written to the log.                                                                                                 |
-| a scheduled task                             | The run is recorded as failed; the other tasks still run.                                                                                          |
+| a route, a navigation entry, a command, a scheduled task that breaks a rule checked on use | It is skipped; the reason is written to the log. Routes are checked when they are loaded, navigation entries when the menu is built, command names when the console starts, task names and intervals when the scheduler reads the tasks. |
+| a scheduled task while it runs               | The run is recorded as failed; the other tasks still run.                                                                                          |
 | a lifecycle hook                             | The operation is refused at the step "Hook".                                                                                                       |
 
 PHP cannot catch every error. `exit()`, an exhausted memory limit or a fatal compile error in a
@@ -635,7 +687,8 @@ tampering with a plugin after its installation, not against a malicious plugin.
 - **Super admins only.** The plugin page, the plugin settings pages and their API routes are
   `#[SuperAdmin]` routes. Installing, activating, deactivating, updating and uninstalling a plugin
   and changing its settings need a super admin. On the command line, whoever may run
-  `bin/console` may manage plugins. Every change is logged (section 14.1.2).
+  `bin/console` may manage plugins. Every transition is logged (section 14.1.2); a change of
+  settings is not.
 - **Installation is a manual copy.** A plugin directory is copied into `content/plugins/` by someone
   with access to the server, then installed. From then on phpMyFAQ includes no PHP file of the
   plugin, renders no template of it and serves no asset of it unless the file is listed in `files`
@@ -647,7 +700,7 @@ tampering with a plugin after its installation, not against a malicious plugin.
 - **No direct web access.** The shipped web server configurations deny every request below
   `content/plugins/` (section 14.1.4). Plugin assets are delivered only by phpMyFAQ, at
   `/plugin/<slug>/assets/<path>`, for an active plugin, for listed files with an allowed extension
-  (section 14.3.4), with a fixed content type, and with at most 8 MiB per file.
+  (section 14.3.4), with a fixed content type and within the size limit of that section.
 - **Changed files.** phpMyFAQ hashes each PHP file of a plugin right before it includes it and does
   not include a file whose hash differs from the listed one. A plugin whose `plugin.json` or entry
   file changed while it is active is deactivated on the next request.
@@ -704,7 +757,7 @@ phpMyFAQ ships test utilities in `phpMyFAQ\Plugin\Testing`:
   `$configuration->setDomainEventDispatcher($dispatcher)` and assert with `assertDispatched()`,
   `assertNotDispatched()` and `assertNothingDispatched()`.
 
-This is the test the generator writes for `FaqBadges`:
+This is the test the generator writes for `FaqBadges`, shortened to two of its four tests:
 
 ```php
 <?php
@@ -764,25 +817,27 @@ A plugin of the API v1 is a class that implements `phpMyFAQ\Plugin\PluginInterfa
 does not load it; the plugin page lists it as "needs migration".
 
 1. Add a `plugin.json` (section 14.2). Take `name`, `description` and `author` from the getters of
-   the class and `requires` from `getDependencies()`. `getVersion()` returned the plugin API
-   version; `version` is the version of your plugin.
+   the class. `getDependencies()` returned a list of plugin names; `requires` maps each name to a
+   version constraint, for example `{"HelloWorld": ">=2.0"}`. `getVersion()` returned the plugin
+   API version; `version` is the version of your plugin.
 2. Replace `implements PluginInterface` with `implements Plugin` and move everything into
-   `register()`:
+   `register()`, as the table below shows.
+3. Run `php bin/console phpmyfaq:plugin:hash phpmyfaq/content/plugins/<Name>`.
+4. Install and activate the plugin. Values of a v1 configuration class were never stored, so there
+   is no data to convert.
+
+What becomes of each part of a v1 plugin:
 
 | v1                                                              | v2                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `getName()`, `getVersion()`, `getDescription()`, `getAuthor()`  | keys of `plugin.json`                                                                                                                                                                                                                        |
-| `getDependencies()`                                             | `requires` in `plugin.json`                                                                                                                                                                                                                  |
+| `getDependencies()`                                             | `requires` in `plugin.json`, with a version constraint per plugin                                                                                                                                                                            |
 | `registerEvents($dispatcher)` with `addListener()`              | `addSubscriber()` with a `TemplateExtensionSubscriber`, capability `subscribers`. If the plugin rendered above or below the answer of an FAQ, listen to `template.faq.before_answer` or `template.faq.after_answer` (section 14.6) and drop the Twig call. To react to something that happened, subscribe to a domain event (section 14.5). |
 | `getStylesheets()`, `getScripts()`                              | `addStylesheet()`, `addScript()`, capability `assets`                                                                                                                                                                                       |
 | `getTranslationsPath()`                                         | `addTranslations()`, capability `translations`. The middle part of a key changes from the plugin name to the slug: `plugin.<slug>.<key>`, for example `plugin.enhanced-example.greeting` for the plugin `EnhancedExample`.                    |
 | `getConfig()` with a `PluginConfigurationInterface` class       | one `addSetting()` per property, capability `settings`; read with `$registrar->context()->setting()`                                                                                                                                         |
 | a listener for the event `scheduler.register_tasks`             | `addScheduledTask()`, capability `scheduled-tasks`. The event and the class `RegisterTasksEvent` no longer exist.                                                                                                                            |
 | `require_once` of the plugin's own files                        | remove it: the namespace of `entry` is autoloaded                                                                                                                                                                                            |
-
-3. Run `php bin/console phpmyfaq:plugin:hash phpmyfaq/content/plugins/<Name>`.
-4. Install and activate the plugin. Values of a v1 configuration class were never stored, so there
-   is no data to convert.
 
 Before, the `HelloWorld` plugin of phpMyFAQ 4.2:
 
@@ -940,9 +995,13 @@ Register the task in `register()` with `addScheduledTask()`; the manifest must d
 $registrar->addScheduledTask(new PruneNotesTask($noteRepository, $registrar->context()));
 ```
 
-A task with an invalid or duplicate name, a name outside the plugin prefix, or an interval below 60
-seconds, is skipped and the reason is written to the log; it does not stop the other tasks. A task
-that throws is recorded as failed and written to the log. A task must be quick, because a web
+`addScheduledTask()` throws a `PluginException` for a name outside `plugin.<slug>.`, a name
+registered twice by the plugin and a name that cannot be read. Unless the plugin catches it,
+`register()` fails and the plugin is not loaded (section 14.3). The scheduler checks the other rules
+when it reads the tasks: a task whose name has other characters than `a-z`, `0-9`, `_`, `.` and `-`
+or more than 100 of them, whose interval is below 60 seconds, or whose name another task has
+already, is skipped and written to the log; it does not stop the other tasks. A task that throws
+while it runs is recorded as failed and written to the log. A task must be quick, because a web
 request can run it: keep the work of one run small, or process a bounded batch per run.
 
 ## 14.13 Queue jobs

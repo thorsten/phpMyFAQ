@@ -111,9 +111,20 @@ final class PluginDocumentationTest extends TestCase
         return $anchors;
     }
 
+    /**
+     * Fails with a message that names what is missing instead of dumping the whole document.
+     */
+    private function assertMentions(string $needle, string $text, string $message): void
+    {
+        $this->assertTrue(str_contains($text, $needle), $message);
+    }
+
     public function testThePluginSystemIsNoLongerCalledExperimental(): void
     {
-        $this->assertStringNotContainsStringIgnoringCase('experimental', self::documentation());
+        $this->assertFalse(
+            str_contains(strtolower(self::documentation()), 'experimental'),
+            'docs/plugins.md calls something "experimental"; the plugin system is stable since 4.3.',
+        );
     }
 
     /** @return array<string, array{string}> */
@@ -130,7 +141,11 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('capabilities')]
     public function testEveryCapabilityIsDocumented(string $capability): void
     {
-        $this->assertStringContainsString('`' . $capability . '`', self::documentation());
+        $this->assertMentions(
+            '`' . $capability . '`',
+            self::documentation(),
+            sprintf('The capability `%s` is not documented: add it to the table of section 14.3.', $capability),
+        );
     }
 
     /** @return array<string, array{string}> */
@@ -149,7 +164,11 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('registrarMethods')]
     public function testEveryRegistrarMethodIsDocumented(string $method): void
     {
-        $this->assertStringContainsString('`' . $method . '(', self::documentation());
+        $this->assertMentions(
+            '`' . $method . '(',
+            self::documentation(),
+            sprintf('PluginRegistrar::%s() is not documented: add it to section 14.3.', $method),
+        );
     }
 
     /** @return array<string, array{string}> */
@@ -167,7 +186,7 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('requiredSections')]
     public function testARequiredSectionExists(string $heading): void
     {
-        $this->assertArrayHasKey($heading, self::sections());
+        $this->assertArrayHasKey($heading, self::sections(), sprintf('The heading "%s" is missing.', $heading));
     }
 
     /** @return array<string, array{string}> */
@@ -184,27 +203,38 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('templateExtensionPoints')]
     public function testEveryTemplateExtensionPointIsDocumented(string $point): void
     {
-        $this->assertStringContainsString('`' . $point . '`', self::section('## 14.6 Template extension points'));
+        $this->assertMentions(
+            '`' . $point . '`',
+            self::section('## 14.6 Template extension points'),
+            sprintf('The template extension point `%s` is missing in the table of section 14.6.', $point),
+        );
     }
 
     /**
-     * The plugin commands bin/console registers. A new plugin command class in bin/console fails
-     * this test until it is added here and documented.
-     *
-     * @return array<string, array{string}>
+     * A new plugin command class in bin/console fails this test until it is added to
+     * consoleCommands() and documented.
      */
-    public static function consoleCommands(): array
+    public function testBinConsoleRegistersOnlyTheKnownPluginCommandClasses(): void
     {
         $console = (string) file_get_contents(dirname(PMF_ROOT_DIR) . '/bin/console');
         preg_match_all('/new (Plugin\w*Command)\(/', $console, $matches);
         $registered = array_values(array_unique($matches[1]));
         sort($registered);
-        self::assertSame(
+
+        $this->assertSame(
             ['PluginCreateCommand', 'PluginHashCommand', 'PluginListCommand', 'PluginTransitionCommand'],
             $registered,
-            'bin/console registers another plugin command class: add it to PluginDocumentationTest.',
+            'bin/console registers another plugin command class: add it to consoleCommands() of this test and to section 14.1.2.',
         );
+    }
 
+    /**
+     * The names of the plugin commands bin/console registers.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function consoleCommands(): array
+    {
         $names = [];
         foreach ([PluginCreateCommand::class, PluginHashCommand::class, PluginListCommand::class] as $class) {
             foreach (new ReflectionClass($class)->getAttributes(AsCommand::class) as $attribute) {
@@ -228,7 +258,11 @@ final class PluginDocumentationTest extends TestCase
     public function testEveryPluginConsoleCommandIsDocumented(string $command): void
     {
         $this->assertStringStartsWith('phpmyfaq:plugin:', $command);
-        $this->assertStringContainsString($command, self::documentation());
+        $this->assertMentions(
+            $command,
+            self::section('## 14.1 Installing and managing plugins'),
+            sprintf('The command %s is missing in the table of section 14.1.2.', $command),
+        );
     }
 
     /**
@@ -259,29 +293,72 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('manifestKeys')]
     public function testEveryManifestKeyIsDocumented(string $key): void
     {
-        $this->assertMatchesRegularExpression(
-            '/^\\| `' . preg_quote($key, '/') . '` +\\|/m',
-            self::section('## 14.2 The manifest'),
+        $this->assertSame(
+            1,
+            preg_match('/^\\| `' . preg_quote($key, '/') . '` +\\|/m', self::section('## 14.2 The manifest')),
+            sprintf('The manifest key `%s` has no row in the table of section 14.2.', $key),
         );
     }
 
-    public function testItStatesTheLimitsOfTheCode(): void
+    /**
+     * Each size limit is stated once, so no second mention can go stale; every size in the
+     * document is one of these limits.
+     */
+    public function testItStatesEachSizeLimitOnceWithTheValueOfTheCode(): void
     {
-        $documentation = self::documentation();
-
-        $this->assertStringContainsString(number_format(PluginFileHashes::MAX_ENTRIES) . ' ', $documentation);
-        $this->assertStringContainsString((PluginFileHashes::MAX_BYTES / 1_048_576) . ' MiB', $documentation);
-        $this->assertStringContainsString(
+        $expected = [
+            (PluginFileHashes::MAX_BYTES / 1_048_576) . ' MiB',
             (PluginAssetController::MAX_ASSET_BYTES / 1_048_576) . ' MiB',
-            $documentation,
+            (PluginManifest::MAX_FILE_BYTES / 1024) . ' KiB',
+        ];
+        preg_match_all('/\b\d[\d,.]* [KMG]iB\b/', self::prose(), $matches);
+        $stated = $matches[0];
+        sort($expected);
+        sort($stated);
+
+        $this->assertSame(
+            $expected,
+            $stated,
+            'docs/plugins.md states other sizes than PluginFileHashes::MAX_BYTES, '
+            . 'PluginAssetController::MAX_ASSET_BYTES and PluginManifest::MAX_FILE_BYTES, each once.',
         );
-        $this->assertStringContainsString((PluginManifest::MAX_FILE_BYTES / 1024) . ' KiB', $documentation);
+    }
+
+    public function testItStatesTheEntryLimitOnceWithTheValueOfTheCode(): void
+    {
+        $this->assertSame(
+            1,
+            substr_count(self::prose(), number_format(PluginFileHashes::MAX_ENTRIES) . ' files and directories'),
+            sprintf(
+                'State "%s files and directories" once, in section 14.2.',
+                number_format(PluginFileHashes::MAX_ENTRIES),
+            ),
+        );
+        preg_match_all('/\b\d{1,3}(?:,\d{3})+\b/', self::prose(), $matches);
+        $this->assertSame(
+            [number_format(PluginFileHashes::MAX_ENTRIES)],
+            array_values(array_unique($matches[0])),
+            'Another large number than PluginFileHashes::MAX_ENTRIES is stated in docs/plugins.md.',
+        );
+    }
+
+    public function testEveryCountOfLoadFailuresIsTheValueOfTheCode(): void
+    {
         $this->assertSame(
             3,
             PluginLoadFailures::MAX_LOAD_FAILURES,
-            'Update "three times in a row" in docs/plugins.md.',
+            'Update every "three ... in a row" in docs/plugins.md.',
         );
-        $this->assertStringContainsString('three times in a row', self::prose());
+        preg_match_all('/\b(\w+) (?:times|failures) in a row\b/', self::prose(), $matches);
+
+        $this->assertNotSame(
+            [],
+            $matches[1],
+            'docs/plugins.md does not say after how many load failures a plugin is deactivated.',
+        );
+        foreach ($matches[1] as $count) {
+            $this->assertSame('three', $count, 'docs/plugins.md states another number of load failures than three.');
+        }
     }
 
     /** @return array<string, array{string}> */
@@ -298,37 +375,66 @@ final class PluginDocumentationTest extends TestCase
     #[DataProvider('assetExtensions')]
     public function testEveryServedAssetTypeIsDocumented(string $extension): void
     {
-        $this->assertStringContainsString('`.' . $extension . '`', self::documentation());
+        $this->assertMentions(
+            '`.' . $extension . '`',
+            self::section('## 14.3 The entry class and the registrar'),
+            sprintf('The served asset type `.%s` is missing in section 14.3.4.', $extension),
+        );
     }
 
     public function testItTellsNginxUsersWhichRulesToAdd(): void
     {
-        $this->assertStringContainsString('location ^~ /content/plugins/', self::documentation());
-        $this->assertStringContainsString('location ~* ^/content/plugins(/|$)', self::documentation());
-        $this->assertStringContainsString('location ^~ /plugin/', self::documentation());
+        foreach ([
+            'location ^~ /content/plugins/',
+            'location ~* ^/content/plugins(/|$)',
+            'location ^~ /plugin/',
+        ] as $rule) {
+            $this->assertMentions(
+                $rule,
+                self::documentation(),
+                sprintf('The nginx rule "%s" is missing in section 14.1.4.', $rule),
+            );
+        }
     }
 
     public function testTranslationKeysAreDocumentedWithTheSlug(): void
     {
-        $this->assertStringContainsString('plugin.<slug>.<key>', self::documentation());
-        $this->assertDoesNotMatchRegularExpression('/plugin\.[A-Z][A-Za-z]+\.[a-z]/', self::documentation());
+        $this->assertMentions(
+            'plugin.<slug>.<key>',
+            self::documentation(),
+            'The key format plugin.<slug>.<key> is not documented.',
+        );
+        preg_match_all('/plugin\.[A-Z][A-Za-z]+\.[a-z]\w*/', self::documentation(), $matches);
+        $this->assertSame([], $matches[0], 'Translation keys use the slug, not the plugin name.');
     }
 
     public function testItLinksTheEventCatalogue(): void
     {
-        $this->assertStringContainsString('(events.md)', self::documentation());
+        $this->assertMentions(
+            '(events.md)',
+            self::documentation(),
+            'Section 14.5 has to link the event catalogue (events.md).',
+        );
         $this->assertFileExists(self::docsDirectory() . '/events.md');
     }
 
     public function testItStatesTheLimitOfChecksums(): void
     {
-        $this->assertStringContainsString('do not protect against a malicious author', self::prose());
+        $this->assertMentions(
+            'do not protect against a malicious author',
+            self::prose(),
+            'Section 14.8 has to state that the checksums do not protect against a malicious author.',
+        );
     }
 
     public function testTheBundledPluginsNamedInTheDocumentationExist(): void
     {
         foreach (['HelloWorld', 'ReadingTime', 'EnhancedExample'] as $plugin) {
-            $this->assertStringContainsString($plugin, self::documentation());
+            $this->assertMentions(
+                $plugin,
+                self::documentation(),
+                sprintf('The bundled plugin %s is not named.', $plugin),
+            );
             $this->assertFileExists(PMF_ROOT_DIR . '/content/plugins/' . $plugin . '/plugin.json');
         }
     }
@@ -352,7 +458,10 @@ final class PluginDocumentationTest extends TestCase
                 continue;
             }
 
-            $this->assertStringNotContainsString($name, $text, sprintf('"%s" appears in "%s".', $name, $heading));
+            $this->assertFalse(
+                str_contains($text, $name),
+                sprintf('The API v1 name "%s" appears in "%s"; move it into the migration guide.', $name, $heading),
+            );
         }
     }
 
@@ -474,10 +583,13 @@ final class PluginDocumentationTest extends TestCase
 
         $this->assertNotSame([], $titles);
         foreach (array_unique($titles) as $title) {
-            $this->assertMatchesRegularExpression(
-                '/^#{2,4} [\d.]+ ' . preg_quote($title, '/') . '$/m',
-                self::documentation(),
-                sprintf('The source code refers to the section "%s" of docs/plugins.md.', $title),
+            $this->assertSame(
+                1,
+                preg_match('/^#{2,4} [\d.]+ ' . preg_quote($title, '/') . '$/m', self::documentation()),
+                sprintf(
+                    'The source code refers to the section "%s" of docs/plugins.md, which has no such heading.',
+                    $title,
+                ),
             );
         }
     }
