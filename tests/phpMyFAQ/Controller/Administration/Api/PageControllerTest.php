@@ -1430,4 +1430,347 @@ final class PageControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertTrue($payload['available']);
     }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @throws \Exception
+     */
+    private function sendCreate(array $overrides = []): Response
+    {
+        $controller = $this->createController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'save-page');
+        $controller->setContainer($container);
+
+        return $controller->create(new Request([], [], [], [], [], [], json_encode(array_replace([
+            'csrfToken' => $token,
+            'pageTitle' => 'News page',
+            'slug' => 'news-' . bin2hex(random_bytes(4)),
+            'content' => 'Content',
+            'authorName' => 'Author',
+            'authorEmail' => 'author@example.com',
+            'active' => true,
+            'lang' => 'en',
+        ], $overrides), JSON_THROW_ON_ERROR)));
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @throws \Exception
+     */
+    private function sendUpdate(int $pageId, array $overrides = []): Response
+    {
+        $controller = $this->createController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-page');
+        $controller->setContainer($container);
+
+        return $controller->update(new Request([], [], [], [], [], [], json_encode(
+            $this->updatePayload($token, $pageId, $overrides),
+            JSON_THROW_ON_ERROR,
+        )));
+    }
+
+    private function countStoredPages(): int
+    {
+        $result = $this->dbHandle->query('SELECT COUNT(*) AS total FROM faqcustompages');
+
+        return (int) $this->dbHandle->fetchObject($result)->total;
+    }
+
+    private function storedRow(int $pageId, string $language = 'en'): \stdClass
+    {
+        $result = $this->dbHandle->query(sprintf(
+            "SELECT * FROM faqcustompages WHERE id = %d AND lang = '%s'",
+            $pageId,
+            $language,
+        ));
+        $row = $this->dbHandle->fetchObject($result);
+        self::assertInstanceOf(\stdClass::class, $row);
+
+        return $row;
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @throws \Exception
+     */
+    private function assertCreateRefused(array $overrides, string $messageKey): void
+    {
+        $before = $this->countStoredPages();
+
+        $response = $this->sendCreate($overrides);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get($messageKey), $payload['error']);
+        self::assertSame($before, $this->countStoredPages());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateStoresANewsPageWithItsFields(): void
+    {
+        $response = $this->sendCreate([
+            'pageType' => 'news',
+            'published' => '2026-03-01T08:30',
+            'expires' => '2026-04-01T09:00',
+            'link' => 'https://example.com/more',
+            'linkTitle' => 'Read more',
+            'linkTarget' => 'blank',
+            'allowComments' => true,
+        ]);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow((int) $payload['id']);
+        self::assertSame('news', $row->page_type);
+        self::assertSame('2026-03-01 08:30:00', $row->published);
+        self::assertSame('2026-04-01 09:00:00', $row->expires);
+        self::assertSame('https://example.com/more', $row->link);
+        self::assertSame('Read more', $row->link_title);
+        self::assertSame('blank', $row->link_target);
+        self::assertSame(1, (int) $row->allow_comments);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateWithoutATypeStoresAPlainPage(): void
+    {
+        $response = $this->sendCreate();
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('page', $this->storedRow((int) $payload['id'])->page_type);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateRefusesAnUnknownPageType(): void
+    {
+        $this->assertCreateRefused(['pageType' => 'blog'], 'ad_page_invalid_type');
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateRefusesAnUnsafeExternalLink(): void
+    {
+        $this->assertCreateRefused(['pageType' => 'news', 'link' => 'javascript:alert(1)'], 'ad_page_invalid_link');
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateRefusesAnUnparsableDate(): void
+    {
+        $this->assertCreateRefused(['pageType' => 'news', 'published' => '31.12.2026'], 'ad_page_invalid_date');
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function expiryNotAfterPublicationProvider(): array
+    {
+        return [
+            'before' => ['2026-03-01T08:00', '2026-02-01T08:00'],
+            'equal' => ['2026-03-01T08:00', '2026-03-01T08:00'],
+        ];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('expiryNotAfterPublicationProvider')]
+    public function testCreateRefusesAnExpiryThatIsNotAfterThePublicationDate(string $published, string $expires): void
+    {
+        $this->assertCreateRefused([
+            'pageType' => 'news',
+            'published' => $published,
+            'expires' => $expires,
+        ], 'ad_page_expiry_before_publication');
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateAcceptsAnExpiryWithoutAPublicationDate(): void
+    {
+        $response = $this->sendCreate(['pageType' => 'news', 'published' => '', 'expires' => '2999-01-01T00:00']);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow((int) $payload['id']);
+        self::assertNull($row->published);
+        self::assertSame('2999-01-01 00:00:00', $row->expires);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateChangesTheNewsFields(): void
+    {
+        $pageId = $this->createPageViaController('news-update-' . bin2hex(random_bytes(4)));
+
+        $response = $this->sendUpdate($pageId, [
+            'pageType' => 'news',
+            'published' => '2026-05-01T10:15',
+            'expires' => '2026-06-01T10:15',
+            'link' => 'http://example.com/a',
+            'linkTitle' => 'Link',
+            'linkTarget' => 'parent',
+            'allowComments' => true,
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow($pageId);
+        self::assertSame('news', $row->page_type);
+        self::assertSame('2026-05-01 10:15:00', $row->published);
+        self::assertSame('2026-06-01 10:15:00', $row->expires);
+        self::assertSame('http://example.com/a', $row->link);
+        self::assertSame('parent', $row->link_target);
+        self::assertSame(1, (int) $row->allow_comments);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateChangingTheTypeChangesEveryLanguage(): void
+    {
+        $pageId = $this->createPageViaController('news-type-' . bin2hex(random_bytes(4)));
+        $translation = $this->sendCreate(['pageId' => $pageId, 'lang' => 'de']);
+        self::assertSame(Response::HTTP_OK, $translation->getStatusCode(), (string) $translation->getContent());
+
+        $response = $this->sendUpdate($pageId, ['pageType' => 'news']);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        self::assertSame('news', $this->storedRow($pageId, 'en')->page_type);
+        self::assertSame('news', $this->storedRow($pageId, 'de')->page_type);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateClearsTheExpiryWhenItIsSentEmpty(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['pageType' => 'news', 'expires' => '2999-01-01T00:00'])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+        self::assertSame('2999-01-01 00:00:00', $this->storedRow($pageId)->expires);
+
+        $response = $this->sendUpdate($pageId, ['pageType' => 'news', 'expires' => '']);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        self::assertNull($this->storedRow($pageId)->expires);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRefusesAnExpiryThatIsNotAfterTheCreationDateOfThePage(): void
+    {
+        $pageId = $this->createPageViaController('news-expiry-' . bin2hex(random_bytes(4)));
+
+        $response = $this->sendUpdate($pageId, ['pageType' => 'news', 'expires' => '2000-01-01T00:00']);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_page_expiry_before_publication'), $payload['error']);
+        self::assertSame('page', $this->storedRow($pageId)->page_type);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testATranslationKeepsTheTypeOfThePage(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['pageType' => 'news'])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $response = $this->sendCreate([
+            'pageId' => $pageId,
+            'lang' => 'de',
+            'pageType' => 'page',
+            'allowComments' => true,
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow($pageId, 'de');
+        self::assertSame('news', $row->page_type);
+        self::assertSame(1, (int) $row->allow_comments);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListFiltersByType(): void
+    {
+        $this->sendCreate(['pageType' => 'news']);
+        $this->sendCreate();
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+        $response = $controller->list(new Request(['type' => 'news', 'limit' => '100']));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertNotSame([], $payload['data']);
+        foreach ($payload['data'] as $page) {
+            self::assertSame('news', $page['page_type']);
+        }
+        self::assertCount($payload['total'], $payload['data']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListIgnoresAnUnknownTypeFilter(): void
+    {
+        $this->sendCreate(['pageType' => 'news']);
+        $this->sendCreate();
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+        $response = $controller->list(new Request(['type' => 'blog', 'limit' => '100']));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $types = array_unique(array_column($payload['data'], 'page_type'));
+        sort($types);
+        self::assertSame(['news', 'page'], $types);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTheNewsFieldsOfAPlainPageAreNotStored(): void
+    {
+        $response = $this->sendCreate([
+            'pageType' => 'page',
+            'published' => '2026-03-01T08:30',
+            'link' => 'https://example.com/more',
+            'allowComments' => true,
+        ]);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow((int) $payload['id']);
+        self::assertNull($row->link);
+        self::assertNull($row->published);
+        self::assertSame(0, (int) $row->allow_comments);
+    }
 }

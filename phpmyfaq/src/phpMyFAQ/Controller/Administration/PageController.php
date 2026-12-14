@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\LanguageHelper;
@@ -41,6 +42,9 @@ use Twig\Extension\AttributeExtension;
 
 final class PageController extends AbstractAdministrationController
 {
+    /** The value format of an input of type datetime-local */
+    private const string DATETIME_LOCAL_FORMAT = 'Y-m-d\TH:i';
+
     public function __construct(
         private readonly CustomPage $customPage,
     ) {
@@ -60,9 +64,10 @@ final class PageController extends AbstractAdministrationController
 
         $itemsPerPage = 25;
         $page = Filter::filterVar($request->query->get('page'), FILTER_VALIDATE_INT, 1);
+        $type = PageType::tryFrom($request->query->get('type', ''));
 
         // Get ALL pages across all languages
-        $totalPages = $customPage->countAllLanguages(activeOnly: false);
+        $totalPages = $customPage->countAllLanguages(activeOnly: false, type: $type);
 
         $pagination = new Pagination(
             baseUrl: $request->getUri(),
@@ -78,6 +83,7 @@ final class PageController extends AbstractAdministrationController
             offset: $offset,
             sortField: 'id',
             sortOrder: 'DESC',
+            type: $type,
         );
 
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
@@ -88,6 +94,7 @@ final class PageController extends AbstractAdministrationController
             ...$this->getFooter(),
             ...$this->getBaseTemplateVars(),
             'pages' => $pages,
+            'typeFilter' => $type->value ?? '',
             'pagination' => $pagination->render(),
         ]);
     }
@@ -110,6 +117,7 @@ final class PageController extends AbstractAdministrationController
             ...$this->getBaseTemplateVars(),
             'userEmail' => $this->currentUser->getUserData('email'),
             'userName' => $this->currentUser->getUserData('display_name'),
+            'pageType' => PageType::Page->value,
         ]);
     }
 
@@ -155,6 +163,7 @@ final class PageController extends AbstractAdministrationController
             'originalTitle' => $pageEntity->getPageTitle(),
             'originalLanguage' => $pageEntity->getLanguage(),
             'originalSlug' => $pageEntity->getSlug(),
+            'originalTypeLabel' => Translation::get(key: 'ad_page_type_' . $pageEntity->getPageType()->value),
             'existingLanguages' => $existingLanguages,
             'availableLanguages' => $availableLanguages,
             'userEmail' => $this->currentUser->getUserData('email'),
@@ -196,6 +205,8 @@ final class PageController extends AbstractAdministrationController
             'seo_robots' => $pageEntity->getSeoRobots(),
         ];
 
+        $externalLink = $pageEntity->getExternalLink();
+
         $this->addExtension(new AttributeExtension(IsoDateTwigExtension::class));
         $this->addExtension(new AttributeExtension(FormatDateTwigExtension::class));
         return $this->render('@admin/content/page.edit.twig', [
@@ -204,6 +215,13 @@ final class PageController extends AbstractAdministrationController
             ...$this->getFooter(),
             ...$this->getBaseTemplateVars(),
             'pageData' => $pageData,
+            'pageType' => $pageEntity->getPageType()->value,
+            'published' => $pageEntity->getPublished()?->format(self::DATETIME_LOCAL_FORMAT) ?? '',
+            'expires' => $pageEntity->getExpires()?->format(self::DATETIME_LOCAL_FORMAT) ?? '',
+            'link' => $externalLink->url ?? '',
+            'linkTitle' => $externalLink->title ?? '',
+            'linkTarget' => $externalLink->target ?? 'self',
+            'allowComments' => $pageEntity->allowsComments(),
             'pageDataContent' => htmlspecialchars($pageEntity->getContent(), ENT_QUOTES),
             'pageId' => $pageId,
             'availableLanguages' => LanguageHelper::getAvailableLanguages(),
@@ -223,6 +241,22 @@ final class PageController extends AbstractAdministrationController
             'permissionAddPage' => $user?->perm->hasPermission($user->getUserId(), PermissionType::PAGE_ADD),
             'permissionEditPage' => $user->perm->hasPermission($user->getUserId(), PermissionType::PAGE_EDIT),
             'permissionDeletePage' => $user->perm->hasPermission($user->getUserId(), PermissionType::PAGE_DELETE),
+            'linkTargetLabels' => [
+                'self' => Translation::get(key: 'ad_news_link_faq'),
+                'blank' => Translation::get(key: 'ad_news_link_window'),
+                'parent' => Translation::get(key: 'ad_news_link_parent'),
+            ],
+            'ad_page_type' => Translation::get(key: 'ad_page_type'),
+            'ad_page_type_page' => Translation::get(key: 'ad_page_type_page'),
+            'ad_page_type_news' => Translation::get(key: 'ad_page_type_news'),
+            'ad_page_published' => Translation::get(key: 'ad_page_published'),
+            'ad_page_expires' => Translation::get(key: 'ad_page_expires'),
+            'ad_page_expires_help' => Translation::get(key: 'ad_page_expires_help'),
+            'ad_page_link' => Translation::get(key: 'ad_page_link'),
+            'ad_page_link_title' => Translation::get(key: 'ad_page_link_title'),
+            'ad_page_link_target' => Translation::get(key: 'ad_page_link_target'),
+            'ad_page_allow_comments' => Translation::get(key: 'ad_page_allow_comments'),
+            'ad_page_filter_all' => Translation::get(key: 'ad_page_filter_all'),
             'defaultUrl' => $this->configuration->getDefaultUrl(),
             'enableWysiwyg' => $this->configuration->get(item: 'main.enableWysiwygEditor'),
             'ad_page_add' => Translation::get(key: 'ad_page_add'),

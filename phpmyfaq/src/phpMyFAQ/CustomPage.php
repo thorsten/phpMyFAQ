@@ -183,6 +183,16 @@ readonly class CustomPage
         return $this->repository->countVisibleNews($language, date('Y-m-d H:i:s'));
     }
 
+    /**
+     * Titles of the news pages in the current language, keyed by page ID.
+     *
+     * @return array<int, string>
+     */
+    public function getTitlesOfNews(): array
+    {
+        return $this->repository->getNewsTitles($this->configuration->getLanguage()->getLanguage());
+    }
+
     public function getByLegacyNewsId(int $newsId, string $language): ?CustomPageEntity
     {
         $row = $this->repository->getByLegacyNewsId($newsId, $language);

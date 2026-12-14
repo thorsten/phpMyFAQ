@@ -682,4 +682,14 @@ class CustomPageRepositoryTest extends TestCase
         $this->assertStringNotContainsString('LIMIT', $calls[1][0]);
         $this->assertSame([15, 5], [$calls[1][1], $calls[1][2]]);
     }
+
+    public function testTheTitlesOfNewsAreKeyedByPageIdAndLeavePlainPagesOut(): void
+    {
+        $newsId = $this->repository->insert($this->page('launch')->setPageType(PageType::News));
+        $this->repository->insert($this->page('imprint'));
+        $this->repository->insertTranslation($this->page('start', 'de')->setPageType(PageType::News), $newsId);
+
+        $this->assertSame([$newsId => 'Title launch'], $this->repository->getNewsTitles('en'));
+        $this->assertSame([$newsId => 'Title start'], $this->repository->getNewsTitles('de'));
+    }
 }

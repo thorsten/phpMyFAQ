@@ -254,6 +254,33 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         }
     }
 
+    /**
+     * Titles of all news pages of a language, keyed by page ID.
+     *
+     * @return array<int, string>
+     */
+    public function getNewsTitles(string $language): array
+    {
+        $query = sprintf(
+            "SELECT id, page_title FROM %sfaqcustompages WHERE lang = '%s' AND page_type = 'news' ORDER BY id",
+            Database::getTablePrefix(),
+            $this->configuration->getDb()->escape($language),
+        );
+
+        $titles = [];
+        $result = $this->configuration->getDb()->query($query);
+        while (true) {
+            $row = $this->configuration->getDb()->fetchObject($result);
+            if (!$row instanceof \stdClass) {
+                break;
+            }
+
+            $titles[(int) $row->id] = (string) $row->page_title;
+        }
+
+        return $titles;
+    }
+
     public function countVisibleNews(string $language, string $now): int
     {
         $query = sprintf(

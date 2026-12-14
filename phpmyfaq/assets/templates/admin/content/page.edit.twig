@@ -126,6 +126,8 @@
                 <input type="checkbox" class="form-check-input" id="active" name="active" {% if pageData.active == 'y' %}checked{% endif %}>
                 <label class="form-check-label" for="active">{{ ad_page_set_active }}</label>
               </div>
+
+              {% include '@admin/content/page.news-fields.twig' %}
             </div>
           </div>
         </div>

@@ -22,8 +22,10 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use DateTime;
 use Exception;
 use phpMyFAQ\CustomPage;
+use phpMyFAQ\CustomPage\NewsFieldsReader;
 use phpMyFAQ\Entity\CustomPageEntity;
 use phpMyFAQ\Enums\AdminLogType;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Instance\Search\Elasticsearch;
@@ -197,6 +199,9 @@ final class PageController extends AbstractAdministrationApiController
         $isTranslation = $rawPageId !== null && (int) $rawPageId > 0;
         $translationPageId = $isTranslation ? Filter::filterVar($rawPageId, FILTER_VALIDATE_INT) : null;
 
+        // A translation takes the type of the page it belongs to
+        $fixedType = null;
+
         // For translations, check if language already exists for this page ID
         if ($isTranslation) {
             if ($translationPageId === null) {
@@ -205,6 +210,7 @@ final class PageController extends AbstractAdministrationApiController
                 ], Response::HTTP_BAD_REQUEST);
             }
 
+            $fixedType = $customPage->getById($translationPageId)?->getPageType();
             $existingLanguages = $customPage->getExistingLanguages($translationPageId);
             if (in_array($language, $existingLanguages, strict: true)) {
                 return $this->json([
@@ -231,6 +237,11 @@ final class PageController extends AbstractAdministrationApiController
             ->setSeoDescription($seoDescription !== '' ? $seoDescription : null)
             ->setSeoRobots($seoRobots)
             ->setCreated(new DateTime());
+
+        $invalidField = new NewsFieldsReader()->applyTo($data, $pageEntity, $fixedType);
+        if ($invalidField !== null) {
+            return $this->json(['error' => $invalidField], Response::HTTP_BAD_REQUEST);
+        }
 
         // Create a translation or new page
         $success = false;
@@ -371,6 +382,7 @@ final class PageController extends AbstractAdministrationApiController
             return $this->json(['error' => Translation::get(key: 'ad_page_slug_exists')], Response::HTTP_CONFLICT);
         }
 
+        $storedPage = $customPage->getById($pageId, $language);
         $pageEntity = new CustomPageEntity();
         $pageEntity
             ->setId($pageId)
@@ -384,8 +396,13 @@ final class PageController extends AbstractAdministrationApiController
             ->setSeoTitle($seoTitle !== '' ? $seoTitle : null)
             ->setSeoDescription($seoDescription !== '' ? $seoDescription : null)
             ->setSeoRobots($seoRobots)
-            ->setCreated(new DateTime())
+            ->setCreated($storedPage?->getCreated() ?? new DateTime())
             ->setUpdated(new DateTime());
+
+        $invalidField = new NewsFieldsReader()->applyTo($data, $pageEntity);
+        if ($invalidField !== null) {
+            return $this->json(['error' => $invalidField], Response::HTTP_BAD_REQUEST);
+        }
 
         if ($customPage->update($pageEntity)) {
             $this->adminLog->log($this->currentUser, AdminLogType::PAGE_EDIT->value . ':' . $pageId);
@@ -522,6 +539,7 @@ final class PageController extends AbstractAdministrationApiController
         $sortField = Filter::filterVar($request->query->get('sortField'), FILTER_SANITIZE_SPECIAL_CHARS, 'created');
         $sortOrder = Filter::filterVar($request->query->get('sortOrder'), FILTER_SANITIZE_SPECIAL_CHARS, 'DESC');
         $activeOnly = Filter::filterVar($request->query->get('activeOnly'), FILTER_VALIDATE_BOOLEAN, false);
+        $type = PageType::tryFrom($request->query->get('type', ''));
 
         $pages = $customPage->getPagesPaginated(
             activeOnly: $activeOnly,
@@ -529,9 +547,10 @@ final class PageController extends AbstractAdministrationApiController
             offset: $offset,
             sortField: $sortField,
             sortOrder: $sortOrder,
+            type: $type,
         );
 
-        $total = $customPage->countPages(activeOnly: $activeOnly);
+        $total = $customPage->countPages(activeOnly: $activeOnly, type: $type);
 
         return $this->json([
             'data' => $pages,

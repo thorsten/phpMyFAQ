@@ -17,7 +17,7 @@ import { addElement, serialize } from '../../../../assets/src/utils';
 
 export const handleDeleteComments = (): void => {
   const deleteFaqComments = document.getElementById('pmf-button-delete-faq-comments');
-  const deleteNewsComments = document.getElementById('pmf-button-delete-news-comments');
+  const deletePageComments = document.getElementById('pmf-button-delete-page-comments');
 
   if (deleteFaqComments) {
     deleteFaqComments.addEventListener('click', () => {
@@ -25,14 +25,14 @@ export const handleDeleteComments = (): void => {
     });
   }
 
-  if (deleteNewsComments) {
-    deleteNewsComments.addEventListener('click', () => {
-      deleteComments('news');
+  if (deletePageComments) {
+    deletePageComments.addEventListener('click', () => {
+      deleteComments('page');
     });
   }
 };
 
-const deleteComments = (type: 'faq' | 'news'): void => {
+const deleteComments = (type: 'faq' | 'page'): void => {
   const responseMessage = document.getElementById('returnMessage') as HTMLElement;
   const form = document.getElementById(`pmf-comments-selected-${type}`) as HTMLFormElement;
   const comments = new FormData(form);

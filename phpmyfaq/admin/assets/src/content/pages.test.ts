@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, Mock } from 'vitest';
-import { handleAddPage, handleEditPage, handlePages, handleTranslatePage } from './pages';
+import { handleAddPage, handleEditPage, handlePages, handleTranslatePage, toggleNewsFields } from './pages';
 import { addPage, deletePage, updatePage, activatePage } from '../api';
 import { pushErrorNotification, pushNotification } from '../../../../assets/src/utils';
 
@@ -106,6 +106,25 @@ const setupTranslatePageDom = (): void => {
       <span id="seo-description-counter">0</span>
     </form>
   `;
+};
+
+const newsFieldsHtml = (type: 'page' | 'news'): string => `
+  <select id="pageType">
+    <option value="page"${type === 'page' ? ' selected' : ''}>Page</option>
+    <option value="news"${type === 'news' ? ' selected' : ''}>News</option>
+  </select>
+  <fieldset id="pmf-news-fields" class="d-none" disabled>
+    <input id="published" type="datetime-local" value="2026-03-01T08:30" />
+    <input id="expires" type="datetime-local" value="2026-04-01T09:00" />
+    <input id="link" type="url" value="https://example.org" />
+    <input id="linkTitle" value="Read more" />
+    <select id="linkTarget"><option value="blank" selected>New window</option></select>
+    <input id="allowComments" type="checkbox" checked />
+  </fieldset>
+`;
+
+const addNewsFields = (type: 'page' | 'news'): void => {
+  document.getElementById('pmf-add-page-form')?.insertAdjacentHTML('beforeend', newsFieldsHtml(type));
 };
 
 describe('Pages Functions', () => {
@@ -346,6 +365,141 @@ describe('Pages Functions', () => {
 
       expect(addPage).toHaveBeenCalled();
       expect(pushNotification).toHaveBeenCalledWith('Translation added successfully');
+    });
+  });
+
+  describe('news fields', () => {
+    const fieldset = (): HTMLFieldSetElement => document.getElementById('pmf-news-fields') as HTMLFieldSetElement;
+
+    it('hides and disables the news fields for a plain page', () => {
+      document.body.innerHTML = newsFieldsHtml('page');
+
+      toggleNewsFields();
+
+      expect(fieldset().classList.contains('d-none')).toBe(true);
+      expect(fieldset().disabled).toBe(true);
+    });
+
+    it('shows and enables the news fields when the type changes to news', () => {
+      document.body.innerHTML = newsFieldsHtml('page');
+      toggleNewsFields();
+
+      const select = document.getElementById('pageType') as HTMLSelectElement;
+      select.value = 'news';
+      select.dispatchEvent(new Event('change'));
+
+      expect(fieldset().classList.contains('d-none')).toBe(false);
+      expect(fieldset().disabled).toBe(false);
+    });
+
+    it('shows the news fields at once when the stored type is news', () => {
+      document.body.innerHTML = newsFieldsHtml('news');
+
+      toggleNewsFields();
+
+      expect(fieldset().classList.contains('d-none')).toBe(false);
+      expect(fieldset().disabled).toBe(false);
+    });
+
+    it('does nothing when the form has no type select', () => {
+      document.body.innerHTML = '<div></div>';
+
+      expect(() => toggleNewsFields()).not.toThrow();
+    });
+
+    it('sends the news fields with a new page', async () => {
+      setupAddPageDom();
+      addNewsFields('news');
+      (addPage as Mock).mockResolvedValue({ success: 'Page added successfully' });
+
+      handleAddPage();
+      (document.getElementById('pmf-submit-page') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect(addPage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pageType: 'news',
+          published: '2026-03-01T08:30',
+          expires: '2026-04-01T09:00',
+          link: 'https://example.org',
+          linkTitle: 'Read more',
+          linkTarget: 'blank',
+          allowComments: true,
+        })
+      );
+    });
+
+    it('sends the defaults when the form has no news inputs', async () => {
+      setupTranslatePageDom();
+      (addPage as Mock).mockResolvedValue({ success: 'Translation added successfully' });
+
+      handleTranslatePage();
+      (document.getElementById('pmf-submit-page') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect(addPage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pageType: 'page',
+          published: '',
+          expires: '',
+          link: '',
+          linkTitle: '',
+          linkTarget: 'self',
+          allowComments: false,
+        })
+      );
+    });
+
+    it('sends the news fields when a page is updated', async () => {
+      setupEditPageDom();
+      document.getElementById('pmf-edit-page-form')?.insertAdjacentHTML('beforeend', newsFieldsHtml('news'));
+      (updatePage as Mock).mockResolvedValue({ success: 'Page updated' });
+
+      handleEditPage();
+      (document.getElementById('pmf-submit-page') as HTMLButtonElement).click();
+      await flushPromises();
+
+      expect(updatePage).toHaveBeenCalledWith(expect.objectContaining({ pageType: 'news', allowComments: true }));
+    });
+  });
+
+  describe('type filter', () => {
+    it('reloads the list with the chosen type', () => {
+      const assign = vi.fn();
+      vi.stubGlobal('location', { ...window.location, assign, pathname: '/admin/pages' });
+      document.body.innerHTML = `
+        <select id="pmf-page-type-filter">
+          <option value="">All</option>
+          <option value="news">News</option>
+        </select>
+      `;
+
+      handlePages();
+      const select = document.getElementById('pmf-page-type-filter') as HTMLSelectElement;
+      select.value = 'news';
+      select.dispatchEvent(new Event('change'));
+
+      expect(assign).toHaveBeenCalledWith('./pages?type=news');
+      vi.unstubAllGlobals();
+    });
+
+    it('reloads the list without a filter for all types', () => {
+      const assign = vi.fn();
+      vi.stubGlobal('location', { ...window.location, assign });
+      document.body.innerHTML = `
+        <select id="pmf-page-type-filter">
+          <option value="">All</option>
+          <option value="news" selected>News</option>
+        </select>
+      `;
+
+      handlePages();
+      const select = document.getElementById('pmf-page-type-filter') as HTMLSelectElement;
+      select.value = '';
+      select.dispatchEvent(new Event('change'));
+
+      expect(assign).toHaveBeenCalledWith('./pages');
+      vi.unstubAllGlobals();
     });
   });
 });

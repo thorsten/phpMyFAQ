@@ -21,10 +21,10 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
 use phpMyFAQ\Entity\CommentType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
-use phpMyFAQ\News;
 use phpMyFAQ\Pagination;
 use phpMyFAQ\Pagination\UrlConfig;
 use phpMyFAQ\Security\Attribute\IsGranted;
@@ -42,7 +42,7 @@ final class CommentsController extends AbstractAdministrationController
 {
     public function __construct(
         private readonly Comments $comments,
-        private readonly News $news,
+        private readonly CustomPage $customPage,
     ) {
         parent::__construct();
     }
@@ -61,12 +61,12 @@ final class CommentsController extends AbstractAdministrationController
 
         $itemsPerPage = 10;
         $allFaqComments = $this->comments->getAllComments();
-        $allNewsComments = $this->comments->getAllComments(CommentType::NEWS);
+        $allPageComments = $this->comments->getAllComments(CommentType::PAGE);
 
         $faqComments = array_slice($allFaqComments, ($page - 1) * $itemsPerPage, $itemsPerPage);
-        $newsComments = array_slice($allNewsComments, ($page - 1) * $itemsPerPage, $itemsPerPage);
+        $pageComments = array_slice($allPageComments, ($page - 1) * $itemsPerPage, $itemsPerPage);
 
-        $newsHeader = $this->news->getHeader();
+        $pageTitles = $this->customPage->getTitlesOfNews();
 
         $faqCommentsPagination = new Pagination(
             baseUrl: $request->getUri(),
@@ -75,9 +75,9 @@ final class CommentsController extends AbstractAdministrationController
             urlConfig: new UrlConfig(pageParamName: 'page'),
         );
 
-        $newsCommentsPagination = new Pagination(
+        $pageCommentsPagination = new Pagination(
             baseUrl: $request->getUri(),
-            total: is_countable($allNewsComments) ? count($allNewsComments) : 0,
+            total: is_countable($allPageComments) ? count($allPageComments) : 0,
             perPage: $itemsPerPage,
             urlConfig: new UrlConfig(pageParamName: 'page'),
         );
@@ -90,10 +90,10 @@ final class CommentsController extends AbstractAdministrationController
             ...$this->getFooter(),
             'currentLocale' => $this->configuration->getLanguage()->getLanguage(),
             'faqComments' => $faqComments,
-            'newsComments' => $newsComments,
+            'pageComments' => $pageComments,
             'faqCommentsPagination' => $faqCommentsPagination->render(),
-            'newsCommentsPagination' => $newsCommentsPagination->render(),
-            'newsHeader' => $newsHeader,
+            'pageCommentsPagination' => $pageCommentsPagination->render(),
+            'pageTitles' => $pageTitles,
             'csrfToken' => Token::getInstance($this->session)->getTokenString(page: 'delete-comment'),
         ]);
     }
