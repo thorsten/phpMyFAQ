@@ -288,7 +288,7 @@ final readonly class PluginClassFile
     {
         return sprintf(
             'it has code outside the class declaration: "%s" on line %d %s',
-            substr($found->text, offset: 0, length: 40),
+            Utf8Text::cut($found->text, 40),
             $found->line,
             $where,
         );

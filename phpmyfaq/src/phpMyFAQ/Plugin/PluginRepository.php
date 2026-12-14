@@ -150,7 +150,8 @@ final readonly class PluginRepository
             "UPDATE %sfaqplugins SET state = '%s', deactivation_reason = '%s', updated_at = '%s' WHERE name = '%s'",
             Database::getTablePrefix(),
             $state->value,
-            $databaseDriver->escape(substr($reason, offset: 0, length: self::REASON_MAX_LENGTH)),
+            // At most 255 bytes: never more characters (MySQL, PostgreSQL) or UTF-16 code units (SQL Server)
+            $databaseDriver->escape(Utf8Text::cut($reason, self::REASON_MAX_LENGTH)),
             date(DATE_ATOM),
             $databaseDriver->escape($name),
         )));

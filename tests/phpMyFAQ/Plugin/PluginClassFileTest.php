@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(PluginClassFile::class)]
 #[UsesClass(PluginManifest::class)]
+#[UsesClass(Utf8Text::class)]
 final class PluginClassFileTest extends TestCase
 {
     /**
@@ -146,5 +147,28 @@ final class PluginClassFileTest extends TestCase
 
         self::assertNotNull($violation);
         self::assertStringContainsString($reason, $violation);
+    }
+
+    public function testTheQuotedCodeIsValidUtf8AndNotCutInsideACharacter(): void
+    {
+        // The quote and 38 letters, then a two-byte character across the cut at 40 bytes
+        $violation = PluginClassFile::violation(
+            "<?php namespace A\\B; '" . str_repeat('x', 38) . "\u{00E4}tail'; class Foo {}",
+            'A\B',
+            'Foo',
+        );
+
+        self::assertNotNull($violation);
+        self::assertTrue(mb_check_encoding($violation, 'UTF-8'));
+        self::assertStringContainsString('"\'' . str_repeat('x', 38) . '"', $violation);
+    }
+
+    public function testInvalidUtf8InTheQuotedCodeIsReplaced(): void
+    {
+        $violation = PluginClassFile::violation("<?php namespace A\\B; '\xFF'; class Foo {}", 'A\B', 'Foo');
+
+        self::assertNotNull($violation);
+        self::assertTrue(mb_check_encoding($violation, 'UTF-8'));
+        self::assertStringContainsString("\"'\u{FFFD}'\"", $violation);
     }
 }

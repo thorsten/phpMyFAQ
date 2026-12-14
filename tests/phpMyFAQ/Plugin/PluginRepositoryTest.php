@@ -102,6 +102,30 @@ final class PluginRepositoryTest extends TestCase
         $this->assertSame(255, strlen((string) $this->repository->find('ReadingTime')?->deactivationReason));
     }
 
+    public function testAReasonIsNotCutInsideAMultiByteCharacter(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+        // 253 bytes, then a 4-byte character across the cut at 255 bytes
+        $reason = str_repeat('x', 253) . "\u{1F600}" . 'tail';
+
+        $this->repository->changeState('ReadingTime', PluginState::Deactivated, $reason);
+
+        $stored = (string) $this->repository->find('ReadingTime')?->deactivationReason;
+        $this->assertTrue(mb_check_encoding($stored, 'UTF-8'));
+        $this->assertSame(str_repeat('x', 253), $stored);
+    }
+
+    public function testAReasonWithInvalidUtf8IsStoredAsValidUtf8(): void
+    {
+        $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
+
+        $this->repository->changeState('ReadingTime', PluginState::Deactivated, "Broken \xC3\x28 byte in /tmp/\xFF.php");
+
+        $stored = (string) $this->repository->find('ReadingTime')?->deactivationReason;
+        $this->assertTrue(mb_check_encoding($stored, 'UTF-8'));
+        $this->assertSame("Broken \u{FFFD}( byte in /tmp/\u{FFFD}.php", $stored);
+    }
+
     public function testAVersionChangeStoresTheNewHash(): void
     {
         $this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64));
