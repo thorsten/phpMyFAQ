@@ -5,17 +5,23 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend;
 
 use DateTime;
+use phpMyFAQ\Captcha\BuiltinCaptcha;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Date;
+use phpMyFAQ\CustomPage\ExternalLink;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Helper\FaqHelper;
 use phpMyFAQ\Language;
+use phpMyFAQ\Mail;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Seo;
+use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
@@ -105,7 +111,7 @@ final class CustomPageControllerTest extends TestCase
     public function testShowReturnsNotFoundWhenSlugIsMissing(): void
     {
         $customPage = $this->createStub(CustomPage::class);
-        $controller = new CustomPageController($customPage, new FaqHelper($this->configuration));
+        $controller = $this->createController($customPage);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $this->createLoggedOutCurrentUser(),
@@ -142,7 +148,7 @@ final class CustomPageControllerTest extends TestCase
         $customPage = $this->createMock(CustomPage::class);
         $customPage->expects(self::once())->method('getBySlug')->with('seo-page', 'en')->willReturn($pageEntity);
 
-        $controller = new CustomPageController($customPage, new FaqHelper($this->configuration));
+        $controller = $this->createController($customPage);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $this->createLoggedOutCurrentUser(),
@@ -176,7 +182,7 @@ final class CustomPageControllerTest extends TestCase
         $customPage = $this->createMock(CustomPage::class);
         $customPage->expects(self::once())->method('getBySlug')->with('fallback-page', 'en')->willReturn($pageEntity);
 
-        $controller = new CustomPageController($customPage, new FaqHelper($this->configuration));
+        $controller = $this->createController($customPage);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $this->createLoggedOutCurrentUser(),
@@ -214,7 +220,7 @@ final class CustomPageControllerTest extends TestCase
         $customPage = $this->createMock(CustomPage::class);
         $customPage->expects(self::once())->method('getBySlug')->with('broken-seo', 'en')->willReturn($pageEntity);
 
-        $controller = new CustomPageController($customPage, new FaqHelper($this->configuration));
+        $controller = $this->createController($customPage);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $this->createLoggedOutCurrentUser(),
@@ -292,7 +298,7 @@ final class CustomPageControllerTest extends TestCase
         $customPage = $this->createMock(CustomPage::class);
         $customPage->expects(self::once())->method('getBySlug')->with('toc-page', 'en')->willReturn($pageEntity);
 
-        $controller = new CustomPageController($customPage, new FaqHelper($this->configuration));
+        $controller = $this->createController($customPage);
         $controller->setContainer($this->createControllerContainer(
             new Session(new MockArraySessionStorage()),
             $this->createLoggedOutCurrentUser(),
@@ -309,6 +315,178 @@ final class CustomPageControllerTest extends TestCase
             (string) $response->getContent(),
         );
         self::assertStringContainsString('<h2 id="toc-intro">Intro</h2>', (string) $response->getContent());
+    }
+
+    public function testAnExpiredPageIsNotFound(): void
+    {
+        $page = $this->newsPage(601)->setExpires(new DateTime('-1 day'));
+
+        $response = $this->showPage($page, $this->createLoggedOutCurrentUser());
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertStringNotContainsString('Launch', (string) $response->getContent());
+    }
+
+    public function testAnExpiredPageIsShownToAUserWhoMayEditPages(): void
+    {
+        $page = $this->newsPage(602)->setExpires(new DateTime('-1 day'));
+
+        $response = $this->showPage($page, $this->createEditorCurrentUser());
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('Launch', (string) $response->getContent());
+    }
+
+    public function testAnInactivePageIsShownToAUserWhoMayEditPages(): void
+    {
+        $page = $this->newsPage(603)->setActive(false);
+
+        $response = $this->showPage($page, $this->createEditorCurrentUser());
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('Launch', (string) $response->getContent());
+        self::assertStringContainsString('admin/page/edit/603', (string) $response->getContent());
+    }
+
+    public function testAnInactivePageIsNotFoundForAGuest(): void
+    {
+        $page = $this->newsPage(604)->setActive(false);
+
+        $response = $this->showPage($page, $this->createLoggedOutCurrentUser());
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    public function testANewsPageShowsItsDateAuthorAndExternalLink(): void
+    {
+        $page = $this->newsPage(605)
+            ->setPublished(new DateTime('2026-03-01 12:00:00'))
+            ->setExternalLink(ExternalLink::fromStrings('https://example.org/more', 'Read more', 'self'));
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('<time', $content);
+        self::assertStringContainsString('2026', $content);
+        self::assertStringContainsString('Jane Author', $content);
+        self::assertStringContainsString('href="https://example.org/more"', $content);
+        self::assertStringContainsString('Read more', $content);
+    }
+
+    public function testTheExternalLinkOpensInANewTabWithNoopener(): void
+    {
+        $page = $this->newsPage(606)->setExternalLink(
+            ExternalLink::fromStrings('https://example.org/more', 'Read more', 'blank'),
+        );
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertMatchesRegularExpression(
+            '#<a href="https://example.org/more"\s+target="_blank" rel="noopener noreferrer">#',
+            $content,
+        );
+    }
+
+    public function testANewsPageThatAllowsCommentsShowsTheCommentForm(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $page = $this->newsPage(607)->setAllowComments(true);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('id="pmf-add-comment-form"', $content);
+        self::assertStringContainsString('name="id" id="id" value="607"', $content);
+        self::assertStringContainsString('name="type" id="type" value="page"', $content);
+    }
+
+    public function testANewsPageWithCommentsOffShowsNoCommentForm(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $page = $this->newsPage(608)->setAllowComments(false);
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringNotContainsString('pmf-add-comment-form', $content);
+    }
+
+    public function testAPlainPageShowsNeitherDateNorCommentForm(): void
+    {
+        $this->setConfigurationValue('records.allowCommentsForGuests', true);
+        $page = $this->newsPage(609)
+            ->setPageType(PageType::Page)
+            ->setAllowComments(true)
+            ->setExternalLink(ExternalLink::fromStrings('https://example.org/more', 'Read more', 'blank'));
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringNotContainsString('pmf-add-comment-form', $content);
+        self::assertStringNotContainsString('pmf-page-published', $content);
+        self::assertStringNotContainsString('https://example.org/more', $content);
+    }
+
+    private function newsPage(int $id): CustomPageEntity
+    {
+        return new CustomPageEntity()
+            ->setId($id)
+            ->setSlug('launch')
+            ->setLanguage('en')
+            ->setPageTitle('Launch')
+            ->setContent('<p>We launched.</p>')
+            ->setAuthorName('Jane Author')
+            ->setAuthorEmail('jane@example.com')
+            ->setActive(true)
+            ->setPageType(PageType::News)
+            ->setCreated(new DateTime('2026-03-15 10:00:00'));
+    }
+
+    private function showPage(CustomPageEntity $page, CurrentUser $currentUser): Response
+    {
+        $customPage = $this->createStub(CustomPage::class);
+        $customPage->method('getBySlug')->willReturn($page);
+
+        $controller = $this->createController($customPage);
+        $controller->setContainer($this->createControllerContainer(
+            new Session(new MockArraySessionStorage()),
+            $currentUser,
+        ));
+
+        return $controller->show(new Request([], [], ['slug' => 'launch']));
+    }
+
+    private function createController(CustomPage $customPage): CustomPageController
+    {
+        return new CustomPageController(
+            $customPage,
+            new FaqHelper($this->configuration),
+            new BuiltinCaptcha($this->configuration),
+            new Date($this->configuration),
+            new Mail($this->configuration),
+            new Gravatar(),
+        );
+    }
+
+    private function setConfigurationValue(string $key, mixed $value): void
+    {
+        $configProperty = new \ReflectionProperty(Configuration::class, 'config');
+        $config = $configProperty->getValue($this->configuration);
+        self::assertIsArray($config);
+        $config[$key] = $value;
+        $configProperty->setValue($this->configuration, $config);
+    }
+
+    private function createEditorCurrentUser(): CurrentUser
+    {
+        $permission = $this->createMock(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+
+        $currentUser = $this->createMock(CurrentUser::class);
+        $currentUser->perm = $permission;
+        $currentUser->method('isLoggedIn')->willReturn(true);
+        $currentUser->method('isSuperAdmin')->willReturn(false);
+        $currentUser->method('getUserId')->willReturn(5);
+        $currentUser->method('getLogin')->willReturn('editor');
+        $currentUser->method('getUserData')->willReturn('');
+
+        return $currentUser;
     }
 
     private function createControllerContainer(SessionInterface $session, CurrentUser $currentUser): ContainerInterface

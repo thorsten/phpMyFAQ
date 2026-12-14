@@ -5,9 +5,28 @@
   <div class="col-md-8">
     <h1 class="mb-4 border-bottom pb-3">{{ pageTitle }}</h1>
 
+    {% if isNews %}
+      <p class="text-body-secondary pmf-page-published">
+        <time datetime="{{ publishedAt }}">{{ publishedDate }}</time>{% if authorName %} · {{ authorName }}{% endif %}
+      </p>
+    {% endif %}
+
     <article class="pmf-custom-page-content">
       {{ pageContent | raw }}
     </article>
+
+    {% if isNews and externalLink %}
+      <p>
+        <a href="{{ externalLink.url }}"
+           {% if externalLink.target == 'blank' %}target="_blank" rel="noopener noreferrer"{% elseif externalLink.target == 'parent' %}target="_parent"{% endif %}>
+          {{ externalLink.title }}
+        </a>
+      </p>
+    {% endif %}
+
+    {% if isNews and allowComments %}
+      {{ include('./partials/page-comments.twig') }}
+    {% endif %}
   </div>
 
   <div class="col-md-4">
@@ -34,6 +53,9 @@
           </li>
           {% endif %}
         </ul>
+        {% if canEditPage %}
+          <a class="btn btn-outline-secondary btn-sm mt-3" href="{{ editUrl }}">{{ 'ad_menu_news_edit' | translate }}</a>
+        {% endif %}
       </div>
     </div>
   </div>

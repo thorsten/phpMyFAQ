@@ -103,6 +103,36 @@ describe('handleSaveComment', () => {
     expect(pushNotification).toHaveBeenCalledWith('Comment saved successfully');
   });
 
+  it('should post the page id as id and the type page for a comment on a news page', async () => {
+    document.body.innerHTML = `
+      <div id="pmf-modal-add-comment">
+        <form id="pmf-add-comment-form">
+          <input type="hidden" name="id" value="6">
+          <input type="hidden" name="lang" value="en">
+          <input type="hidden" name="type" value="page">
+          <textarea id="comment_text" name="comment_text">Test comment</textarea>
+        </form>
+      </div>
+      <button id="pmf-button-save-comment">Save</button>
+    `;
+
+    vi.mocked(Modal.getInstance).mockReturnValue({ hide: vi.fn() } as unknown as Modal);
+    vi.mocked(createComment).mockResolvedValue({ success: 'Comment saved successfully' });
+
+    handleSaveComment();
+
+    (document.getElementById('pmf-button-save-comment') as HTMLButtonElement).click();
+
+    await vi.waitFor(() => {
+      expect(createComment).toHaveBeenCalled();
+    });
+
+    const sent = vi.mocked(createComment).mock.calls[0][0] as FormData;
+    expect(sent.get('type')).toBe('page');
+    expect(sent.get('id')).toBe('6');
+    expect(sent.has('newsId')).toBe(false);
+  });
+
   it('should not allow attribute breakout via a malicious username in a new comment', async () => {
     const maliciousUsername = 'Eve" onerror="alert(1)';
     document.body.innerHTML = `
