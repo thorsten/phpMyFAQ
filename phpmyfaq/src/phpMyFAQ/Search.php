@@ -23,6 +23,7 @@ namespace phpMyFAQ;
 
 use DateTime;
 use Exception;
+use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\EditScope;
@@ -385,68 +386,27 @@ class Search
      */
     private function searchCustomPages(string $searchTerm, bool $allLanguages = true): array
     {
-        $cpTable = Database::getTablePrefix() . 'faqcustompages';
         $escapedSearchTerm = $this->configuration->getDb()->escape($searchTerm);
 
-        // Build WHERE clause with LIKE for custom pages (no FULLTEXT index)
-        $searchWords = explode(' ', $escapedSearchTerm);
-        $searchConditions = [];
+        // Custom pages have no FULLTEXT index: the repository matches every word with LIKE
+        $searchWords = [];
 
-        foreach ($searchWords as $word) {
+        foreach (explode(' ', $escapedSearchTerm) as $word) {
             if (strlen($word) <= 2) {
                 continue;
             }
 
             // Escape LIKE metacharacters (%, _) to prevent wildcard injection
-            $escapedWord = str_replace(['|', '%', '_'], ['||', '|%', '|_'], $word);
-            $searchConditions[] = sprintf(
-                "(page_title LIKE '%%%s%%' ESCAPE '|' OR content LIKE '%%%s%%' ESCAPE '|')",
-                $escapedWord,
-                $escapedWord,
-            );
+            $searchWords[] = str_replace(['|', '%', '_'], ['||', '|%', '|_'], $word);
         }
 
-        if ($searchConditions === []) {
+        if ($searchWords === []) {
             return [];
         }
 
-        $searchClause = implode(' OR ', $searchConditions);
+        $language = $allLanguages ? null : $this->configuration->getLanguage()->getLanguage();
 
-        // Build language condition
-        $langCondition = '';
-        if (!$allLanguages) {
-            $langCondition = sprintf(
-                " AND lang = '%s'",
-                $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            );
-        }
-
-        // Build the query
-        $query = sprintf("
-            SELECT
-                id,
-                lang,
-                0 AS solution_id,
-                0 AS category_id,
-                page_title AS question,
-                content AS answer,
-                slug,
-                0.5 AS score
-            FROM
-                %s
-            WHERE
-                active = 'y'
-                %s
-                AND (%s)
-            ", $cpTable, $langCondition, $searchClause);
-
-        $result = $this->configuration->getDb()->query($query);
-
-        if (!$result || $this->configuration->getDb()->numRows($result) === 0) {
-            return [];
-        }
-
-        $pages = $this->configuration->getDb()->fetchAll($result) ?? [];
+        $pages = new CustomPageRepository($this->configuration)->search($searchWords, $language, date('Y-m-d H:i:s'));
 
         // Mark results as custom pages for later identification
         foreach ($pages as $page) {

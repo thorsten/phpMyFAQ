@@ -76,32 +76,31 @@ class SitemapXmlServiceTest extends TestCase
         $this->assertSame('2026-01-01T00:00:00+00:00', $urls[0]['lastmod']);
     }
 
-    public function testCollectUrlsFiltersInactiveCustomPages(): void
+    public function testCollectUrlsAsksOnlyForVisibleCustomPages(): void
     {
         $this->faqStatistics->method('getTopTenData')->willReturn([]);
         $this->configuration->method('getDefaultUrl')->willReturn('https://example.com/');
 
+        $activeOnly = null;
         $this->customPage
             ->method('getAllPages')
-            ->willReturn([
-                [
-                    'id' => 1,
-                    'slug' => 'active-page',
-                    'active' => 'y',
-                    'created' => '2026-01-01 00:00:00',
-                    'updated' => '2026-01-15 00:00:00',
-                ],
-                [
-                    'id' => 2,
-                    'slug' => 'inactive-page',
-                    'active' => 'n',
-                    'created' => '2026-01-01 00:00:00',
-                    'updated' => null,
-                ],
-            ]);
+            ->willReturnCallback(static function (bool $onlyActive = false) use (&$activeOnly): array {
+                $activeOnly = $onlyActive;
+
+                return [
+                    [
+                        'id' => 1,
+                        'slug' => 'active-page',
+                        'active' => 'y',
+                        'created' => '2026-01-01 00:00:00',
+                        'updated' => '2026-01-15 00:00:00',
+                    ],
+                ];
+            });
 
         $urls = $this->service->collectUrls();
 
+        $this->assertTrue($activeOnly);
         $this->assertCount(1, $urls);
         $this->assertSame('https://example.com/page/active-page.html', $urls[0]['loc']);
     }

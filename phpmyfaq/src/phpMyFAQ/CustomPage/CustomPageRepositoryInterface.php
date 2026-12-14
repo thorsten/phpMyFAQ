@@ -78,6 +78,15 @@ interface CustomPageRepositoryInterface
      */
     public function getVisibleNews(string $language, string $now, int $limit, int $offset): iterable;
 
+    /**
+     * Search the visible pages for words in the title or the content; the words arrive escaped for the database
+     * and for LIKE (escape character '|'). A null language searches all languages.
+     *
+     * @param list<string> $words
+     * @return list<stdClass>
+     */
+    public function search(array $words, ?string $language, string $now): array;
+
     public function countVisibleNews(string $language, string $now): int;
 
     public function getByLegacyNewsId(int $newsId, string $language): ?stdClass;

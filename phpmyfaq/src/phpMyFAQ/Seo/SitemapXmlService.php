@@ -59,13 +59,9 @@ class SitemapXmlService
             ];
         }
 
-        $pages = $this->customPage->getAllPages();
+        $pages = $this->customPage->getAllPages(activeOnly: true);
 
         foreach ($pages as $page) {
-            if ($page['active'] !== 'y') {
-                continue;
-            }
-
             $urls[] = [
                 'loc' => $this->configuration->getDefaultUrl() . 'page/' . (string) $page['slug'] . '.html',
                 'lastmod' => (string) ($page['updated'] ?? $page['created']),
