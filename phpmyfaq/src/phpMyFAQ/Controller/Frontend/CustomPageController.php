@@ -106,14 +106,13 @@ final class CustomPageController extends AbstractFrontController
 
         try {
             $seoEntity = $seo->get($seoQueryEntity);
-            $seoTitle = $seoEntity->getTitle();
-            $metaTitle = $seoTitle !== '' && $seoTitle !== '0' ? $seoTitle : $this->text($pageEntity->getPageTitle());
+            $metaTitle = $this->metaTitleOf($seoEntity->getTitle(), $pageEntity);
 
             $seoDescription = $seoEntity->getDescription();
             $metaDescription = $seoDescription !== '' && $seoDescription !== '0' ? $seoDescription : '';
         } catch (Exception) {
             // SEO data aren't found, use page defaults
-            $metaTitle = $this->text($pageEntity->getPageTitle());
+            $metaTitle = $this->metaTitleOf('', $pageEntity);
             $metaDescription = '';
         }
 
@@ -239,6 +238,16 @@ final class CustomPageController extends AbstractFrontController
     private function text(string $stored): string
     {
         return html_entity_decode($stored, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+    }
+
+    /**
+     * The stored SEO title, or the page title when there is none; both as text.
+     */
+    private function metaTitleOf(?string $seoTitle, CustomPageEntity $pageEntity): string
+    {
+        $hasSeoTitle = $seoTitle !== null && $seoTitle !== '' && $seoTitle !== '0';
+
+        return $this->text($hasSeoTitle ? $seoTitle : $pageEntity->getPageTitle());
     }
 
     /**

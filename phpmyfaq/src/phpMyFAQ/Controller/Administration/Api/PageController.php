@@ -114,6 +114,38 @@ final class PageController extends AbstractAdministrationApiController
     }
 
     /**
+     * Writes a page that is visible now to Elasticsearch and OpenSearch, and removes every other page from them:
+     * an inactive or expired page must not be found.
+     *
+     * @throws Exception
+     */
+    private function refreshSearchIndex(CustomPageEntity $page, bool $isNew): void
+    {
+        if (!$page->isVisibleAt(new DateTime())) {
+            $this->deleteCustomPageFromIndex($page->getId(), $page->getLanguage());
+
+            return;
+        }
+
+        $pageData = [
+            'id' => $page->getId(),
+            'lang' => $page->getLanguage(),
+            'page_title' => $page->getPageTitle(),
+            'content' => $page->getContent(),
+            'slug' => $page->getSlug(),
+            'active' => 'y',
+        ];
+
+        if ($isNew) {
+            $this->indexCustomPage($pageData);
+
+            return;
+        }
+
+        $this->updateCustomPageIndex($pageData);
+    }
+
+    /**
      * Delete a custom page from Elasticsearch and OpenSearch
      */
     private function deleteCustomPageFromIndex(int $pageId, string $lang): void
@@ -259,15 +291,7 @@ final class PageController extends AbstractAdministrationApiController
         if ($success) {
             $this->adminLog->log($this->currentUser, AdminLogType::PAGE_ADD->value);
 
-            // Index in Elasticsearch/OpenSearch
-            $this->indexCustomPage([
-                'id' => $pageId,
-                'lang' => $language,
-                'page_title' => $pageTitle,
-                'content' => $pageEntity->getContent(),
-                'slug' => $slug,
-                'active' => $active ? 'y' : 'n',
-            ]);
+            $this->refreshSearchIndex($pageEntity, isNew: true);
 
             return $this->json([
                 'success' => Translation::get(key: 'ad_page_updatesuc'),
@@ -408,15 +432,7 @@ final class PageController extends AbstractAdministrationApiController
         if ($customPage->update($pageEntity)) {
             $this->adminLog->log($this->currentUser, AdminLogType::PAGE_EDIT->value . ':' . $pageId);
 
-            // Update in Elasticsearch/OpenSearch
-            $this->updateCustomPageIndex([
-                'id' => $pageId,
-                'lang' => $language,
-                'page_title' => $pageTitle,
-                'content' => $pageEntity->getContent(),
-                'slug' => $slug,
-                'active' => $active ? 'y' : 'n',
-            ]);
+            $this->refreshSearchIndex($pageEntity, isNew: false);
 
             return $this->json(['success' => Translation::get(key: 'ad_page_updatesuc')], Response::HTTP_OK);
         }
@@ -461,18 +477,10 @@ final class PageController extends AbstractAdministrationApiController
         if ($customPage->activate($pageId, $status)) {
             $this->adminLog->log($this->currentUser, AdminLogType::PAGE_EDIT->value . ':' . $pageId);
 
-            // Get page data for indexing
+            // The stored page after the toggle decides what the search index gets
             $pageEntity = $customPage->getById($pageId);
-            if ($pageEntity) {
-                // Update in Elasticsearch/OpenSearch with new active status
-                $this->updateCustomPageIndex([
-                    'id' => $pageId,
-                    'lang' => $pageEntity->getLanguage(),
-                    'page_title' => $pageEntity->getPageTitle(),
-                    'content' => $pageEntity->getContent(),
-                    'slug' => $pageEntity->getSlug(),
-                    'active' => $status ? 'y' : 'n',
-                ]);
+            if ($pageEntity instanceof CustomPageEntity) {
+                $this->refreshSearchIndex($pageEntity, isNew: false);
             }
 
             return $this->json(['success' => Translation::get(key: 'ad_page_updatesuc')], Response::HTTP_OK);

@@ -159,6 +159,15 @@ final class CustomPageControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('SEO Description', (string) $response->getContent());
         self::assertStringContainsString('Rendered Page', (string) $response->getContent());
+
+        // The default theme does not print metaTitle; a theme that does gets text Twig escapes once
+        $metaTitleOf = new \ReflectionMethod(CustomPageController::class, 'metaTitleOf');
+        self::assertSame('SEO Title', $metaTitleOf->invoke($controller, 'SEO Title', $pageEntity));
+        self::assertSame(
+            'It\'s "new" & more',
+            $metaTitleOf->invoke($controller, 'It&apos;s &quot;new&quot; & more', $pageEntity),
+        );
+        self::assertSame('Rendered Page', $metaTitleOf->invoke($controller, '', $pageEntity));
     }
 
     /**
