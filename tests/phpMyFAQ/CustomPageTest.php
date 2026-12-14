@@ -6,6 +6,7 @@ use DateTime;
 use phpMyFAQ\CustomPage\CustomPageRepositoryInterface;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
@@ -412,5 +413,126 @@ class CustomPageTest extends TestCase
         $this->assertInstanceOf(CustomPageEntity::class, $result);
         $this->assertNotNull($result->getUpdated());
         $this->assertSame('2026-01-13 09:30:00', $result->getUpdated()?->format('Y-m-d H:i:s'));
+    }
+
+    private function newsRow(string $type, ?string $link = null): stdClass
+    {
+        $row = new stdClass();
+        $row->id = 1;
+        $row->lang = 'en';
+        $row->page_title = 'Title';
+        $row->slug = 'title';
+        $row->content = 'Body';
+        $row->author_name = 'Author';
+        $row->author_email = 'author@example.org';
+        $row->active = 'y';
+        $row->created = '2026-01-12 12:00:00';
+        $row->page_type = $type;
+        $row->published = '2026-02-01 08:00:00';
+        $row->expires = null;
+        $row->link = $link;
+        $row->link_title = null;
+        $row->link_target = null;
+        $row->allow_comments = 1;
+
+        return $row;
+    }
+
+    private function changedPage(PageType $type): CustomPageEntity
+    {
+        return new CustomPageEntity()
+            ->setId(1)
+            ->setLanguage('en')
+            ->setPageTitle('Title')
+            ->setSlug('title')
+            ->setContent('Body')
+            ->setAuthorName('Author')
+            ->setAuthorEmail('author@example.org')
+            ->setActive(true)
+            ->setCreated(new DateTime())
+            ->setPageType($type);
+    }
+
+    public function testUpdateChangesTheTypeWhenItDiffers(): void
+    {
+        $this->mockRepository->method('getById')->willReturn($this->newsRow('page'));
+        $this->mockRepository->method('update')->willReturn(true);
+        $this->mockRepository->expects($this->once())->method('changeType')->with(1, PageType::News)->willReturn(true);
+
+        $this->assertTrue($this->customPage->update($this->changedPage(PageType::News)));
+    }
+
+    public function testUpdateKeepsTheTypeWhenItIsTheSame(): void
+    {
+        $this->mockRepository->method('getById')->willReturn($this->newsRow('news'));
+        $this->mockRepository->method('update')->willReturn(true);
+        $this->mockRepository->expects($this->never())->method('changeType');
+
+        $this->assertTrue($this->customPage->update($this->changedPage(PageType::News)));
+    }
+
+    public function testAnUnsafeStoredLinkReadsAsNoLink(): void
+    {
+        $this->mockRepository->method('getById')->willReturn($this->newsRow('news', 'javascript:alert(1)'));
+
+        $page = $this->customPage->getById(1);
+
+        $this->assertNull($page->getExternalLink());
+        $this->assertSame(PageType::News, $page->getPageType());
+        $this->assertTrue($page->allowsComments());
+    }
+
+    public function testGetVisibleNewsMapsTheRows(): void
+    {
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('getVisibleNews')
+            ->with('en', $this->anything(), 5, 10)
+            ->willReturn([$this->newsRow('news')]);
+
+        $news = $this->customPage->getVisibleNews(5, 10);
+
+        $this->assertCount(1, $news);
+        $this->assertSame(PageType::News, $news[0]->getPageType());
+    }
+
+    public function testCountVisibleNewsAsksTheRepository(): void
+    {
+        $this->mockRepository->expects($this->once())->method('countVisibleNews')->willReturn(4);
+
+        $this->assertSame(4, $this->customPage->countVisibleNews());
+    }
+
+    public function testGetByLegacyNewsIdMapsTheRow(): void
+    {
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('getByLegacyNewsId')
+            ->with(7, 'en')
+            ->willReturn($this->newsRow('news'));
+
+        $this->assertSame('title', $this->customPage->getByLegacyNewsId(7, 'en')->getSlug());
+    }
+
+    public function testTheTypeFilterIsPassedToTheRepository(): void
+    {
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('countAll')
+            ->with('en', false, null, PageType::News)
+            ->willReturn(2);
+
+        $this->assertSame(2, $this->customPage->countPages(false, PageType::News));
+    }
+
+    public function testRowsToArrayCarryTheNewsFields(): void
+    {
+        $this->mockRepository->method('getAll')->willReturn([$this->newsRow('news', 'https://example.org')]);
+
+        $row = $this->customPage->getAllPages()[0];
+
+        $this->assertSame('news', $row['page_type']);
+        $this->assertSame('https://example.org', $row['link']);
+        $this->assertTrue($row['allow_comments']);
     }
 }

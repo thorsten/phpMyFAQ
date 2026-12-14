@@ -23,7 +23,9 @@ use DateTime;
 use phpMyFAQ\CustomPage\CustomPageEvents;
 use phpMyFAQ\CustomPage\CustomPageRepository;
 use phpMyFAQ\CustomPage\CustomPageRepositoryInterface;
+use phpMyFAQ\CustomPage\ExternalLink;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use stdClass;
 
 /**
@@ -79,6 +81,7 @@ readonly class CustomPage
         int $offset = 0,
         string $sortField = 'created',
         string $sortOrder = 'DESC',
+        ?PageType $type = null,
     ): array {
         $pages = [];
         $language = $this->configuration->getLanguage()->getLanguage();
@@ -90,6 +93,8 @@ readonly class CustomPage
             $offset,
             $sortField,
             $sortOrder,
+            null,
+            $type,
         ) as $row) {
             $pages[] = $this->mapRowToArray($row);
         }
@@ -113,6 +118,7 @@ readonly class CustomPage
         int $offset = 0,
         string $sortField = 'created',
         string $sortOrder = 'DESC',
+        ?PageType $type = null,
     ): array {
         $pages = [];
 
@@ -122,6 +128,8 @@ readonly class CustomPage
             $offset,
             $sortField,
             $sortOrder,
+            null,
+            $type,
         ) as $row) {
             $pages[] = $this->mapRowToArray($row);
         }
@@ -135,10 +143,10 @@ readonly class CustomPage
      * @param bool $activeOnly Filter by active status
      * @return int Total count
      */
-    public function countPages(bool $activeOnly = false): int
+    public function countPages(bool $activeOnly = false, ?PageType $type = null): int
     {
         $language = $this->configuration->getLanguage()->getLanguage();
-        return $this->repository->countAll($language, $activeOnly);
+        return $this->repository->countAll($language, $activeOnly, null, $type);
     }
 
     /**
@@ -147,9 +155,38 @@ readonly class CustomPage
      * @param bool $activeOnly Filter by active status
      * @return int Total count
      */
-    public function countAllLanguages(bool $activeOnly = false): int
+    public function countAllLanguages(bool $activeOnly = false, ?PageType $type = null): int
     {
-        return $this->repository->countAllLanguages($activeOnly);
+        return $this->repository->countAllLanguages($activeOnly, null, $type);
+    }
+
+    /**
+     * News that are active and not expired, newest publication first.
+     *
+     * @return list<CustomPageEntity>
+     */
+    public function getVisibleNews(int $limit, int $offset = 0, ?string $language = null): array
+    {
+        $language ??= $this->configuration->getLanguage()->getLanguage();
+        $news = [];
+
+        foreach ($this->repository->getVisibleNews($language, date('Y-m-d H:i:s'), $limit, $offset) as $row) {
+            $news[] = $this->mapRowToEntity($row);
+        }
+
+        return $news;
+    }
+
+    public function countVisibleNews(?string $language = null): int
+    {
+        $language ??= $this->configuration->getLanguage()->getLanguage();
+        return $this->repository->countVisibleNews($language, date('Y-m-d H:i:s'));
+    }
+
+    public function getByLegacyNewsId(int $newsId, string $language): ?CustomPageEntity
+    {
+        $row = $this->repository->getByLegacyNewsId($newsId, $language);
+        return $row ? $this->mapRowToEntity($row) : null;
     }
 
     /**
@@ -232,7 +269,12 @@ readonly class CustomPage
             $page->setUpdated(new DateTime());
         }
 
+        $stored = $this->repository->getById($page->getId(), $page->getLanguage());
         $updated = $this->repository->update($page);
+        if ($updated && $stored !== null && ($stored->page_type ?? 'page') !== $page->getPageType()->value) {
+            $this->repository->changeType($page->getId(), $page->getPageType());
+        }
+
         new CustomPageEvents($this->configuration)->updated($updated, $page);
 
         return $updated;
@@ -248,8 +290,10 @@ readonly class CustomPage
     public function delete(int $pageId, ?string $language = null): bool
     {
         $language ??= $this->configuration->getLanguage()->getLanguage();
+        $stored = $this->repository->getById($pageId, $language);
+        $type = PageType::tryFrom((string) ($stored->page_type ?? 'page')) ?? PageType::Page;
         $deleted = $this->repository->delete($pageId, $language);
-        new CustomPageEvents($this->configuration)->deleted($deleted, $pageId, $language);
+        new CustomPageEvents($this->configuration)->deleted($deleted, $pageId, $language, $type);
 
         return $deleted;
     }
@@ -324,6 +368,13 @@ readonly class CustomPage
             'seo_title' => $row->seo_title ?? null,
             'seo_description' => $row->seo_description ?? null,
             'seo_robots' => $row->seo_robots ?? 'index,follow',
+            'page_type' => $row->page_type ?? PageType::Page->value,
+            'published' => $row->published ?? null,
+            'expires' => $row->expires ?? null,
+            'link' => $row->link ?? null,
+            'link_title' => $row->link_title ?? null,
+            'link_target' => $row->link_target ?? null,
+            'allow_comments' => (int) ($row->allow_comments ?? 0) === 1,
         ];
     }
 
@@ -352,12 +403,26 @@ readonly class CustomPage
             ->setSeoTitle($seoTitle === null ? null : (string) $seoTitle)
             ->setSeoDescription($seoDescription === null ? null : (string) $seoDescription)
             ->setSeoRobots((string) ($row->seo_robots ?? 'index,follow'))
-            ->setCreated(new DateTime((string) $row->created));
+            ->setCreated(new DateTime((string) $row->created))
+            ->setPageType(PageType::tryFrom((string) ($row->page_type ?? 'page')) ?? PageType::Page)
+            ->setPublished(($row->published ?? null) === null ? null : new DateTime((string) $row->published))
+            ->setExpires(($row->expires ?? null) === null ? null : new DateTime((string) $row->expires))
+            ->setExternalLink(ExternalLink::tryFromStrings(
+                $this->nullableString($row->link ?? null),
+                $this->nullableString($row->link_title ?? null),
+                $this->nullableString($row->link_target ?? null),
+            ))
+            ->setAllowComments((int) ($row->allow_comments ?? 0) === 1);
 
         if (property_exists($row, 'updated') && $row->updated !== null) {
             $entity->setUpdated(new DateTime((string) $row->updated));
         }
 
         return $entity;
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        return $value === null ? null : (string) $value;
     }
 }

@@ -12,6 +12,7 @@ use phpMyFAQ\Entity\CustomPageEntity;
 use phpMyFAQ\Event\Page\PageCreated;
 use phpMyFAQ\Event\Page\PageDeleted;
 use phpMyFAQ\Event\Page\PageUpdated;
+use phpMyFAQ\Enums\PageType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 
@@ -128,5 +129,32 @@ final class PageEventsTest extends DispatchSiteTestCase
         $this->assertFalse($this->customPage->delete(4, 'en'));
 
         $this->assertSame([], $this->events->all());
+    }
+
+    public function testPageEventsCarryThePageType(): void
+    {
+        $this->customPage->create($this->page());
+        $this->assertSame('page', $this->events->of(PageCreated::class)[0]->pageType);
+    }
+
+    public function testNewsPageEventsCarryTheNewsType(): void
+    {
+        $page = $this->page()->setPageType(PageType::News);
+        $pageId = $this->customPage->create($page);
+        $this->customPage->update($page);
+        $this->customPage->delete($pageId, 'en');
+
+        $this->assertSame('news', $this->events->of(PageCreated::class)[0]->pageType);
+        $this->assertSame('news', $this->events->of(PageUpdated::class)[0]->pageType);
+        $this->assertSame('news', $this->events->of(PageDeleted::class)[0]->pageType);
+    }
+
+    public function testAQueuedEventWithoutTheTypeReadsAsPage(): void
+    {
+        $payload = ['pageId' => 1, 'language' => 'en', 'slug' => 's', 'occurredAt' => '2026-01-01T00:00:00+00:00'];
+
+        $this->assertSame('page', PageCreated::fromArray($payload)->pageType);
+        $this->assertSame('page', PageUpdated::fromArray($payload)->pageType);
+        $this->assertSame('page', PageDeleted::fromArray($payload)->pageType);
     }
 }
