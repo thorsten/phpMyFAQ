@@ -324,6 +324,21 @@ final class PluginDocumentationTest extends TestCase
         );
     }
 
+    public function testTheManifestTableStatesTheVersionLimitOfTheCode(): void
+    {
+        $this->assertSame(
+            1,
+            preg_match(
+                '/^\\| `version` +\\|[^\n]*\bat most ' . PluginManifest::VERSION_MAX_LENGTH . ' characters\b/m',
+                self::section('## 14.2 The manifest'),
+            ),
+            sprintf(
+                'The row of `version` in section 14.2 must say "at most %d characters" (PluginManifest::VERSION_MAX_LENGTH).',
+                PluginManifest::VERSION_MAX_LENGTH,
+            ),
+        );
+    }
+
     public function testItStatesTheEntryLimitOnceWithTheValueOfTheCode(): void
     {
         $this->assertSame(

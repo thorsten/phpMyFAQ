@@ -35,6 +35,9 @@ final readonly class PluginManifest
     /** Length of faqmigrations.version, which stores "plugin.<slug>.<version>". */
     private const int RECORD_KEY_MAX_LENGTH = 50;
 
+    /** Length of faqplugins.version. */
+    public const int VERSION_MAX_LENGTH = 32;
+
     /** A real plugin.json is a few hundred bytes; anything above this is not read. */
     public const int MAX_FILE_BYTES = 262_144;
 
@@ -329,6 +332,15 @@ final readonly class PluginManifest
             throw new InvalidManifest(sprintf(
                 'Plugin "%s": "version" must be a semantic version such as "1.0.0".',
                 $name,
+            ));
+        }
+
+        if (strlen($version) > self::VERSION_MAX_LENGTH) {
+            throw new InvalidManifest(sprintf(
+                'Plugin "%s": "version" has %d characters; the plugin registry stores at most %d.',
+                $name,
+                strlen($version),
+                self::VERSION_MAX_LENGTH,
             ));
         }
 

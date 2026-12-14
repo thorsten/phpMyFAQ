@@ -281,6 +281,37 @@ final class PluginManifestTest extends TestCase
         $this->assertSame(50, strlen('plugin.' . $manifest->slug() . '.' . $manifest->version));
     }
 
+    public function testAVersionMayFillTheVersionColumnExactly(): void
+    {
+        mkdir($this->root . '/Ab');
+        $version = '1.0.0-' . str_repeat('a', 26);
+
+        $manifest = PluginManifest::fromArray(
+            self::data(['name' => 'Ab', 'entry' => 'phpMyFAQ\\Plugin\\Ab\\AbPlugin', 'version' => $version]),
+            $this->root . '/Ab',
+        );
+
+        $this->assertSame(PluginManifest::VERSION_MAX_LENGTH, strlen($manifest->version));
+        $this->assertSame(32, PluginManifest::VERSION_MAX_LENGTH);
+    }
+
+    public function testAVersionLongerThanTheVersionColumnIsRefused(): void
+    {
+        mkdir($this->root . '/Ab');
+        $version = '1.0.0-' . str_repeat('a', 27);
+
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage(sprintf(
+            'Plugin "Ab": "version" has 33 characters; the plugin registry stores at most %d.',
+            PluginManifest::VERSION_MAX_LENGTH,
+        ));
+
+        PluginManifest::fromArray(
+            self::data(['name' => 'Ab', 'entry' => 'phpMyFAQ\\Plugin\\Ab\\AbPlugin', 'version' => $version]),
+            $this->root . '/Ab',
+        );
+    }
+
     public function testAManifestIsReadFromItsFile(): void
     {
         file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));
