@@ -222,6 +222,8 @@ class AdminMenuBuilderTest extends TestCase
     {
         $directory = sys_get_temp_dir() . '/pmf-menu-' . bin2hex(random_bytes(6)) . '/DemoPlugin';
         mkdir($directory, 0o777, true);
+        // A language file is loaded by its real path only; the temporary directory may be a symbolic link.
+        $directory = (string) realpath($directory);
         file_put_contents($directory . '/language_en.php', "<?php\n\$PMF_LANG['menu'] = '<script>alert(1)</script>';\n");
         Translation::getInstance()->registerPluginTranslations(
             'demo-plugin',

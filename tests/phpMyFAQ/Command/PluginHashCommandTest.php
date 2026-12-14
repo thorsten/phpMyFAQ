@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
-use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginException;
+use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\SealedPluginFixtures;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -41,7 +41,10 @@ final class PluginHashCommandTest extends TestCase
         self::assertSame('sha256:' . hash('sha256', 'alert(1)'), $manifest['files']['assets/new.js']);
         self::assertSame('Sample', $manifest['name']);
         self::assertSame('>=4.0', $manifest['phpmyfaq']);
-        self::assertStringContainsString('2 file hashes written', $tester->getDisplay());
+        self::assertStringContainsString(
+            '2 file hashes written',
+            (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
+        );
         self::assertStringEndsWith("}\n", (string) file_get_contents($directory . '/plugin.json'));
     }
 
@@ -100,7 +103,10 @@ final class PluginHashCommandTest extends TestCase
         $tester = new CommandTester(new PluginHashCommand());
 
         self::assertSame(Command::FAILURE, $tester->execute(['directory' => $directory . '/plugin.json']));
-        self::assertStringContainsString('is not a directory', $tester->getDisplay());
+        self::assertStringContainsString(
+            'is not a directory',
+            (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
+        );
     }
 
     public function testALinkedManifestIsNeitherReadNorReplaced(): void
@@ -114,7 +120,7 @@ final class PluginHashCommandTest extends TestCase
         $tester = new CommandTester(new PluginHashCommand());
 
         self::assertSame(Command::FAILURE, $tester->execute(['directory' => $directory]));
-        self::assertStringContainsString('symbolic link', $tester->getDisplay());
+        self::assertStringContainsString('symbolic link', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
         self::assertTrue(is_link($directory . '/plugin.json'));
         self::assertSame($before, file_get_contents($target));
     }
@@ -128,7 +134,10 @@ final class PluginHashCommandTest extends TestCase
         $tester = new CommandTester(new PluginHashCommand());
 
         self::assertSame(Command::FAILURE, $tester->execute(['directory' => $directory]));
-        self::assertStringContainsString('plugin.json was not changed', $tester->getDisplay());
+        self::assertStringContainsString(
+            'plugin.json was not changed',
+            (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
+        );
         self::assertSame($before, file_get_contents($directory . '/plugin.json'));
     }
 
@@ -155,10 +164,18 @@ final class PluginHashCommandTest extends TestCase
     public function testNumbersAndEmptyObjectsAreWrittenAsTheyWereRead(): void
     {
         $directory = $this->writeSealedPlugin('Sample');
-        $manifest = json_decode((string) file_get_contents($directory . '/plugin.json'), false, 512, JSON_THROW_ON_ERROR);
+        $manifest = json_decode(
+            (string) file_get_contents($directory . '/plugin.json'),
+            false,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
         $manifest->requires = new \stdClass();
         $manifest->extra = (object) ['ratio' => 1.0, 'options' => new \stdClass(), 'list' => []];
-        file_put_contents($directory . '/plugin.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_PRESERVE_ZERO_FRACTION));
+        file_put_contents($directory . '/plugin.json', json_encode(
+            $manifest,
+            JSON_PRETTY_PRINT | JSON_PRESERVE_ZERO_FRACTION,
+        ));
 
         $tester = new CommandTester(new PluginHashCommand());
 
@@ -190,7 +207,10 @@ final class PluginHashCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->execute(['directory' => $directory]));
         self::assertFileDoesNotExist($directory . '/.plugin.json.0123456789abcdef.tmp');
-        self::assertSame(['SamplePlugin.php'], array_keys(PluginManifest::fromFile($directory . '/plugin.json')->files));
+        self::assertSame(
+            ['SamplePlugin.php'],
+            array_keys(PluginManifest::fromFile($directory . '/plugin.json')->files),
+        );
     }
 
     /**
@@ -227,7 +247,7 @@ final class PluginHashCommandTest extends TestCase
         $tester = new CommandTester(new PluginHashCommand());
 
         self::assertSame(Command::FAILURE, $tester->execute(['directory' => $this->pluginRoot . '/linked/Sample/']));
-        self::assertStringContainsString('symbolic link', $tester->getDisplay());
+        self::assertStringContainsString('symbolic link', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
         self::assertFileExists($temporary);
         self::assertSame($before, file_get_contents($directory . '/plugin.json'));
     }
@@ -248,7 +268,11 @@ final class PluginHashCommandTest extends TestCase
         }
 
         self::assertSame(Command::FAILURE, $exitCode);
-        self::assertStringContainsString('is left from an earlier run and cannot be removed', preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertStringContainsString('is left from an earlier run and cannot be removed', preg_replace(
+            '/\s+/',
+            ' ',
+            $tester->getDisplay(),
+        ));
         self::assertSame($before, (string) file_get_contents($directory . '/plugin.json'));
     }
 
@@ -326,7 +350,10 @@ final class PluginHashCommandTest extends TestCase
         set_error_handler(static fn(): bool => true);
 
         try {
-            return new \ReflectionMethod(PluginHashCommand::class, $method)->invoke(new PluginHashCommand(), ...$arguments);
+            return new \ReflectionMethod(PluginHashCommand::class, $method)->invoke(
+                new PluginHashCommand(),
+                ...$arguments,
+            );
         } finally {
             restore_error_handler();
         }

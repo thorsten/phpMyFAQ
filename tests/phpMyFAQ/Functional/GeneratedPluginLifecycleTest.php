@@ -47,6 +47,8 @@ final class GeneratedPluginLifecycleTest extends ControllerWebTestCase
 
     public function testTheGeneratedPluginInstallsActivatesRendersAndUninstalls(): void
     {
+        // No other test of this worker may have created the plugin root yet.
+        new Filesystem()->mkdir(PMF_CONTENT_DIR . '/plugins');
         $output = new BufferedOutput();
         $exitCode = new PluginCreateCommand(new Filesystem())->run(
             new ArrayInput(['name' => self::PLUGIN, '--dir' => PMF_CONTENT_DIR . '/plugins']),

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Command;
 
-use phpMyFAQ\Plugin\PluginCapability;
 use phpMyFAQ\Core\Error;
+use phpMyFAQ\Plugin\PluginCapability;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginIntegrity;
@@ -91,12 +91,15 @@ final class PluginCreateCommandTest extends TestCase
 
         $this->assertSame([], $result->violations());
         $this->assertTrue($result->passed());
-        $this->assertSame([
-            'FaqBadgesPlugin.php',
-            'FaqBadgesSubscriber.php',
-            'tests/FaqBadgesPluginTest.php',
-            'translations/language_en.php',
-        ], array_keys($manifest->files));
+        $this->assertSame(
+            [
+                'FaqBadgesPlugin.php',
+                'FaqBadgesSubscriber.php',
+                'tests/FaqBadgesPluginTest.php',
+                'translations/language_en.php',
+            ],
+            array_keys($manifest->files),
+        );
         $this->assertSame(PluginFileHashes::compute($manifest->directory), $manifest->files);
     }
 
@@ -104,18 +107,17 @@ final class PluginCreateCommandTest extends TestCase
     {
         $this->create('FaqBadges');
 
-        foreach (
-            [
-                'FaqBadgesPlugin.php',
-                'FaqBadgesSubscriber.php',
-                'tests/FaqBadgesPluginTest.php',
-                'translations/language_en.php',
-            ] as $file
-        ) {
-            $this->assertSame(0, $this->execute(
-                [PHP_BINARY, '-l', $this->pluginDirectory . '/FaqBadges/' . $file],
+        foreach ([
+            'FaqBadgesPlugin.php',
+            'FaqBadgesSubscriber.php',
+            'tests/FaqBadgesPluginTest.php',
+            'translations/language_en.php',
+        ] as $file) {
+            $this->assertSame(
+                0,
+                $this->execute([PHP_BINARY, '-l', $this->pluginDirectory . '/FaqBadges/' . $file], $lines),
                 $lines,
-            ), $lines);
+            );
         }
     }
 
@@ -147,9 +149,11 @@ final class PluginCreateCommandTest extends TestCase
         [$exitCode, $output] = $this->create($name);
 
         $this->assertSame(Command::SUCCESS, $exitCode, $output);
-        $this->assertTrue(new PluginIntegrity()->verify(
-            PluginManifest::fromFile($this->pluginDirectory . '/' . $name . '/plugin.json'),
-        )->passed());
+        $this->assertTrue(
+            new PluginIntegrity()
+                ->verify(PluginManifest::fromFile($this->pluginDirectory . '/' . $name . '/plugin.json'))
+                ->passed(),
+        );
         $this->assertGeneratedTestPasses($name);
     }
 
@@ -162,10 +166,10 @@ final class PluginCreateCommandTest extends TestCase
 
         $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('already exists', $output);
-        $this->assertSame(['keep.txt'], array_values(array_diff(
-            scandir($this->pluginDirectory . '/FaqBadges'),
-            ['.', '..'],
-        )));
+        $this->assertSame(
+            ['keep.txt'],
+            array_values(array_diff(scandir($this->pluginDirectory . '/FaqBadges'), ['.', '..'])),
+        );
         $this->assertSame('mine', file_get_contents($this->pluginDirectory . '/FaqBadges/keep.txt'));
     }
 
@@ -220,16 +224,18 @@ final class PluginCreateCommandTest extends TestCase
         symlink($this->pluginDirectory, $this->pluginDirectory . '-link');
 
         $command = new PluginCreateCommand(new Filesystem(), $this->installedRoot);
-        $exitCode = $command->run(
-            new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory . '-link']),
-            new BufferedOutput(),
-        );
+        $exitCode = $command->run(new ArrayInput([
+            'name' => 'FaqBadges',
+            '--dir' => $this->pluginDirectory . '-link',
+        ]), new BufferedOutput());
 
         $this->assertSame(Command::SUCCESS, $exitCode);
         $this->assertFileExists($this->pluginDirectory . '/FaqBadges/plugin.json');
-        $this->assertTrue(new PluginIntegrity()->verify(
-            PluginManifest::fromFile($this->pluginDirectory . '/FaqBadges/plugin.json'),
-        )->passed());
+        $this->assertTrue(
+            new PluginIntegrity()
+                ->verify(PluginManifest::fromFile($this->pluginDirectory . '/FaqBadges/plugin.json'))
+                ->passed(),
+        );
     }
 
     /** The plugin directory of this installation holds the bundled plugins; its names are taken, wherever --dir points. */
@@ -332,8 +338,17 @@ final class PluginCreateCommandTest extends TestCase
         $this->assertSame($author, $manifest->author);
         $this->assertSame('phpMyFAQ\\Plugin\\FaqBadges\\FaqBadgesPlugin', $manifest->entry);
         $this->assertSame([PluginCapability::Subscribers, PluginCapability::Translations], $manifest->capabilities);
-        $this->assertTrue(new PluginIntegrity()->verify($manifest)->passed());
-        foreach (['FaqBadgesPlugin.php', 'FaqBadgesSubscriber.php', 'tests/FaqBadgesPluginTest.php', 'translations/language_en.php'] as $file) {
+        $this->assertTrue(
+            new PluginIntegrity()
+                ->verify($manifest)
+                ->passed(),
+        );
+        foreach ([
+            'FaqBadgesPlugin.php',
+            'FaqBadgesSubscriber.php',
+            'tests/FaqBadgesPluginTest.php',
+            'translations/language_en.php',
+        ] as $file) {
             $contents = (string) file_get_contents($this->pluginDirectory . '/FaqBadges/' . $file);
             $this->assertStringNotContainsString($author, $contents);
         }
@@ -378,10 +393,10 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
-            new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
-            $output,
-        );
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(new ArrayInput([
+            'name' => 'FaqBadges',
+            '--dir' => $this->pluginDirectory,
+        ]), $output);
 
         $this->assertSame(Command::FAILURE, $exitCode);
         $text = (string) preg_replace('/\s+/', ' ', $output->fetch());
@@ -405,10 +420,10 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
-            new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
-            $output,
-        );
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(new ArrayInput([
+            'name' => 'FaqBadges',
+            '--dir' => $this->pluginDirectory,
+        ]), $output);
 
         $text = (string) preg_replace('/\s+/', ' ', $output->fetch());
         $this->assertSame(Command::FAILURE, $exitCode);
@@ -426,13 +441,16 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
-            new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
-            $output,
-        );
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(new ArrayInput([
+            'name' => 'FaqBadges',
+            '--dir' => $this->pluginDirectory,
+        ]), $output);
 
         $this->assertSame(Command::FAILURE, $exitCode);
-        $this->assertStringContainsString('failed to open stream', (string) preg_replace('/\s+/', ' ', $output->fetch()));
+        $this->assertStringContainsString(
+            'failed to open stream',
+            (string) preg_replace('/\s+/', ' ', $output->fetch()),
+        );
         $this->assertSame([], array_values(array_diff(scandir($this->pluginDirectory), ['.', '..'])));
     }
 
@@ -489,7 +507,11 @@ final class PluginCreateCommandTest extends TestCase
         }
 
         $this->assertSame(Command::FAILURE, $exitCode);
-        $this->assertStringContainsString('The plugin directory "' . realpath($unreadable) . '" cannot be read.', $output);
+        // The message is wrapped at 120 columns, also inside a long path: compare without white space.
+        $this->assertStringContainsString(
+            (string) preg_replace('/\s+/', '', 'The plugin directory "' . realpath($unreadable) . '" cannot be read.'),
+            (string) preg_replace('/\s+/', '', $output),
+        );
         $this->assertSame([], array_values(array_diff(scandir($unreadable), ['.', '..'])));
     }
 
@@ -536,7 +558,10 @@ final class PluginCreateCommandTest extends TestCase
         $this->assertMessage('already exists', fn() => $mkdir->invoke($command, $this->pluginDirectory));
         $this->assertMessage('already exists', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/file'));
         $this->assertMessage('Not a directory', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/file/x'));
-        $this->assertMessage('No such file or directory', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/a/b'));
+        $this->assertMessage('No such file or directory', fn() => $mkdir->invoke(
+            $command,
+            $this->pluginDirectory . '/a/b',
+        ));
     }
 
     public function testTheGeneratedTranslationAndTheFallbackDiffer(): void
@@ -568,10 +593,11 @@ final class PluginCreateCommandTest extends TestCase
     {
         $command = new PluginCreateCommand(new Filesystem(), $this->installedRoot);
         $output = new BufferedOutput();
-        $exitCode = $command->run(
-            new ArrayInput(['name' => $name, '--dir' => $this->pluginDirectory, ...$options]),
-            $output,
-        );
+        $exitCode = $command->run(new ArrayInput([
+            'name' => $name,
+            '--dir' => $this->pluginDirectory,
+            ...$options,
+        ]), $output);
 
         return [$exitCode, (string) preg_replace('/\s+/', ' ', $output->fetch())];
     }
