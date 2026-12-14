@@ -7,6 +7,8 @@ namespace phpMyFAQ\Plugin;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -124,4 +126,46 @@ final class PluginOutputTest extends TestCase
             }
         }
     }
+
+    /**
+     * A buffer that ob_end_clean() refuses to close ends the clean-up. A buffer PHPUnit could still remove
+     * afterwards cannot be made to refuse, so ob_end_clean() of this namespace is replaced below (PHP prefers
+     * it to the global one) by a stand-in that refuses while armed.
+     */
+    #[PreserveGlobalState(false)]
+    #[RunInSeparateProcess]
+    public function testABufferThatRefusesToBeClosedEndsTheCleanUpAndIsLogged(): void
+    {
+        $handler = new TestHandler();
+        $level = ob_get_level();
+
+        PluginOutput::discard('Demo', new Logger('t', [$handler]), static function (): void {
+            ob_start();
+            echo 'refused';
+            RefusingBuffer::$refuse = true;
+        });
+        RefusingBuffer::$refuse = false;
+
+        try {
+            $this->assertSame($level + 2, ob_get_level());
+            $this->assertTrue($handler->hasWarningThatContains('could not be removed'));
+            $this->assertFalse($handler->hasWarningThatContains('Plugin output was discarded'));
+        } finally {
+            \ob_end_clean();
+            \ob_end_clean();
+        }
+    }
+}
+
+/**
+ * Whether the stand-in for ob_end_clean() refuses to close the buffer.
+ */
+final class RefusingBuffer
+{
+    public static bool $refuse = false;
+}
+
+function ob_end_clean(): bool
+{
+    return RefusingBuffer::$refuse ? false : \ob_end_clean();
 }

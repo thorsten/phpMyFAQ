@@ -691,6 +691,62 @@ final class BackupServiceTest extends TestCase
         $this->assertSame([], glob(sys_get_temp_dir() . '/pmf-backup-' . getmypid() . '-*') ?: []);
     }
 
+    public function testAFailedCreateReportsItsOwnFailureWhenTheCleanUpFailsToo(): void
+    {
+        $inner = new StorageBackupStorage(new FilesystemStorage($this->root . '/sets'));
+        $failing = new class($inner) implements BackupStorage {
+            public function __construct(
+                private BackupStorage $inner,
+            ) {
+            }
+
+            public function writePart(BackupId $id, string $name, string $localFile): void
+            {
+                $this->inner->writePart($id, $name, $localFile);
+            }
+
+            public function readPart(BackupId $id, string $name): mixed
+            {
+                return $this->inner->readPart($id, $name);
+            }
+
+            public function writeManifest(BackupId $id, string $json): void
+            {
+                throw new RuntimeException('storage is full');
+            }
+
+            public function readManifest(BackupId $id): string
+            {
+                return $this->inner->readManifest($id);
+            }
+
+            public function completeIds(): array
+            {
+                return $this->inner->completeIds();
+            }
+
+            public function incompleteIds(): array
+            {
+                return $this->inner->incompleteIds();
+            }
+
+            public function delete(BackupId $id): void
+            {
+                throw new RuntimeException('storage is unreachable');
+            }
+        };
+
+        try {
+            $this->service($failing)->create(withFiles: false);
+            $this->fail('Expected the storage failure.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('storage is full', $exception->getMessage());
+        }
+
+        // The incomplete set stays for phpmyfaq:backup:prune.
+        $this->assertCount(1, $inner->incompleteIds());
+    }
+
     public function testListSkipsASetWhoseManifestCannotBeRead(): void
     {
         $manifest = $this->service()->create(withFiles: false)->manifest;

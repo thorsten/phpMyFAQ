@@ -40,4 +40,20 @@ final class BackupPartTest extends TestCase
             }
         }
     }
+
+    public function testAFileThatCannotBeReadIsReported(): void
+    {
+        $file = sys_get_temp_dir() . '/pmf-part-missing-' . bin2hex(random_bytes(4));
+
+        // filesize() and hash_file() warn about the missing file; the part reports it as an exception.
+        set_error_handler(static fn(): bool => true);
+        try {
+            BackupPart::fromFile('database.sql.gz', $file);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertSame('A temporary file could not be written: ' . $file . ' cannot be read.', $exception->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+    }
 }

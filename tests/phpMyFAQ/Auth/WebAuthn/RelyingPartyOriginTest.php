@@ -27,6 +27,7 @@ final class RelyingPartyOriginTest extends TestCase
         yield 'a subdomain' => ['https://example.com/', 'https://faq.example.com', false];
         yield 'host as a prefix' => ['https://example.com/', 'https://example.com.evil.example', false];
         yield 'another scheme' => ['https://example.com/', 'android:apk-key-hash:abc', false];
+        yield 'malformed origin' => ['https://example.com/', 'https:///example.com', false];
         yield 'no origin' => ['https://example.com/', '', false];
         yield 'no scheme' => ['https://example.com/', 'example.com', false];
         yield 'configured port' => ['https://example.com:8443/', 'https://example.com:8443', true];

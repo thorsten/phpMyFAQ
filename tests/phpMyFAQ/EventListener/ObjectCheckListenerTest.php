@@ -231,6 +231,42 @@ final class ObjectCheckListenerTest extends TestCase
         $listener->onKernelResponse($this->responseEvent($request, 200));
     }
 
+    public function testASubRequestExceptionDoesNotForgetTheRequestOfTheMainRequest(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $listener = $this->listener();
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+        $listener->onKernelException(new ExceptionEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::SUB_REQUEST,
+            new \RuntimeException('denied'),
+        ));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('answered without asking for it');
+        $listener->onKernelResponse($this->responseEvent($request, 200));
+    }
+
+    public function testTheResponseOfASubRequestIsNotJudged(): void
+    {
+        $controller = new ObjectCheckFixtureController();
+        $request = new Request();
+        $listener = $this->listener();
+
+        $listener->onKernelController($this->controllerEvent($controller, 'update', $request));
+        $listener->onKernelResponse(new ResponseEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::SUB_REQUEST,
+            new Response('', 200),
+        ));
+
+        $this->addToAssertionCount(1);
+    }
+
     private function productionListener(Logger $logger): ObjectCheckListener
     {
         return new ObjectCheckListener($this->containerWith($logger), throwOnViolation: false);

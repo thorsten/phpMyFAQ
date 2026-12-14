@@ -24,11 +24,15 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Strings;
 use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Twig\Extension\AbstractExtension;
 
+#[CoversClass(CategoryNameTwigExtension::class)]
+#[UsesNamespace('phpMyFAQ')]
 class CategoryNameTwigExtensionTest extends TestCase
 {
     use TestDatabaseTrait;
@@ -76,5 +80,23 @@ class CategoryNameTwigExtensionTest extends TestCase
     {
         $result = CategoryNameTwigExtension::getCategoryName(0);
         $this->assertIsString($result);
+    }
+
+    public function testGetCategoryNameReturnsTheNameOfAVisibleCategory(): void
+    {
+        $db = Configuration::getConfigurationInstance()->getDb();
+        $db->query(
+            'INSERT INTO faqcategories (id, lang, parent_id, name, description, user_id, group_id, active)'
+            . " VALUES (4242, 'en', 0, 'Visible category', '', 1, -1, 1)",
+        );
+        $db->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (4242, -1)');
+        $db->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (4242, -1)');
+
+        $this->assertSame('Visible category', CategoryNameTwigExtension::getCategoryName(4242));
+    }
+
+    public function testGetCategoryNameIsEmptyForACategoryThatDoesNotExist(): void
+    {
+        $this->assertSame('', CategoryNameTwigExtension::getCategoryName(99999));
     }
 }

@@ -75,4 +75,30 @@ final class AttachmentVoterTest extends TestCase
             $voter->decide($holder, AttachmentAction::Delete, new StoredFaqInLanguage(7, 'en'))->outcome,
         );
     }
+
+    public function testASubjectTheVoterDoesNotKnowIsForbidden(): void
+    {
+        $voter = new AttachmentVoter(new FixedPlacements(Placement::in([1], 'en')));
+        $holder = new RightHolder(PermissionType::ATTACHMENT_DELETE, RightScope::unrestricted(), false);
+
+        $verdict = $voter->decide($holder, AttachmentAction::Delete, new StoredFaq(1));
+
+        self::assertSame(AccessOutcome::Forbidden, $verdict->outcome);
+        self::assertSame('The attachment voter does not judge this subject.', $verdict->reason);
+    }
+
+    public function testAnAttachmentIsGrantedWhenEveryPlacementOfItsFaqIsCovered(): void
+    {
+        $voter = new AttachmentVoter(new FixedPlacements(Placement::in([1], 'en'), Placement::in([1], 'de')));
+        $holder = new RightHolder(
+            PermissionType::ATTACHMENT_DELETE,
+            RightScope::ofGrants(new RightGrant([1], ['en', 'de'])),
+            false,
+        );
+
+        self::assertSame(
+            AccessOutcome::Granted,
+            $voter->decide($holder, AttachmentAction::Delete, new StoredAttachment(11))->outcome,
+        );
+    }
 }

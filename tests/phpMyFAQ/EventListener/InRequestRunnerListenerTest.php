@@ -215,6 +215,71 @@ class InRequestRunnerListenerTest extends TestCase
         $this->listener($runner, state: $state)->onKernelTerminate($this->event());
     }
 
+    public function testAFailingRunIsLoggedWithItsMessage(): void
+    {
+        $runner = $this->createStub(QueueRunner::class);
+        $runner->method('run')->willThrowException(new RuntimeException('database gone'));
+        $handler = new \Monolog\Handler\TestHandler();
+
+        $this->listener($runner, logger: new \Monolog\Logger('test', [$handler]))->onKernelTerminate($this->event());
+
+        $this->assertTrue($handler->hasErrorThatContains('The in-request queue run failed.'));
+        $this->assertSame('database gone', $handler->getRecords()[0]->context['message']);
+    }
+
+    public function testABrokenLoggerFallsBackToTheErrorLog(): void
+    {
+        $errorLog = tempnam(sys_get_temp_dir(), 'pmf-error-log-');
+        $previous = ini_set('error_log', $errorLog);
+        $logger = $this->createStub(\Monolog\Logger::class);
+        $logger->method('error')->willThrowException(new RuntimeException('logger gone'));
+        $runner = $this->createStub(QueueRunner::class);
+        $runner->method('run')->willThrowException(new RuntimeException('database gone'));
+
+        try {
+            $this->listener($runner, logger: $logger)->onKernelTerminate($this->event());
+            $logged = (string) file_get_contents($errorLog);
+        } finally {
+            ini_set('error_log', $previous === false ? '' : $previous);
+            // nosemgrep: php.lang.security.unlink-use.unlink-use - test-created temp file path
+            @unlink($errorLog);
+        }
+
+        $this->assertStringContainsString('the in-request queue run could not be logged: logger gone', $logged);
+    }
+
+    public function testAnActivePhpSessionIsClosedBeforeTheRun(): void
+    {
+        $savePath = sys_get_temp_dir() . '/pmf-sessions-' . bin2hex(random_bytes(4));
+        mkdir($savePath);
+        $previousPath = session_save_path($savePath);
+        ini_set('session.use_cookies', '0');
+        ini_set('session.cache_limiter', '');
+        session_id('pmfinrequest' . bin2hex(random_bytes(4)));
+        session_start();
+        $statusDuringRun = null;
+
+        $runner = $this->createStub(QueueRunner::class);
+        $runner->method('run')->willReturnCallback(static function () use (&$statusDuringRun): RunResult {
+            $statusDuringRun = session_status();
+
+            return RunResult::completed(0, 0);
+        });
+
+        try {
+            $this->listener($runner)->onKernelTerminate($this->event());
+        } finally {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
+            session_save_path($previousPath === false ? '' : $previousPath);
+            array_map(unlink(...), glob($savePath . '/*') ?: []);
+            rmdir($savePath);
+        }
+
+        $this->assertSame(PHP_SESSION_NONE, $statusDuringRun);
+    }
+
     public function testLaterRequestsInTheSameProcessRunAgainWhenTheThrottlePasses(): void
     {
         // FrankenPHP worker mode serves many requests per process; the throttle alone decides.

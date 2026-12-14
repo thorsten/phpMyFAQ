@@ -19,6 +19,7 @@ use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
 use phpMyFAQ\Configuration\Storage\HybridConfigurationStore;
 use phpMyFAQ\Configuration\UrlSettings;
 use phpMyFAQ\Database;
+use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Environment;
 use phpMyFAQ\Plugin\PluginDiscovery;
@@ -389,5 +390,155 @@ final class DatabaseRestorerTest extends TestCase
             . "pg_sequence_last_value(pg_get_serial_sequence('resta', 'id')::regclass)))",
             $driver->queries,
         );
+    }
+
+    /**
+     * A SQLite driver that throws on chosen statements and, with $fake, answers every other statement
+     * that is not listed in $instead with a harmless SELECT, so a MySQL session can be played on SQLite.
+     */
+    private function scriptedDriver(): Sqlite3
+    {
+        return new class extends Sqlite3 {
+            /** @var list<string> */
+            public array $throwOn = [];
+
+            /** @var array<string, string> */
+            public array $instead = [];
+
+            public bool $fake = false;
+
+            /** @var list<string> */
+            public array $seen = [];
+
+            public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
+            {
+                $this->seen[] = $query;
+                foreach ($this->throwOn as $prefix) {
+                    if (str_starts_with($query, $prefix)) {
+                        throw new \RuntimeException('boom');
+                    }
+                }
+
+                foreach ($this->instead as $prefix => $sql) {
+                    if (str_starts_with($query, $prefix)) {
+                        return parent::query($sql);
+                    }
+                }
+
+                return parent::query($this->fake ? 'SELECT 1' : $query);
+            }
+        };
+    }
+
+    /**
+     * @param list<string> $tables
+     */
+    private function restoreInto(
+        DatabaseDriver $driver,
+        DatabaseFamily $family,
+        TableKeys $keys,
+        array $tables,
+        string $sql = '',
+    ): int {
+        $this->configuration->setDatabase($driver instanceof Sqlite3 ? $this->connectToTestDatabaseCopy($driver) : $driver);
+        $manifest = new BackupManifest(
+            BackupId::fromString('20261208-133005-0a1b2c3d'),
+            new DateTimeImmutable('2026-12-08T13:30:05+00:00'),
+            '4.3.0',
+            '4.3.0',
+            $family,
+            '',
+            $tables,
+            preg_match_all('/^INSERT INTO /m', $sql),
+            false,
+            [],
+        );
+
+        return new DatabaseRestorer($this->configuration, $family, $keys)->restore($this->dump($sql), $manifest);
+    }
+
+    public function testAThrowingEngineCheckRefusesTheRestore(): void
+    {
+        $driver = $this->scriptedDriver();
+        $driver->throwOn = ['SELECT TABLE_NAME'];
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('the storage engines of the tables cannot be read: boom');
+        $this->restoreInto($driver, DatabaseFamily::Mysql, new TableKeys([], []), ['resta']);
+    }
+
+    public function testAFailingEngineCheckRefusesTheRestore(): void
+    {
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('Nothing was restored: the storage engines of the tables cannot be read');
+        $this->restoreInto($this->scriptedDriver(), DatabaseFamily::Mysql, new TableKeys([], []), ['resta']);
+    }
+
+    public function testASessionModeThatCannotBeQueriedRollsTheRestoreBack(): void
+    {
+        $driver = $this->scriptedDriver();
+        $driver->fake = true;
+        $driver->instead = ['SELECT TABLE_NAME' => "SELECT 'resta' AS table_name, 'InnoDB' AS engine"];
+        $driver->throwOn = ['SELECT @@SESSION'];
+
+        try {
+            $this->restoreInto($driver, DatabaseFamily::Mysql, new TableKeys([], []), ['resta']);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('boom. Statement: SELECT @@SESSION.sql_mode', $exception->getMessage());
+        }
+
+        $this->assertContains('ROLLBACK', $driver->seen);
+    }
+
+    public function testASessionModeThatIsNoTextIsRefused(): void
+    {
+        $driver = $this->scriptedDriver();
+        $driver->fake = true;
+        $driver->instead = [
+            'SELECT TABLE_NAME' => "SELECT 'resta' AS table_name, 'InnoDB' AS engine",
+            'SELECT @@SESSION' => "SELECT 'STRICT;DROP TABLE x' AS sql_mode",
+        ];
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('the SQL mode of the session cannot be read');
+        $this->restoreInto($driver, DatabaseFamily::Mysql, new TableKeys([], []), ['resta']);
+    }
+
+    public function testSqlServerSwitchesIdentityInsertForOneTableAtATime(): void
+    {
+        $driver = new RecordingDriver();
+        $sql = "INSERT INTO resta (id,body) VALUES (1,'a');\nINSERT INTO resta (id,body) VALUES (2,'b');\n"
+            . "INSERT INTO restb (id) VALUES (3);\n";
+
+        $inserted = $this->restoreInto($driver, DatabaseFamily::Sqlsrv, new TableKeys([], ['resta' => 'id']), [
+            'resta',
+            'restb',
+        ], $sql);
+
+        $this->assertSame(3, $inserted);
+        $this->assertSame(
+            ['SET IDENTITY_INSERT resta ON', 'SET IDENTITY_INSERT resta OFF'],
+            array_values(array_filter(
+                $driver->queries,
+                static fn(string $query): bool => str_starts_with($query, 'SET IDENTITY_INSERT'),
+            )),
+        );
+        $this->assertSame('COMMIT', end($driver->queries));
+    }
+
+    public function testAFailedRollbackDoesNotHideTheFailureThatCausedIt(): void
+    {
+        $driver = $this->scriptedDriver();
+        $driver->throwOn = ['DELETE FROM resta', 'ROLLBACK'];
+
+        try {
+            $this->restoreInto($driver, DatabaseFamily::Sqlite, new TableKeys([], []), ['resta']);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('a statement failed: boom. Statement: DELETE FROM resta', $exception->getMessage());
+        }
+
+        $this->assertContains('ROLLBACK', $driver->seen);
     }
 }

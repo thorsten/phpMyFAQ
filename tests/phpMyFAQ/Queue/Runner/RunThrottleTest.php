@@ -125,4 +125,23 @@ class RunThrottleTest extends TestCase
             unlink($blocker);
         }
     }
+
+    public function testAThrottleFileThatCannotBeTouchedInAnExistingDirectoryIsLogged(): void
+    {
+        $directory = dirname($this->file);
+        mkdir($directory, 0o700, true);
+        // A name beyond NAME_MAX makes touch() fail although the directory exists.
+        $file = $directory . '/' . str_repeat('a', 300);
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger
+            ->expects($this->once())
+            ->method('error')
+            ->with(
+                $this->stringContains('throttle file cannot be written'),
+                $this->callback(static fn(array $context): bool => $context['file'] === $file),
+            );
+
+        $this->assertFalse(new RunThrottle($file, 60, null, $logger)->tryPass());
+    }
 }

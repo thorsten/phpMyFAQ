@@ -89,4 +89,23 @@ final class SigningKeyTest extends TestCase
         $this->expectException(BackupException::class);
         new SigningKey($this->file)->load();
     }
+
+    public function testAKeyDirectoryThatCannotBeCreatedIsReported(): void
+    {
+        $blocker = (string) tempnam(sys_get_temp_dir(), 'pmf-key-blocker-');
+        $file = $blocker . '/sub/backup.key';
+
+        // mkdir() warns that a file is in the way; the key reports it as an unusable key file.
+        set_error_handler(static fn(): bool => true);
+        try {
+            new SigningKey($file)->loadOrCreate();
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString($file, $exception->getMessage());
+            $this->assertStringContainsString('64 hexadecimal characters', $exception->getMessage());
+        } finally {
+            restore_error_handler();
+            unlink($blocker);
+        }
+    }
 }

@@ -5,13 +5,22 @@ declare(strict_types=1);
 namespace phpMyFAQ\Auth\OAuth2;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Auth\OAuth2\Repository\AbstractRepository;
+use phpMyFAQ\Auth\OAuth2\Repository\AccessTokenRepository;
+use phpMyFAQ\Database;
 use phpMyFAQ\Database\DatabaseDriver;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Request;
 
 #[AllowMockObjectsWithoutExpectations]
+#[CoversClass(ResourceServer::class)]
+#[UsesClass(AbstractRepository::class)]
+#[UsesClass(AccessTokenRepository::class)]
+#[UsesClass(Database::class)]
 class ResourceServerTest extends TestCase
 {
     private array $temporaryFiles = [];
@@ -242,6 +251,28 @@ class ResourceServerTest extends TestCase
         $request = new Request(server: ['HTTP_HOST' => 'localhost', 'HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
 
         $this->assertNull($server->authenticate($request));
+    }
+
+    public function testAuthenticateForScopeReturnsTheUserIdOfATokenCarryingTheScope(): void
+    {
+        [$privateKeyPath, $publicKeyPath] = $this->getKeyPairPaths();
+        $server = $this->createConfiguredResourceServer($publicKeyPath, revoked: 0);
+
+        $token = $this->signAccessToken($privateKeyPath, ['sub' => '42']);
+        $request = new Request(server: ['HTTP_HOST' => 'localhost', 'HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+
+        $this->assertSame(42, $server->authenticateForScope($request, 'faq.read'));
+    }
+
+    public function testAuthenticateForScopeReturnsNullForATokenWithoutTheScope(): void
+    {
+        [$privateKeyPath, $publicKeyPath] = $this->getKeyPairPaths();
+        $server = $this->createConfiguredResourceServer($publicKeyPath, revoked: 0);
+
+        $token = $this->signAccessToken($privateKeyPath, ['sub' => '42']);
+        $request = new Request(server: ['HTTP_HOST' => 'localhost', 'HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
+
+        $this->assertNull($server->authenticateForScope($request, 'faq.write'));
     }
 
     private function createConfiguredResourceServer(string $publicKeyPath, int $revoked): ResourceServer

@@ -97,6 +97,18 @@ final class FaqVoterTest extends TestCase
         );
     }
 
+    public function testASubjectTheVoterDoesNotKnowIsForbidden(): void
+    {
+        $verdict = new FaqVoter(new FixedPlacements())->decide(
+            self::holder(PermissionType::FAQ_EDIT, new RightGrant()),
+            FaqAction::Edit,
+            new StoredAttachment(1),
+        );
+
+        self::assertSame(AccessOutcome::Forbidden, $verdict->outcome);
+        self::assertSame('The FAQ voter does not judge this subject.', $verdict->reason);
+    }
+
     private static function holder(PermissionType $right, RightGrant ...$grants): RightHolder
     {
         return new RightHolder($right, RightScope::ofGrants(...$grants), false);

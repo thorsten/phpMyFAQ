@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Auth\OAuth2\Repository\ScopeRepository;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
@@ -171,6 +172,27 @@ final class OAuth2ScopeControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([], $scopes->all());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveReportsAFailedWrite(): void
+    {
+        $name = Database::getTablePrefix() . 'faqoauth_scopes';
+        $this->configuration->getDb()->query(sprintf(
+            "CREATE TRIGGER block_scope_insert BEFORE INSERT ON %s BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            $name,
+        ));
+        $this->adminLog->expects($this->never())->method('log');
+
+        $response = $this->controller()->save($this->jsonRequest([
+            'csrf' => $this->csrfToken('oauth2-scopes-save'),
+            'scopes' => [['scope' => 'faq.read', 'description' => 'Read FAQs']],
+        ]));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('msgOAuth2ScopesSaveFailed'), $this->payloadOf($response)['error']);
     }
 
     private function controller(bool $mayEditConfiguration = true): OAuth2ScopeController

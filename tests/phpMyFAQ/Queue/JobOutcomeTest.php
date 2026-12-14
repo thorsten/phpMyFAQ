@@ -40,4 +40,16 @@ class JobOutcomeTest extends TestCase
 
         $this->assertSame(0.0, $context->timeLeft());
     }
+
+    public function testRetryAndFailedCarryOnlyTheirStatus(): void
+    {
+        $retry = JobOutcome::retry();
+        $failed = JobOutcome::failed();
+
+        $this->assertFalse($retry->isFinished());
+        $this->assertSame(['status' => 'retry', 'done' => 0, 'total' => 0], $retry->toArray());
+        $this->assertNull($retry->cursor);
+        $this->assertFalse($failed->isFinished());
+        $this->assertSame(['status' => 'failed', 'done' => 0, 'total' => 0], $failed->toArray());
+    }
 }

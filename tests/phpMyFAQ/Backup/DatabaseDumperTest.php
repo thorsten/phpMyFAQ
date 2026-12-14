@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(TableKeys::class)]
 #[UsesClass(BackupPart::class)]
 #[UsesClass(DatabaseFamily::class)]
-#[UsesClass(DatabaseDump::class)]
+#[CoversClass(DatabaseDump::class)]
 #[UsesClass(GzipWriter::class)]
 #[UsesClass(BackupException::class)]
 #[UsesClass(DatabaseHelper::class)]
@@ -390,5 +390,101 @@ final class DatabaseDumperTest extends TestCase
         $this->expectException(BackupException::class);
         $this->expectExceptionMessage('no_such_table');
         $this->dumper()->dump(['no_such_table'], $this->file);
+    }
+
+    public function testTheTableListSkipsNamesThatAreNoIdentifiers(): void
+    {
+        $driver = new class extends Sqlite3 {
+            public function getTableNames(string $prefix = ''): array
+            {
+                return [' faqconfig ', 'faq config; DROP', 'faqjobs'];
+            }
+        };
+        $this->configuration->setDatabase($this->connectToTestDatabaseCopy($driver));
+
+        $this->assertSame(['faqconfig'], $this->dumper()->tables());
+    }
+
+    public function testAnUnreadableSessionModeStopsTheMysqlDump(): void
+    {
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('the SQL mode of the session cannot be read');
+        $this->dumpWithRecordingDriver(DatabaseFamily::Mysql, []);
+    }
+
+    public function testAThrowingSessionStatementStopsTheDump(): void
+    {
+        $driver = new class extends Sqlite3 {
+            public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
+            {
+                throw new \RuntimeException('server gone away');
+            }
+        };
+        $this->configuration->setDatabase($this->connectToTestDatabaseCopy($driver));
+        $dumper = new DatabaseDumper(
+            $this->configuration,
+            new DatabaseHelper($this->configuration),
+            new TableKeys([], []),
+            DatabaseFamily::Pgsql,
+        );
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('server gone away. Statement: SET standard_conforming_strings = on');
+        $dumper->dump([], $this->file);
+    }
+
+    public function testAFailingSessionStatementStopsTheDump(): void
+    {
+        $driver = new class extends Sqlite3 {
+            public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
+            {
+                return false;
+            }
+        };
+        $this->configuration->setDatabase($this->connectToTestDatabaseCopy($driver));
+        $dumper = new DatabaseDumper(
+            $this->configuration,
+            new DatabaseHelper($this->configuration),
+            new TableKeys([], []),
+            DatabaseFamily::Pgsql,
+        );
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('The database session cannot be prepared for the dump');
+        $dumper->dump([], $this->file);
+    }
+
+    public function testAThrowingTableQueryNamesTheTable(): void
+    {
+        $driver = new class extends Sqlite3 {
+            public function query(string $query, int $offset = 0, int $rowcount = 0): \SQLite3Result|bool
+            {
+                throw new \RuntimeException('lock timeout');
+            }
+        };
+        $this->configuration->setDatabase($this->connectToTestDatabaseCopy($driver));
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('The table dumptest cannot be read: lock timeout');
+        $this->dumper()->dump(['dumptest'], $this->file);
+    }
+
+    public function testARowWithoutAKeyColumnStopsThePaging(): void
+    {
+        $driver = new RecordingDriver([
+            'SELECT * FROM dumptest ORDER BY' => [['id' => 1, 'body' => null]],
+        ]);
+        $this->configuration->setDatabase($driver);
+        $dumper = new DatabaseDumper(
+            $this->configuration,
+            new DatabaseHelper($this->configuration),
+            new TableKeys(['dumptest' => ['id', 'lang']], []),
+            DatabaseFamily::Sqlsrv,
+            pageSize: 1,
+        );
+
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage('the key column lang is missing.');
+        $dumper->dump(['dumptest'], $this->file);
     }
 }

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 #[CoversClass(TaskRunRepository::class)]
 #[UsesNamespace('phpMyFAQ')]
@@ -116,5 +117,36 @@ class TaskRunRepositoryTest extends TestCase
 
         $this->assertStringContainsString('SET last_run_at = 1800000000,', $queries[0]);
         $this->assertStringContainsString("VALUES ('backup', 1800000000, 'ok')", $queries[1]);
+    }
+
+    public function testAFailedInsertThrowsWithTheDriverError(): void
+    {
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('query')->willReturn(false);
+        $db->method('error')->willReturn('disk full');
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to record the run of scheduler task "backup": disk full');
+
+        new TaskRunRepository($configuration)->record('backup', 1_800_000_000, 'ok');
+    }
+
+    public function testAFailedReadThrowsWithTheDriverError(): void
+    {
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('query')->willReturn(false);
+        $db->method('error')->willReturn('no such table');
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to read the scheduler task runs: no such table');
+
+        new TaskRunRepository($configuration)->all();
     }
 }

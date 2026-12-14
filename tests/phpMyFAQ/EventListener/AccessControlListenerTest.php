@@ -214,6 +214,40 @@ final class AccessControlListenerTest extends TestCase
         $this->dispatch([new DeclaredFixtureController(), 'credentialAndRight'], $this->user(loggedIn: true));
     }
 
+    public function testAMissingCurrentUserServiceIsAProgrammingError(): void
+    {
+        $container = $this->createStub(ContainerInterface::class);
+        $container->method('get')->willReturn(null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('CurrentUser service not found in container.');
+
+        $this->dispatchWithContainer([new DeclaredFixtureController(), 'open'], $container);
+    }
+
+    public function testAMissingConfigurationServiceIsAProgrammingError(): void
+    {
+        $container = $this->createStub(ContainerInterface::class);
+        $container->method('get')->willReturn(null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Configuration service not found in container.');
+
+        $this->dispatchWithContainer([new DeclaredFixtureController(), 'tokenAndRight'], $container);
+    }
+
+    private function dispatchWithContainer(callable $controller, ContainerInterface $container): void
+    {
+        $event = new ControllerEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $controller,
+            new Request(),
+            HttpKernelInterface::MAIN_REQUEST,
+        );
+
+        new AccessControlListener($container)->onKernelController($event);
+    }
+
     /**
      * @param array<string, string> $headers
      */

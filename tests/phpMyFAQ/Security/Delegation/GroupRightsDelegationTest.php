@@ -138,6 +138,117 @@ final class GroupRightsDelegationTest extends TestCase
         self::assertSame(['de'], $this->store->getLanguageRestrictions($groupId, $this->edit));
     }
 
+    public function testMemberChangesAndDeletionsAreRefusedWhenTheStoreHasNoGroups(): void
+    {
+        $delegation = new GroupRightsDelegation($this->configuration, new BasicPermission($this->configuration));
+        $superAdmin = $this->superAdmin();
+
+        self::assertSame(
+            Refusal::GroupsDisabled,
+            $delegation->replaceGroupMembers($superAdmin, 1, [])->verdict()->refusal(),
+        );
+        self::assertSame(
+            Refusal::GroupsDisabled,
+            $delegation
+                ->changeGroup($superAdmin, 1, ['name' => 'Renamed', 'description' => '', 'auto_join' => false])
+                ->verdict()
+                ->refusal(),
+        );
+        self::assertSame(Refusal::GroupsDisabled, $delegation->deleteGroup($superAdmin, 1)->verdict()->refusal());
+    }
+
+    public function testReplacingGroupRightsNeedsAnActingBackendThatListsGroupRights(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $this->account(60);
+        $delegator = Delegator::acting(60, false, new BasicPermission($this->configuration));
+
+        $outcome = $this->delegation()->replaceGroupRights($delegator, $groupId, []);
+
+        self::assertSame(Refusal::GroupSupportMissing, $outcome->verdict()->refusal());
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+    }
+
+    public function testAFailedRevocationOfTheGroupRightsIsReportedAsFailure(): void
+    {
+        $groupId = $this->group([$this->add => []]);
+        $store = $this->storeFailingOn('refuseAllGroupRights');
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupRights(
+            $this->superAdmin(),
+            $groupId,
+            [$this->add],
+        );
+
+        self::assertTrue($outcome->isFailed());
+        self::assertSame([$this->add], $this->store->getGroupRights($groupId));
+    }
+
+    public function testAFailedLanguageRestrictionLeavesTheRightUngranted(): void
+    {
+        $groupId = $this->group([$this->add => ['fr']]);
+        $store = $this->storeFailingOn('setLanguageRestrictions');
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupRights(
+            $this->superAdmin(),
+            $groupId,
+            [$this->add],
+        );
+
+        self::assertTrue($outcome->isFailed());
+        self::assertSame([], $this->store->getGroupRights($groupId));
+    }
+
+    public function testAFailedCategoryRestrictionLeavesTheRightUngranted(): void
+    {
+        $groupId = $this->group([]);
+        $this->delegatorHolding(60, [$this->add => []]);
+        $acting = $this->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods(['getScopeForRight'])
+            ->getMock();
+        $acting
+            ->expects($this->atLeastOnce())
+            ->method('getScopeForRight')
+            ->willReturn(RightScope::ofGrants(new RightGrant([1], null)));
+        $store = $this->storeFailingOn('setCategoryRestrictions');
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupRights(
+            Delegator::acting(60, false, $acting),
+            $groupId,
+            [$this->add],
+        );
+
+        self::assertTrue($outcome->isFailed());
+        self::assertSame([], $this->store->getGroupRights($groupId));
+    }
+
+    public function testAFailedGrantIsReportedAsFailure(): void
+    {
+        $groupId = $this->group([]);
+        $store = $this->storeFailingOn('grantGroupRight');
+
+        $outcome = new GroupRightsDelegation($this->configuration, $store)->replaceGroupRights(
+            $this->superAdmin(),
+            $groupId,
+            [$this->add],
+        );
+
+        self::assertTrue($outcome->isFailed());
+        self::assertSame([], $this->store->getGroupRights($groupId));
+    }
+
+    private function storeFailingOn(string $method): MediumPermission
+    {
+        $store = $this->getMockBuilder(MediumPermission::class)
+            ->setConstructorArgs([$this->configuration])
+            ->onlyMethods([$method])
+            ->getMock();
+        $store->expects($this->once())->method($method)->willReturn(false);
+
+        return $store;
+    }
+
     public function testGroupRightRestrictionsAreRefusedWhenTheStoreHasNoGroups(): void
     {
         $delegation = new GroupRightsDelegation($this->configuration, new BasicPermission($this->configuration));

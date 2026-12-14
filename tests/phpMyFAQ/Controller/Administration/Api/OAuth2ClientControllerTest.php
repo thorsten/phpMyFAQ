@@ -8,6 +8,7 @@ use phpMyFAQ\Auth\OAuth2\Entity\ClientEntity;
 use phpMyFAQ\Auth\OAuth2\Repository\ClientRepository;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
@@ -294,6 +295,93 @@ final class OAuth2ClientControllerTest extends TestCase
         ));
 
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreateReportsAFailedRegistration(): void
+    {
+        $this->blockStatements('INSERT', 'faqoauth_clients');
+        $this->adminLog->expects($this->never())->method('log');
+
+        $response = $this->controller()->create($this->jsonRequest([
+            'csrf' => $this->csrfToken('oauth2-client-save'),
+            'name' => 'Reporting',
+            'grants' => ['client_credentials'],
+        ]));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('msgOAuth2ClientSaveFailed'), $this->payloadOf($response)['error']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRejectsAnInvalidCsrfToken(): void
+    {
+        $clientId = $this->registerConfidentialClient();
+
+        $response = $this->controller()->update($this->jsonRequest([
+            'csrf' => 'wrong',
+            'name' => 'Renamed',
+            'grants' => ['client_credentials'],
+        ], ['clientId' => $clientId]));
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        self::assertSame(
+            'Reporting',
+            new ClientRepository($this->configuration)->getClientEntity($clientId)?->getName(),
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateReportsAFailedWrite(): void
+    {
+        $clientId = $this->registerConfidentialClient();
+        $this->blockStatements('UPDATE', 'faqoauth_clients');
+        $this->adminLog->expects($this->never())->method('log');
+
+        $response = $this->controller()->update($this->jsonRequest([
+            'csrf' => $this->csrfToken('oauth2-client-save'),
+            'name' => 'Renamed',
+            'grants' => ['client_credentials'],
+        ], ['clientId' => $clientId]));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('msgOAuth2ClientSaveFailed'), $this->payloadOf($response)['error']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDeleteReportsAFailedRemoval(): void
+    {
+        $clientId = $this->registerConfidentialClient();
+        $this->blockStatements('DELETE', 'faqoauth_clients');
+        $this->adminLog->expects($this->never())->method('log');
+
+        $response = $this->controller()->delete($this->jsonRequest(
+            ['csrf' => $this->csrfToken('oauth2-client-delete')],
+            ['clientId' => $clientId],
+        ));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertSame(Translation::get('msgOAuth2ClientDeleteFailed'), $this->payloadOf($response)['error']);
+    }
+
+    private function blockStatements(string $event, string $table): void
+    {
+        $name = Database::getTablePrefix() . $table;
+        $this->configuration->getDb()->query(sprintf(
+            "CREATE TRIGGER block_%s_%s BEFORE %s ON %s BEGIN SELECT RAISE(ABORT, 'blocked'); END",
+            strtolower($event),
+            $name,
+            $event,
+            $name,
+        ));
     }
 
     /**

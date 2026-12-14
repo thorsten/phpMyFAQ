@@ -374,6 +374,227 @@ final class AuthOidcTest extends TestCase
         $this->assertTrue($auth->checkCredentials('jane', ''));
     }
 
+    public function testUpdateAndDeleteLeaveTheAccountToTheProvider(): void
+    {
+        $auth = $this->createAuth(['sub' => 'subject-123']);
+
+        $this->assertTrue($auth->update('jane', 'new-password'));
+        $this->assertTrue($auth->delete('jane'));
+    }
+
+    public function testCheckCredentialsRejectsALoginThatIsNotTheResolvedOne(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->expects($this->never())->method('getUserByLogin');
+        $auth = $this->createAuth(['sub' => 'subject-123'], static fn(): User => $user);
+
+        $this->assertFalse($auth->checkCredentials('mallory', ''));
+    }
+
+    public function testCreateFailsAndLogsARedactedEmailWhenTheUserCannotBeCreated(): void
+    {
+        $messages = [];
+        $user = $this->createMock(User::class);
+        $user->method('createUser')->willThrowException(new \RuntimeException('duplicate login'));
+        $user->expects($this->never())->method('setUserData');
+        $auth = $this->createAuth(
+            ['sub' => 'subject-123'],
+            static fn(): User => $user,
+            $this->capturingConfiguration($messages),
+            'jane@example.com',
+        );
+
+        $this->assertFalse($auth->create('jane@example.com', ''));
+        $this->assertSame(
+            ['error' => 'OpenID Connect user creation failed for "j***@example.com": duplicate login'],
+            $messages,
+        );
+    }
+
+    public function testCreateFailsWhenTheUserIsNotCreated(): void
+    {
+        $user = $this->createMock(User::class);
+        $user->method('createUser')->willReturn(false);
+        $user->expects($this->never())->method('setUserData');
+        $auth = $this->createAuth(['sub' => 'subject-123'], static fn(): User => $user);
+
+        $this->assertFalse($auth->create('jane', ''));
+    }
+
+    public function testCreateFailsAndLogsAShortLoginMaskedWhenTheUserDataCannotBePersisted(): void
+    {
+        $messages = [];
+        $user = $this->createMock(User::class);
+        $user->method('createUser')->willReturn(true);
+        $user->method('setUserData')->willThrowException(new \RuntimeException('disk full'));
+        $user->expects($this->never())->method('setStatus');
+        $auth = $this->createAuth(
+            ['sub' => 'subject-123'],
+            static fn(): User => $user,
+            $this->capturingConfiguration($messages),
+            'bob',
+        );
+
+        $this->assertFalse($auth->create('bob', ''));
+        $this->assertSame(['error' => 'OpenID Connect user data persistence failed for "***": disk full'], $messages);
+    }
+
+    public function testCreateFailsWhenTheUserDataIsNotSaved(): void
+    {
+        $messages = [];
+        $user = $this->createMock(User::class);
+        $user->method('createUser')->willReturn(true);
+        $user->method('setUserData')->willReturn(false);
+        $user->expects($this->never())->method('setStatus');
+        $auth = $this->createAuth(
+            ['sub' => 'subject-123'],
+            static fn(): User => $user,
+            $this->capturingConfiguration($messages),
+            'jane-long-login',
+        );
+
+        $this->assertFalse($auth->create('jane-long-login', ''));
+        $this->assertSame(
+            ['error' => 'OpenID Connect user data persistence returned false for "jan…"'],
+            $messages,
+        );
+    }
+
+    public function testTheDisplayNameFallsBackToThePreferredUsernameAndThenToTheLogin(): void
+    {
+        $saved = [];
+        $factory = function () use (&$saved): User {
+            $user = $this->createMock(User::class);
+            $user->method('createUser')->willReturn(true);
+            $user->method('setUserData')->willReturnCallback(static function (array $data) use (&$saved): bool {
+                $saved[] = $data['display_name'];
+
+                return true;
+            });
+
+            return $user;
+        };
+
+        $this->createAuth(['sub' => 'subject-123', 'name' => '  ', 'preferred_username' => ' jdoe '], $factory)->create(
+            'jane',
+            '',
+        );
+        $this->createAuth(['sub' => 'subject-123'], $factory)->create('jane', '');
+
+        $this->assertSame(['jdoe', 'jane'], $saved);
+    }
+
+    public function testGroupMappingEntriesAndClaimValuesThatAreNotUsableAreSkipped(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration
+            ->method('get')
+            ->willReturnCallback(static fn(string $item): mixed => match ($item) {
+                'oidc.groupSyncOnLogin' => 'true',
+                'oidc.groupMapping' => '{"a":"Alpha","b":5,"c":"Gamma"}',
+                'security.permLevel' => 'medium',
+                default => null,
+            });
+        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+
+        $user = $this->createMock(User::class);
+        $user->method('getUserByLogin')->willReturn(true);
+        $this->expectStoredIdentity($user, 'subject-123', self::ISSUER);
+        $user->method('getUserId')->willReturn(42);
+
+        $permission = $this->createMock(MediumPermission::class);
+        $permission->method('getUserGroups')->willReturn([10]);
+        $permission
+            ->method('findOrCreateGroupByName')
+            ->willReturnCallback(static fn(string $name): int => $name === 'Alpha' ? 10 : 0);
+        $permission->method('getGroupId')->willReturnCallback(static fn(string $name): int => $name === 'Alpha' ? 10 : 0);
+        $permission->expects($this->never())->method('addToGroup');
+        $permission->expects($this->never())->method('removeFromGroup');
+
+        // "b" has no usable mapping, "" and 5 are no group names, the second "a" is a duplicate.
+        $auth = new AuthOidc(
+            $configuration,
+            $this->createProviderConfig(autoProvision: false),
+            ['sub' => 'subject-123', 'groups' => ['a', '', 5, 'b', 'c', 'a']],
+            self::ISSUER,
+            'jane',
+            static fn(): User => $user,
+            static fn(): MediumPermission => $permission,
+        );
+
+        $this->assertTrue($auth->checkCredentials('jane', ''));
+    }
+
+    public function testNoGroupIsManagedWithoutAGroupMapping(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration
+            ->method('get')
+            ->willReturnCallback(static fn(string $item): mixed => match ($item) {
+                'oidc.groupSyncOnLogin' => 'true',
+                'oidc.groupMapping' => '  ',
+                'security.permLevel' => 'medium',
+                default => null,
+            });
+
+        $user = $this->createMock(User::class);
+        $user->method('getUserByLogin')->willReturn(true);
+        $this->expectStoredIdentity($user, 'subject-123', self::ISSUER);
+        $user->method('getUserId')->willReturn(42);
+
+        $permission = $this->createMock(MediumPermission::class);
+        $permission->expects($this->never())->method('getUserGroups');
+        $permission->expects($this->never())->method('addToGroup');
+
+        $auth = new AuthOidc(
+            $configuration,
+            $this->createProviderConfig(autoProvision: false),
+            ['sub' => 'subject-123', 'groups' => ['a']],
+            self::ISSUER,
+            'jane',
+            static fn(): User => $user,
+            static fn(): MediumPermission => $permission,
+        );
+
+        $this->assertTrue($auth->checkCredentials('jane', ''));
+    }
+
+    public function testNoGroupIsManagedForAUserWithoutAnId(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration
+            ->method('get')
+            ->willReturnCallback(static fn(string $item): mixed => match ($item) {
+                'oidc.groupSyncOnLogin' => 'true',
+                'oidc.groupMapping' => '{"a":"Alpha"}',
+                'security.permLevel' => 'medium',
+                default => null,
+            });
+
+        $user = $this->createMock(User::class);
+        $user->method('getUserByLogin')->willReturn(true);
+        $this->expectStoredIdentity($user, 'subject-123', self::ISSUER);
+        $user->method('getUserId')->willReturn(0);
+
+        $factoryCalls = 0;
+        $auth = new AuthOidc(
+            $configuration,
+            $this->createProviderConfig(autoProvision: false),
+            ['sub' => 'subject-123', 'groups' => ['a']],
+            self::ISSUER,
+            'jane',
+            static fn(): User => $user,
+            static function () use (&$factoryCalls): MediumPermission {
+                ++$factoryCalls;
+
+                throw new \LogicException('The permission must not be built.');
+            },
+        );
+
+        $this->assertTrue($auth->checkCredentials('jane', ''));
+        $this->assertSame(0, $factoryCalls);
+    }
+
     public function testIsValidLoginOnlyAcceptsTheResolvedLogin(): void
     {
         $auth = new AuthOidc(
@@ -386,6 +607,44 @@ final class AuthOidcTest extends TestCase
 
         $this->assertSame(1, $auth->isValidLogin('jane'));
         $this->assertSame(0, $auth->isValidLogin('john'));
+    }
+
+    /**
+     * @param array<string, mixed> $claims
+     */
+    private function createAuth(
+        array $claims,
+        ?\Closure $userFactory = null,
+        ?Configuration $configuration = null,
+        string $login = 'jane',
+    ): AuthOidc {
+        $stub = $this->createStub(Configuration::class);
+        $stub->method('get')->willReturn(null);
+
+        return new AuthOidc(
+            $configuration ?? $stub,
+            $this->createProviderConfig(autoProvision: true),
+            $claims,
+            self::ISSUER,
+            $login,
+            $userFactory ?? fn(): User => $this->createStub(User::class),
+        );
+    }
+
+    /**
+     * @param array<string, string> $messages
+     */
+    private function capturingConfiguration(array &$messages): Configuration
+    {
+        $logger = $this->createMock(Logger::class);
+        $logger->method('error')->willReturnCallback(static function (string $message) use (&$messages): void {
+            $messages['error'] = $message;
+        });
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willReturn(null);
+        $configuration->method('getLogger')->willReturn($logger);
+
+        return $configuration;
     }
 
     private function expectStoredIdentity(User&MockObject $user, string $subject, string $issuer): void

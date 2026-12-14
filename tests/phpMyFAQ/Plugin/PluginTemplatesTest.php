@@ -9,6 +9,8 @@ use Monolog\Logger;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Twig\TwigWrapper;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
@@ -204,4 +206,45 @@ final class PluginTemplatesTest extends TestCase
         self::assertInstanceOf(\Twig\Environment::class, $environment);
         self::assertInstanceOf(\Twig\Loader\FilesystemLoader::class, $environment->getLoader());
     }
+
+    /**
+     * The check of the resource paths and the loader each resolve the directory. The directory is gone
+     * for the second look: realpath() of this namespace is replaced below (PHP prefers it to the global
+     * one) by a stand-in that answers "gone" from the second resolution of the directory on.
+     */
+    #[PreserveGlobalState(false)]
+    #[RunInSeparateProcess]
+    public function testADirectoryThatVanishesBetweenTheCheckAndTheLoaderIsSkippedAndLogged(): void
+    {
+        $plugin = $this->plugin('Racing');
+        RealpathVanishing::$directory = (string) realpath($plugin->templatePaths[0]);
+        RealpathVanishing::$resolutions = 0;
+
+        $this->templates->addTo($this->twig, ['Racing' => $plugin]);
+
+        self::assertSame(2, RealpathVanishing::$resolutions);
+        self::assertTrue($this->log->hasWarningThatContains('is not inside the plugin directory'));
+        $this->expectException(\phpMyFAQ\Core\Exception::class);
+        $this->twig->loadTemplate('@plugin_racing/hello.twig');
+    }
+}
+
+/**
+ * Which directory realpath() stops finding, and how often it was asked for it.
+ */
+final class RealpathVanishing
+{
+    public static ?string $directory = null;
+
+    public static int $resolutions = 0;
+}
+
+function realpath(string $path): string|false
+{
+    $resolved = \realpath($path);
+    if ($resolved === false || $resolved !== RealpathVanishing::$directory) {
+        return $resolved;
+    }
+
+    return ++RealpathVanishing::$resolutions >= 2 ? false : $resolved;
 }

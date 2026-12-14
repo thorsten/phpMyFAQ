@@ -386,4 +386,66 @@ class ErrorTest extends TestCase
 
         $this->assertSame(500, http_response_code());
     }
+
+    /**
+     * The template engine may itself be the cause of the fatal error. The error page is rendered from a
+     * template directory that has gone missing for the request, and the fixed minimal page is sent instead.
+     */
+    #[PreserveGlobalState(false)]
+    #[RunInSeparateProcess]
+    public function testExceptionHandlerFallsBackToTheFixedPageWhenTheErrorTemplateCannotBeRendered(): void
+    {
+        ini_set('log_errors', '0');
+        $this->setDebugMode(false);
+
+        // Load every class involved first: no file may be included while the wrapper is in place.
+        ob_start();
+        Error::exceptionHandler(new Exception('Warm-up', 500));
+        ob_end_clean();
+        clearstatcache();
+
+        MissingErrorTemplatesWrapper::$hiddenPath = PMF_ROOT_DIR . '/assets/templates/error';
+        stream_wrapper_unregister('file');
+        stream_wrapper_register('file', MissingErrorTemplatesWrapper::class);
+        try {
+            ob_start();
+            Error::exceptionHandler(new Exception('Template engine is down', 500));
+            $output = (string) ob_get_clean();
+        } finally {
+            stream_wrapper_restore('file');
+        }
+
+        $this->assertSame(500, http_response_code());
+        $this->assertStringContainsString('<h1>phpMyFAQ</h1><p>An internal error occurred.</p>', $output);
+        $this->assertStringNotContainsString('Service Unavailable', $output);
+    }
+}
+
+/**
+ * Stand-in for the file stream wrapper that denies the existence of one directory.
+ */
+final class MissingErrorTemplatesWrapper
+{
+    public static string $hiddenPath = '';
+
+    /** @var resource|null */
+    public $context;
+
+    /**
+     * @return array<int|string, int>|false
+     */
+    public function url_stat(string $path, int $flags): array|false
+    {
+        if (str_starts_with($path, self::$hiddenPath)) {
+            return false;
+        }
+
+        stream_wrapper_restore('file');
+        try {
+            return $flags & STREAM_URL_STAT_LINK ? @lstat($path) : @stat($path);
+        } finally {
+            stream_wrapper_unregister('file');
+            stream_wrapper_register('file', self::class);
+        }
+    }
 }

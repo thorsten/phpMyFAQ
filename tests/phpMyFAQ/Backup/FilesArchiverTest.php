@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Backup;
 
+use phpMyFAQ\Configuration;
 use phpMyFAQ\Storage\FilesystemStorage;
+use phpMyFAQ\Storage\StorageInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -14,8 +16,8 @@ use ZipArchive;
 
 #[CoversClass(FilesArchiver::class)]
 #[UsesClass(BackupPart::class)]
-#[UsesClass(FilesArchive::class)]
 #[UsesClass(BackupException::class)]
+#[CoversClass(FilesArchive::class)]
 #[UsesClass(FilesystemStorage::class)]
 final class FilesArchiverTest extends TestCase
 {
@@ -382,5 +384,159 @@ final class FilesArchiverTest extends TestCase
         }
 
         $this->assertSame('outside', file_get_contents($this->root . '/outside/logo.png'));
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function configurationWith(array $settings): Configuration
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willReturnCallback(static fn(string $key): mixed => $settings[$key] ?? null);
+
+        return $configuration;
+    }
+
+    /** @return list<string> */
+    private function entriesOf(string $archive): array
+    {
+        $zip = new ZipArchive();
+        $zip->open($archive);
+        $names = array_map(fn(int $index): string => (string) $zip->getNameIndex($index), range(0, $zip->numFiles - 1));
+        $zip->close();
+
+        return $names;
+    }
+
+    public function testAnInstallationOnTheFilesystemArchivesItsStorageRootToo(): void
+    {
+        mkdir($this->root . '/storage-files/my-backups/set', recursive: true);
+        file_put_contents($this->root . '/storage-files/doc.txt', 'doc');
+        file_put_contents($this->root . '/storage-files/my-backups/set/database.sql.gz', 'old backup');
+        $configuration = $this->configurationWith([
+            'storage.type' => 'filesystem',
+            'storage.filesystem.root' => $this->root . '/storage-files',
+            'storage.backup.type' => ' Filesystem ',
+            'storage.backup.filesystem.root' => $this->root . '/storage-files/my-backups',
+        ]);
+        $archive = $this->root . '/files.zip';
+
+        FilesArchiver::forInstallation($configuration, new FilesystemStorage($this->root . '/objects'))->create($archive);
+
+        $names = $this->entriesOf($archive);
+        $this->assertContains('attachments/', $names);
+        $this->assertContains('images/', $names);
+        $this->assertContains('storage-root/', $names);
+        $this->assertContains('storage-root/doc.txt', $names);
+        $this->assertNotContains('storage-root/my-backups/set/database.sql.gz', $names);
+        $this->assertNotContains('storage/', $names);
+    }
+
+    public function testAnInstallationWithObjectStorageArchivesTheObjectsInsteadOfAStorageRoot(): void
+    {
+        $objects = new FilesystemStorage($this->root . '/objects');
+        $objects->put('1/object.txt', 'object');
+        $configuration = $this->configurationWith([
+            'storage.type' => 's3',
+            'storage.filesystem.root' => $this->root . '/storage-files',
+        ]);
+        $archive = $this->root . '/files.zip';
+
+        FilesArchiver::forInstallation($configuration, $objects)->create($archive);
+
+        $names = $this->entriesOf($archive);
+        $this->assertContains('storage/1/object.txt', $names);
+        $this->assertNotContains('storage-root/', $names);
+    }
+
+    public function testAnObjectThatDisappearsBeforeTheArchiveIsClosedFailsTheBackup(): void
+    {
+        $archive = $this->root . '/files.zip';
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('list')->willReturn(['a.txt', 'b.txt']);
+        $storage
+            ->method('readStream')
+            ->willReturnCallback(static function (string $path) use ($archive) {
+                if ($path === 'b.txt') {
+                    // The first copy is added to the archive but read only when the archive is closed.
+                    unlink($archive . '.work/0');
+                }
+
+                $stream = fopen('php://memory', 'rb+');
+                fwrite($stream, 'object');
+                rewind($stream);
+
+                return $stream;
+            });
+
+        // ZipArchive::close() warns about the vanished copy and then fails.
+        set_error_handler(static fn(): bool => true);
+        try {
+            new FilesArchiver([], $storage)->create($archive);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString($archive . ' cannot be written.', $exception->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertDirectoryDoesNotExist($archive . '.work');
+    }
+
+    public function testAnArchiveThatCannotBeCreatedAtTheTargetIsReported(): void
+    {
+        $this->expectException(BackupException::class);
+        $this->expectExceptionMessage($this->root . '/images cannot be created.');
+        $this->archiver()->create($this->root . '/images');
+    }
+
+    public function testAnEntryThatCannotBeReadIsReportedAndNothingIsWritten(): void
+    {
+        $archive = $this->root . '/encrypted.zip';
+        $zip = new ZipArchive();
+        $zip->open($archive, ZipArchive::CREATE);
+        $zip->addFromString('images/secret.png', 'secret');
+        $zip->setEncryptionName('images/secret.png', ZipArchive::EM_AES_256, 'password');
+        $zip->close();
+
+        try {
+            $this->archiver()->extract($archive);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('the entry images/secret.png cannot be read.', $exception->getMessage());
+        }
+
+        $this->assertFileDoesNotExist($this->root . '/images/secret.png');
+    }
+
+    public function testAFileThatCannotBeWrittenIsReported(): void
+    {
+        $archive = $this->root . '/files.zip';
+        $zip = new ZipArchive();
+        $zip->open($archive, ZipArchive::CREATE);
+        $zip->addFromString('images/folder', 'file');
+        $zip->close();
+        mkdir($this->root . '/images/folder');
+
+        // fopen() warns about the directory; the archiver reports it as a failed backup part.
+        set_error_handler(static fn(): bool => true);
+        try {
+            $this->archiver()->extract($archive);
+            $this->fail('Expected a BackupException.');
+        } catch (BackupException $exception) {
+            $this->assertStringContainsString('images/folder cannot be written.', $exception->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    public function testObjectsThatAreLeftOutByDesignAreNotReported(): void
+    {
+        $storage = new FilesystemStorage($this->root . '/objects');
+        $storage->put('.hidden', 'x');
+        $archive = $this->root . '/files.zip';
+
+        $this->assertSame([], $this->archiver()->create($archive)->skipped);
+        $this->assertNotContains('storage/.hidden', $this->entriesOf($archive));
     }
 }

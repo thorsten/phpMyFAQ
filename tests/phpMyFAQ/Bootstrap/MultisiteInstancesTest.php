@@ -77,4 +77,42 @@ final class MultisiteInstancesTest extends TestCase
     {
         $this->assertSame([], new MultisiteInstances($this->multisiteDirectory . '/missing')->configDirectories());
     }
+
+    public function testConfigDirectoriesAreEmptyWhenTheMultisiteDirectoryCannotBeRead(): void
+    {
+        // A directory that exists but cannot be opened, as one without read permission.
+        stream_wrapper_register('pmf-unreadable', UnreadableDirectoryWrapper::class);
+        set_error_handler(static fn(): bool => true);
+        try {
+            $instances = new MultisiteInstances('pmf-unreadable://multisite');
+
+            $this->assertSame([], $instances->configDirectories());
+            $this->assertFalse($instances->exist());
+        } finally {
+            restore_error_handler();
+            stream_wrapper_unregister('pmf-unreadable');
+        }
+    }
+}
+
+/**
+ * Stream wrapper whose every path is a directory that refuses to be opened.
+ */
+final class UnreadableDirectoryWrapper
+{
+    /** @var resource|null */
+    public $context;
+
+    /**
+     * @return array<string, int>
+     */
+    public function url_stat(string $path, int $flags): array
+    {
+        return ['mode' => 0o040000 | 0o755];
+    }
+
+    public function dir_opendir(string $path, int $options): bool
+    {
+        return false;
+    }
 }

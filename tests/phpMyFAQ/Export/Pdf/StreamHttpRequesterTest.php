@@ -2,9 +2,13 @@
 
 namespace phpMyFAQ\Export\Pdf;
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
+#[CoversClass(StreamHttpRequester::class)]
+#[UsesNamespace('phpMyFAQ')]
 final class StreamHttpRequesterTest extends TestCase
 {
     public function testRequestReturnsZeroStatusAndFalseBodyWhenTheHostCannotBeResolved(): void
@@ -136,5 +140,82 @@ final class StreamHttpRequesterTest extends TestCase
         self::assertNull($method->invoke($requester, '203.0.113.10/image.png'));
         // parse_url() fails on an empty host.
         self::assertNull($method->invoke($requester, 'http:///image.png'));
+    }
+
+    public function testRequestFetchesTheVettedLiteralAddressWithTheOriginalHostHeader(): void
+    {
+        // The http stream wrapper is replaced by a recording stand-in, so nothing leaves the process.
+        RecordingHttpWrapper::$body = 'image-bytes';
+        RecordingHttpWrapper::$openedUrl = null;
+        RecordingHttpWrapper::$options = [];
+
+        stream_wrapper_unregister('http');
+        stream_wrapper_register('http', RecordingHttpWrapper::class);
+        try {
+            [$statusCode, $headers, $body] = new StreamHttpRequester()->request('http://203.0.113.10:8080/a/b.png?x=1');
+        } finally {
+            stream_wrapper_restore('http');
+        }
+
+        self::assertSame('http://203.0.113.10:8080/a/b.png?x=1', RecordingHttpWrapper::$openedUrl);
+        self::assertSame('image-bytes', $body);
+        self::assertSame(0, $statusCode);
+        self::assertSame([], $headers);
+        self::assertFalse(RecordingHttpWrapper::$options['http']['follow_location']);
+        self::assertTrue(RecordingHttpWrapper::$options['http']['ignore_errors']);
+        self::assertSame(10, RecordingHttpWrapper::$options['http']['timeout']);
+        self::assertSame('Host: 203.0.113.10:8080', RecordingHttpWrapper::$options['http']['header']);
+        self::assertTrue(RecordingHttpWrapper::$options['ssl']['verify_peer']);
+        self::assertTrue(RecordingHttpWrapper::$options['ssl']['verify_peer_name']);
+        self::assertSame('203.0.113.10', RecordingHttpWrapper::$options['ssl']['peer_name']);
+    }
+}
+
+/**
+ * Stand-in for the http stream wrapper that records what the requester asked for.
+ */
+final class RecordingHttpWrapper
+{
+    public static string $body = '';
+
+    public static ?string $openedUrl = null;
+
+    /** @var array<string, array<string, mixed>> */
+    public static array $options = [];
+
+    /** @var resource|null */
+    public $context;
+
+    private int $position = 0;
+
+    public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
+    {
+        self::$openedUrl = $path;
+        /** @var array<string, array<string, mixed>> $contextOptions */
+        $contextOptions = stream_context_get_options($this->context);
+        self::$options = $contextOptions;
+
+        return true;
+    }
+
+    public function stream_read(int $count): string
+    {
+        $chunk = substr(self::$body, $this->position, $count);
+        $this->position += strlen($chunk);
+
+        return $chunk;
+    }
+
+    public function stream_eof(): bool
+    {
+        return $this->position >= strlen(self::$body);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function stream_stat(): array
+    {
+        return [];
     }
 }
