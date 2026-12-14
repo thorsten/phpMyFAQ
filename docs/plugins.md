@@ -23,22 +23,33 @@ php bin/console phpmyfaq:plugin:install ReadingTime
 php bin/console phpmyfaq:plugin:activate ReadingTime
 ```
 
-**Docker images.** The plugin directory `/var/www/html/content/plugins` of the official images holds
-the bundled plugins and is not a volume in `docker-compose.prod.yml`. A plugin you copy into a
-running container is lost when the container is recreated, for example on an update of the image.
-Its row in the database stays, so the plugin page then lists it as "files missing". To keep a plugin,
-add it to the image or mount it:
+**Docker images.** In `docker-compose.prod.yml` the plugin directory
+`/var/www/html/content/plugins` is the volume `phpmyfaq_plugins`, so a plugin you copy into it
+survives the recreation of the container. Copy the plugin directory into the running container and
+give it to the user of the web server; uninstalling the plugin on the plugin page deletes the
+files, and that needs write access:
 
-- Build a derived image that copies the plugin directory to
-  `/var/www/html/content/plugins/<Name>`, owned by `www-data`. After an uninstallation the plugin
-  is back on the next recreation, as "available".
-- Or mount only the directory of the plugin, for example
-  `./plugins/FaqBadges:/var/www/html/content/plugins/FaqBadges`, and make its files readable for
-  `www-data`. Do not mount the whole `content/plugins` directory: that hides the bundled plugins
-  and the `.htaccess` and `web.config` files the image ships in it. Uninstalling a mounted plugin
-  deletes the files of a writable mount on the host too, and it cannot remove the mount point
-  itself: the uninstallation reports the directory as left over. Remove the mount from your
-  Compose file afterwards.
+```bash
+docker cp ./FaqBadges phpmyfaq-apache:/var/www/html/content/plugins/FaqBadges
+docker exec phpmyfaq-apache chown -R www-data:www-data /var/www/html/content/plugins/FaqBadges
+```
+
+Docker fills the new, empty volume once, with the bundled plugins and the `.htaccess` and
+`web.config` files of the image. A newer image does not replace them: the volume keeps the bundled
+plugins of the image that created it. To take the bundled plugins of a newer image, copy them into
+the volume (`docker volume ls` shows its exact name) and then update every installed one of them
+on the plugin page or with `phpmyfaq:plugin:update`:
+
+```bash
+docker run --rm --entrypoint sh -v phpmyfaq_phpmyfaq_plugins:/target \
+  ghcr.io/thorsten/phpmyfaq:<version> -c 'cp -a /var/www/html/content/plugins/. /target/'
+```
+
+Without the volume, for example with a plain `docker run` that does not mount it, a plugin you copy
+into the container is lost when the container is recreated. Its row in the database stays, so the
+plugin page then lists it as "files missing". Do not bind-mount a host directory over the whole
+`content/plugins` directory: unlike a named volume it is not filled from the image, so it hides the
+bundled plugins and the `.htaccess` and `web.config` files the image ships there.
 
 ### 14.1.1 States
 

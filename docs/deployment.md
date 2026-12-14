@@ -43,6 +43,7 @@ The application writes only below `content/`. These directories are volumes in t
 | `/var/www/html/content/core/logs`        | application logs                                    |
 | `/var/www/html/content/user/attachments` | uploaded attachments                                |
 | `/var/www/html/content/user/images`      | uploaded images                                     |
+| `/var/www/html/content/plugins`          | plugins: the bundled ones and those you install     |
 
 `content/core/exports` (generated exports, sent by e-mail), `content/core/locks` (lock and throttle files of the
 background job runners), and `content/core/upgrades` (the updater's working directory) are also writable but
@@ -50,10 +51,11 @@ transient, so they are not volumes. Backups are stored in `content/core/data/bac
 runs the server as `www-data`; the entrypoint starts as root only to prepare the volumes and then drops
 privileges. The Apache image keeps Apache's usual root master process with `www-data` workers.
 
-`content/plugins` is not a volume: it holds the plugins bundled with the image. A plugin copied into a running
-container is gone when the container is recreated, and the plugin page then lists it as "files missing". Add your
-plugins to a derived image or mount each plugin directory on its own, see
-[Installing and managing plugins](plugins.md#141-installing-and-managing-plugins).
+`content/plugins` is a volume, so that a plugin you copy into it survives the recreation of the container. Docker
+fills the new, empty volume with the plugins bundled with the image, once. A later image does not replace them:
+the volume keeps the bundled plugins of the image that created it until you copy the newer ones yourself, see
+[Installing and managing plugins](plugins.md#141-installing-and-managing-plugins). phpMyFAQ writes to this
+directory only when it uninstalls a plugin; the entrypoint does not change the owner of the files.
 
 ## Prerequisites
 
@@ -224,7 +226,7 @@ tag, which removes the published port of the Apache container, needs Docker Comp
 
 ## Backup and Restore
 
-Back up the database and the five `phpmyfaq_*` volumes together. Stopping the web container first gives
+Back up the database and the six `phpmyfaq_*` volumes together. Stopping the web container first gives
 a consistent snapshot.
 
 ```bash
@@ -240,7 +242,7 @@ docker exec phpmyfaq-mariadb sh -c 'mariadb-dump -u"$MARIADB_USER" -p"$MARIADB_P
   | gzip > "$BACKUP_DIR/db_$DATE.sql.gz"
 
 # Volumes (names are prefixed with the compose project name, "phpmyfaq" by default)
-for volume in config data logs attachments images; do
+for volume in config data logs attachments images plugins; do
   docker run --rm -v "phpmyfaq_phpmyfaq_${volume}:/data:ro" -v "$BACKUP_DIR:/backup" alpine \
     tar czf "/backup/${volume}_$DATE.tar.gz" -C /data .
 done
@@ -329,6 +331,7 @@ docker run -d --name phpmyfaq -p 80:80 \
   -v phpmyfaq_logs:/var/www/html/content/core/logs \
   -v phpmyfaq_attachments:/var/www/html/content/user/attachments \
   -v phpmyfaq_images:/var/www/html/content/user/images \
+  -v phpmyfaq_plugins:/var/www/html/content/plugins \
   ghcr.io/thorsten/phpmyfaq:4.2.1
 ```
 

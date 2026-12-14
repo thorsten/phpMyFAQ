@@ -14,6 +14,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - added domain events for FAQs, workflow transitions, categories, open questions, comments, news, custom pages, users and search that plugins can subscribe to (Thorsten)
 - added the plugin API v2 with a `plugin.json` manifest, install, activate, deactivate, update and uninstall in the administration and on the command line, file integrity checks, plugin settings, permissions, routes, admin navigation, console commands, scheduled tasks and a plugin generator; the plugin system is no longer experimental (Thorsten)
 - changed plugin management to super admins only (Thorsten)
+- added the volume `phpmyfaq_plugins` for `content/plugins` to `docker-compose.prod.yml`, so installed plugins survive the recreation of the container (Thorsten)
 - changed the web server configurations to deny every request below `content/plugins/`; plugin assets are served below `/plugin/<slug>/assets/`, own nginx, Caddy, Apache or IIS configurations need the new rules, see docs/plugins.md (Thorsten)
 - breaking change: plugins written for phpMyFAQ 4.0 to 4.2 (plugin API v1) are no longer loaded until they are migrated, see "Migrating a plugin from API v1" in docs/plugins.md (Thorsten)
 - breaking change: removed the event `scheduler.register_tasks` and the class `RegisterTasksEvent`; plugins register scheduled tasks through the plugin registrar (Thorsten)

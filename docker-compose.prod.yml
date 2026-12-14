@@ -70,6 +70,7 @@ services:
       - phpmyfaq_logs:/var/www/html/content/core/logs
       - phpmyfaq_attachments:/var/www/html/content/user/attachments
       - phpmyfaq_images:/var/www/html/content/user/images
+      - phpmyfaq_plugins:/var/www/html/content/plugins
     ports:
       # Plain HTTP; terminate TLS in a reverse proxy (see docs/deployment.md)
       - '${PMF_HTTP_PORT:-80}:80'
@@ -101,6 +102,7 @@ services:
       - phpmyfaq_logs:/var/www/html/content/core/logs
       - phpmyfaq_attachments:/var/www/html/content/user/attachments
       - phpmyfaq_images:/var/www/html/content/user/images
+      - phpmyfaq_plugins:/var/www/html/content/plugins
       - caddy_data:/data
       - caddy_config:/config
     ports:
@@ -270,6 +272,9 @@ volumes:
   phpmyfaq_logs:
   phpmyfaq_attachments:
   phpmyfaq_images:
+  # Plugins: the bundled ones of the image that created the volume, and your own
+  # (see "Installing and managing plugins" in docs/plugins.md)
+  phpmyfaq_plugins:
   # FrankenPHP: certificates and Caddy state
   caddy_data:
   caddy_config:
