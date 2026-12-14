@@ -30,18 +30,23 @@ final class PluginCreateCommandTest extends TestCase
 {
     private string $pluginDirectory;
 
+    /** Stands in for the plugin directory of the installation; created and removed by this test. */
+    private string $installedRoot;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->pluginDirectory = sys_get_temp_dir() . '/pmf-plugin-create-' . bin2hex(random_bytes(6));
         mkdir($this->pluginDirectory, 0o777, true);
+        $this->installedRoot = $this->pluginDirectory . '-installed';
+        mkdir($this->installedRoot, 0o777, true);
     }
 
     protected function tearDown(): void
     {
         $outside = $this->pluginDirectory . '-outside';
         $filesystem = new Filesystem();
-        $filesystem->remove([$this->pluginDirectory, $outside, $this->pluginDirectory . '-link']);
+        $filesystem->remove([$this->pluginDirectory, $this->installedRoot, $outside, $this->pluginDirectory . '-link']);
         parent::tearDown();
     }
 
@@ -214,7 +219,7 @@ final class PluginCreateCommandTest extends TestCase
     {
         symlink($this->pluginDirectory, $this->pluginDirectory . '-link');
 
-        $command = new PluginCreateCommand(new Filesystem());
+        $command = new PluginCreateCommand(new Filesystem(), $this->installedRoot);
         $exitCode = $command->run(
             new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory . '-link']),
             new BufferedOutput(),
@@ -230,7 +235,7 @@ final class PluginCreateCommandTest extends TestCase
     /** The plugin directory of this installation holds the bundled plugins; its names are taken, wherever --dir points. */
     public function testItRefusesTheNameOfAPluginOfThisInstallation(): void
     {
-        $installed = PMF_CONTENT_DIR . '/plugins/Collides';
+        $installed = $this->installedRoot . '/Collides';
         mkdir($installed, 0o777, true);
 
         try {
@@ -373,7 +378,7 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem)->run(
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
             new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
             $output,
         );
@@ -400,7 +405,7 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem)->run(
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
             new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
             $output,
         );
@@ -421,7 +426,7 @@ final class PluginCreateCommandTest extends TestCase
         };
 
         $output = new BufferedOutput();
-        $exitCode = new PluginCreateCommand($filesystem)->run(
+        $exitCode = new PluginCreateCommand($filesystem, $this->installedRoot)->run(
             new ArrayInput(['name' => 'FaqBadges', '--dir' => $this->pluginDirectory]),
             $output,
         );
@@ -492,7 +497,7 @@ final class PluginCreateCommandTest extends TestCase
     public function testAnInstalledPluginRootThatCannotBeReadEndsAsFailureAndWritesNothing(bool $withErrorHandler): void
     {
         $this->skipAsRoot();
-        $installed = PMF_CONTENT_DIR . '/plugins';
+        $installed = $this->installedRoot;
         chmod($installed, 0o300);
 
         try {
@@ -509,7 +514,7 @@ final class PluginCreateCommandTest extends TestCase
     /** A fresh checkout has no plugin root of the installation yet: nothing there can collide. */
     public function testAMissingInstalledPluginRootIsNoError(): void
     {
-        $installed = PMF_CONTENT_DIR . '/plugins';
+        $installed = $this->installedRoot;
         $moved = $installed . '-moved';
         rename($installed, $moved);
 
@@ -525,7 +530,7 @@ final class PluginCreateCommandTest extends TestCase
     public function testMkdirReportsTheReasonAndAnExistingEntryAsAlreadyExisting(): void
     {
         $mkdir = new ReflectionMethod(PluginCreateCommand::class, 'createDirectory');
-        $command = new PluginCreateCommand(new Filesystem());
+        $command = new PluginCreateCommand(new Filesystem(), $this->installedRoot);
         file_put_contents($this->pluginDirectory . '/file', 'x');
 
         $this->assertMessage('already exists', fn() => $mkdir->invoke($command, $this->pluginDirectory));
@@ -561,7 +566,7 @@ final class PluginCreateCommandTest extends TestCase
      */
     private function create(string $name, array $options = []): array
     {
-        $command = new PluginCreateCommand(new Filesystem());
+        $command = new PluginCreateCommand(new Filesystem(), $this->installedRoot);
         $output = new BufferedOutput();
         $exitCode = $command->run(
             new ArrayInput(['name' => $name, '--dir' => $this->pluginDirectory, ...$options]),

@@ -45,6 +45,7 @@ final class PluginCreateCommand extends Command
 {
     public function __construct(
         private readonly Filesystem $filesystem,
+        private readonly ?string $installedPluginRoot = null,
     ) {
         parent::__construct();
     }
@@ -135,6 +136,19 @@ final class PluginCreateCommand extends Command
     }
 
     /**
+     * The plugin directory of this installation: the one given to the constructor, else
+     * content/plugins, or an empty string before the content directory is known.
+     */
+    private function installedPluginRoot(): string
+    {
+        if ($this->installedPluginRoot !== null) {
+            return $this->installedPluginRoot;
+        }
+
+        return defined('PMF_CONTENT_DIR') ? PMF_CONTENT_DIR . '/plugins' : '';
+    }
+
+    /**
      * The real path of the directory the plugin goes into, or null when there is none. A symbolic
      * link given as --dir is followed: the caller chose that directory.
      */
@@ -143,7 +157,7 @@ final class PluginCreateCommand extends Command
         /** @var mixed $directory */
         $directory = $input->getOption('dir');
         if (!is_string($directory) || $directory === '') {
-            $directory = defined('PMF_CONTENT_DIR') ? PMF_CONTENT_DIR . '/plugins' : '';
+            $directory = $this->installedPluginRoot();
         }
 
         $real = is_dir($directory) ? realpath($directory) : false;
@@ -160,7 +174,7 @@ final class PluginCreateCommand extends Command
     private function existingEntry(string $name, string $pluginDirectory): ?string
     {
         $directories = [$pluginDirectory];
-        $installed = defined('PMF_CONTENT_DIR') ? realpath(PMF_CONTENT_DIR . '/plugins') : false;
+        $installed = realpath($this->installedPluginRoot());
         if ($installed !== false && $installed !== $pluginDirectory) {
             $directories[] = $installed;
         }
