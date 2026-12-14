@@ -826,6 +826,12 @@ does not load it; the plugin page lists it as "needs migration".
 4. Install and activate the plugin. Values of a v1 configuration class were never stored, so there
    is no data to convert.
 
+A file of the v1 plugin that the new version no longer lists in `plugin.json` has to be removed
+before the plugin can be installed: the integrity check refuses every file it does not list. The
+update to 4.3 removes the one such file of the bundled `ReadingTime`,
+`ReadingTimePluginConfiguration.php`, when it is unchanged; an edited copy stays and the update logs
+a warning that names it.
+
 What becomes of each part of a v1 plugin:
 
 | v1                                                              | v2                                                                                                                                                                                                                                           |

@@ -123,6 +123,27 @@ class OperationRecorder
     }
 
     /**
+     * Records the removal of a file that a bundled plugin no longer has, if it is unchanged.
+     *
+     * @param list<string> $releasedHashes SHA-256 hashes (hex) of every released version of the file
+     */
+    public function deleteObsoletePluginFile(
+        string $pluginRoot,
+        string $plugin,
+        string $file,
+        array $releasedHashes,
+    ): self {
+        $this->operations[] = new ObsoletePluginFileDeleteOperation(
+            $this->configuration->getLogger(),
+            $pluginRoot,
+            $plugin,
+            $file,
+            $releasedHashes,
+        );
+        return $this;
+    }
+
+    /**
      * Records a permission grant operation. A right that already exists is left as it is,
      * so the operation is safe to re-run.
      */

@@ -522,6 +522,26 @@ class Migration430DevTest extends TestCase
         }
     }
 
+    public function testUpRemovesTheApiV1ConfigurationFileOfReadingTimeWhenItIsTheShippedOne(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $removals = array_values($recorder->getOperationsByType('obsolete_file_delete'));
+        $this->assertCount(1, $removals);
+        $this->assertSame(
+            PMF_CONTENT_DIR . '/plugins/ReadingTime/ReadingTimePluginConfiguration.php',
+            $removals[0]->toArray()['path'],
+        );
+        $this->assertContains(
+            hash_file(
+                'sha256',
+                __DIR__ . '/../../../../fixtures/obsolete-plugin-files/ReadingTimePluginConfiguration.php',
+            ),
+            $removals[0]->toArray()['releasedHashes'],
+        );
+    }
+
     public function testUpCreatesThePluginRegistryWhenItIsMissing(): void
     {
         $this->configuration->getDb()->query('DROP TABLE faqplugins');

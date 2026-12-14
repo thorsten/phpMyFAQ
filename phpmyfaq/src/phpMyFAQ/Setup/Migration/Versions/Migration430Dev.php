@@ -26,6 +26,15 @@ use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
 
 readonly class Migration430Dev extends AbstractMigration
 {
+    /**
+     * SHA-256 of every version of ReadingTimePluginConfiguration.php that a release shipped: 4.1.0-RC, and
+     * 4.1.0-RC.2 up to 4.2. Plugin API v2 dropped the file.
+     */
+    private const array READING_TIME_CONFIGURATION_HASHES = [
+        '13b2de5ce290f9a1b31e795a1505a88a9a1799353ce402a7394bb9b003c282ba',
+        'e1ee2548d5e0951e8e99a6d3ee1136bcfbb00534289e87b1bb94e45444be9d27',
+    ];
+
     public function getVersion(): string
     {
         return '4.3.0-dev';
@@ -73,6 +82,25 @@ readonly class Migration430Dev extends AbstractMigration
         $this->replaceSessionTracking($recorder);
         $this->addFaqTemplates($recorder);
         $this->addPluginRegistry($recorder);
+        $this->removeObsoletePluginFiles($recorder);
+    }
+
+    /**
+     * The integrity check refuses a plugin directory with a file plugin.json does not list, and the updater
+     * removes no file: the API v1 file of the bundled ReadingTime goes here, but only when it is unchanged.
+     */
+    private function removeObsoletePluginFiles(OperationRecorder $recorder): void
+    {
+        if (!defined('PMF_CONTENT_DIR')) {
+            return;
+        }
+
+        $recorder->deleteObsoletePluginFile(
+            PMF_CONTENT_DIR . '/plugins',
+            'ReadingTime',
+            'ReadingTimePluginConfiguration.php',
+            self::READING_TIME_CONFIGURATION_HASHES,
+        );
     }
 
     /**
