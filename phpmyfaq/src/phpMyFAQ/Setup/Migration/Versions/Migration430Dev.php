@@ -47,7 +47,7 @@ readonly class Migration430Dev extends AbstractMigration
 
     public function getDescription(): string
     {
-        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking; FAQ templates; plugin registry';
+        return 'Job queue failure, priority and scheduler tracking; remember-me token rotation columns; content gap analytics schema; daily visit counter replacing the per-session visitor tracking; FAQ templates; plugin registry; news merged into custom pages';
     }
 
     /**
@@ -84,6 +84,59 @@ readonly class Migration430Dev extends AbstractMigration
         $this->addPluginRegistry($recorder);
         $this->addPluginRights($recorder);
         $this->removeObsoletePluginFiles($recorder);
+        $this->mergeNewsIntoPages($recorder);
+    }
+
+    /**
+     * News become pages of the type "news" (#4911). This step only adds and copies: the news rights and
+     * the faqnews table are removed by a later step. Every part is guarded, so the migration stays safe
+     * to re-run, and the news rights are named as strings because the enum case is removed with the module.
+     */
+    private function mergeNewsIntoPages(OperationRecorder $recorder): void
+    {
+        foreach ([
+            'page_type' => $this->varcharType(10) . " NOT NULL DEFAULT 'page'",
+            'published' => $this->timestampType(withDefault: false) . ' NULL',
+            'expires' => $this->timestampType(withDefault: false) . ' NULL',
+            'link' => $this->varcharType(255) . ' NULL',
+            'link_title' => $this->varcharType(255) . ' NULL',
+            'link_target' => $this->varcharType(255) . ' NULL',
+            'allow_comments' => ($this->isPostgreSql() ? 'SMALLINT' : $this->booleanType()) . ' NOT NULL DEFAULT 0',
+            'legacy_news_id' => $this->integerType() . ' NULL',
+        ] as $column => $type) {
+            if ($this->columnExists('faqcustompages', $column)) {
+                continue;
+            }
+
+            $recorder->addSql(
+                $this->addColumn('faqcustompages', $column, $type),
+                sprintf('Add %s column to faqcustompages', $column),
+            );
+        }
+
+        if (!$this->hasIndex('faqcustompages', 'idx_custompages_type')) {
+            $recorder->addSql(
+                $this->createIndex('faqcustompages', 'idx_custompages_type', ['page_type', 'lang']),
+                'Add the page type index to faqcustompages',
+            );
+        }
+
+        if (!$this->tableExists('faqnews', 'id')) {
+            return;
+        }
+
+        $recorder->convertNewsToPages();
+
+        foreach ([
+            PermissionType::PAGE_ADD->value => ['addnews', 'Right to add custom pages'],
+            PermissionType::PAGE_EDIT->value => ['editnews', 'Right to edit custom pages'],
+            PermissionType::PAGE_DELETE->value => ['delnews', 'Right to delete custom pages'],
+        ] as $pageRight => [$newsRight, $description]) {
+            $recorder->backfillPermission($pageRight, $description, mirrorFrom: $newsRight);
+        }
+
+        $recorder->renameScope('news.read', 'page.read');
+        $recorder->renameScope('news.write', 'page.write');
     }
 
     /**

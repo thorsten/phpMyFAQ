@@ -245,4 +245,123 @@ final class MigrationVersionsDialectsTest extends TestCase
         $this->assertCount(1, $probes);
         $this->assertStringContainsString('pmf_faqscheduler_tasks', $probes[0]);
     }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function pageTypeColumnProvider(): iterable
+    {
+        yield 'mysql' => [
+            'pdo_mysql',
+            [
+                "ALTER TABLE pmf_faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN published TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN expires TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_title VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_target VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN allow_comments TINYINT(1) NOT NULL DEFAULT 0',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN legacy_news_id INT NULL',
+                'CREATE INDEX idx_custompages_type ON pmf_faqcustompages (page_type, lang)',
+            ],
+        ];
+        yield 'mysqli' => [
+            'mysqli',
+            [
+                "ALTER TABLE pmf_faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN published TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN expires TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_title VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_target VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN allow_comments TINYINT(1) NOT NULL DEFAULT 0',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN legacy_news_id INT NULL',
+                'CREATE INDEX idx_custompages_type ON pmf_faqcustompages (page_type, lang)',
+            ],
+        ];
+        yield 'pgsql' => [
+            'pdo_pgsql',
+            [
+                "ALTER TABLE pmf_faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN published TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN expires TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_title VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_target VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN allow_comments SMALLINT NOT NULL DEFAULT 0',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN legacy_news_id INTEGER NULL',
+                'CREATE INDEX IF NOT EXISTS idx_custompages_type_pmf_ ON pmf_faqcustompages (page_type, lang)',
+            ],
+        ];
+        yield 'sqlite' => [
+            'pdo_sqlite',
+            [
+                "ALTER TABLE pmf_faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN published TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN expires TIMESTAMP NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_title VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN link_target VARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN allow_comments INTEGER NOT NULL DEFAULT 0',
+                'ALTER TABLE pmf_faqcustompages ADD COLUMN legacy_news_id INTEGER NULL',
+                'CREATE INDEX IF NOT EXISTS idx_custompages_type_pmf_ ON pmf_faqcustompages (page_type, lang)',
+            ],
+        ];
+        yield 'sqlsrv' => [
+            'pdo_sqlsrv',
+            [
+                "ALTER TABLE pmf_faqcustompages ADD page_type NVARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE pmf_faqcustompages ADD published DATETIME NULL',
+                'ALTER TABLE pmf_faqcustompages ADD expires DATETIME NULL',
+                'ALTER TABLE pmf_faqcustompages ADD link NVARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD link_title NVARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD link_target NVARCHAR(255) NULL',
+                'ALTER TABLE pmf_faqcustompages ADD allow_comments TINYINT NOT NULL DEFAULT 0',
+                'ALTER TABLE pmf_faqcustompages ADD legacy_news_id INTEGER NULL',
+                "IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_custompages_type' AND object_id = OBJECT_ID('pmf_faqcustompages')) CREATE INDEX idx_custompages_type ON pmf_faqcustompages (page_type, lang)",
+            ],
+        ];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('pageTypeColumnProvider')]
+    public function testMigration430DevAddsThePageTypeColumnsOnEveryDialect(string $dialect, array $expected): void
+    {
+        new ReflectionProperty(Database::class, 'dbType')->setValue(null, $dialect);
+        Database::setTablePrefix('pmf_');
+
+        $driver = $this->createStub(DatabaseDriver::class);
+        $driver->method('escape')->willReturnArgument(0);
+        $driver->method('query')->willReturnArgument(0);
+        // Every table exists, but the pages table has none of the new columns and no index
+        $driver->method('numRows')->willReturnCallback(static fn(mixed $result): int => str_contains(
+            (string) $result,
+            'faqcustompages',
+        )
+                ? 0
+                : 1);
+        $driver
+            ->method('fetchObject')
+            ->willReturnCallback(static fn(mixed $result): object => (object) [
+                'idx_count' => str_contains((string) $result, 'faqcustompages') ? 0 : 1,
+            ]);
+
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($driver);
+        $configuration->method('get')->willReturn('set');
+
+        $recorder = new OperationRecorder($configuration);
+        new Migration430Dev($configuration)->up($recorder);
+
+        $queries = array_values(array_filter($recorder->getSqlQueries(), static fn(string $query): bool => str_contains(
+            $query,
+            'faqcustompages',
+        )));
+        $this->assertSame($expected, $queries);
+        foreach ($queries as $query) {
+            $this->assertStringNotContainsString('NULL NULL', $query);
+        }
+    }
 }
