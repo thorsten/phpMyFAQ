@@ -67,10 +67,13 @@ final class Migration430DevMysqlTest extends TestCase
         new Migration430Dev($configuration)->up($recorder);
 
         $queries = $recorder->getSqlQueries();
-        // The stub reports the news tables as existing, so their removal is recorded last
-        $this->assertCount(3, $queries);
+        // The stub reports the news tables and a news comment as existing, so their removal is recorded last
+        $this->assertCount(4, $queries);
         $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS faqscheduler_tasks (', $queries[0]);
-        $this->assertSame(['DROP TABLE faqnews', 'DROP TABLE faqcategory_news'], array_slice(array_values($queries), -2));
+        $this->assertSame(
+            ["DELETE FROM faqcomments WHERE type = 'news'", 'DROP TABLE faqnews', 'DROP TABLE faqcategory_news'],
+            array_slice(array_values($queries), -3),
+        );
         $this->assertCount(11, $recorder->getOperationsByType('config_add'));
     }
 

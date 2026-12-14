@@ -8,7 +8,9 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\TestDatabaseTrait;
+use phpMyFAQ\Setup\Migration\MigrationExecutor;
 use phpMyFAQ\Setup\Migration\MigrationInterface;
+use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\Setup\Migration\Operations\OperationInterface;
 use phpMyFAQ\Setup\Migration\Operations\NewsToPagesOperation;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
@@ -1013,6 +1015,157 @@ class Migration430DevTest extends TestCase
         foreach (['news_to_pages', 'permission_backfill', 'scope_rename'] as $type) {
             $this->assertSame([], $secondRun->getOperationsByType($type), $type);
         }
+    }
+
+    public function testUpDeletesTheNewsCommentsLeftAfterTheConversionAndBeforeTheNewsIsRemoved(): void
+    {
+        $this->createCurrentSchema();
+        $this->createCommentsTable();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+        $this->insertComment(1, 3, 'news');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $types = array_map(
+            static fn(OperationInterface $operation): string => $operation->getType(),
+            $recorder->getOperations(),
+        );
+        $conversion = array_search('news_to_pages', $types, strict: true);
+        $delete = $this->positionOfQuery($recorder, "DELETE FROM faqcomments WHERE type = 'news'");
+
+        $this->assertNotFalse($conversion);
+        $this->assertGreaterThan($conversion, $delete);
+        $this->assertLessThan($this->positionOfQuery($recorder, 'DELETE FROM faquser_right WHERE right_id = 101'), $delete);
+        $this->assertLessThan($this->positionOfQuery($recorder, 'DELETE FROM faqright WHERE right_id = 101'), $delete);
+        $this->assertLessThan($this->positionOfQuery($recorder, 'DROP TABLE faqnews'), $delete);
+    }
+
+    public function testUpRecordsNoCommentDeletionWhenThereIsNoNewsComment(): void
+    {
+        $this->createCurrentSchema();
+        $this->createCommentsTable();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+        $this->insertComment(1, 3, 'faq');
+        $this->insertComment(2, 3, 'page');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertNotContains("DELETE FROM faqcomments WHERE type = 'news'", $recorder->getSqlQueries());
+    }
+
+    public function testUpDeletesLeftoverNewsCommentsEvenWhenTheNewsTableIsAlreadyGone(): void
+    {
+        $this->createCurrentSchema(withNewsRights: false);
+        $this->createCommentsTable();
+        $this->insertComment(1, 3, 'news');
+        $this->insertComment(2, 3, 'faq');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame(["DELETE FROM faqcomments WHERE type = 'news'"], $this->removals($recorder));
+        $delete = $this->positionOfQuery($recorder, "DELETE FROM faqcomments WHERE type = 'news'");
+        $this->assertTrue($recorder->getOperations()[$delete]->execute());
+
+        $db = $this->configuration->getDb();
+        $this->assertSame(0, $db->numRows($db->query("SELECT 1 FROM faqcomments WHERE type = 'news'")));
+        $this->assertSame(1, $db->numRows($db->query("SELECT 1 FROM faqcomments WHERE id_comment = 2")));
+    }
+
+    public function testAfterTheUpdateACommentOfAnExistingNewsIsAPageCommentAndACommentOfADeletedNewsIsGone(): void
+    {
+        $configuration = new Configuration($this->connectToTestDatabaseCopy(new Sqlite3()));
+        $db = $configuration->getDb();
+        $db->query('DROP TABLE IF EXISTS faqnews');
+        $db->query(self::CREATE_42_NEWS_TABLE);
+        $db->query('DELETE FROM faqcomments');
+        $db->query("INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target) VALUES (1, 'en', 'Hello', 'Body', '20260102030405', 'A', 'a@example.org', 'y', 'y', NULL, NULL, '_blank')");
+        // News 2 was deleted in 4.2, its comment stayed behind
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (1, 1, 'news', 'u', 'u@example.org', 'kept', '1')");
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (2, 2, 'news', 'u', 'u@example.org', 'orphan', '2')");
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (3, 2, 'faq', 'u', 'u@example.org', 'faq', '3')");
+
+        $migration = new Migration430Dev($configuration);
+        $recorder = new OperationRecorder($configuration);
+        $migration->up($recorder);
+        foreach ($recorder->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $page = $db->fetchObject($db->query('SELECT id FROM faqcustompages WHERE legacy_news_id = 1'));
+        $kept = $db->fetchObject($db->query('SELECT id, type FROM faqcomments WHERE id_comment = 1'));
+        $this->assertSame(['page', (int) $page->id], [$kept->type, (int) $kept->id]);
+        $this->assertSame(0, $db->numRows($db->query('SELECT 1 FROM faqcomments WHERE id_comment = 2')));
+        $this->assertSame(1, $db->numRows($db->query('SELECT 1 FROM faqcomments WHERE id_comment = 3')));
+    }
+
+    /**
+     * The conversion fails for a real cause: the database refuses every new page row. The update has to stop there
+     * and leave the news, the news rights and their assignments as they were, and must not count as applied.
+     */
+    public function testAFailedConversionLeavesTheNewsAndTheNewsRightsAndIsNotRecordedAsApplied(): void
+    {
+        $configuration = new Configuration($this->connectToTestDatabaseCopy(new Sqlite3()));
+        $db = $configuration->getDb();
+        $db->query('DROP TABLE IF EXISTS faqnews');
+        $db->query(self::CREATE_42_NEWS_TABLE);
+        $db->query("DELETE FROM faqright WHERE name IN ('addnews', 'editnews', 'delnews', 'view_news')");
+        $db->query('DELETE FROM faqcomments');
+        foreach (['addnews' => 101, 'editnews' => 102, 'delnews' => 103, 'view_news' => 104] as $name => $rightId) {
+            $db->query(sprintf("INSERT INTO faqright (right_id, name, description) VALUES (%d, '%s', '%s')", $rightId, $name, $name));
+            $db->query(sprintf('INSERT INTO faquser_right (user_id, right_id) VALUES (2, %d)', $rightId));
+            $db->query(sprintf('INSERT INTO faqgroup_right (group_id, right_id) VALUES (1, %d)', $rightId));
+        }
+        $db->query("INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target) VALUES (1, 'en', 'Hello', 'Body', '20260102030405', 'A', 'a@example.org', 'y', 'y', NULL, NULL, '_blank')");
+        $db->query("INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target) VALUES (2, 'de', 'Hallo', 'Inhalt', '20250607080910', 'B', 'b@example.org', 'y', 'n', NULL, NULL, '_blank')");
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (1, 1, 'news', 'u', 'u@example.org', 'first', '1')");
+        $db->query("CREATE TRIGGER refuse_new_pages BEFORE INSERT ON faqcustompages BEGIN SELECT RAISE(ABORT, 'no new pages'); END");
+
+        $tracker = new MigrationTracker($configuration);
+        $tracker->ensureTableExists();
+        $migration = new Migration430Dev($configuration);
+
+        $result = new MigrationExecutor($configuration, $tracker)->executeMigration($migration);
+
+        $this->assertFalse($result->isSuccess());
+        $this->assertSame(
+            'Failed at operation: ' . new NewsToPagesOperation($configuration)->getDescription(),
+            $result->getErrorMessage(),
+        );
+        $this->assertFalse($tracker->isApplied($migration->getVersion()));
+        $this->assertTrue($this->migrationTableExists($configuration, 'faqnews'));
+        $this->assertSame(2, $db->numRows($db->query('SELECT id FROM faqnews')));
+        $this->assertSame(1, $db->numRows($db->query("SELECT 1 FROM faqcomments WHERE id_comment = 1 AND type = 'news' AND id = 1")));
+        $this->assertSame(
+            4,
+            $db->numRows($db->query("SELECT 1 FROM faqright WHERE name IN ('addnews', 'editnews', 'delnews', 'view_news')")),
+        );
+        foreach (['faquser_right' => 'user_id = 2', 'faqgroup_right' => 'group_id = 1'] as $table => $holder) {
+            $this->assertSame(
+                4,
+                $db->numRows($db->query(sprintf('SELECT 1 FROM %s WHERE %s AND right_id IN (101, 102, 103, 104)', $table, $holder))),
+                $table,
+            );
+        }
+    }
+
+    private function createCommentsTable(): void
+    {
+        $this->configuration->getDb()->query(
+            'CREATE TABLE faqcomments (id_comment INTEGER NOT NULL, id INTEGER NOT NULL, type VARCHAR(10) NOT NULL, usr VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, comment TEXT NOT NULL, datum VARCHAR(64) NOT NULL, helped TEXT NULL, PRIMARY KEY (id_comment))',
+        );
+    }
+
+    private function insertComment(int $commentId, int $recordId, string $type): void
+    {
+        $this->configuration->getDb()->query(sprintf(
+            "INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (%d, %d, '%s', 'u', 'u@example.org', 'c', '1')",
+            $commentId,
+            $recordId,
+            $type,
+        ));
     }
 
     public function testUpDropsTheNewsCategoryTableAfterTheNewsTable(): void

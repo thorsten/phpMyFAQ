@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace phpMyFAQ\Setup\Migration\Operations;
 
 use DateTime;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 
@@ -242,6 +245,145 @@ final class NewsToPagesOperationTest extends TestCase
         $this->assertNull($page->link_target);
     }
 
+    public function testAMailtoLinkIsMovedIntoTheText(): void
+    {
+        $this->news(id: 1, lang: 'en', header: 'Mail', artikel: '<p>Text</p>', link: 'mailto:info@example.org', linkTitle: 'Write to us', target: 'blank');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $page = $this->onlyPage();
+        $this->assertSame('<p>Text</p><p><a href="mailto:info@example.org">Write to us</a></p>', $page->content);
+        $this->assertNull($page->link);
+        $this->assertNull($page->link_title);
+        $this->assertNull($page->link_target);
+    }
+
+    public function testASiteRelativeLinkIsMovedIntoTheTextWithTheLinkAsTextWhenTheTitleIsEmpty(): void
+    {
+        $this->news(id: 1, lang: 'en', header: 'Relative', artikel: '<p>Text</p>', link: '/faq/1.html', linkTitle: '');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame('<p>Text</p><p><a href="/faq/1.html">/faq/1.html</a></p>', $this->onlyPage()->content);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function siteRelativeLinks(): iterable
+    {
+        yield 'dot slash' => ['./page/imprint.html'];
+        yield 'fragment' => ['#contact'];
+    }
+
+    #[DataProvider('siteRelativeLinks')]
+    public function testOtherSiteRelativeLinksAreMovedIntoTheText(string $link): void
+    {
+        $this->news(id: 1, lang: 'en', header: 'Relative', artikel: 'Text', link: $link, linkTitle: 'More');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame(sprintf('Text<p><a href="%s">More</a></p>', $link), $this->onlyPage()->content);
+    }
+
+    public function testAQuoteAndALessThanSignInTheTitleAreEncodedOnce(): void
+    {
+        // The input filter of 4.2 stored quotes as entities
+        $this->news(id: 1, lang: 'en', header: 'Quote', artikel: 'Text', link: '/a?b=1&c=2', linkTitle: 'Say &quot;hi&quot; & <now');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame(
+            'Text<p><a href="/a?b=1&amp;c=2">Say &quot;hi&quot; &amp; &lt;now</a></p>',
+            $this->onlyPage()->content,
+        );
+    }
+
+    public function testAProtocolRelativeLinkIsDroppedAndLogged(): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 4, lang: 'en', header: 'Evil', artikel: 'Text', link: '//evil.example', linkTitle: 'Click');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $page = $this->onlyPage();
+        $this->assertSame('Text', $page->content);
+        $this->assertNull($page->link);
+        $this->assertDroppedLinkLogged($log, 4, '//evil.example');
+    }
+
+    public function testAJavascriptLinkIsDroppedAndLogged(): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 5, lang: 'en', header: 'Script', artikel: 'Text', link: 'javascript:alert(1)', linkTitle: 'Click');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $page = $this->onlyPage();
+        $this->assertSame('Text', $page->content);
+        $this->assertNull($page->link);
+        $this->assertDroppedLinkLogged($log, 5, 'javascript:alert(1)');
+    }
+
+    public function testARelativeLinkWithAControlCharacterIsDroppedAndLogged(): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 6, lang: 'en', header: 'Control', artikel: 'Text', link: "/a\tb", linkTitle: 'Click');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame('Text', $this->onlyPage()->content);
+        $this->assertDroppedLinkLogged($log, 6, "/a\tb");
+    }
+
+    public function testAnEmptyLinkIsNeitherMovedNorLogged(): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 7, lang: 'en', header: 'Empty', artikel: 'Text', link: '', linkTitle: 'Click');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame('Text', $this->onlyPage()->content);
+        $this->assertSame([], $log->getRecords());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function datesOutsideTheTimestampRange(): iterable
+    {
+        yield 'zero date' => ['00000000000000'];
+        yield 'before 1970' => ['19650412080000'];
+        yield 'first of January 1970' => ['19700101120000'];
+        yield 'after 2037' => ['20380120000000'];
+        yield 'invalid month' => ['20251399000000'];
+    }
+
+    #[DataProvider('datesOutsideTheTimestampRange')]
+    public function testADateOutsideTheTimestampRangeFallsBackToTheMigrationTime(string $datum): void
+    {
+        $this->news(id: 1, lang: 'en', header: 'Old', datum: $datum);
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $page = $this->onlyPage();
+        $created = DateTime::createFromFormat('Y-m-d H:i:s', $page->created);
+        $this->assertNotFalse($created);
+        $this->assertLessThan(60, abs(time() - $created->getTimestamp()));
+        $this->assertSame($page->created, $page->published);
+    }
+
+    public function testADateAtTheEdgesOfTheRangeIsKept(): void
+    {
+        $this->news(id: 1, lang: 'en', header: 'Early', datum: '19700102000000');
+        $this->news(id: 2, lang: 'en', header: 'Late', datum: '20371231235959');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame('1970-01-02 00:00:00', $this->pageOfNews(1)->published);
+        $this->assertSame('2037-12-31 23:59:59', $this->pageOfNews(2)->published);
+    }
+
     public function testAMissingAuthorBecomesAnEmptyString(): void
     {
         $this->news(id: 1, lang: 'en', header: 'Anonymous', author: null, email: null);
@@ -334,6 +476,23 @@ final class NewsToPagesOperationTest extends TestCase
 
         $this->assertFalse(new NewsToPagesOperation($this->configuration)->execute());
         $this->assertSame(0, $this->numberOfPages());
+    }
+
+    private function recordLog(): TestHandler
+    {
+        $handler = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($handler);
+
+        return $handler;
+    }
+
+    private function assertDroppedLinkLogged(TestHandler $log, int $newsId, string $link): void
+    {
+        $this->assertTrue($log->hasRecordThatPasses(
+            static fn($record): bool => ($record->context['news_id'] ?? null) === $newsId
+                && ($record->context['link'] ?? null) === $link,
+            Level::Warning,
+        ));
     }
 
     private function news(
