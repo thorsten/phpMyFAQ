@@ -22,7 +22,9 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
 use phpMyFAQ\Entity\Comment;
+use phpMyFAQ\Entity\CommentType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
@@ -54,6 +56,7 @@ final class CommentController extends AbstractController
         private readonly Notification $notification,
         private readonly News $news,
         private readonly Gravatar $gravatar,
+        private readonly CustomPage $customPage,
     ) {
         parent::__construct();
     }
@@ -135,6 +138,7 @@ final class CommentController extends AbstractController
         $commentId = match ($type) {
             'news' => (int) $newsId,
             'faq' => (int) $faqId,
+            'page' => (int) $faqId,
             default => 0,
         };
 
@@ -153,13 +157,21 @@ final class CommentController extends AbstractController
             }
         }
 
+        // Never accept a comment for a page the public cannot see.
+        if ($type === CommentType::PAGE) {
+            $page = $this->customPage->getById($commentId, $languageCode);
+            if ($page === null || !$page->isVisibleAt(new \DateTime())) {
+                return $this->json(['error' => Translation::get(key: 'msgAccessDenied')], Response::HTTP_NOT_FOUND);
+            }
+        }
+
         if (
             $username !== ''
             && $email !== ''
             && $commentText !== ''
             && $this->stopWords->checkBannedWord($commentText)
             && $this->comments->isCommentAllowed($commentId, $languageCode, $type)
-            && $this->faq->isActive($commentId, $languageCode, $type)
+            && ($type === CommentType::PAGE || $this->faq->isActive($commentId, $languageCode, $type))
         ) {
             $commentEntity = new Comment();
             $commentEntity

@@ -292,6 +292,18 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
 
     public function isCommentAllowed(int $recordId, string $recordLang, string $commentType = 'faq'): bool
     {
+        if (CommentType::PAGE === $commentType) {
+            $query = sprintf(
+                "SELECT allow_comments FROM %sfaqcustompages WHERE id = %d AND lang = '%s' AND page_type = 'news'",
+                Database::getTablePrefix(),
+                $recordId,
+                $this->coreConfiguration->getDb()->escape($recordLang),
+            );
+            $row = $this->coreConfiguration->getDb()->fetchObject($this->coreConfiguration->getDb()->query($query));
+
+            return $row instanceof \stdClass && (int) $row->allow_comments === 1;
+        }
+
         $table = 'news' === $commentType ? 'faqnews' : 'faqdata';
 
         $sql = <<<SQL

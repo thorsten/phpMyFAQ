@@ -6,6 +6,8 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
+use phpMyFAQ\Database;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\News;
@@ -33,6 +35,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         ?User $user = null,
         ?Notification $notification = null,
         ?Gravatar $gravatar = null,
+        ?CustomPage $customPage = null,
     ): CommentController {
         $language = $this->createStub(Language::class);
         $language->method('setLanguageFromConfiguration')->willReturn('en');
@@ -52,6 +55,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             $notification ?? $this->createStub(Notification::class),
             $this->createStub(News::class),
             $gravatar ?? $this->createStub(Gravatar::class),
+            $customPage ?? $this->createStub(CustomPage::class),
         );
     }
 
@@ -961,5 +965,127 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
                 'gravatarUrl' => 'https://secure.gravatar.com/avatar/guest',
             ],
         ];
+    }
+
+    public function testACommentOnAVisibleNewsPageIsStored(): void
+    {
+        $this->insertCustomPage(7001, 'news', 1);
+
+        $response = $this->createPageComment(7001);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame(1, $this->countComments());
+        self::assertSame(1, $this->countComments('page', 7001));
+    }
+
+    public function testACommentOnAnExpiredNewsPageIsRefused(): void
+    {
+        $this->insertCustomPage(7002, 'news', 1, expires: '2000-01-01 00:00:00');
+
+        $response = $this->createPageComment(7002);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame(0, $this->countComments());
+    }
+
+    public function testACommentOnAnInactiveNewsPageIsRefused(): void
+    {
+        $this->insertCustomPage(7003, 'news', 1, active: 'n');
+
+        $response = $this->createPageComment(7003);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame(0, $this->countComments());
+    }
+
+    public function testACommentOnANewsPageWithCommentsOffIsRefused(): void
+    {
+        $this->insertCustomPage(7004, 'news', 0);
+
+        $response = $this->createPageComment(7004);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(0, $this->countComments());
+    }
+
+    public function testACommentOnAPlainPageIsRefused(): void
+    {
+        $this->insertCustomPage(7005, 'page', 1);
+
+        $response = $this->createPageComment(7005);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(0, $this->countComments());
+    }
+
+    public function testACommentOnAnUnknownPageIsRefused(): void
+    {
+        $response = $this->createPageComment(7999);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame(0, $this->countComments());
+    }
+
+    private function createPageComment(int $pageId): Response
+    {
+        $this->overrideConfigurationValues(['main.enableCommentEditor' => '0']);
+
+        $stopWords = $this->createStub(StopWords::class);
+        $stopWords->method('checkBannedWord')->willReturn(true);
+
+        $controller = $this->createController(
+            comments: new Comments($this->configuration),
+            stopWords: $stopWords,
+            customPage: new CustomPage($this->configuration),
+        );
+        [$session, $csrfToken] = $this->createValidCsrfSession();
+        $currentUser = $this->createAuthenticatedUserMock();
+        $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
+        $this->injectControllerState($controller, $currentUser, $session);
+
+        return $controller->create(Request::create('/api/comment/create', 'POST', content: json_encode([
+            'pmf-csrf-token' => $csrfToken,
+            'type' => 'page',
+            'id' => $pageId,
+            'user' => 'Test User',
+            'mail' => 'test@example.com',
+            'comment_text' => 'Test comment',
+            'captcha' => 'ignored-for-logged-in-user',
+        ], JSON_THROW_ON_ERROR)));
+    }
+
+    private function insertCustomPage(
+        int $id,
+        string $pageType,
+        int $allowComments,
+        string $active = 'y',
+        ?string $expires = null,
+    ): void {
+        $this->configuration->getDb()->query(sprintf(
+            "INSERT INTO %sfaqcustompages (id, lang, page_title, slug, content, author_name, author_email, active,
+                created, seo_robots, page_type, expires, allow_comments)
+             VALUES (%d, 'en', 'Title', 'slug-%d', 'Content', 'Author', 'author@example.com', '%s',
+                '2026-01-01 00:00:00', 'index,follow', '%s', %s, %d)",
+            Database::getTablePrefix(),
+            $id,
+            $id,
+            $active,
+            $pageType,
+            $expires === null ? 'NULL' : "'" . $expires . "'",
+            $allowComments,
+        ));
+    }
+
+    private function countComments(?string $type = null, ?int $recordId = null): int
+    {
+        $where = $type === null ? '' : sprintf(" WHERE type = '%s' AND id = %d", $type, (int) $recordId);
+        $db = $this->configuration->getDb();
+        $row = $db->fetchObject($db->query(sprintf(
+            'SELECT COUNT(*) AS total FROM %sfaqcomments%s',
+            Database::getTablePrefix(),
+            $where,
+        )));
+
+        return (int) $row->total;
     }
 }
