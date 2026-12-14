@@ -1,0 +1,14 @@
+{
+  "name": "AcceptanceCompanion",
+  "version": "1.0.0",
+  "description": "Fixture: a compatible plugin next to an incompatible one.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3",
+  "entry": "phpMyFAQ\\Plugin\\AcceptanceCompanion\\AcceptanceCompanionPlugin",
+  "requires": [],
+  "capabilities": ["routes"],
+  "files": {
+    "AcceptanceCompanionPlugin.php": "sha256:746fc0be55741fec86513d39e4ef9c5154fc6836513291d910271b38524e1e34",
+    "Controller/CompanionController.php": "sha256:43cc780fa0882604ca2a7a4013c648844f76182e4e4083752add5e86d8697735"
+  }
+}

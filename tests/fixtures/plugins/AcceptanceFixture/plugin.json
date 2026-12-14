@@ -1,0 +1,17 @@
+{
+  "name": "AcceptanceFixture",
+  "version": "1.0.0",
+  "description": "Fixture for the acceptance tests of the plugin API.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\AcceptanceFixture\\AcceptanceFixturePlugin",
+  "requires": [],
+  "capabilities": ["routes", "migrations", "settings", "permissions", "templates", "assets"],
+  "files": {
+    "AcceptanceFixturePlugin.php": "sha256:2fd49ad093f4877f207976cd2a178609d5c7f43c6dc8f3894ee3392db3cec0bf",
+    "Controller/PingController.php": "sha256:a744260e281f51d246bf9f6b4c111e0ce201785861892dd0bb8f9bf09454dd0c",
+    "Migration/CreatePingTable.php": "sha256:7175945982e9bb76b9103a923b34e0fed4207cab3550393202cb50f4ea997580",
+    "assets/ping.css": "sha256:6db8b48a0b5fb186a55e5f37c00232ff94eb1185804dd8f9262bf487071bbfaa",
+    "templates/ping.twig": "sha256:7a658af4fb0433b1207225067bd420ae044119f2c6da13d26cbddea4703b9ad3"
+  }
+}
