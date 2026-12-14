@@ -113,3 +113,4 @@ phpMyFAQ\Controller\RobotsController::index
 phpMyFAQ\Controller\SitemapController::index
 phpMyFAQ\Controller\SitemapController::sitemapGz
 phpMyFAQ\Controller\SitemapController::sitemapXmlGz
+phpMyFAQ\Controller\Api\PageController::list
