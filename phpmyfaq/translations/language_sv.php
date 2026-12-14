@@ -195,7 +195,6 @@ $PMF_LANG['ad_news_link_window'] = 'Länken öppnas i nytt fönster';
 $PMF_LANG['ad_news_link_faq'] = 'Länken öppnas i samma fönster';
 $PMF_LANG['ad_news_delete'] = 'ta bort';
 $PMF_LANG['ad_news_nodata'] = 'Ingen data funnen i databasen';
-$PMF_LANG['ad_news_del'] = 'Är du säker på att du vill ta bort denna nyhet?';
 $PMF_LANG['msgNewCategory'] = 'Lägg till kategori';
 $PMF_LANG['ad_categ_catnum'] = 'Kategorinummer:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Underkategorinummer:';

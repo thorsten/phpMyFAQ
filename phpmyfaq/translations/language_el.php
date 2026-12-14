@@ -196,7 +196,6 @@ $PMF_LANG['ad_news_link_window'] = 'Ο σύνδεσμος ανοίγει σε ν
 $PMF_LANG['ad_news_link_faq'] = 'Σύνδεσμος μέσα στο FAQ';
 $PMF_LANG['ad_news_delete'] = 'διαγραφή';
 $PMF_LANG['ad_news_nodata'] = 'δεν υπάρχουν δεδομένα στη βάση';
-$PMF_LANG['ad_news_del'] = 'Είστε σίγουροι ότι θέλετε να διαγράψετε αυτήν την είδηση;';
 $PMF_LANG['msgNewCategory'] = 'Προσθήκη νέας κατηγορίας';
 $PMF_LANG['ad_categ_catnum'] = 'Αριθμός κατηγορίας:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Αριθμος υποκατηγορίας:';

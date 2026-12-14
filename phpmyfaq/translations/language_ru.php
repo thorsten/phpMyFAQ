@@ -228,7 +228,6 @@ $PMF_LANG["ad_news_link_window"] = "Ссылка открывает новое �
 $PMF_LANG["ad_news_link_faq"] = "Ссылка внутри FAQ";
 $PMF_LANG["ad_news_delete"] = "удалить";
 $PMF_LANG["ad_news_nodata"] = "Данные не найдены в базе данных";
-$PMF_LANG["ad_news_del"] = "Вы уверены, что хотите удалить эту новостную запись?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Добавить новую категорию";

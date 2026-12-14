@@ -48,7 +48,6 @@ class DatabaseSchema
             'faqbookmarks' => $this->faqbookmarks(),
             'faqcaptcha' => $this->faqcaptcha(),
             'faqcategories' => $this->faqcategories(),
-            'faqcategory_news' => $this->faqcategoryNews(),
             'faqcategoryrelations' => $this->faqcategoryrelations(),
             'faqcategory_group' => $this->faqcategoryGroup(),
             'faqcategory_user' => $this->faqcategoryUser(),
@@ -202,15 +201,6 @@ class DatabaseSchema
             ->varchar('image', 255)
             ->smallInteger('show_home')
             ->primaryKey(['id', 'lang']);
-    }
-
-    public function faqcategoryNews(): TableBuilder
-    {
-        return new TableBuilder($this->dialect)
-            ->table('faqcategory_news')
-            ->integer('category_id', false)
-            ->integer('news_id', false)
-            ->primaryKey(['category_id', 'news_id']);
     }
 
     public function faqcategoryrelations(): TableBuilder

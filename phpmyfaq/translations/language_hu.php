@@ -227,7 +227,6 @@ $PMF_LANG["ad_news_link_window"] = "Link új ablakban nyílik meg";
 $PMF_LANG["ad_news_link_faq"] = "Link a GYIK-on belül";
 $PMF_LANG["ad_news_delete"] = "törlés";
 $PMF_LANG["ad_news_nodata"] = "Nem található adat az adatbázisban";
-$PMF_LANG["ad_news_del"] = "Biztosan törölni szeretné ezt a hír bejegyzést?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Új kategória hozzáadása";

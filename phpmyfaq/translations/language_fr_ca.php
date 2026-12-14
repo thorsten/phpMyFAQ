@@ -196,7 +196,6 @@ $PMF_LANG['ad_news_link_window'] = 'Lien ouvre nouvelle fenêtre';
 $PMF_LANG['ad_news_link_faq'] = 'Lien hors de la FAQ';
 $PMF_LANG['ad_news_delete'] = 'supprimer';
 $PMF_LANG['ad_news_nodata'] = 'Pas de données trouvées dans la base';
-$PMF_LANG['ad_news_del'] = 'Êtes-vous sûr de vouloir supprimer cette article d\'actualité ?';
 $PMF_LANG['msgNewCategory'] = 'Ajouter nouvelle catégorie';
 $PMF_LANG['ad_categ_catnum'] = 'Catégorie numéro :';
 $PMF_LANG['ad_categ_subcatnum'] = 'Sous-catégorie numéro :';

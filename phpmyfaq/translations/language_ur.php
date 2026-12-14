@@ -227,7 +227,6 @@ $PMF_LANG["ad_news_link_window"] = "لنک ایک نئی ونڈو میں کھل�
 $PMF_LANG["ad_news_link_faq"] = "FAQ کے اندر لنک";
 $PMF_LANG["ad_news_delete"] = "حذف کریں";
 $PMF_LANG["ad_news_nodata"] = "ڈیٹا بیس میں کوئی معلومات نہیں ملی";
-$PMF_LANG["ad_news_del"] = "کیا آپ واقعی اس خبریں کے اندراج کو حذف کرنا چاہتے ہیں؟";
 
 // زمرہ بندی کا انتظام
 $PMF_LANG["msgNewCategory"] = "نیا زمرہ شامل کریں";

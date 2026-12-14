@@ -231,7 +231,6 @@ $PMF_LANG["ad_news_link_window"] = "超連結以新視窗開啟";
 $PMF_LANG["ad_news_link_faq"] = "超連結為內部的 FAQ";
 $PMF_LANG["ad_news_delete"] = "刪除";
 $PMF_LANG["ad_news_nodata"] = "資料庫內沒有找到相關資料";
-$PMF_LANG["ad_news_del"] = "您確定要刪除這條新聞項目嗎?";
 
 // Kategorieverwaltung / Entity Administration / 類別管理
 $PMF_LANG["msgNewCategory"] = "新增類別";

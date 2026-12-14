@@ -87,10 +87,6 @@ class Mysqli extends Database implements DriverInterface
             image VARCHAR(255) DEFAULT NULL,
             show_home INT(1) DEFAULT NULL,
             PRIMARY KEY (id, lang)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
-        'faqcategory_news' => 'CREATE TABLE %sfaqcategory_news (
-            category_id INT(11) NOT NULL,
-            news_id INT(11) NOT NULL,
-            PRIMARY KEY (category_id, news_id)) ENGINE = InnoDB',
         'faqcategoryrelations' => 'CREATE TABLE %sfaqcategoryrelations (
             category_id INT(11) NOT NULL,
             category_lang VARCHAR(5) NOT NULL,
@@ -244,8 +240,17 @@ class Mysqli extends Database implements DriverInterface
             seo_title VARCHAR(60) NULL,
             seo_description VARCHAR(160) NULL,
             seo_robots VARCHAR(50) NOT NULL DEFAULT \'index,follow\',
+            page_type VARCHAR(10) NOT NULL DEFAULT \'page\',
+            published TIMESTAMP NULL,
+            expires TIMESTAMP NULL,
+            link VARCHAR(255) NULL,
+            link_title VARCHAR(255) NULL,
+            link_target VARCHAR(255) NULL,
+            allow_comments TINYINT(1) NOT NULL DEFAULT 0,
+            legacy_news_id INT(11) NULL,
             PRIMARY KEY (id, lang),
-            INDEX idx_custompages_slug (slug, lang))
+            INDEX idx_custompages_slug (slug, lang),
+            INDEX idx_custompages_type (page_type, lang))
             DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faqquestions' => 'CREATE TABLE %sfaqquestions (
             id INT(11) NOT NULL,

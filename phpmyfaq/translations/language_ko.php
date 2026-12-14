@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "새창에서 보이기";
 $PMF_LANG["ad_news_link_faq"] = "현재창(FAQ)에서 보이기";
 $PMF_LANG["ad_news_delete"] = "삭제";
 $PMF_LANG["ad_news_nodata"] = "등록된 데이터가 없습니다.";
-$PMF_LANG["ad_news_del"] = "공지사항을 삭제하시겠습니까?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "카테고리 추가";

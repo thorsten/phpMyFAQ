@@ -160,8 +160,9 @@ Changes to review when updating to phpMyFAQ 4.3:
   drops the table `faqnews`; back up the database before you update. For administrators:
   - The rights `addnews`, `editnews` and `delnews` are replaced by `addpage`, `editpage` and `delpage`: every user and
     group that held one of them holds the matching page right after the update. They **can therefore add, edit or
-    delete every custom page, not only news**; review these users and groups after the update. The right `view_news`
-    is removed.
+    delete every custom page, not only news**; review these users and groups after the update. Language and category
+    restrictions attached to the news rights are not carried over: a user or group that held a restricted news right
+    holds the unrestricted page right after the update. The right `view_news` is removed.
   - Old news URLs (`/news/<id>/<language>/<title>.html`) redirect permanently to the page.
   - `GET /api/v4.0/news` is deprecated and removed in phpMyFAQ 4.4; it answers with the header `Deprecation: true`.
     Its `id` is now the id of the page and its `url` the URL of the page. Use `GET /api/v4.0/pages?type=news`

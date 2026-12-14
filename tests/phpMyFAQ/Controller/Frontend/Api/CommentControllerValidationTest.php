@@ -469,7 +469,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->once())->method('isActive')->with(1, 'en')->willReturn(false);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
         $comments->expects($this->never())->method('create');
 
         $stopWords = $this->createStub(StopWords::class);
@@ -513,7 +513,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->never())->method('isActive');
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(false);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(false);
         $comments->expects($this->never())->method('create');
 
         $stopWords = $this->createStub(StopWords::class);
@@ -559,7 +559,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->once())->method('getFaq')->with(1);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
         $comments
             ->expects($this->once())
             ->method('create')
@@ -632,7 +632,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->never())->method('getFaq');
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
         $comments->expects($this->once())->method('create')->willReturn(false);
 
         $stopWords = $this->createStub(StopWords::class);
@@ -677,7 +677,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->once())->method('getFaq')->with(1);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
         $comments
             ->expects($this->once())
             ->method('create')

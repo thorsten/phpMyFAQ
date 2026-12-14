@@ -233,7 +233,6 @@ $PMF_LANG['ad_news_link_window'] = 'Neues Fenster';
 $PMF_LANG['ad_news_link_faq'] = 'Innerhalb der FAQ';
 $PMF_LANG['ad_news_delete'] = 'Löschen';
 $PMF_LANG['ad_news_nodata'] = 'Keine Daten in der Datenbank gefunden.';
-$PMF_LANG['ad_news_del'] = 'Sicher, dass der Eintrag gelöscht werden sollen?';
 
 // Kategorieverwaltung
 $PMF_LANG['msgNewCategory'] = 'Neue Kategorie hinzufügen';

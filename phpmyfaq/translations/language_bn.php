@@ -231,7 +231,6 @@ $PMF_LANG["ad_news_link_window"] = "লিঙ্ক নতুন উইন্ড
 $PMF_LANG["ad_news_link_faq"] = "FAQ-এর মধ্যে লিঙ্ক";
 $PMF_LANG["ad_news_delete"] = "মুছে ফেলুন";
 $PMF_LANG["ad_news_nodata"] = "ডাটাবেসে কোনো ডেটা পাওয়া যায়নি";
-$PMF_LANG["ad_news_del"] = "আপনি কি নিশ্চিত যে আপনি এই সংবাদটি মুছে ফেলতে চান?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "নতুন বিভাগ যোগ করুন";

@@ -228,7 +228,6 @@ $PMF_LANG["ad_news_link_window"] = "Linkul deschide fereastră nouă";
 $PMF_LANG["ad_news_link_faq"] = "Link în FAQ";
 $PMF_LANG["ad_news_delete"] = "șterge";
 $PMF_LANG["ad_news_nodata"] = "Nu au fost găsite date în baza de date";
-$PMF_LANG["ad_news_del"] = "Sunteți sigur că doriți să ștergeți această intrare noutăți?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Adaugă categorie nouă";

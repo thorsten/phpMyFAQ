@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Odkaz sa otvorí v novom okne";
 $PMF_LANG["ad_news_link_faq"] = "Odkaz bez FAQ";
 $PMF_LANG["ad_news_delete"] = "vymazať";
 $PMF_LANG["ad_news_nodata"] = "V databáze neboli nájdené žiadne údaje";
-$PMF_LANG["ad_news_del"] = "Ste si istý, že si prajete vymazať túto novú položku?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pridať novú kategóriu";

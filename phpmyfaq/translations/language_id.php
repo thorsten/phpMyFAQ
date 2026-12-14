@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Link membuka jendela baru";
 $PMF_LANG["ad_news_link_faq"] = "Link terbuka pada jendela sama";
 $PMF_LANG["ad_news_delete"] = "hapus";
 $PMF_LANG["ad_news_nodata"] = "Tidak ada data dalam database";
-$PMF_LANG["ad_news_del"] = "Anda yakin ingin menghapus materi berita ini?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Tambah kategori baru";

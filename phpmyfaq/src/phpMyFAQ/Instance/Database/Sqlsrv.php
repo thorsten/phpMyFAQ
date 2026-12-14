@@ -97,10 +97,6 @@ class Sqlsrv extends Database implements DriverInterface
             category_id INTEGER NOT NULL,
             group_id INTEGER NOT NULL,
             PRIMARY KEY (category_id, group_id))',
-        'faqcategory_news' => 'CREATE TABLE %sfaqcategory_news (
-            category_id INTEGER NOT NULL,
-            news_id INTEGER NOT NULL,
-            PRIMARY KEY (category_id, news_id))',
         'faqcategory_order' => 'CREATE TABLE %sfaqcategory_order (
             category_id INTEGER NOT NULL,
             parent_id INTEGER DEFAULT NULL,
@@ -237,7 +233,16 @@ class Sqlsrv extends Database implements DriverInterface
             seo_title NVARCHAR(60) NULL,
             seo_description NVARCHAR(160) NULL,
             seo_robots NVARCHAR(50) NOT NULL DEFAULT \'index,follow\',
+            page_type NVARCHAR(10) NOT NULL DEFAULT \'page\',
+            published DATETIME NULL,
+            expires DATETIME NULL,
+            link NVARCHAR(255) NULL,
+            link_title NVARCHAR(255) NULL,
+            link_target NVARCHAR(255) NULL,
+            allow_comments TINYINT NOT NULL DEFAULT 0,
+            legacy_news_id INT NULL,
             PRIMARY KEY (id, lang))',
+        'faqcustompages_type_idx' => 'CREATE INDEX idx_custompages_type ON %sfaqcustompages (page_type, lang)',
         'faqquestions' => 'CREATE TABLE %sfaqquestions (
             id INTEGER NOT NULL,
             lang NVARCHAR(5) NOT NULL,

@@ -230,7 +230,6 @@ $PMF_LANG["ad_news_link_window"] = "Холбоосыг шинэ цонхонд �
 $PMF_LANG["ad_news_link_faq"] = "Холбоос FAQ-н хамт";
 $PMF_LANG["ad_news_delete"] = "устгах";
 $PMF_LANG["ad_news_nodata"] = "Мэдээллийн санд өгөгдөл алга";
-$PMF_LANG["ad_news_del"] = "Мэдээний өгөгдлийг устгах уу?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Шинэ ангилал нэмэх";

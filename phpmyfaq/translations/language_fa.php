@@ -229,7 +229,6 @@ $PMF_LANG["ad_news_link_window"] = "لینک پنجره جدید باز می‌�
 $PMF_LANG["ad_news_link_faq"] = "لینک در پرسش و پاسخ";
 $PMF_LANG["ad_news_delete"] = "حذف";
 $PMF_LANG["ad_news_nodata"] = "هیچ داده‌ای در پایگاه داده یافت نشد";
-$PMF_LANG["ad_news_del"] = "آیا مطمئن هستید که می‌خواهید این مدخل خبری را حذف کنید؟";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "افزودن دسته‌بندی جدید";

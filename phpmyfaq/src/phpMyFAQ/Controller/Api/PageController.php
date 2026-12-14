@@ -259,7 +259,7 @@ final class PageController extends AbstractApiController
                 'link' => '',
                 'linkTitle' => '',
                 'target' => '',
-                'url' => 'https://www.example.org/news/1/de/hallo-phpmyfaq.html',
+                'url' => 'https://www.example.org/page/hallo-phpmyfaq.html',
             ]],
             'meta' => [
                 'pagination' => [

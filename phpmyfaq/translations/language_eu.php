@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Esteka beste leiho batean irekiko da";
 $PMF_LANG["ad_news_link_faq"] = "Esteka FAQaren barruan irekiko da";
 $PMF_LANG["ad_news_delete"] = "ezabatu";
 $PMF_LANG["ad_news_nodata"] = "Ez dago daturik datu-basean";
-$PMF_LANG["ad_news_del"] = "Ziur al zaude albiste hau ezabatu nahi duzula?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Atal berria gehitu";
