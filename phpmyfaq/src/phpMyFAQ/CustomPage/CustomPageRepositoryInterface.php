@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\CustomPage;
 
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use stdClass;
 
 /**
@@ -30,11 +31,12 @@ interface CustomPageRepositoryInterface
     /**
      * @return iterable<stdClass>
      */
-    public function getAll(string $language, bool $activeOnly = false): iterable;
+    public function getAll(string $language, bool $activeOnly = false, ?string $now = null): iterable;
 
     /**
      * @return iterable<stdClass>
      */
+    /* @mago-expect lint:excessive-parameter-list - the filters are trailing optional parameters of an established signature */
     public function getAllPaginated(
         string $language,
         bool $activeOnly,
@@ -42,6 +44,8 @@ interface CustomPageRepositoryInterface
         int $offset,
         string $sortField,
         string $sortOrder,
+        ?string $now = null,
+        ?PageType $type = null,
     ): iterable;
 
     /**
@@ -54,11 +58,34 @@ interface CustomPageRepositoryInterface
         int $offset,
         string $sortField,
         string $sortOrder,
+        ?string $now = null,
+        ?PageType $type = null,
     ): iterable;
 
-    public function countAll(string $language, bool $activeOnly = false): int;
+    public function countAll(
+        string $language,
+        bool $activeOnly = false,
+        ?string $now = null,
+        ?PageType $type = null,
+    ): int;
 
-    public function countAllLanguages(bool $activeOnly = false): int;
+    public function countAllLanguages(bool $activeOnly = false, ?string $now = null, ?PageType $type = null): int;
+
+    /**
+     * News that are active and not expired at $now, newest publication first.
+     *
+     * @return iterable<stdClass>
+     */
+    public function getVisibleNews(string $language, string $now, int $limit, int $offset): iterable;
+
+    public function countVisibleNews(string $language, string $now): int;
+
+    public function getByLegacyNewsId(int $newsId, string $language): ?stdClass;
+
+    /**
+     * Changes the type of every language row of the page.
+     */
+    public function changeType(int $pageId, PageType $type): bool;
 
     public function getById(int $pageId, string $language): ?stdClass;
 

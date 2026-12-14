@@ -581,8 +581,17 @@ class DatabaseSchema
             ->varchar('seo_title', 60)
             ->varchar('seo_description', 160)
             ->varchar('seo_robots', 50, false, 'index,follow')
+            ->varchar('page_type', 10, false, 'page')
+            ->timestamp('published')
+            ->timestamp('expires')
+            ->varchar('link', 255)
+            ->varchar('link_title', 255)
+            ->varchar('link_target', 255)
+            ->boolean('allow_comments', false, false)
+            ->integer('legacy_news_id')
             ->primaryKey(['id', 'lang'])
-            ->index('idx_custompages_slug', ['slug', 'lang']);
+            ->index('idx_custompages_slug', ['slug', 'lang'])
+            ->index('idx_custompages_type', ['page_type', 'lang']);
     }
 
     public function faqjobs(): TableBuilder

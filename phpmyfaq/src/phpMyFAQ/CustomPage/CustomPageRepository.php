@@ -19,14 +19,17 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\CustomPage;
 
+use DateTime;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use stdClass;
 
 /**
  * Repository for "faqcustompages" table access.
  */
+/* @mago-expect lint:too-many-methods - one repository per table; the news queries and SQL helpers belong with it */
 final readonly class CustomPageRepository implements CustomPageRepositoryInterface
 {
     public function __construct(
@@ -39,9 +42,9 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
      *
      * @return iterable<stdClass>
      */
-    public function getAll(string $language, bool $activeOnly = false): iterable
+    public function getAll(string $language, bool $activeOnly = false, ?string $now = null): iterable
     {
-        $whereActive = $activeOnly ? "AND active = 'y'" : '';
+        $whereActive = $this->activeCondition($activeOnly, $now);
         $query = sprintf(
             "SELECT * FROM %sfaqcustompages WHERE lang = '%s' %s ORDER BY created DESC",
             Database::getTablePrefix(),
@@ -71,6 +74,7 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
      * @param string $sortOrder Sort direction (ASC, DESC)
      * @return iterable<stdClass>
      */
+    /* @mago-expect lint:excessive-parameter-list - the filters are trailing optional parameters of an established signature */
     public function getAllPaginated(
         string $language,
         bool $activeOnly,
@@ -78,9 +82,11 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         int $offset,
         string $sortField,
         string $sortOrder,
+        ?string $now = null,
+        ?PageType $type = null,
     ): iterable {
         // Whitelist validation for the sort field
-        $allowedSortFields = ['id', 'page_title', 'slug', 'created', 'updated', 'active'];
+        $allowedSortFields = ['id', 'page_title', 'slug', 'created', 'updated', 'active', 'published', 'page_type'];
         if (!in_array($sortField, $allowedSortFields, strict: true)) {
             $sortField = 'created';
         }
@@ -95,7 +101,7 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
             return;
         }
 
-        $whereActive = $activeOnly ? "AND active = 'y'" : '';
+        $whereActive = $this->activeCondition($activeOnly, $now) . $this->typeCondition($type);
         $query = sprintf(
             "SELECT * FROM %sfaqcustompages WHERE lang = '%s' %s ORDER BY %s %s",
             Database::getTablePrefix(),
@@ -133,9 +139,11 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         int $offset,
         string $sortField,
         string $sortOrder,
+        ?string $now = null,
+        ?PageType $type = null,
     ): iterable {
         // Validate sort field
-        $allowedSortFields = ['id', 'lang', 'page_title', 'slug', 'created', 'updated'];
+        $allowedSortFields = ['id', 'lang', 'page_title', 'slug', 'created', 'updated', 'published', 'page_type'];
         if (!in_array($sortField, $allowedSortFields, strict: true)) {
             $sortField = 'created';
         }
@@ -150,7 +158,7 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
             return;
         }
 
-        $whereActive = $activeOnly ? "WHERE active = 'y'" : '';
+        $whereActive = $this->allLanguagesCondition($activeOnly, $now, $type);
         $query = sprintf(
             'SELECT * FROM %sfaqcustompages %s ORDER BY %s %s',
             Database::getTablePrefix(),
@@ -178,9 +186,13 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
      * @param bool $activeOnly Filter by active status
      * @return int Total count
      */
-    public function countAll(string $language, bool $activeOnly = false): int
-    {
-        $whereActive = $activeOnly ? "AND active = 'y'" : '';
+    public function countAll(
+        string $language,
+        bool $activeOnly = false,
+        ?string $now = null,
+        ?PageType $type = null,
+    ): int {
+        $whereActive = $this->activeCondition($activeOnly, $now) . $this->typeCondition($type);
         $query = sprintf(
             "SELECT COUNT(*) as total FROM %sfaqcustompages WHERE lang = '%s' %s",
             Database::getTablePrefix(),
@@ -200,15 +212,89 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
      * @param bool $activeOnly Filter by active status
      * @return int Total count
      */
-    public function countAllLanguages(bool $activeOnly = false): int
+    public function countAllLanguages(bool $activeOnly = false, ?string $now = null, ?PageType $type = null): int
     {
-        $whereActive = $activeOnly ? "WHERE active = 'y'" : '';
+        $whereActive = $this->allLanguagesCondition($activeOnly, $now, $type);
         $query = sprintf('SELECT COUNT(*) as total FROM %sfaqcustompages %s', Database::getTablePrefix(), $whereActive);
 
         $result = $this->configuration->getDb()->query($query);
         $row = $this->configuration->getDb()->fetchObject($result);
 
         return $row instanceof \stdClass ? (int) ($row->total ?? 0) : 0;
+    }
+
+    /**
+     * Fetch the visible news of a language (active, not expired), newest publication first.
+     *
+     * @return iterable<stdClass>
+     */
+    public function getVisibleNews(string $language, string $now, int $limit, int $offset): iterable
+    {
+        if ($limit < 1) {
+            return;
+        }
+
+        $query = sprintf(
+            "SELECT * FROM %sfaqcustompages WHERE lang = '%s' AND page_type = 'news' AND %s
+            ORDER BY COALESCE(published, created) DESC, id DESC",
+            Database::getTablePrefix(),
+            $this->configuration->getDb()->escape($language),
+            $this->visibilityCondition($now),
+        );
+
+        // The row limit is rendered by the database driver in its own dialect: SQL Server knows no LIMIT.
+        $result = $this->configuration->getDb()->query($query, $offset, $limit);
+        while (true) {
+            $row = $this->configuration->getDb()->fetchObject($result);
+            if (!$row instanceof \stdClass) {
+                break;
+            }
+
+            yield $row;
+        }
+    }
+
+    public function countVisibleNews(string $language, string $now): int
+    {
+        $query = sprintf(
+            "SELECT COUNT(*) as total FROM %sfaqcustompages WHERE lang = '%s' AND page_type = 'news' AND %s",
+            Database::getTablePrefix(),
+            $this->configuration->getDb()->escape($language),
+            $this->visibilityCondition($now),
+        );
+
+        $result = $this->configuration->getDb()->query($query);
+        $row = $this->configuration->getDb()->fetchObject($result);
+
+        return $row instanceof \stdClass ? (int) ($row->total ?? 0) : 0;
+    }
+
+    public function getByLegacyNewsId(int $newsId, string $language): ?stdClass
+    {
+        $query = sprintf(
+            "SELECT * FROM %sfaqcustompages WHERE legacy_news_id = %d AND lang = '%s'",
+            Database::getTablePrefix(),
+            $newsId,
+            $this->configuration->getDb()->escape($language),
+        );
+        $result = $this->configuration->getDb()->query($query);
+        $row = $this->configuration->getDb()->fetchObject($result);
+        return $row instanceof \stdClass ? $row : null;
+    }
+
+    /**
+     * Change the type of every language row of a page.
+     */
+    public function changeType(int $pageId, PageType $type): bool
+    {
+        $query = sprintf(
+            "UPDATE %sfaqcustompages SET page_type = '%s' WHERE id = %d",
+            Database::getTablePrefix(),
+            $type->value,
+            $pageId,
+        );
+
+        return (bool) $this->configuration->getDb()->query($query);
     }
 
     /**
@@ -289,9 +375,9 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         $query = sprintf(
             "
             INSERT INTO %sfaqcustompages
-            (id, lang, page_title, slug, content, author_name, author_email, active, created, updated, seo_title, seo_description, seo_robots)
+            (id, lang, page_title, slug, content, author_name, author_email, active, created, updated, seo_title, seo_description, seo_robots, page_type, published, expires, link, link_title, link_target, allow_comments)
             VALUES
-            (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %s, %s, %s, '%s')",
+            (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %s, %s, %s, '%s', %s)",
             Database::getTablePrefix(),
             $id,
             $this->configuration->getDb()->escape($page->getLanguage()),
@@ -310,6 +396,7 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
                 ? "'" . $this->configuration->getDb()->escape($seoDescription) . "'"
                 : 'NULL',
             $this->configuration->getDb()->escape($page->getSeoRobots()),
+            $this->newsFieldValues($page, $page->getPageType()),
         );
         if ($this->configuration->getDb()->query($query) === false) {
             return 0;
@@ -332,9 +419,9 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         $query = sprintf(
             "
             INSERT INTO %sfaqcustompages
-            (id, lang, page_title, slug, content, author_name, author_email, active, created, updated, seo_title, seo_description, seo_robots)
+            (id, lang, page_title, slug, content, author_name, author_email, active, created, updated, seo_title, seo_description, seo_robots, page_type, published, expires, link, link_title, link_target, allow_comments)
             VALUES
-            (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %s, %s, %s, '%s')",
+            (%d, '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', %s, %s, %s, '%s', %s)",
             Database::getTablePrefix(),
             $pageId,
             $this->configuration->getDb()->escape($page->getLanguage()),
@@ -353,6 +440,7 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
                 ? "'" . $this->configuration->getDb()->escape($seoDescription) . "'"
                 : 'NULL',
             $this->configuration->getDb()->escape($page->getSeoRobots()),
+            $this->newsFieldValues($page, $this->typeOfPage($pageId) ?? $page->getPageType()),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -382,7 +470,13 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
                 updated = '%s',
                 seo_title = %s,
                 seo_description = %s,
-                seo_robots = '%s'
+                seo_robots = '%s',
+                published = %s,
+                expires = %s,
+                link = %s,
+                link_title = %s,
+                link_target = %s,
+                allow_comments = %d
             WHERE id = %d AND lang = '%s'",
             Database::getTablePrefix(),
             $this->configuration->getDb()->escape($page->getPageTitle()),
@@ -399,6 +493,12 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
                 ? "'" . $this->configuration->getDb()->escape($seoDescription) . "'"
                 : 'NULL',
             $this->configuration->getDb()->escape($page->getSeoRobots()),
+            $this->nullableDate($page->getPublished()),
+            $this->nullableDate($page->getExpires()),
+            $this->nullableString($page->getExternalLink()?->url),
+            $this->nullableString($page->getExternalLink()?->title),
+            $this->nullableString($page->getExternalLink()?->target),
+            $page->allowsComments() ? 1 : 0,
             $page->getId(),
             $this->configuration->getDb()->escape($page->getLanguage()),
         );
@@ -464,5 +564,81 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         $row = $this->configuration->getDb()->fetchObject($result);
 
         return $row instanceof \stdClass && (int) ($row->total ?? 0) > 0;
+    }
+
+    private function activeCondition(bool $activeOnly, ?string $now): string
+    {
+        return $activeOnly ? 'AND ' . $this->visibilityCondition($now ?? date('Y-m-d H:i:s')) : '';
+    }
+
+    private function typeCondition(?PageType $type): string
+    {
+        return $type === null ? '' : sprintf(" AND page_type = '%s'", $type->value);
+    }
+
+    /**
+     * The WHERE clause of the queries across all languages.
+     */
+    private function allLanguagesCondition(bool $activeOnly, ?string $now, ?PageType $type): string
+    {
+        $conditions = [];
+        if ($activeOnly) {
+            $conditions[] = $this->visibilityCondition($now ?? date('Y-m-d H:i:s'));
+        }
+
+        if ($type !== null) {
+            $conditions[] = sprintf("page_type = '%s'", $type->value);
+        }
+
+        return $conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions);
+    }
+
+    private function visibilityCondition(string $now): string
+    {
+        return sprintf(
+            "active = 'y' AND (expires IS NULL OR expires > '%s')",
+            $this->configuration->getDb()->escape($now),
+        );
+    }
+
+    /**
+     * The type of the existing page with this ID, or null when the ID has no row yet.
+     */
+    private function typeOfPage(int $pageId): ?PageType
+    {
+        $query = sprintf('SELECT page_type FROM %sfaqcustompages WHERE id = %d', Database::getTablePrefix(), $pageId);
+        $result = $this->configuration->getDb()->query($query);
+        $row = $this->configuration->getDb()->fetchObject($result);
+
+        return $row instanceof \stdClass ? PageType::tryFrom((string) $row->page_type) : null;
+    }
+
+    private function nullableString(?string $value): string
+    {
+        return $value === null || $value === '' ? 'NULL' : "'" . $this->configuration->getDb()->escape($value) . "'";
+    }
+
+    private function nullableDate(?DateTime $date): string
+    {
+        return $date === null ? 'NULL' : "'" . $date->format(format: 'Y-m-d H:i:s') . "'";
+    }
+
+    /**
+     * @return string the SQL values of page_type, published, expires, link, link_title, link_target, allow_comments
+     */
+    private function newsFieldValues(CustomPageEntity $page, PageType $type): string
+    {
+        $link = $page->getExternalLink();
+
+        return sprintf(
+            "'%s', %s, %s, %s, %s, %s, %d",
+            $type->value,
+            $this->nullableDate($page->getPublished()),
+            $this->nullableDate($page->getExpires()),
+            $this->nullableString($link?->url),
+            $this->nullableString($link?->title),
+            $this->nullableString($link?->target),
+            $page->allowsComments() ? 1 : 0,
+        );
     }
 }
