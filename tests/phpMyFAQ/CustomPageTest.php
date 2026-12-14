@@ -3,6 +3,8 @@
 namespace phpMyFAQ;
 
 use DateTime;
+use Monolog\Handler\TestHandler;
+use Monolog\Level;
 use phpMyFAQ\CustomPage\CustomPageRepositoryInterface;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\CustomPageEntity;
@@ -154,6 +156,85 @@ class CustomPageTest extends TestCase
         $this->mockRepository->expects($this->once())->method('delete')->with(1, 'en')->willReturn(true);
 
         $this->assertTrue($this->customPage->delete(1));
+    }
+
+    public function testDeletingTheLastLanguageOfAPageDeletesItsCommentsSoANewPageWithTheSameIdHasNone(): void
+    {
+        $customPage = new CustomPage($this->configuration);
+        $this->configuration->getDb()->query('DELETE FROM faqcustompages');
+        $pageId = $customPage->create($this->storedPage('launch', 'en')->setPageType(PageType::News));
+        $this->storeComment(9101, $pageId);
+
+        $this->assertTrue($customPage->delete($pageId, 'en'));
+
+        $newPageId = $customPage->create($this->storedPage('next', 'en'));
+        $this->assertSame($pageId, $newPageId);
+        $this->assertSame(0, $this->numberOfPageComments($newPageId));
+    }
+
+    public function testDeletingOneOfTwoLanguagesKeepsTheComments(): void
+    {
+        $customPage = new CustomPage($this->configuration);
+        $this->configuration->getDb()->query('DELETE FROM faqcustompages');
+        $pageId = $customPage->create($this->storedPage('launch', 'en')->setPageType(PageType::News));
+        $this->assertTrue($customPage->createTranslation($this->storedPage('start', 'de'), $pageId));
+        $this->storeComment(9102, $pageId);
+
+        $this->assertTrue($customPage->delete($pageId, 'de'));
+
+        $this->assertSame(1, $this->numberOfPageComments($pageId));
+    }
+
+    public function testAFailedDeleteOfTheCommentsIsLogged(): void
+    {
+        $log = new TestHandler();
+        $this->configuration->getLogger()->pushHandler($log);
+        $this->mockRepository->method('delete')->willReturn(true);
+        $this->mockRepository->method('getExistingLanguages')->willReturn([]);
+        $this->mockRepository->expects($this->once())->method('deleteComments')->with(7)->willReturn(false);
+
+        $this->assertTrue($this->customPage->delete(7, 'en'));
+        $this->assertTrue($log->hasRecordThatPasses(
+            static fn($record): bool => ($record->context['page_id'] ?? null) === 7,
+            Level::Error,
+        ));
+    }
+
+    public function testAFailedDeleteOfThePageLeavesTheComments(): void
+    {
+        $this->mockRepository->method('delete')->willReturn(false);
+        $this->mockRepository->expects($this->never())->method('deleteComments');
+
+        $this->assertFalse($this->customPage->delete(7, 'en'));
+    }
+
+    private function storedPage(string $slug, string $language): CustomPageEntity
+    {
+        return new CustomPageEntity()
+            ->setLanguage($language)
+            ->setPageTitle('Title ' . $slug)
+            ->setSlug($slug)
+            ->setContent('<p>' . $slug . '</p>')
+            ->setAuthorName('Author')
+            ->setAuthorEmail('author@example.org')
+            ->setActive(true)
+            ->setCreated(new DateTime('2026-01-01 10:00:00'));
+    }
+
+    private function storeComment(int $commentId, int $pageId): void
+    {
+        $this->configuration->getDb()->query(sprintf(
+            "INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum, helped) VALUES (%d, %d, 'page', 'u', 'u@example.org', 'Hi', '1', '')",
+            $commentId,
+            $pageId,
+        ));
+    }
+
+    private function numberOfPageComments(int $pageId): int
+    {
+        $db = $this->configuration->getDb();
+
+        return $db->numRows($db->query(sprintf("SELECT 1 FROM faqcomments WHERE type = 'page' AND id = %d", $pageId)));
     }
 
     public function testActivate(): void

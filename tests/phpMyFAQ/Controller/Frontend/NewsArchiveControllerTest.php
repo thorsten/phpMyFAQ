@@ -63,6 +63,15 @@ final class NewsArchiveControllerTest extends TestCase
         self::assertStringContainsString('Only entry', $this->archive($news, '-3'));
     }
 
+    public function testTheTitleIsEscapedExactlyOnce(): void
+    {
+        $content = $this->archive([$this->newsPage(1, 'It&apos;s &quot;new&quot; & <script>alert(1)</script>')]);
+
+        self::assertStringContainsString('It&#039;s &quot;new&quot; &amp; &lt;script&gt;alert(1)&lt;/script&gt;</a>', $content);
+        self::assertStringNotContainsString('<script>alert', $content);
+        self::assertStringNotContainsString('&amp;apos;', $content);
+    }
+
     public function testAnEmptyArchiveSaysSo(): void
     {
         $content = $this->archive([]);

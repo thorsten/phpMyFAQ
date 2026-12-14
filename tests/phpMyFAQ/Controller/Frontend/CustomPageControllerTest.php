@@ -357,6 +357,19 @@ final class CustomPageControllerTest extends TestCase
         self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
+    public function testAnExpiredPageIsNotFoundForAUserWhoIsNotLoggedInWhateverThePermissionSays(): void
+    {
+        $page = $this->newsPage(616)->setExpires(new DateTime('-1 day'));
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $currentUser = $this->createLoggedOutCurrentUser();
+        $currentUser->perm = $permission;
+
+        $response = $this->showPage($page, $currentUser);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+    }
+
     public function testANewsPageShowsItsDateAuthorAndExternalLink(): void
     {
         $page = $this->newsPage(605)
@@ -477,6 +490,51 @@ final class CustomPageControllerTest extends TestCase
         self::assertStringNotContainsString('card-header-comments', $content);
         self::assertStringNotContainsString('Stored remark', $content);
         self::assertStringNotContainsString('id="pmf-add-comment-form"', $content);
+    }
+
+    /**
+     * The input filter stores quotes as entities, ampersands and less-than signs as they are. Every value reaches
+     * the HTML with exactly one layer of escaping, whatever the database holds.
+     */
+    public function testTitleAuthorAndLinkTextAreEscapedExactlyOnce(): void
+    {
+        $page = $this->newsPage(614)
+            ->setPageTitle('It&apos;s &quot;new&quot; & <script>alert(1)</script>')
+            ->setAuthorName('O&apos;Brien &quot;Jr&quot; & <script>alert(2)</script>')
+            ->setExternalLink(ExternalLink::fromStrings(
+                'https://example.org/more',
+                'Say &apos;hi&apos; &quot;now&quot; & <script>alert(3)</script>',
+                'self',
+            ));
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString(
+            '<h1 class="mb-4 border-bottom pb-3">It&#039;s &quot;new&quot; &amp; &lt;script&gt;alert(1)&lt;/script&gt;</h1>',
+            $content,
+        );
+        self::assertSame(
+            2,
+            substr_count($content, 'O&#039;Brien &quot;Jr&quot; &amp; &lt;script&gt;alert(2)&lt;/script&gt;'),
+        );
+        self::assertStringContainsString(
+            'Say &#039;hi&#039; &quot;now&quot; &amp; &lt;script&gt;alert(3)&lt;/script&gt;',
+            $content,
+        );
+        self::assertStringNotContainsString('<script>alert', $content);
+        foreach (['&amp;apos;', '&amp;quot;', '&amp;amp;', '&amp;lt;', '&amp;#039;'] as $doubleEscaped) {
+            self::assertStringNotContainsString($doubleEscaped, $content);
+        }
+    }
+
+    public function testATitleEnteredWithEntitiesForMarkupIsShownAsTextNeverAsMarkup(): void
+    {
+        $page = $this->newsPage(615)->setPageTitle('&lt;script&gt;alert(1)&lt;/script&gt;');
+
+        $content = (string) $this->showPage($page, $this->createLoggedOutCurrentUser())->getContent();
+
+        self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;</h1>', $content);
+        self::assertStringNotContainsString('<script>alert', $content);
     }
 
     private function storeComment(int $pageId): void

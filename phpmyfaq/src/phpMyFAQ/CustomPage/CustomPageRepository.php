@@ -113,15 +113,18 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
 
         // A page without a publication date is displayed with its creation date.
         $orderBy = $sortField === 'published' ? 'COALESCE(published, created)' : $sortField;
+        // The id keeps the paging stable when the first key is equal; SQL Server refuses a column listed twice
+        $tieBreaker = $sortField === 'id' ? '' : ', id DESC';
 
         $whereActive = $this->activeCondition($activeOnly, $now) . $this->typeCondition($type);
         $query = sprintf(
-            "SELECT * FROM %sfaqcustompages WHERE lang = '%s' %s ORDER BY %s %s",
+            "SELECT * FROM %sfaqcustompages WHERE lang = '%s' %s ORDER BY %s %s%s",
             Database::getTablePrefix(),
             $this->configuration->getDb()->escape($language),
             $whereActive,
             $orderBy,
             $sortOrder,
+            $tieBreaker,
         );
 
         // The row limit is rendered by the database driver in its own dialect: SQL Server knows no LIMIT.
@@ -605,6 +608,21 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
             $pageId,
             $this->configuration->getDb()->escape($language),
         );
+        return (bool) $this->configuration->getDb()->query($query);
+    }
+
+    /**
+     * Delete the comments of a page. A new page can get the ID of a deleted one, so the comments of a page
+     * whose last language is deleted must not stay behind.
+     */
+    public function deleteComments(int $pageId): bool
+    {
+        $query = sprintf(
+            "DELETE FROM %sfaqcomments WHERE type = 'page' AND id = %d",
+            Database::getTablePrefix(),
+            $pageId,
+        );
+
         return (bool) $this->configuration->getDb()->query($query);
     }
 

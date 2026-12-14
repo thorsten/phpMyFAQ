@@ -107,13 +107,13 @@ final class CustomPageController extends AbstractFrontController
         try {
             $seoEntity = $seo->get($seoQueryEntity);
             $seoTitle = $seoEntity->getTitle();
-            $metaTitle = $seoTitle !== '' && $seoTitle !== '0' ? $seoTitle : $pageEntity->getPageTitle();
+            $metaTitle = $seoTitle !== '' && $seoTitle !== '0' ? $seoTitle : $this->text($pageEntity->getPageTitle());
 
             $seoDescription = $seoEntity->getDescription();
             $metaDescription = $seoDescription !== '' && $seoDescription !== '0' ? $seoDescription : '';
         } catch (Exception) {
             // SEO data aren't found, use page defaults
-            $metaTitle = $pageEntity->getPageTitle();
+            $metaTitle = $this->text($pageEntity->getPageTitle());
             $metaDescription = '';
         }
 
@@ -122,9 +122,9 @@ final class CustomPageController extends AbstractFrontController
 
         return $this->render('custom-page.twig', [
             ...$this->getHeader($request),
-            'pageTitle' => Strings::htmlentities($pageEntity->getPageTitle()),
+            'pageTitle' => $this->text($pageEntity->getPageTitle()),
             'pageContent' => $this->faqHelper->rewriteUrlFragments($pageEntity->getContent(), $currentUrl),
-            'authorName' => Strings::htmlentities($pageEntity->getAuthorName()),
+            'authorName' => $this->text($pageEntity->getAuthorName()),
             'authorEmail' => $pageEntity->getAuthorEmail(),
             'pageCreated' => $pageEntity->getCreated()->format('Y-m-d H:i:s'),
             'pageUpdated' => $pageEntity->getUpdated()?->format('Y-m-d H:i:s'),
@@ -154,7 +154,7 @@ final class CustomPageController extends AbstractFrontController
             'isNews' => true,
             'publishedDate' => $this->date->format($pageEntity->getPublicationDate()->format('YmdHis')),
             'publishedAt' => $pageEntity->getPublicationDate()->format('Y-m-d H:i:s'),
-            'externalLink' => $pageEntity->getExternalLink(),
+            'externalLink' => $this->externalLinkOf($pageEntity),
             'allowComments' => false,
             'comments' => $this->prepareCommentsData($comments),
             'msgCommentHeader' => Translation::get(key: 'msgCommentHeader'),
@@ -233,15 +233,34 @@ final class CustomPageController extends AbstractFrontController
     }
 
     /**
+     * The input filter stores quotes as entities (see Filter::filterSanitizeString()), and Twig escapes every
+     * value: decoded once here, a stored value reaches the HTML with exactly one layer of escaping.
+     */
+    private function text(string $stored): string
+    {
+        return html_entity_decode($stored, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+    }
+
+    /**
+     * @return array{url: string, title: string, target: string}|null
+     */
+    private function externalLinkOf(CustomPageEntity $pageEntity): ?array
+    {
+        $link = $pageEntity->getExternalLink();
+        if ($link === null) {
+            return null;
+        }
+
+        return ['url' => $link->url, 'title' => $this->text($link->title), 'target' => $link->target];
+    }
+
+    /**
      * Whether this user may see a page that is inactive or expired. This is no route right: the route is public.
      *
      * @throws Exception
      */
     private function mayPreviewHiddenPages(): bool
     {
-        return $this->currentUser->perm->hasPermission(
-            $this->currentUser->getUserId(),
-            PermissionType::PAGE_EDIT->value,
-        );
+        return $this->userMay(PermissionType::PAGE_EDIT);
     }
 }

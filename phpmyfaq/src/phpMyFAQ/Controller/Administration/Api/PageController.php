@@ -397,7 +397,8 @@ final class PageController extends AbstractAdministrationApiController
             ->setSeoDescription($seoDescription !== '' ? $seoDescription : null)
             ->setSeoRobots($seoRobots)
             ->setCreated($storedPage?->getCreated() ?? new DateTime())
-            ->setUpdated(new DateTime());
+            ->setUpdated(new DateTime())
+            ->setPageType($storedPage?->getPageType() ?? PageType::Page);
 
         $invalidField = new NewsFieldsReader()->applyTo($data, $pageEntity);
         if ($invalidField !== null) {

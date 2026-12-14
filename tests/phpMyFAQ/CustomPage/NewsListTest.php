@@ -128,6 +128,24 @@ final class NewsListTest extends TestCase
         $this->assertSame('First', $items[0]->header);
     }
 
+    public function testTheHeaderIsTheTextOfTheStoredTitle(): void
+    {
+        $this->configuration->getDb()->query(
+            "UPDATE faqcustompages SET page_title = 'It&apos;s &quot;new&quot; & more' WHERE slug = 'third'",
+        );
+
+        $this->assertSame('It\'s "new" & more', $this->newsList->latest()[0]->header);
+    }
+
+    public function testTheExcerptIsTheTextOfTheContent(): void
+    {
+        $this->configuration->getDb()->query(
+            "UPDATE faqcustompages SET content = '<p>Tom &amp; Jerry&apos;s &lt;b&gt;</p>' WHERE slug = 'third'",
+        );
+
+        $this->assertSame("Tom & Jerry's <b>", $this->newsList->latest()[0]->content);
+    }
+
     public function testMarkupIsStrippedFromTheContent(): void
     {
         $this->assertStringNotContainsString('<', $this->newsList->page(10, 0)[0]->content);
