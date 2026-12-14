@@ -33,6 +33,8 @@ final class DomainEventDispatcherTest extends TestCase
 
     private DomainEventDispatcher $dispatcher;
 
+    private AbstractLogger $logger;
+
     protected function setUp(): void
     {
         $this->eventDispatcher = new EventDispatcher();
@@ -53,6 +55,8 @@ final class DomainEventDispatcherTest extends TestCase
                 }
             }
         };
+
+        $this->logger = $logger;
 
         $queue = new class($this->queued, $this->queueIsBroken) implements AsynchronousEventQueue {
             /**
@@ -141,6 +145,45 @@ final class DomainEventDispatcherTest extends TestCase
 
         $this->assertSame(1, $calls);
         $this->assertSame('unknown', $this->errors[0]['context']['origin']);
+    }
+
+    public function testAListenerOfAnotherKindThanAClosureIsIsolatedWithAnUnknownOrigin(): void
+    {
+        $this->eventDispatcher->addListener(FaqCreated::NAME, new class {
+            public function __invoke(): void
+            {
+                throw new RuntimeException('callable listener');
+            }
+        });
+
+        $this->dispatcher->dispatch($this->event());
+
+        $this->assertCount(1, $this->errors);
+        $this->assertSame('unknown', $this->errors[0]['context']['origin']);
+    }
+
+    public function testADispatcherThatCannotListTheListenersIsLoggedAndNeverThrows(): void
+    {
+        $broken = $this->createStub(\Symfony\Component\EventDispatcher\EventDispatcherInterface::class);
+        $broken->method('getListeners')->willThrowException(new RuntimeException('listener index is corrupt'));
+        $dispatcher = new DomainEventDispatcher($broken, $this->logger, $this->createStub(AsynchronousEventQueue::class));
+
+        $dispatcher->dispatch($this->event());
+
+        $this->assertCount(1, $this->errors);
+        $this->assertSame('unknown', $this->errors[0]['context']['origin']);
+        $this->assertSame('listener index is corrupt', $this->errors[0]['context']['exception']->getMessage());
+    }
+
+    public function testEverySupportedFormOfASubscriptionIsReadAndAnythingElseIsSkipped(): void
+    {
+        $this->dispatcher->addSubscriber(new OddSubscriptionsSubscriber(), 'odd');
+
+        $this->dispatcher->dispatch($this->event());
+
+        $this->assertSame([], $this->errors);
+        $this->assertCount(1, $this->eventDispatcher->getListeners(FaqCreated::NAME));
+        $this->assertSame([], $this->eventDispatcher->getListeners('faq.nothing'));
     }
 
     public function testListenersRunInPriorityOrder(): void
@@ -261,6 +304,21 @@ final class RecordingSubscriber implements EventSubscriberInterface
     public function onFaqCreated(FaqCreated $event): void
     {
         $this->received[] = $event;
+    }
+}
+
+final class OddSubscriptionsSubscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            FaqCreated::NAME => [['onFaqCreated', 'not a priority'], 'not a listener', [42]],
+            'faq.nothing' => [],
+        ];
+    }
+
+    public function onFaqCreated(FaqCreated $event): void
+    {
     }
 }
 

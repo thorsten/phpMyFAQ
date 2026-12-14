@@ -9,11 +9,13 @@ use phpMyFAQ\Event\User\UserLoggedOut;
 use phpMyFAQ\Event\User\UserLoginFailed;
 use phpMyFAQ\Strings;
 use phpMyFAQ\User\CurrentUser;
+use phpMyFAQ\User\UserEvents;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use Throwable;
 
 #[CoversClass(CurrentUser::class)]
+#[CoversClass(UserEvents::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class UserSessionEventsTest extends DispatchSiteTestCase
 {

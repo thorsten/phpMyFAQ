@@ -110,4 +110,11 @@ class PluginTwigExtensionTest extends TestCase
             $dispatcher->removeListener('user.login', $listener);
         }
     }
+
+    public function testWithoutAConfigurationNothingIsRenderedAndNothingThrows(): void
+    {
+        new ReflectionClass(Configuration::class)->getProperty('configuration')->setValue(null, null);
+
+        $this->assertSame('', PluginTwigExtension::triggerPluginEvent('template.page.footer'));
+    }
 }

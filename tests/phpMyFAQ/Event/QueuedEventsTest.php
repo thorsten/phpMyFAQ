@@ -70,4 +70,11 @@ final class QueuedEventsTest extends TestCase
         $this->assertSame('', $restored->subscriberClass);
         $this->assertSame('', $restored->method);
     }
+
+    public function testOnlyPayloadKeysThatAreNamesAreRestored(): void
+    {
+        $restored = DomainEventMessage::fromArray(['payload' => ['faqId' => 7, 5 => 'positional', 'language' => 'en']]);
+
+        $this->assertSame(['faqId' => 7, 'language' => 'en'], $restored->payload);
+    }
 }

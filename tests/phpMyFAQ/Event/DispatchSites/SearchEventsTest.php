@@ -8,10 +8,12 @@ use phpMyFAQ\Event\EventSamples;
 use phpMyFAQ\Event\InvalidEventPayload;
 use phpMyFAQ\Event\Search\SearchPerformed;
 use phpMyFAQ\Search;
+use phpMyFAQ\Search\SearchEvents;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 
 #[CoversClass(Search::class)]
+#[CoversClass(SearchEvents::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class SearchEventsTest extends DispatchSiteTestCase
 {
