@@ -157,7 +157,15 @@ Changes to review when updating to phpMyFAQ 4.3:
 - **News are custom pages now.** The news module is gone. Every news entry becomes a custom page of the type news and
   is managed under **Content >> Custom Pages** (see [News pages](administration.md#7211-news-pages)). The update
   copies the entries with their text, language, author, date and link, moves their comments to the pages, and then
-  drops the table `faqnews`; back up the database before you update. For administrators:
+  drops the tables `faqnews` and `faqcategory_news`; back up the database before you update. Comments of news entries
+  that had been deleted earlier are removed. A news date that cannot be read, or that lies before 1970-01-02 or after
+  2037-12-31, becomes the time of the update. For administrators:
+  - The link of a news entry: an absolute `http` or `https` address becomes the external link of the page. A `mailto:`
+    address or a link within the site (starting with `/`, `./` or `#`) is added to the end of the page text as a
+    paragraph with that link. Every other link (for example `javascript:` or `//host`) is dropped and written to the
+    log with the id of the news entry.
+  - News pages now appear in the search and in the sitemap like every other custom page. Glossary terms are no longer
+    highlighted in the text of a news page.
   - The rights `addnews`, `editnews` and `delnews` are replaced by `addpage`, `editpage` and `delpage`: every user and
     group that held one of them holds the matching page right after the update. They **can therefore add, edit or
     delete every custom page, not only news**; review these users and groups after the update. Language and category
@@ -169,11 +177,12 @@ Changes to review when updating to phpMyFAQ 4.3:
     instead.
   - The API key scopes `news.read` and `news.write` are renamed to `page.read` and `page.write` in existing API keys
     and OAuth2 scopes.
-  - Elasticsearch and OpenSearch keep an expired page until the next re-index.
-  - For theme authors: `news.twig` is removed. `custom-page.twig` receives `isNews`, `publishedDate`, `externalLink`,
-    `allowComments`, `comments` and the variables of the comment form; `news-archive.twig` and
-    `partials/page-comments.twig` are new, and `startpage.twig` gains the link to the news archive. Compare your
-    template set with the default one.
+  - The database search hides an expired or inactive page at once. With Elasticsearch or OpenSearch an expired page
+    stays in the index until it is rebuilt; the next re-index leaves it out.
+  - For theme authors: `news.twig` is removed. `custom-page.twig` receives `isNews`, `publishedDate`, `publishedAt`,
+    `externalLink`, `allowComments`, `comments`, `canEditPage`, `editUrl` and the variables of the comment form;
+    `news-archive.twig` and `partials/page-comments.twig` are new, and `startpage.twig` gains the link to the news
+    archive. Compare your template set with the default one.
 - **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
   install from Git or with Composer, run `composer install`. The runners keep their lock files in
   `content/core/locks/`, which ships with the package and must be writable. If it is not, web cron answers with HTTP
