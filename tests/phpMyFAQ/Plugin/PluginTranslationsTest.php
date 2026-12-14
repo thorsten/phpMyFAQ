@@ -288,4 +288,13 @@ final class PluginTranslationsTest extends TestCase
             self::assertFalse($manifest->isOptional());
         }
     }
+
+    public function testARegistrationThatCannotBeReadIsLoggedAndNeverThrowsIntoThePage(): void
+    {
+        $unreadable = new \ReflectionClass(PluginRegistrations::class)->newInstanceWithoutConstructor();
+
+        $this->register(['Broken' => $unreadable]);
+
+        self::assertTrue($this->log->hasErrorThatContains('The translations of the plugins could not be loaded'));
+    }
 }

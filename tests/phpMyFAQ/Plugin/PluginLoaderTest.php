@@ -18,6 +18,7 @@ use TypeError;
 
 #[CoversClass(PluginLoader::class)]
 #[CoversClass(LoadedPlugin::class)]
+#[CoversClass(PluginFileRefused::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class PluginLoaderTest extends TestCase
 {

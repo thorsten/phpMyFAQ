@@ -81,4 +81,47 @@ final class PluginOutputTest extends TestCase
         $this->assertFalse($running, 'discard() did not return within 10 seconds.');
         $this->assertSame("returned warned\n", $stderr);
     }
+
+    public function testAnOutputHandlerOfThePluginThatThrowsEndsTheCleanUpAndIsLogged(): void
+    {
+        $handler = new TestHandler();
+        $level = ob_get_level();
+
+        PluginOutput::discard('Demo', new Logger('t', [$handler]), static function (): void {
+            ob_start(static function (): never {
+                throw new \RuntimeException('handler failed');
+            });
+            echo 'x';
+        });
+
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+
+        $this->assertTrue($handler->hasWarningThatContains('could not be removed'));
+    }
+
+    public function testABufferOfTheCallerThatThePluginClosedIsOpenedAgain(): void
+    {
+        $handler = new TestHandler();
+        ob_start();
+        $level = ob_get_level();
+
+        try {
+            PluginOutput::discard('Demo', new Logger('t', [$handler]), static function (): void {
+                ob_start();
+                echo 'dropped';
+                ob_end_clean();
+                // the buffer discard() opened, then the buffer of the caller
+                ob_end_clean();
+                ob_end_clean();
+            });
+
+            $this->assertSame($level, ob_get_level());
+        } finally {
+            while (ob_get_level() >= $level) {
+                ob_end_clean();
+            }
+        }
+    }
 }

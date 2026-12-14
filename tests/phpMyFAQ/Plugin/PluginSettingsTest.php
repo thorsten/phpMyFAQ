@@ -273,4 +273,34 @@ final class PluginSettingsTest extends TestCase
         self::assertSame('300', $settings->get('demo-plugin', 'wordsPerMinute'));
         self::assertSame('true', $settings->get('demo-plugin', 'showBadge'));
     }
+
+    /**
+     * @return iterable<string, array{mixed, string|null}>
+     */
+    public static function storedValues(): iterable
+    {
+        yield 'never written' => [null, null];
+        yield 'a string' => ['200', '200'];
+        yield 'a number' => [200, '200'];
+        yield 'true' => [true, 'true'];
+        yield 'false' => [false, 'false'];
+        yield 'a list' => [['a'], null];
+    }
+
+    #[DataProvider('storedValues')]
+    public function testAValueIsReturnedAsTheStringThePluginStored(mixed $stored, ?string $expected): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willReturn($stored);
+
+        $this->assertSame($expected, new PluginSettings($configuration)->get('demo-plugin', 'words'));
+    }
+
+    public function testAReadThatThrowsIsNullAndNeverThrows(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('get')->willThrowException(new \RuntimeException('database is gone'));
+
+        $this->assertNull(new PluginSettings($configuration)->get('demo-plugin', 'words'));
+    }
 }

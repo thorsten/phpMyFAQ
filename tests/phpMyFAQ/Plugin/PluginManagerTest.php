@@ -473,6 +473,25 @@ final class PluginManagerTest extends TestCase
         $this->assertFalse(class_exists($manifest->entry, false));
     }
 
+    public function testFilesThatAreOnlyUnavailableCountAsALoadFailureAndDoNotDeactivateAtOnce(): void
+    {
+        $manifest = $this->writePlugin($this->uniquePluginName());
+        $this->record($manifest, PluginState::Active);
+        $integrity = new class implements PluginIntegrityCheck {
+            public function verify(PluginManifest $manifest): IntegrityResult
+            {
+                return IntegrityResult::of(IntegrityViolation::unavailable('Helper.php cannot be read'));
+            }
+        };
+
+        $this->assertSame([], $this->manager(integrity: $integrity)->registrations());
+
+        $installed = $this->repository->find($manifest->name);
+        $this->assertSame(PluginState::Active, $installed?->state);
+        $this->assertSame(1, $installed?->loadFailures);
+        $this->assertFalse(class_exists($manifest->entry, false));
+    }
+
     public function testAnIntegrityCheckThatThrowsCountsAsALoadFailure(): void
     {
         $manifest = $this->writePlugin($this->uniquePluginName());

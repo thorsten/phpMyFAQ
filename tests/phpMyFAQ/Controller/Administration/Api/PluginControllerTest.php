@@ -463,6 +463,25 @@ final class PluginControllerTest extends TestCase
         self::assertSame('plugin.reading-time.label', PluginSettings::storageKey('reading-time', 'label'));
     }
 
+    public function testASettingThatCannotBeStoredIsReportedWithItsKeyAndNothingIsClaimedAsSaved(): void
+    {
+        $failing = $this->createStub(Configuration::class);
+        $failing->method('get')->willReturn(null);
+        $failing->method('add')->willReturn(false);
+
+        $response = $this->controller(registrations: $this->registrations(), settings: new PluginSettings($failing))
+            ->saveSettings($this->jsonRequest([
+                'name' => 'ReadingTime',
+                'csrf' => $this->validToken(),
+                'values' => ['label' => 'min'],
+            ]));
+
+        self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        self::assertArrayHasKey('error', $this->payload($response));
+        self::assertStringContainsString('label', $this->payload($response)['error']);
+        self::assertArrayNotHasKey('success', $this->payload($response));
+    }
+
     public function testASettingThatExistsIsUpdatedNotDuplicated(): void
     {
         self::assertTrue($this->settings()->save('reading-time', 'label', 'old'));
@@ -658,6 +677,7 @@ final class PluginControllerTest extends TestCase
         ?PluginLifecycleActions $lifecycle = null,
         array $registrations = [],
         ?PluginRepository $repository = null,
+        ?PluginSettings $settings = null,
     ): PluginController {
         $pluginManager = $this->createStub(PluginManager::class);
         $pluginManager->method('registrations')->willReturn($registrations);
@@ -665,7 +685,7 @@ final class PluginControllerTest extends TestCase
         $controller = new PluginController(
             $lifecycle ?? $this->createStub(PluginLifecycleActions::class),
             $pluginManager,
-            $this->settings(),
+            $settings ?? $this->settings(),
             $repository ?? new PluginRepository($this->configuration),
             new PluginRootPath(PMF_CONTENT_DIR . '/plugins'),
         );

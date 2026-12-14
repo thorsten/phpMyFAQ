@@ -228,6 +228,21 @@ final class PluginCommandsTest extends TestCase
         self::assertSame(1, $added);
     }
 
+    public function testARegistrationThatCannotBeReadIsLoggedAndTheOthersAreStillAdded(): void
+    {
+        $handler = new \Monolog\Handler\TestHandler();
+        $unreadable = new \ReflectionClass(PluginRegistrations::class)->newInstanceWithoutConstructor();
+        $registrations = [
+            'Broken' => $unreadable,
+            ...$this->registrations('DemoPlugin', new Command('demo-plugin:ok')),
+        ];
+
+        $added = PluginCommands::addTo(new Application(), $registrations, new Logger('test', [$handler]));
+
+        self::assertSame(1, $added);
+        self::assertTrue($handler->hasErrorThatContains('The commands of a plugin were not added'));
+    }
+
     public function testACommandThatAnswersDifferentlyOnEveryReadCannotReplaceACoreCommand(): void
     {
         $list = (new Application())->get('list');

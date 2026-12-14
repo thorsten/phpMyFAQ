@@ -16,6 +16,10 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(PluginLifecycleManager::class)]
+#[CoversClass(PluginRemoval::class)]
+#[CoversClass(PluginRequirements::class)]
+#[CoversClass(TransitionGuard::class)]
+#[CoversClass(TransitionProgress::class)]
 #[UsesNamespace('phpMyFAQ')]
 final class PluginLifecycleManagerTest extends TestCase
 {
@@ -1222,6 +1226,82 @@ final class PluginLifecycleManagerTest extends TestCase
 
         $this->assertSame($hashBefore, $this->repository->find($name)?->manifestHash);
         $this->assertNotSame($manifest->hash(), $this->repository->find($name)?->manifestHash);
+    }
+
+    public function testTheManagerOfAnInstallationInstallsAndActivatesPluginsOfItsDirectoryForTheRunningVersion(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $manager = PluginLifecycleManager::forConfiguration($this->configuration, new PluginIntegrity(), $this->pluginRoot);
+
+        $this->assertDone($manager->install($name));
+        $this->assertDone($manager->activate($name));
+
+        $this->assertSame(PluginState::Active, $this->repository->find($name)?->state);
+        $this->assertSame('install,activate,', $this->trace($manifest));
+        $this->assertRefused(LifecycleStep::State, $manager->install($name), 'already installed');
+    }
+
+    /**
+     * A plugin whose register() throws while a flag file outside of its directory exists, so the
+     * plugin can be installed and activated first and fail to load afterwards, with its files
+     * unchanged.
+     */
+    private function writePluginThatFailsToLoadWhileFlagged(string $name): string
+    {
+        $flag = $this->pluginRoot . '-broken.flag';
+        $this->writePlugin($name, register: sprintf(
+            'if (is_file(%s)) { throw new \RuntimeException(\'register broke\'); }',
+            var_export($flag, true),
+        ));
+
+        return $flag;
+    }
+
+    public function testActivateRefusesAPluginWhoseDirectoryIsGone(): void
+    {
+        $name = $this->uniquePluginName();
+        $manifest = $this->writeStandardPlugin($name);
+        $this->assertDone($this->manager()->install($name));
+        new Filesystem()->remove($manifest->directory);
+
+        $this->assertRefused(LifecycleStep::Unknown, $this->manager()->activate($name));
+
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
+    public function testActivateStaysOffWhenTheCodeOfThePluginCannotBeLoaded(): void
+    {
+        $name = $this->uniquePluginName();
+        $flag = $this->writePluginThatFailsToLoadWhileFlagged($name);
+        $this->assertDone($this->manager()->install($name));
+        touch($flag);
+
+        try {
+            $this->assertRefused(LifecycleStep::Hook, $this->manager()->activate($name), 'register broke');
+        } finally {
+            unlink($flag);
+        }
+
+        $this->assertSame(PluginState::Installed, $this->repository->find($name)?->state);
+    }
+
+    public function testDeactivateSwitchesThePluginOffAndReportsTheLoadFailureWhenItsCodeCannotBeLoaded(): void
+    {
+        $name = $this->uniquePluginName();
+        $flag = $this->writePluginThatFailsToLoadWhileFlagged($name);
+        $this->assertDone($this->manager()->install($name));
+        $this->assertDone($this->manager()->activate($name));
+        touch($flag);
+
+        try {
+            $outcome = $this->manager()->deactivate($name);
+        } finally {
+            unlink($flag);
+        }
+
+        $this->assertRefused(LifecycleStep::Hook, $outcome, 'register broke');
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($name)?->state);
     }
 
     public function testADestructorThatThrowsDoesNotEscapeTheManager(): void

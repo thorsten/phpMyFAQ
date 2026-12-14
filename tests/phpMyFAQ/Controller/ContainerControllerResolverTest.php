@@ -262,6 +262,33 @@ namespace phpMyFAQ\Controller {
             self::assertSame('GonePlugin', $context['plugin'] ?? null);
         }
 
+        /**
+         * Without a logger the refusal still leaves a trace: the PHP error log.
+         */
+        public function testAnUnloadablePluginControllerIsWrittenToTheErrorLogWhenThereIsNoConfiguration(): void
+        {
+            $errorLog = sys_get_temp_dir() . '/pmf-resolver-' . bin2hex(random_bytes(6)) . '.log';
+            $previous = ini_set('error_log', $errorLog);
+            $request = new Request();
+            $request->attributes->set('_controller', 'phpMyFAQ\\Plugin\\GonePlugin\\Pages\\ShowController::show');
+
+            try {
+                new ContainerControllerResolver(new ContainerBuilder())->getController($request);
+                self::fail('The controller was resolved.');
+            } catch (NotFoundHttpException) {
+                $this->addToAssertionCount(1);
+            } finally {
+                ini_set('error_log', (string) $previous);
+            }
+
+            $written = (string) file_get_contents($errorLog);
+            unlink($errorLog);
+            self::assertStringContainsString(
+                'phpMyFAQ: The controller class "phpMyFAQ\\Plugin\\GonePlugin\\Pages\\ShowController" of a plugin route cannot be loaded.',
+                $written,
+            );
+        }
+
         public function testACoreControllerThatCannotBeLoadedNeverTakesThePluginBranch(): void
         {
             $log = new TestHandler();

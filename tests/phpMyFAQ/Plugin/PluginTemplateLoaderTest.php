@@ -347,4 +347,41 @@ final class PluginTemplateLoaderTest extends TestCase
         self::assertSame('page[]', $this->twig($manifest)->render('@plugin_themed/page.twig'));
         self::assertSame([], $this->log->getRecords());
     }
+
+    public function testTheLoaderKnowsWhetherAnyDirectoryWasAdded(): void
+    {
+        $manifest = $this->plugin(['hello.twig' => 'Hello']);
+        $loader = new PluginTemplateLoader();
+
+        $this->assertFalse($loader->hasDirectories());
+
+        $loader->addDirectory($manifest, $manifest->directory . '/templates');
+
+        $this->assertTrue($loader->hasDirectories());
+    }
+
+    public function testTheRouteOfTheRequestIsRememberedForTheLogRecordsUntilItIsCleared(): void
+    {
+        try {
+            PluginTemplateLoader::setRequestRoute('public.faq.show');
+            $this->assertSame('public.faq.show', PluginTemplateLoader::requestRoute());
+        } finally {
+            PluginTemplateLoader::setRequestRoute(null);
+        }
+
+        $this->assertNull(PluginTemplateLoader::requestRoute());
+    }
+
+    public function testATemplateIsFreshOnlyWhileItsFileHasTheListedBytes(): void
+    {
+        $manifest = $this->plugin(['hello.twig' => 'Hello']);
+        $loader = new PluginTemplateLoader();
+        $loader->addDirectory($manifest, $manifest->directory . '/templates');
+
+        $this->assertTrue($loader->isFresh('@plugin_themed/hello.twig', 0));
+
+        file_put_contents($manifest->directory . '/templates/hello.twig', 'Edited');
+
+        $this->assertFalse($loader->isFresh('@plugin_themed/hello.twig', 0));
+    }
 }

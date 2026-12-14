@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use phpMyFAQ\Configuration;
 use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use RuntimeException;
 use stdClass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -51,5 +53,31 @@ final class PluginServicesConfigurationTest extends TestCase
 
         self::assertFalse($services->has('plugin.demo-plugin.calculator'));
         self::assertNull($services->forClass(stdClass::class));
+    }
+
+    public function testAConfigurationWhoseActivePluginsCannotBeAskedHasNoPluginServices(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getLogger')->willReturn(new \Monolog\Logger('test'));
+        $configuration->method('getPluginManager')->willThrowException(new RuntimeException('no plugin manager'));
+
+        $services = PluginServices::fromConfiguration($configuration, new ContainerBuilder());
+
+        self::assertFalse($services->has('plugin.demo-plugin.calculator'));
+        self::assertNull($services->forClass(stdClass::class));
+    }
+
+    public function testAConfigurationWithoutALoggerStillGivesWorkingServices(): void
+    {
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getLogger')->willThrowException(new RuntimeException('no logger'));
+        $configuration->method('getPluginManager')->willThrowException(new RuntimeException('no plugin manager'));
+        $core = new ContainerBuilder();
+        $core->set('phpmyfaq.core-thing', new stdClass());
+
+        $services = PluginServices::fromConfiguration($configuration, $core);
+
+        self::assertTrue($services->has('phpmyfaq.core-thing'));
+        self::assertFalse($services->has('plugin.demo-plugin.calculator'));
     }
 }

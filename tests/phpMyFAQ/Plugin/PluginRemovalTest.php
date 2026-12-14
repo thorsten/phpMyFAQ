@@ -84,4 +84,50 @@ final class PluginRemovalTest extends TestCase
         $this->assertSame(LifecycleStep::Settings, $outcome->refusal()?->step);
         $this->assertInstanceOf(InstalledPlugin::class, $repository->find('ReadingTime'));
     }
+
+    public function testAnEmptySlugRefusesTheRemovalBeforeAnythingIsDeleted(): void
+    {
+        $database = $this->createTestConfiguration();
+        $tracker = new MigrationTracker($database);
+        $settings = $this->createMock(Configuration::class);
+        $settings->expects($this->never())->method('delete');
+        $rights = $this->createMock(PluginRightsStore::class);
+        $rights->expects($this->never())->method('removeAllOf');
+
+        $outcome = new PluginRemoval(
+            $settings,
+            new PluginRepository($database),
+            new PluginMigrations($database, $tracker, new MigrationExecutor($database, $tracker)),
+            $rights,
+            new PluginDirectory($this->pluginRoot, new Filesystem()),
+            new NullLogger(),
+        )->removeEverythingStoredFor('');
+
+        $this->assertSame(LifecycleStep::Settings, $outcome->refusal()?->step);
+    }
+
+    public function testARightsStoreThatThrowsRefusesTheRemovalAtThePermissionsStepAndKeepsTheRegistryEntry(): void
+    {
+        $database = $this->createTestConfiguration();
+        $repository = new PluginRepository($database);
+        $repository->add('ReadingTime', '1.0.0', str_repeat('a', 64));
+        $tracker = new MigrationTracker($database);
+        $settings = $this->createStub(Configuration::class);
+        $settings->method('getAll')->willReturn([]);
+        $rights = $this->createStub(PluginRightsStore::class);
+        $rights->method('removeAllOf')->willThrowException(new \RuntimeException('rights table locked'));
+
+        $outcome = new PluginRemoval(
+            $settings,
+            $repository,
+            new PluginMigrations($database, $tracker, new MigrationExecutor($database, $tracker)),
+            $rights,
+            new PluginDirectory($this->pluginRoot, new Filesystem()),
+            new NullLogger(),
+        )->removeEverythingStoredFor('ReadingTime');
+
+        $this->assertSame(LifecycleStep::Permissions, $outcome->refusal()?->step);
+        $this->assertStringContainsString('Uninstall it again', (string) $outcome->refusal()?->detail);
+        $this->assertInstanceOf(InstalledPlugin::class, $repository->find('ReadingTime'));
+    }
 }

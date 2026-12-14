@@ -304,6 +304,18 @@ final class PluginCommandsTest extends TestCase
         $this->assertMatchesRegularExpression('/Vanished\s+0\.9\.0\s+missing-files/', $display);
     }
 
+    public function testListShowsTheStoredStateOfAPluginWhoseFilesAreRefused(): void
+    {
+        $name = $this->uniquePluginName('Damaged');
+        $manifest = $this->writeStandardPlugin($name);
+        $this->transition(PluginTransition::Install, ['name' => $name]);
+        file_put_contents($manifest->directory . '/plugin.json', '{ not json');
+
+        $display = $this->list()->getDisplay();
+
+        $this->assertMatchesRegularExpression('/' . $name . '\s+1\.0\.0\s+invalid \(stored: installed\)/', $display);
+    }
+
     public function testListFailsWhenTheCatalogueCannotBeBuilt(): void
     {
         $tester = new CommandTester(new PluginListCommand(static fn() => throw new RuntimeException('no database')));

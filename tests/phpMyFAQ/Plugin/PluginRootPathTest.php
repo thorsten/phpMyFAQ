@@ -81,4 +81,19 @@ final class PluginRootPathTest extends TestCase
             )),
         );
     }
+
+    public function testAPathWithoutATrailingSeparatorIsShownAsTheBareDirectory(): void
+    {
+        $rootPath = new PluginRootPath($this->pluginRoot, '/nonexistent-root', '/nonexistent-content');
+
+        self::assertSame('content/plugins', $rootPath->shorten($this->pluginRoot));
+        self::assertSame('in content/plugins, not elsewhere', $rootPath->shorten('in ' . $this->pluginRoot . ', not elsewhere'));
+    }
+
+    public function testDirectoriesThatAreTheFileSystemRootShortenNothing(): void
+    {
+        $rootPath = new PluginRootPath('/', '/', '/');
+
+        self::assertSame('/etc/passwd and /tmp/x', $rootPath->shorten('/etc/passwd and /tmp/x'));
+    }
 }

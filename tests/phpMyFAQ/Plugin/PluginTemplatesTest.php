@@ -134,6 +134,17 @@ final class PluginTemplatesTest extends TestCase
         self::assertTrue($this->log->hasWarningThatContains('Missing'));
     }
 
+    public function testAWrapperThatRefusesTheLoaderIsLoggedAndNeverThrowsIntoThePage(): void
+    {
+        $plugin = $this->plugin('Refused');
+        $twig = $this->createStub(TwigWrapper::class);
+        $twig->method('addPluginTemplateLoader')->willThrowException(new \RuntimeException('wrapper is closed'));
+
+        $this->templates->addTo($twig, ['Refused' => $plugin]);
+
+        self::assertTrue($this->log->hasErrorThatContains('The templates of the plugins could not be added: wrapper is closed'));
+    }
+
     public function testAPathOutsideThePluginIsSkipped(): void
     {
         $plugin = $this->plugin('Outside');

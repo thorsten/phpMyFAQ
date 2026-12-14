@@ -353,4 +353,28 @@ final class PluginMigrationsTest extends TestCase
         $this->assertIsString($migrations->down($this->manifest, [$migration]));
         $this->assertFalse($migrations->forget('reading-time'));
     }
+
+    public function testNoMigrationsMeansNothingFailsAndNoTrackingTableIsNeeded(): void
+    {
+        $this->assertNull($this->migrations->up($this->manifest, []));
+        $this->assertFalse($this->tracker->tableExists());
+    }
+
+    public function testForgettingRecordsOfADatabaseWithoutTrackingTableSucceeds(): void
+    {
+        $this->assertFalse($this->tracker->tableExists());
+
+        $this->assertTrue($this->migrations->forget('reading-time'));
+    }
+
+    public function testTheScopedMigrationHasNoDependenciesAndTakesItsReversibilityFromTheMigration(): void
+    {
+        $migration = $this->migration('1.0.0', 'CREATE TABLE faqplugin_rt (id INTEGER)', 'DROP TABLE faqplugin_rt');
+
+        $scoped = new ScopedPluginMigration('reading-time', $migration);
+
+        $this->assertSame([], $scoped->getDependencies());
+        $this->assertTrue($scoped->isReversible());
+        $this->assertSame('plugin.reading-time.1.0.0', $scoped->getVersion());
+    }
 }

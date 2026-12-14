@@ -87,6 +87,17 @@ namespace phpMyFAQ\Plugin {
             self::assertFalse($services->has('plugin.demo-plugin.unknown'));
         }
 
+        public function testAServiceWhoseIdBelongsToAnotherPluginIsNotRegisteredByThisOne(): void
+        {
+            $services = new PluginServices($this->registrations([
+                'plugin.other-plugin.calculator' => static fn(): object => new stdClass(),
+                'plugin.demo-plugin.report' => static fn(): object => new stdClass(),
+            ]), $this->core());
+
+            self::assertFalse($services->has('plugin.other-plugin.calculator'));
+            self::assertTrue($services->has('plugin.demo-plugin.report'));
+        }
+
         public function testAControllerClassIsFoundByItsClassName(): void
         {
             $controller = new PluginServicesTestController(new stdClass());
