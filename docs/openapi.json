@@ -2229,6 +2229,148 @@
         }
       }
     },
+    "/api/v4.0/pages": {
+      "get": {
+        "tags": ["Public Endpoints"],
+        "operationId": "getPages",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "The language code for the pages.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Only pages of this type",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["page", "news"]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for pagination (page-based)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Items per page (page-based, max 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 25
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of items to return (offset-based, max 100)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 25
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Starting offset (offset-based)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Field to sort by",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["id", "published", "title"],
+              "default": "published"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort direction",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["asc", "desc"],
+              "default": "desc"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the paginated pages that are active and not expired, for the language provided by \"Accept-Language\".",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": {
+                  "success": true,
+                  "data": [
+                    {
+                      "id": 1,
+                      "lang": "en",
+                      "type": "news",
+                      "title": "Hello, World!",
+                      "slug": "hello-world",
+                      "content": "Hello, phpMyFAQ!",
+                      "authorName": "phpMyFAQ User",
+                      "published": "2026-08-23T20:43:00+02:00",
+                      "updated": null,
+                      "expires": null,
+                      "allowComments": true,
+                      "link": null,
+                      "linkTitle": null,
+                      "linkTarget": null,
+                      "url": "https://www.example.org/page/hello-world.html"
+                    }
+                  ],
+                  "meta": {
+                    "pagination": {
+                      "total": 50,
+                      "count": 25,
+                      "per_page": 25,
+                      "current_page": 1,
+                      "total_pages": 2,
+                      "links": {
+                        "first": "/api/v4.0/pages?page=1&per_page=25",
+                        "last": "/api/v4.0/pages?page=2&per_page=25",
+                        "prev": null,
+                        "next": "/api/v4.0/pages?page=2&per_page=25"
+                      }
+                    },
+                    "sorting": {
+                      "field": "published",
+                      "order": "desc"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If the type is neither \"page\" nor \"news\"."
+          }
+        }
+      }
+    },
     "/api/v4.0/pdf/{categoryId}/{faqId}": {
       "get": {
         "tags": ["Public Endpoints"],

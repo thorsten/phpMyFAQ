@@ -86,7 +86,17 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         ?PageType $type = null,
     ): iterable {
         // Whitelist validation for the sort field
-        $allowedSortFields = ['id', 'page_title', 'slug', 'created', 'updated', 'active', 'published', 'page_type'];
+        $allowedSortFields = [
+            'id',
+            'page_title',
+            'slug',
+            'author_name',
+            'created',
+            'updated',
+            'active',
+            'published',
+            'page_type',
+        ];
         if (!in_array($sortField, $allowedSortFields, strict: true)) {
             $sortField = 'created';
         }
@@ -101,13 +111,16 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
             return;
         }
 
+        // A page without a publication date is displayed with its creation date.
+        $orderBy = $sortField === 'published' ? 'COALESCE(published, created)' : $sortField;
+
         $whereActive = $this->activeCondition($activeOnly, $now) . $this->typeCondition($type);
         $query = sprintf(
             "SELECT * FROM %sfaqcustompages WHERE lang = '%s' %s ORDER BY %s %s",
             Database::getTablePrefix(),
             $this->configuration->getDb()->escape($language),
             $whereActive,
-            $sortField,
+            $orderBy,
             $sortOrder,
         );
 

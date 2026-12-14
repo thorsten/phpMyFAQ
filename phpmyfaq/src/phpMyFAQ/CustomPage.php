@@ -103,6 +103,37 @@ readonly class CustomPage
     }
 
     /**
+     * Pages that are active and not expired, for the public API.
+     *
+     * @return list<CustomPageEntity>
+     */
+    public function getVisiblePagesPaginated(
+        int $limit,
+        int $offset,
+        string $sortField,
+        string $sortOrder,
+        ?PageType $type = null,
+    ): array {
+        $language = $this->configuration->getLanguage()->getLanguage();
+        $pages = [];
+
+        foreach ($this->repository->getAllPaginated(
+            $language,
+            true,
+            $limit,
+            $offset,
+            $sortField,
+            $sortOrder,
+            null,
+            $type,
+        ) as $row) {
+            $pages[] = $this->mapRowToEntity($row);
+        }
+
+        return $pages;
+    }
+
+    /**
      * Get paginated custom pages across all languages with sorting support.
      *
      * @param bool $activeOnly Filter by active status
