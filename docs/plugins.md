@@ -191,6 +191,58 @@ process keep state across requests:
   that are due and exits when no job is left or its `--max-jobs` or `--time-limit` budget is spent.
   Jobs processed in one run use the plugins of the start of that run; the next run reads them anew.
 
+### 14.1.6 Using an active plugin
+
+An installed plugin does nothing. An active plugin runs from the next page view on; there is nothing
+else to switch on. The **Help** button of the plugin page shows these steps as well.
+
+Where a plugin shows up depends on the plugin. Its description and the capabilities in the plugin
+list give a hint:
+
+| Capability         | What you get                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `subscribers`      | output at an extension point of a page, or a reaction to an event such as a new FAQ   |
+| `settings`         | the button **Settings** in the row of the active plugin                               |
+| `routes`           | pages of its own, in the administration or on the public site                         |
+| `admin-navigation` | an entry in the navigation of the administration                                      |
+| `permissions`      | rights of its own, which you grant to users and groups like every other right         |
+| `commands`         | commands for `php bin/console`, named `<plugin-slug>:…`                               |
+| `scheduled-tasks`  | tasks the scheduler runs                                                              |
+
+The bundled plugins:
+
+| Plugin            | After the activation                                                                                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ReadingTime`     | Every FAQ page shows the estimated reading time above the answer, for example "~ 3 min". The settings are the words read per minute (200 by default) and the clock icon.            |
+| `HelloWorld`      | Nothing, until you place its extension point in a template (see below). It then prints "phpMyFAQ says World".                                                                       |
+| `EnhancedExample` | The administration gets the page "Enhanced Example notes" for super admins and users with the right `plugin.enhanced-example.manage_notes`. Every new FAQ stores a note there.     |
+
+**Extension points in the templates.** A plugin prints into a page where the template calls
+`phpMyFAQPlugin()`. The default templates contain five such calls, so a plugin like `ReadingTime`
+needs no change of a template:
+
+| Template                          | Call                                                                                                                             |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `default/index.twig`              | `{{ phpMyFAQPlugin('template.page.header') \| raw }}`, below the main navigation                                                  |
+| `default/index.twig`              | `{{ phpMyFAQPlugin('template.page.footer') \| raw }}`, above the footer                                                           |
+| `default/faq.twig`                | `{{ phpMyFAQPlugin('template.faq.before_answer', { faqId: id, language: lang, question: question, answer: answer }) \| raw }}`    |
+| `default/faq.twig`                | `{{ phpMyFAQPlugin('template.faq.after_answer', { faqId: id, language: lang, question: question, answer: answer }) \| raw }}`     |
+| `admin/dashboard.twig`            | `{{ phpMyFAQPlugin('template.admin.dashboard') \| raw }}`, below the page header                                                  |
+
+The two calls in `faq.twig` are two different points, above and below the answer; a point no active
+plugin listens to prints nothing. If you use a template set of your own, copy these calls into its
+templates: without them a plugin that uses the point is active, but shows nothing.
+
+A plugin can also bring a point of its own. Such a plugin prints only where you add its call to a
+template of your template set. For `HelloWorld`:
+
+```twig
+{{ phpMyFAQPlugin('hello.world', 'World') | raw }}
+```
+
+The documentation of the plugin names the call. Section 14.6 describes the extension points for
+plugin authors.
+
 ## 14.2 The manifest
 
 Every plugin has a `plugin.json` in its directory. This is the manifest of the bundled plugin

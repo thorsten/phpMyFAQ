@@ -30,6 +30,18 @@ final class PluginControllerWebTest extends ControllerWebTestCase
         self::assertResponseContains('id="pmf-plugin-list"', $response);
     }
 
+    public function testPluginsPageExplainsHowToUsePluginsInAHelpDialog(): void
+    {
+        $response = $this->requestAdmin('GET', '/plugins');
+
+        self::assertResponseIsSuccessful($response);
+        self::assertResponseContains('data-bs-target="#pmf-modal-plugin-help"', $response);
+        self::assertResponseContains('id="pmf-modal-plugin-help"', $response);
+        self::assertResponseContains('Where does an active plugin show up?', $response);
+        // The Twig call is shown as text, not executed
+        self::assertResponseContains("<code>{{ phpMyFAQPlugin('hello.world', 'World') | raw }}</code>", $response);
+    }
+
     public function testSettingsOfAnUnknownPluginIsNotFound(): void
     {
         $response = $this->requestAdmin('GET', '/plugin-settings/NoSuchPlugin');

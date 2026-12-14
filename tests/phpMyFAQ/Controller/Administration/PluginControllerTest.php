@@ -177,7 +177,9 @@ final class PluginControllerTest extends TestCase
         $content = (string) $response->getContent();
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('The list of installed plugins could not be read', $content);
-        self::assertStringNotContainsString('HelloWorld', $content);
+        // The help dialog of the page names HelloWorld as an example: only the list must not show it
+        self::assertSame(1, preg_match('#<tbody>(.*?)</tbody>#s', $content, $list));
+        self::assertStringNotContainsString('HelloWorld', $list[1]);
     }
 
     /**

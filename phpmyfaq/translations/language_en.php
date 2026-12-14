@@ -1592,6 +1592,18 @@ $PMF_LANG['msgPluginInvalidRequest'] = 'The request is not valid.';
 $PMF_LANG['msgPluginReloadHint'] = 'The state of this plugin changed. Reload the page to see what you can do with it now.';
 $PMF_LANG['msgPluginRegistryUnreadable'] = 'The list of installed plugins could not be read (table faqplugins). If phpMyFAQ was just updated, run the database update; otherwise check the error log.';
 $PMF_LANG['msgPluginsDeactivatedByUpdate'] = 'These plugins do not support this phpMyFAQ version and were deactivated: %s. Update them, then activate them again.';
+$PMF_LANG['msgPluginHelp'] = 'Help';
+$PMF_LANG['msgPluginHelpTitle'] = 'How to use plugins';
+$PMF_LANG['msgPluginHelpClose'] = 'Close';
+$PMF_LANG['msgPluginHelpCopy'] = 'Copy the directory of the plugin into the directory content/plugins on the server. It then appears in this list as "Available". phpMyFAQ has no upload for plugins.';
+$PMF_LANG['msgPluginHelpInstall'] = 'Click "Install". phpMyFAQ checks the files of the plugin and creates its tables, settings and permissions. An installed plugin does nothing yet.';
+$PMF_LANG['msgPluginHelpActivate'] = 'Click "Activate". From the next page view on the plugin runs: there is nothing else to switch on.';
+$PMF_LANG['msgPluginHelpSettings'] = 'If the plugin has settings, the button "Settings" appears in its row while it is active.';
+$PMF_LANG['msgPluginHelpOutputTitle'] = 'Where does an active plugin show up?';
+$PMF_LANG['msgPluginHelpOutput'] = 'That depends on the plugin; its description and its capabilities in the list give a hint. Most plugins add their output at a fixed place of a page. "ReadingTime", for example, shows the estimated reading time above the answer on every FAQ page. Other plugins add a page to the administration, a console command or a scheduled task. If you use a template set of your own, it has to contain the extension points of the default templates, see the documentation.';
+$PMF_LANG['msgPluginHelpOwnPoint'] = 'Some plugins only render where you place them. "HelloWorld" is such a plugin: add this line to a template of your template set where its output should appear.';
+$PMF_LANG['msgPluginHelpRemoveTitle'] = 'Switching a plugin off';
+$PMF_LANG['msgPluginHelpRemove'] = '"Deactivate" stops the plugin and keeps its data and settings. "Uninstall" also deletes its tables, settings, permissions and files, and cannot be undone.';
 
 // added v4.1.0-alpha.2 - 2025-02-23 by Thorsten
 $PMF_LANG['msgReportABug'] = 'Report a bug';

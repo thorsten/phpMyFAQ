@@ -6,6 +6,11 @@
     <i aria-hidden="true" class="bi bi-wrench"></i>
     {{ 'msgPlugins' | translate }}
   </h1>
+  <div class="btn-toolbar mb-2 mb-md-0">
+    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pmf-modal-plugin-help">
+      <i aria-hidden="true" class="bi bi-question-circle"></i> {{ 'msgPluginHelp' | translate }}
+    </button>
+  </div>
 </div>
 
 <div class="row">
@@ -141,6 +146,44 @@
       </a>
     </p>
 
+  </div>
+</div>
+
+<div class="modal fade" id="pmf-modal-plugin-help" tabindex="-1" aria-labelledby="pmf-modal-plugin-help-title"
+     aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="pmf-modal-plugin-help-title">{{ 'msgPluginHelpTitle' | translate }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="{{ 'msgPluginHelpClose' | translate }}"></button>
+      </div>
+      <div class="modal-body">
+        <ol>
+          <li class="mb-2">{{ 'msgPluginHelpCopy' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpInstall' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpActivate' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpSettings' | translate }}</li>
+        </ol>
+
+        <h3 class="h6">{{ 'msgPluginHelpOutputTitle' | translate }}</h3>
+        <p>{{ 'msgPluginHelpOutput' | translate }}</p>
+        <p>{{ 'msgPluginHelpOwnPoint' | translate }}</p>
+        <pre class="bg-body-tertiary border rounded p-2"><code>{% verbatim %}{{ phpMyFAQPlugin('hello.world', 'World') | raw }}{% endverbatim %}</code></pre>
+
+        <h3 class="h6">{{ 'msgPluginHelpRemoveTitle' | translate }}</h3>
+        <p class="mb-0">{{ 'msgPluginHelpRemove' | translate }}</p>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-outline-secondary" target="_blank" rel="noopener"
+           href="https://phpmyfaq.readthedocs.io/en/main/plugins/">
+          {{ 'msgDocumentation' | translate }}
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+          {{ 'msgPluginHelpClose' | translate }}
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 
