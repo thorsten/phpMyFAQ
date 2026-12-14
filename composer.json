@@ -82,7 +82,7 @@
     "doctrine/instantiator": "~2.2.0",
     "mikey179/vfsstream": "~1.6.12",
     "phpdocumentor/reflection-docblock": "~6.0.3",
-    "phpunit/phpunit": "~13.4.0",
+    "phpunit/phpunit": "~13.5.1",
     "rector/rector": "~2.9.2",
     "symfony/browser-kit": "~8.2.0",
     "symfony/css-selector": "~8.2.0",
