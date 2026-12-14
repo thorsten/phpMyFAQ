@@ -32,6 +32,7 @@ final readonly class PageDeleted implements DomainEvent
     public function __construct(
         public int $pageId,
         public string $language,
+        public string $pageType,
         ?DateTimeImmutable $occurredAt = null,
     ) {
         $this->occurredAt = $occurredAt ?? new DateTimeImmutable();
@@ -47,6 +48,7 @@ final readonly class PageDeleted implements DomainEvent
         return [
             'pageId' => $this->pageId,
             'language' => $this->language,
+            'pageType' => $this->pageType,
             'occurredAt' => $this->occurredAt->format(DATE_ATOM),
         ];
     }
@@ -56,6 +58,7 @@ final readonly class PageDeleted implements DomainEvent
         return new self(
             pageId: self::intFrom($payload, 'pageId'),
             language: self::stringFrom($payload, 'language'),
+            pageType: array_key_exists('pageType', $payload) ? self::stringFrom($payload, 'pageType') : 'page',
             occurredAt: self::occurredAtFrom($payload),
         );
     }

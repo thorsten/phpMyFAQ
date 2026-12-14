@@ -21,6 +21,7 @@ namespace phpMyFAQ\CustomPage;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Event\Page\PageCreated;
 use phpMyFAQ\Event\Page\PageDeleted;
 use phpMyFAQ\Event\Page\PageUpdated;
@@ -43,7 +44,7 @@ final readonly class CustomPageEvents
 
         $this->configuration
             ->getDomainEventDispatcher()
-            ->dispatch(new PageCreated($pageId, $page->getLanguage(), $page->getSlug()));
+            ->dispatch(new PageCreated($pageId, $page->getLanguage(), $page->getSlug(), $page->getPageType()->value));
     }
 
     public function updated(bool $written, CustomPageEntity $page): void
@@ -54,15 +55,17 @@ final readonly class CustomPageEvents
 
         $this->configuration
             ->getDomainEventDispatcher()
-            ->dispatch(new PageUpdated($page->getId(), $page->getLanguage(), $page->getSlug()));
+            ->dispatch(
+                new PageUpdated($page->getId(), $page->getLanguage(), $page->getSlug(), $page->getPageType()->value),
+            );
     }
 
-    public function deleted(bool $written, int $pageId, string $language): void
+    public function deleted(bool $written, int $pageId, string $language, PageType $type): void
     {
         if (!$written) {
             return;
         }
 
-        $this->configuration->getDomainEventDispatcher()->dispatch(new PageDeleted($pageId, $language));
+        $this->configuration->getDomainEventDispatcher()->dispatch(new PageDeleted($pageId, $language, $type->value));
     }
 }

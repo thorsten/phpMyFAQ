@@ -355,6 +355,7 @@ Classes in `phpMyFAQ\Event\Page`.
 | `pageId` | int | id of the page |
 | `language` | string | language of the stored translation |
 | `slug` | string | URL slug of the translation |
+| `pageType` | string | `page` or `news`; `page` in an event queued before the type existed |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
 ### `page.updated`
@@ -366,6 +367,7 @@ Classes in `phpMyFAQ\Event\Page`.
 | `pageId` | int | id of the page |
 | `language` | string | language of the saved translation |
 | `slug` | string | URL slug after the save |
+| `pageType` | string | `page` or `news`; `page` in an event queued before the type existed |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
 ### `page.deleted`
@@ -376,6 +378,7 @@ Classes in `phpMyFAQ\Event\Page`.
 |---|---|---|
 | `pageId` | int | id of the page |
 | `language` | string | language of the deleted translation |
+| `pageType` | string | `page` or `news`; `page` in an event queued before the type existed |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
 ### 19.4.8 Users

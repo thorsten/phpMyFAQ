@@ -171,6 +171,7 @@ use phpMyFAQ\Controller\Frontend\UserController as FrontendUserController;
 use phpMyFAQ\Controller\SitemapController as RootSitemapController;
 use phpMyFAQ\CustomPage;
 use phpMyFAQ\CustomPage\CustomPageRepository;
+use phpMyFAQ\CustomPage\NewsList;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Date;
 use phpMyFAQ\Event\DomainEventDispatcher;
@@ -839,6 +840,11 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.custom-page', CustomPage::class)->args([
         service('phpmyfaq.configuration'),
         service('phpmyfaq.custom-page-repository'),
+    ]);
+
+    $services->set('phpmyfaq.custom-page.news-list', NewsList::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.custom-page'),
     ]);
 
     $services->set('phpmyfaq.push.subscription-repository', PushSubscriptionRepository::class)->args([
