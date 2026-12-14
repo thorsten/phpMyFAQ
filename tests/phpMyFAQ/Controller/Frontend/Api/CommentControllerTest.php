@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
@@ -93,6 +94,7 @@ class CommentControllerTest extends TestCase
             $this->notification,
             $this->news,
             $this->gravatar,
+            $this->createStub(CustomPage::class),
         );
     }
 

@@ -1149,6 +1149,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.notification'),
         service('phpmyfaq.news'),
         service('phpmyfaq.services.gravatar'),
+        service('phpmyfaq.custom-page'),
     ]);
     $services->set(FrontendApiContactController::class, FrontendApiContactController::class)->args([
         service('phpmyfaq.stop-words'),

@@ -265,4 +265,48 @@ class CommentsRepositoryTest extends TestCase
         $this->assertSame([9102, 9103], array_map(static fn(object $row): int => (int) $row->id_comment, $page));
         $this->assertSame([], $this->repository->fetchPaginated(9100, CommentType::FAQ, 0, 0));
     }
+
+    public function testCommentsAreAllowedOnANewsPageThatAllowsThem(): void
+    {
+        $this->insertCustomPage(9201, 'news', 1);
+
+        $this->assertTrue($this->repository->isCommentAllowed(9201, 'en', CommentType::PAGE));
+    }
+
+    public function testCommentsAreNotAllowedOnANewsPageWithCommentsOff(): void
+    {
+        $this->insertCustomPage(9202, 'news', 0);
+
+        $this->assertFalse($this->repository->isCommentAllowed(9202, 'en', CommentType::PAGE));
+    }
+
+    public function testCommentsAreNotAllowedOnAPlainPageEvenWhenTheFlagIsSet(): void
+    {
+        $this->insertCustomPage(9203, 'page', 1);
+
+        $this->assertFalse($this->repository->isCommentAllowed(9203, 'en', CommentType::PAGE));
+    }
+
+    public function testCommentsAreNotAllowedOnAPageThatDoesNotExistInTheLanguage(): void
+    {
+        $this->insertCustomPage(9204, 'news', 1);
+
+        $this->assertFalse($this->repository->isCommentAllowed(9204, 'de', CommentType::PAGE));
+        $this->assertFalse($this->repository->isCommentAllowed(9299, 'en', CommentType::PAGE));
+    }
+
+    private function insertCustomPage(int $id, string $pageType, int $allowComments): void
+    {
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO %sfaqcustompages (id, lang, page_title, slug, content, author_name, author_email, active,
+                created, seo_robots, page_type, allow_comments)
+             VALUES (%d, 'en', 'Title', 'slug-%d', 'Content', 'Author', 'author@example.com', 'y',
+                '2026-01-01 00:00:00', 'index,follow', '%s', %d)",
+            Database::getTablePrefix(),
+            $id,
+            $id,
+            $pageType,
+            $allowComments,
+        ));
+    }
 }
