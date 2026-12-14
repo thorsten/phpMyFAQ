@@ -7,6 +7,7 @@ namespace phpMyFAQ\Setup\Migration\Operations;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Plugin\IntegrityResult;
 use phpMyFAQ\Plugin\IntegrityViolation;
+use phpMyFAQ\Plugin\NonThrowingLogger;
 use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginIntegrity;
 use phpMyFAQ\Plugin\PluginManifest;
@@ -21,6 +22,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(ObsoletePluginFileDeleteOperation::class)]
 #[CoversClass(OperationRecorder::class)]
 #[UsesClass(Configuration::class)]
+#[UsesClass(NonThrowingLogger::class)]
 #[UsesClass(IntegrityResult::class)]
 #[UsesClass(IntegrityViolation::class)]
 #[UsesClass(PluginFileHashes::class)]
@@ -210,6 +212,86 @@ final class ObsoletePluginFileDeleteOperationTest extends TestCase
                 ->verify($manifest)
                 ->passed(),
         );
+    }
+
+    /**
+     * @return array{string, string} the state of the file before and after the step
+     */
+    private function runWithAThrowingLogger(): array
+    {
+        $previous = ini_set('error_log', $this->pluginRoot . '/php-errors.log');
+
+        try {
+            $operation = new ObsoletePluginFileDeleteOperation(
+                new class extends AbstractLogger {
+                    public function log($level, string|Stringable $message, array $context = []): void
+                    {
+                        throw new \UnexpectedValueException('The stream could not be opened: Permission denied');
+                    }
+                },
+                $this->pluginRoot,
+                'ReadingTime',
+                self::FILE_NAME,
+                ['e1ee2548d5e0951e8e99a6d3ee1136bcfbb00534289e87b1bb94e45444be9d27'],
+            );
+
+            $this->assertTrue($operation->execute());
+        } finally {
+            ini_set('error_log', (string) $previous);
+        }
+
+        return [(string) file_get_contents($this->pluginRoot . '/php-errors.log'), $this->path()];
+    }
+
+    public function testALoggerThatThrowsNeverFailsTheStepForAnEditedFile(): void
+    {
+        file_put_contents($this->path(), 'edited');
+
+        [$errors] = $this->runWithAThrowingLogger();
+
+        $this->assertSame('edited', file_get_contents($this->path()));
+        $this->assertStringContainsString('Permission denied', $errors);
+    }
+
+    public function testALoggerThatThrowsNeverFailsTheStepForAShippedFile(): void
+    {
+        copy(self::SHIPPED_FILE, $this->path());
+
+        $this->runWithAThrowingLogger();
+
+        $this->assertFileDoesNotExist($this->path());
+    }
+
+    public function testALoggerThatThrowsNeverFailsTheStepForASymbolicLink(): void
+    {
+        $target = $this->pluginRoot . '/target.php';
+        copy(self::SHIPPED_FILE, $target);
+        symlink($target, $this->path());
+
+        $this->runWithAThrowingLogger();
+
+        $this->assertTrue(is_link($this->path()));
+        $this->assertFileExists($target);
+    }
+
+    public function testAnUnreadableFileIsKeptAndLoggedAsUnreadable(): void
+    {
+        copy(self::SHIPPED_FILE, $this->path());
+        chmod($this->path(), 0o000);
+        if (is_readable($this->path())) {
+            chmod($this->path(), 0o644);
+            $this->markTestSkipped('The file stays readable for this user (root).');
+        }
+
+        try {
+            $this->assertTrue($this->operation()->execute());
+        } finally {
+            chmod($this->path(), 0o644);
+        }
+
+        $this->assertFileExists($this->path());
+        $this->assertSame('warning', $this->logged[0][0] ?? null);
+        $this->assertStringContainsString('cannot be read', $this->logged[0][1]);
     }
 
     private function path(): string

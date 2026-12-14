@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Setup\Migration\Operations;
 
+use phpMyFAQ\Plugin\NonThrowingLogger;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -31,16 +32,20 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class ObsoletePluginFileDeleteOperation implements OperationInterface
 {
+    private LoggerInterface $logger;
+
     /**
      * @param list<string> $releasedHashes SHA-256 hashes (hex) of every released version of the file
      */
     public function __construct(
-        private LoggerInterface $logger,
+        LoggerInterface $logger,
         private string $pluginRoot,
         private string $plugin,
         private string $file,
         private array $releasedHashes,
     ) {
+        // Monolog throws when it cannot write the log file; that must not fail the migration
+        $this->logger = new NonThrowingLogger($logger);
     }
 
     public function getType(): string
@@ -104,7 +109,13 @@ final readonly class ObsoletePluginFileDeleteOperation implements OperationInter
             return;
         }
 
-        if (!in_array(hash_file('sha256', $path), $this->releasedHashes, strict: true)) {
+        $hash = hash_file('sha256', $path);
+        if ($hash === false) {
+            $this->keep('cannot be read');
+            return;
+        }
+
+        if (!in_array($hash, $this->releasedHashes, strict: true)) {
             $this->keep('differs from every version phpMyFAQ shipped');
             return;
         }
