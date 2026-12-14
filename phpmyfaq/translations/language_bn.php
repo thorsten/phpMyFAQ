@@ -110,7 +110,6 @@ $PMF_LANG["msgNews"] = " খবর";
 $PMF_LANG["msgTopTen"] = "সেরা ১০ প্রশ্ন";
 $PMF_LANG["msgHomeThereAre"] = "এখানে ";
 $PMF_LANG["msgHomeArticlesOnline"] = "টি প্রশ্ন অনলাইনে আছে";
-$PMF_LANG["msgNoNews"] = "কোন খবর নেই।";
 $PMF_LANG["msgLatestArticles"] = "শেষ ৫টি প্রশ্ন";
 
 // E-Mailbenachrichtigung
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "FAQ অনুমোদন করুন";
 $PMF_LANG["ad_menu_entry_edit"] = "FAQ সম্পাদনা করুন";
 $PMF_LANG["ad_menu_categ_add"] = "বিষয় যোগ করুন";
 $PMF_LANG["msgHeaderCategoryOverview"] = "বিষয় সম্পাদনা করুন";
-$PMF_LANG["ad_menu_news_add"] = "সংবাদ যোগ করুন";
-$PMF_LANG["ad_menu_news_edit"] = "সংবাদ সম্পাদনা করুন";
 $PMF_LANG["ad_menu_open"] = "খোলা প্রশ্ন";
 $PMF_LANG["ad_menu_stat"] = "পরিসংখ্যান";
 $PMF_LANG["ad_menu_cookie"] = "কুকি সেট করুন";
@@ -229,27 +226,12 @@ $PMF_LANG["ad_entry_back"] = "ফিরে যান";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "নিবন্ধ শিরোনাম";
-$PMF_LANG["ad_news_text"] = "রেকর্ডের টেক্সট";
 $PMF_LANG["ad_news_link_url"] = "লিঙ্ক (https:// ছাড়া)";
-$PMF_LANG["ad_news_link_title"] = "লিঙ্কের শিরোনাম";
-$PMF_LANG["ad_news_link_target"] = "লিঙ্কের লক্ষ্য";
 $PMF_LANG["ad_news_link_window"] = "লিঙ্ক নতুন উইন্ডো খোলে";
 $PMF_LANG["ad_news_link_faq"] = "FAQ-এর মধ্যে লিঙ্ক";
-$PMF_LANG["ad_news_add"] = "সংবাদ যোগ করুন";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "শিরোনাম";
-$PMF_LANG["ad_news_date"] = "তারিখ";
-$PMF_LANG["ad_news_action"] = "কার্যক্রম";
-$PMF_LANG["ad_news_update"] = "আপডেট করুন";
 $PMF_LANG["ad_news_delete"] = "মুছে ফেলুন";
 $PMF_LANG["ad_news_nodata"] = "ডাটাবেসে কোনো ডেটা পাওয়া যায়নি";
-$PMF_LANG["ad_news_updatesuc"] = "সংবাদ আপডেট করা হয়েছে।";
 $PMF_LANG["ad_news_del"] = "আপনি কি নিশ্চিত যে আপনি এই সংবাদটি মুছে ফেলতে চান?";
-$PMF_LANG["ad_news_yesdelete"] = "হ্যাঁ, মুছে ফেলুন!";
-$PMF_LANG["ad_news_nodelete"] = "না!";
-$PMF_LANG["ad_news_delsuc"] = "সংবাদ আইটেম মুছে ফেলা হয়েছে।";
-$PMF_LANG["ad_news_updatenews"] = "সংবাদ আইটেম আপডেট করা হয়েছে।";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "নতুন বিভাগ যোগ করুন";
@@ -393,8 +375,6 @@ $PMF_LANG["ad_csv_rest"] = "ব্যাকআপ পুনরুদ্ধার
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "ব্যাকআপ";
 $PMF_LANG["ad_logout"] = "সেশন সফলভাবে সমাপ্ত হয়েছে।";
-$PMF_LANG["ad_news_add"] = "সংবাদ যোগ করুন";
-$PMF_LANG["ad_news_edit"] = "সংবাদ সম্পাদনা করুন";
 $PMF_LANG["ad_cookie"] = "কুকিজ";
 $PMF_LANG["ad_sess_head"] = "সেশন দেখুন";
 
@@ -636,21 +616,11 @@ $PMF_LANG['ad_export_download'] = 'ডাউনলোড';
 $PMF_LANG['ad_export_view'] = 'ইন-লাইনে দেখুন';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'সংবাদ ডেটা';
-$PMF_LANG['ad_news_author_name'] = 'লেখকের নাম:';
-$PMF_LANG['ad_news_author_email'] = 'লেখকের ইমেইল:';
 $PMF_LANG['ad_news_set_active'] = 'সক্রিয় করুন';
-$PMF_LANG['ad_news_allowComments'] = 'মন্তব্যের অনুমতি দিন:';
-$PMF_LANG['ad_news_expiration_window'] = 'সংবাদের মেয়াদ শেষ হওয়ার সময় উইন্ডো (ঐচ্ছিক)';
 $PMF_LANG['ad_news_from'] = 'থেকে:';
 $PMF_LANG['ad_news_to'] = 'পর্যন্ত:';
-$PMF_LANG['ad_news_insertfail'] = 'ডাটাবেসে সংবাদ আইটেম সন্নিবেশ করার সময় একটি ত্রুটি ঘটেছে।';
-$PMF_LANG['ad_news_updatefail'] = 'ডাটাবেসে সংবাদ আইটেম আপডেট করার সময় একটি ত্রুটি ঘটেছে।';
-$PMF_LANG['newsShowCurrent'] = 'র্বতমান খবর দেখুন।';
-$PMF_LANG['newsShowArchive'] = 'খবরের আর্কাইভ দেখুন।';
 $PMF_LANG['newsArchive'] = ' খবরের আর্কাইভ';
 $PMF_LANG['newsWriteComment'] = 'মতামত';
-$PMF_LANG['newsCommentDate'] = 'যোগ হয়েছে -> ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'রেকর্ডের মেয়াদ শেষ হওয়ার সময় উইন্ডো (ঐচ্ছিক)';
@@ -666,8 +636,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'লগআউট';
 $PMF_LANG["categoryOwnerLabel"] = 'সত্তা মালিক';
 $PMF_LANG['adminSection'] = 'প্রশাসক';
 $PMF_LANG['err_expiredArticle'] = 'প্রশ্নটির মেয়াদ উত্তীর্ণ হয়েছে তাই দেখানো সম্ভব না।';
-$PMF_LANG['err_expiredNews'] = 'খবরটির মেয়াদ উত্তীর্ণ হয়েছে তাই দেখানো সম্ভব না।';
-$PMF_LANG['err_inactiveNews'] = 'এই লেখাটি সম্পাদনা করা হচ্ছে তাই দেখানো সম্ভব না।';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'সব ভাষায় খুঁজুন:';
 $PMF_LANG['msgTags'] = 'ট্যাগ';
 $PMF_LANG['msg_tags'] = 'ট্যাগ সমূহ';
@@ -1062,7 +1030,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "ইনস্ট্যান্স
 $PMF_LANG["ad_instance_config"] = "ইনস্ট্যান্স কনফিগারেশন";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "এই সংবাদ সম্পর্কে";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "অ্যাক্সেস অস্বীকৃত।";
@@ -1357,7 +1324,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'শুধুমাত্র নিষ্ক�
 $PMF_LANG['msgOnlyNewFAQs'] = 'শুধুমাত্র নতুন FAQ';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'সংবাদ মুছুন';
 $PMF_LANG['msgExportUsersAsCSV'] = 'ব্যবহারকারীদের csv হিসাবে রপ্তানি করুন';
 $PMF_LANG['msgWarning'] = 'সতর্কতা';
 $PMF_LANG['msgUserList'] = 'ব্যবহারকারীদের তালিকা';

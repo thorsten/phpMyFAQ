@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " Nội dung mới";
 $PMF_LANG["msgTopTen"] = "Những câu hỏi phổ biến";
 $PMF_LANG["msgHomeThereAre"] = "Có ";
 $PMF_LANG["msgHomeArticlesOnline"] = " những nội dung hiện có trực tuyến";
-$PMF_LANG["msgNoNews"] = "Không có nội dung mới.";
 $PMF_LANG["msgLatestArticles"] = "Năm nội dung mới nhất";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Thông qua nội dung";
 $PMF_LANG["ad_menu_entry_edit"] = "Chỉnh sửa nội dung";
 $PMF_LANG["ad_menu_categ_add"] = "Thêm một mục mới";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Chỉnh sửa mục";
-$PMF_LANG["ad_menu_news_add"] = "Thêm một nội dung mới";
-$PMF_LANG["ad_menu_news_edit"] = "Chỉnh sửa nội dung mới";
 $PMF_LANG["ad_menu_open"] = "Chỉnh sửa những câu hỏi mở";
 $PMF_LANG["ad_menu_stat"] = "Thống kê";
 $PMF_LANG["ad_menu_cookie"] = "Cookies";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "trở về";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Tiêu đề của Bài";
-$PMF_LANG["ad_news_text"] = "Nội dung";
 $PMF_LANG["ad_news_link_url"] = "Đường dẫn: (không để https://)!";
-$PMF_LANG["ad_news_link_title"] = "Tên đường dẫn";
-$PMF_LANG["ad_news_link_target"] = "Đích của đường dẫn";
 $PMF_LANG["ad_news_link_window"] = "Đường dẫn mở ra cửa sổ mới";
 $PMF_LANG["ad_news_link_faq"] = "Đường dẫn ngoài phần 'Các câu hỏi thường gặp'";
-$PMF_LANG["ad_news_add"] = "Thêm nội dung mới";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Tiêu đề";
-$PMF_LANG["ad_news_date"] = "Ngày";
-$PMF_LANG["ad_news_action"] = "Hành động";
-$PMF_LANG["ad_news_update"] = "chỉnh sửa";
 $PMF_LANG["ad_news_delete"] = "xóa";
 $PMF_LANG["ad_news_nodata"] = "Dữ liệu không tìm thấy";
-$PMF_LANG["ad_news_updatesuc"] = "Nội dung mới đã được lưu.";
 $PMF_LANG["ad_news_del"] = "Bạn có chắc muốn xóa nội dung mới này?";
-$PMF_LANG["ad_news_yesdelete"] = "đúng, xóa!";
-$PMF_LANG["ad_news_nodelete"] = "không!";
-$PMF_LANG["ad_news_delsuc"] = "Nội dung đã được xóa.";
-$PMF_LANG["ad_news_updatenews"] = "Chỉnh sửa nội dung";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Thêm một mục mới";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Tái tạo bản lưu";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Bản lưu";
 $PMF_LANG["ad_logout"] = "Session đã thực hiện thành công.";
-$PMF_LANG["ad_news_add"] = "Thêm nội dung mới";
-$PMF_LANG["ad_news_edit"] = "Chỉnh sửa nội dung mới";
 $PMF_LANG["ad_cookie"] = "Cookie";
 $PMF_LANG["ad_sess_head"] = "Xem các session";
 
@@ -628,21 +608,11 @@ $PMF_LANG['ad_export_download'] = 'tải về';
 $PMF_LANG['ad_export_view'] = 'xem in-line';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Dữ liệu mới';
-$PMF_LANG['ad_news_author_name'] = 'Tên tác giả:';
-$PMF_LANG['ad_news_author_email'] = 'Email tác giả:';
 $PMF_LANG['ad_news_set_active'] = 'Kích hoạt';
-$PMF_LANG['ad_news_allowComments'] = 'Cho phép bình luận:';
-$PMF_LANG['ad_news_expiration_window'] = 'Thời gian mở một cửa sổ nội dung (tùy chọn)';
 $PMF_LANG['ad_news_from'] = 'Từ:';
 $PMF_LANG['ad_news_to'] = 'Gửi đến:';
-$PMF_LANG['ad_news_insertfail'] = 'Có lỗi xảy ra khi chèn nội dung vào cơ sở dữ liệu.';
-$PMF_LANG['ad_news_updatefail'] = 'Có lỗi xảy ra khi cập nhật nội dung vào cơ sở dữ liệu.';
-$PMF_LANG['newsShowCurrent'] = 'Xem những nội dung hiện có.';
-$PMF_LANG['newsShowArchive'] = 'Xem những nội dung lưu.';
 $PMF_LANG['newsArchive'] = ' Nội dung lưu';
 $PMF_LANG['newsWriteComment'] = 'bình luận về nội dung này';
-$PMF_LANG['newsCommentDate'] = 'Tạo vào ngày: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Thời gian mở một cửa sổ nội dung (tùy chọn)';
@@ -658,8 +628,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Thoát';
 $PMF_LANG["categoryOwnerLabel"] = 'Chủ nhân của mục';
 $PMF_LANG['adminSection'] = 'Quản trị';
 $PMF_LANG['err_expiredArticle'] = 'Nội dung này đã quá hạn và bạn không thể xem';
-$PMF_LANG['err_expiredNews'] = 'Nội dung này đã quá hạn và bạn không thể xem';
-$PMF_LANG['err_inactiveNews'] = 'Nội dung này đang được hiệu đính và bạn không thể xem';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'Tìm kiếm trong tất cả các ngôn ngữ:';
 $PMF_LANG['msgTags'] = 'Tag';
 $PMF_LANG['msg_tags'] = 'Tag';
@@ -1054,7 +1022,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Không thể xóa instance ";
 $PMF_LANG["ad_instance_config"] = "Cấu hình instance";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Về tin tức này";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Truy cập bị từ chối.";
@@ -1349,7 +1316,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Chỉ FAQ không hoạt động';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Chỉ FAQ mới';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Xóa tin tức';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Xuất người dùng dưới dạng csv';
 $PMF_LANG['msgWarning'] = 'Cảnh báo';
 $PMF_LANG['msgUserList'] = 'Danh sách người dùng';

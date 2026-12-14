@@ -151,24 +151,24 @@ class CommentsRepositoryTest extends TestCase
         $relation->delete(1, 'en');
     }
 
-    public function testFetchAllWithCategoriesForNewsComments(): void
+    public function testFetchAllWithCategoriesForPageComments(): void
     {
         $comment = new CommentEntity();
         $comment
             ->setRecordId(2)
-            ->setType(CommentType::NEWS)
-            ->setUsername('newsUser')
-            ->setEmail('news@example.org')
-            ->setComment('This is a news comment')
+            ->setType(CommentType::PAGE)
+            ->setUsername('pageUser')
+            ->setEmail('page@example.org')
+            ->setComment('This is a page comment')
             ->setDate((string) time());
 
         $this->assertTrue($this->repository->insert($comment));
 
-        $rows = $this->repository->fetchAllWithCategories(CommentType::NEWS);
+        $rows = $this->repository->fetchAllWithCategories(CommentType::PAGE);
         $this->assertNotEmpty($rows);
         $row = $rows[0];
         $this->assertSame(2, (int) $row->record_id);
-        $this->assertSame('newsUser', $row->username);
+        $this->assertSame('pageUser', $row->username);
         $this->assertObjectNotHasProperty('category_id', $row);
     }
 

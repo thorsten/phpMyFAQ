@@ -15,9 +15,6 @@ use phpMyFAQ\Event\Faq\FaqPublished;
 use phpMyFAQ\Event\Faq\FaqUpdated;
 use phpMyFAQ\Event\Comment\CommentCreated;
 use phpMyFAQ\Event\Comment\CommentDeleted;
-use phpMyFAQ\Event\News\NewsCreated;
-use phpMyFAQ\Event\News\NewsDeleted;
-use phpMyFAQ\Event\News\NewsUpdated;
 use phpMyFAQ\Event\Page\PageCreated;
 use phpMyFAQ\Event\Page\PageDeleted;
 use phpMyFAQ\Event\Page\PageUpdated;
@@ -64,9 +61,6 @@ final class EventSamples
             new QuestionDeleted(5, 'en', $at),
             new CommentCreated(11, 7, 'faq', $at),
             new CommentDeleted(11, 'faq', $at),
-            new NewsCreated(2, 'en', $at),
-            new NewsUpdated(2, 'en', $at),
-            new NewsDeleted(2, 'en', $at),
             new PageCreated(4, 'en', 'imprint', 'page', $at),
             new PageUpdated(4, 'en', 'imprint', 'page', $at),
             new PageDeleted(4, 'en', 'page', $at),

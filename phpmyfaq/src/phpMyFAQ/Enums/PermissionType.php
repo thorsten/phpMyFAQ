@@ -87,14 +87,6 @@ enum PermissionType: string
 
     case INSTANCE_EDIT = 'editinstances';
 
-    case NEWS_ADD = 'addnews';
-
-    case NEWS_EDIT = 'editnews';
-
-    case NEWS_DELETE = 'delnews';
-
-    case NEWS_VIEW = 'view_news';
-
     case PAGE_ADD = 'addpage';
 
     case PAGE_EDIT = 'editpage';

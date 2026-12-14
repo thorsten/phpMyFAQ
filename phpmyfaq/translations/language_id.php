@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " Berita";
 $PMF_LANG["msgTopTen"] = "Artikel Populer";
 $PMF_LANG["msgHomeThereAre"] = "Saat ini ada ";
 $PMF_LANG["msgHomeArticlesOnline"] = " materi yang bisa dilihat";
-$PMF_LANG["msgNoNews"] = "Tidak ada berita adalah berita bagus.";
 $PMF_LANG["msgLatestArticles"] = "Artikel Terbaru";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Setujui Materi";
 $PMF_LANG["ad_menu_entry_edit"] = "Edit materi";
 $PMF_LANG["ad_menu_categ_add"] = "Tambah Kategori";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Edit Kategori";
-$PMF_LANG["ad_menu_news_add"] = "Tambah Berita";
-$PMF_LANG["ad_menu_news_edit"] = "Edit Berita";
 $PMF_LANG["ad_menu_open"] = "Pertanyaan Terbuka";
 $PMF_LANG["ad_menu_stat"] = "Statistik";
 $PMF_LANG["ad_menu_cookie"] = "Setel cookies";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "Kembali";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Pengantar materi";
-$PMF_LANG["ad_news_text"] = "Isi materi";
 $PMF_LANG["ad_news_link_url"] = "Link";
-$PMF_LANG["ad_news_link_title"] = "Judul link";
-$PMF_LANG["ad_news_link_target"] = "Target link";
 $PMF_LANG["ad_news_link_window"] = "Link membuka jendela baru";
 $PMF_LANG["ad_news_link_faq"] = "Link terbuka pada jendela sama";
-$PMF_LANG["ad_news_add"] = "Tambah Berita";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Kepala Berita";
-$PMF_LANG["ad_news_date"] = "Tanggal";
-$PMF_LANG["ad_news_action"] = "Perintah";
-$PMF_LANG["ad_news_update"] = "perbarui";
 $PMF_LANG["ad_news_delete"] = "hapus";
 $PMF_LANG["ad_news_nodata"] = "Tidak ada data dalam database";
-$PMF_LANG["ad_news_updatesuc"] = "Berita sudah diperbarui.";
 $PMF_LANG["ad_news_del"] = "Anda yakin ingin menghapus materi berita ini?";
-$PMF_LANG["ad_news_yesdelete"] = "ya, hapus!";
-$PMF_LANG["ad_news_nodelete"] = "tidak!";
-$PMF_LANG["ad_news_delsuc"] = "Materi berita sudah dihapus.";
-$PMF_LANG["ad_news_updatenews"] = "Materi berita sudah diperbarui.";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Tambah kategori baru";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Restore backup";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Backup";
 $PMF_LANG["ad_logout"] = "Sesi berhasil diakhiri.";
-$PMF_LANG["ad_news_add"] = "Tambah berita";
-$PMF_LANG["ad_news_edit"] = "Edit berita";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Lihat sesi";
 
@@ -637,21 +617,11 @@ $PMF_LANG['ad_export_download'] = 'unduh';
 $PMF_LANG['ad_export_view'] = 'tampilkan saja';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Data berita';
-$PMF_LANG['ad_news_author_name'] = 'Nama penulis:';
-$PMF_LANG['ad_news_author_email'] = 'Email penulis:';
 $PMF_LANG['ad_news_set_active'] = 'Aktifkan';
-$PMF_LANG['ad_news_allowComments'] = 'Bolehkan komentar:';
-$PMF_LANG['ad_news_expiration_window'] = 'Masa berlaku berita (tidak wajib)';
 $PMF_LANG['ad_news_from'] = 'Dari:';
 $PMF_LANG['ad_news_to'] = 'Sampai:';
-$PMF_LANG['ad_news_insertfail'] = 'Terjadi kesalahan saat menyisipkan entri berita ke dalam database.';
-$PMF_LANG['ad_news_updatefail'] = 'terjadi kesalahan saat memperbarui entri berita dalam database.';
-$PMF_LANG['newsShowCurrent'] = 'Tampilkan berita yang sudah ada.';
-$PMF_LANG['newsShowArchive'] = 'Arsip berita';
 $PMF_LANG['newsArchive'] = ' Arsip berita';
 $PMF_LANG['newsWriteComment'] = 'komentar atas artikel ini';
-$PMF_LANG['newsCommentDate'] = 'Pada: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Masa berlaku (tidak wajib)';
@@ -667,8 +637,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Keluar';
 $PMF_LANG["categoryOwnerLabel"] = 'Pemilik kategori';
 $PMF_LANG['adminSection'] = 'Administrasi';
 $PMF_LANG['err_expiredArticle'] = 'Masa berlaku entri ini sudah berakhir sehingga tidak bisa ditampilkan';
-$PMF_LANG['err_expiredNews'] = 'Masa berlaku berita ini sudah berakhir sehingga tidak bisa ditampilkan';
-$PMF_LANG['err_inactiveNews'] = 'Berita ini sedang direvisi sehingga tidak bisa ditampilkan';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'Cari di semua bahasa:';
 $PMF_LANG['msgTags'] = 'Tag';
 $PMF_LANG['msg_tags'] = 'Tag';
@@ -1063,7 +1031,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Tidak dapat menghapus instance ";
 $PMF_LANG["ad_instance_config"] = "Konfigurasi instance";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Tentang berita ini";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Akses ditolak.";
@@ -1358,7 +1325,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Hanya FAQ tidak aktif';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Hanya FAQ baru';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Hapus berita';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Ekspor pengguna sebagai csv';
 $PMF_LANG['msgWarning'] = 'Peringatan';
 $PMF_LANG['msgUserList'] = 'Daftar pengguna';

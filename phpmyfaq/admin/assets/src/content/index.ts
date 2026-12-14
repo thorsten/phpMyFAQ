@@ -16,7 +16,6 @@ export * from './faq-templates';
 export * from './glossary';
 export * from './markdown';
 export * from './media.browser';
-export * from './news';
 export * from './faqs.overview';
 export * from './pages';
 export * from './question';

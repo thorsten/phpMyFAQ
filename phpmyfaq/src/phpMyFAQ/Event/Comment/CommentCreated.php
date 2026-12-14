@@ -31,7 +31,7 @@ final readonly class CommentCreated implements DomainEvent
 
     /**
      * @param int    $recordId the id of the FAQ or the news entry the comment belongs to
-     * @param string $type     "faq" or "news"
+     * @param string $type     "faq" or "page"
      */
     public function __construct(
         public int $commentId,

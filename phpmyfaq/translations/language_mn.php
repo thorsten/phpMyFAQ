@@ -109,7 +109,6 @@ $PMF_LANG["msgMessage"] = "Зурвас:";
 $PMF_LANG["msgTopTen"] = "Түгээмэл ашиглагдсан FAQs";
 $PMF_LANG["msgHomeThereAre"] = "Тэнд ";
 $PMF_LANG["msgHomeArticlesOnline"] = " Онлайн FAQs";
-$PMF_LANG["msgNoNews"] = "Мэдээ алга.";
 $PMF_LANG["msgLatestArticles"] = "Сүүлд нэмэгдсэн FAQs";
 
 // E-Mailbenachrichtigung
@@ -141,8 +140,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "FAQs зөвшөөрөх";
 $PMF_LANG["ad_menu_entry_edit"] = "Бэлэн байгаа FAQs засах";
 $PMF_LANG["ad_menu_categ_add"] = "Ангилал нэмэх";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Ангилал засах";
-$PMF_LANG["ad_menu_news_add"] = "Мэдээ нэмэх";
-$PMF_LANG["ad_menu_news_edit"] = "FAQ News";
 $PMF_LANG["ad_menu_open"] = "Нээлттэй асуултууд";
 $PMF_LANG["ad_menu_stat"] = "Статистик";
 $PMF_LANG["ad_menu_cookie"] = "Set cookies";
@@ -228,27 +225,12 @@ $PMF_LANG["ad_entry_back"] = "Буцах";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Нийтлэлийн толгой:";
-$PMF_LANG["ad_news_text"] = "Бичлэгийн текст:";
 $PMF_LANG["ad_news_link_url"] = "Холбоос:";
-$PMF_LANG["ad_news_link_title"] = "Холбоосын нэр:";
-$PMF_LANG["ad_news_link_target"] = "Холбоосын бай(Target):";
 $PMF_LANG["ad_news_link_window"] = "Холбоосыг шинэ цонхонд нээх";
 $PMF_LANG["ad_news_link_faq"] = "Холбоос FAQ-н хамт";
-$PMF_LANG["ad_news_add"] = "Мэдээ оруулах";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Headline";
-$PMF_LANG["ad_news_date"] = "Огноо";
-$PMF_LANG["ad_news_action"] = "үйлдэл";
-$PMF_LANG["ad_news_update"] = "шинэчлэх";
 $PMF_LANG["ad_news_delete"] = "устгах";
 $PMF_LANG["ad_news_nodata"] = "Мэдээллийн санд өгөгдөл алга";
-$PMF_LANG["ad_news_updatesuc"] = "Мэдээ шинэчлэгдлээ.";
 $PMF_LANG["ad_news_del"] = "Мэдээний өгөгдлийг устгах уу?";
-$PMF_LANG["ad_news_yesdelete"] = "тийм, устгах!";
-$PMF_LANG["ad_news_nodelete"] = "үгүй";
-$PMF_LANG["ad_news_delsuc"] = "Мэдээ устгагдлаа.";
-$PMF_LANG["ad_news_updatenews"] = "Мэдээний өгөгдөл шинэчлэгдсэн.";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Шинэ ангилал нэмэх";
@@ -391,8 +373,6 @@ $PMF_LANG["ad_csv_rest"] = "Нөөцийг сэргээх";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Backup";
 $PMF_LANG["ad_logout"] = "Session successfully terminated.";
-$PMF_LANG["ad_news_add"] = "Мэдээ нэмэх";
-$PMF_LANG["ad_news_edit"] = "Мэдээ засах";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Хандалтыг харах";
 
@@ -638,21 +618,11 @@ $PMF_LANG['ad_export_download'] = 'татах';
 $PMF_LANG['ad_export_view'] = 'view in-line';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'FAQ Мэдээ';
-$PMF_LANG['ad_news_author_name'] = 'Зохиогчийн нэр:';
-$PMF_LANG['ad_news_author_email'] = 'Зохиогчийн email:';
 $PMF_LANG['ad_news_set_active'] = 'Идэвхжүүлэх:';
-$PMF_LANG['ad_news_allowComments'] = 'Сэтгэгдэл зөвшөөрөх:';
-$PMF_LANG['ad_news_expiration_window'] = 'Цонхны мэдээлэл харуулах хугацаа (optional)';
 $PMF_LANG['ad_news_from'] = 'From:';
 $PMF_LANG['ad_news_to'] = 'To:';
-$PMF_LANG['ad_news_insertfail'] = 'An error occurred inserting the news item into the database.';
-$PMF_LANG['ad_news_updatefail'] = 'An error occurred updating the news item into the database.';
-$PMF_LANG['newsShowCurrent'] = 'Сонгсон мэдээ харуулах.';
-$PMF_LANG['newsShowArchive'] = 'Архивласан мэдээлэл харуулах.';
 $PMF_LANG['newsArchive'] = ' Мэдээний архив';
 $PMF_LANG['newsWriteComment'] = 'Энэ бичлэгийн сэтгэгдэл';
-$PMF_LANG['newsCommentDate'] = 'Нэмэгдсэн: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Record expiration time window (optional)';
@@ -668,8 +638,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Гарах';
 $PMF_LANG["categoryOwnerLabel"] = 'Ангилал эзэмшигч';
 $PMF_LANG['adminSection'] = 'Удирдлага';
 $PMF_LANG['err_expiredArticle'] = 'This entry is expired and can not be displayed';
-$PMF_LANG['err_expiredNews'] = 'This news is expired and can not be displayed';
-$PMF_LANG['err_inactiveNews'] = 'This news is in revision and can not be displayed';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'бүх хэлнээс хайх';
 $PMF_LANG['msgTags'] = 'Tags';
 $PMF_LANG['msg_tags'] = 'Tags';
@@ -1083,7 +1051,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Хувилбарыг устгаж
 $PMF_LANG["ad_instance_config"] = "Хувилбарын тохиргоо";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Энэ мэдээллийн тухай";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Нэвтрэлт цуцлагдлаа.";
@@ -1378,7 +1345,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Зөвхөн идэвхгүй асуулт-�
 $PMF_LANG['msgOnlyNewFAQs'] = 'Зөвхөн шинэ асуулт-хариултууд';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Мэдээ устгах';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Хэрэглэгчдийг csv болгон экспортлох';
 $PMF_LANG['msgWarning'] = 'Анхааруулга';
 $PMF_LANG['msgUserList'] = 'Хэрэглэгчдийн жагсаалт';

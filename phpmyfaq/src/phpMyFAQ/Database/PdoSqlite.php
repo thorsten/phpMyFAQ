@@ -304,7 +304,6 @@ class PdoSqlite implements DatabaseDriver
             $prefix . 'faqjobs',
             $prefix . 'faqplugins',
             $prefix . 'faqscheduler_tasks',
-            $prefix . 'faqnews',
             $prefix . 'faqoauth_access_tokens',
             $prefix . 'faqoauth_auth_codes',
             $prefix . 'faqoauth_clients',

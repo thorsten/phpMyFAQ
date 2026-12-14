@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " 공지사항";
 $PMF_LANG["msgTopTen"] = "TOP 10";
 $PMF_LANG["msgHomeThereAre"] = "총 ";
 $PMF_LANG["msgHomeArticlesOnline"] = " 개의 FAQ가 있습니다.";
-$PMF_LANG["msgNoNews"] = "새로운 소식이 없습니다.";
 $PMF_LANG["msgLatestArticles"] = "최근에 작성된 5개의 질문";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "FAQ 승인";
 $PMF_LANG["ad_menu_entry_edit"] = "FAQ 관리";
 $PMF_LANG["ad_menu_categ_add"] = "카테고리 추가";
 $PMF_LANG["msgHeaderCategoryOverview"] = "카테고리 수정";
-$PMF_LANG["ad_menu_news_add"] = "공지 추가";
-$PMF_LANG["ad_menu_news_edit"] = "공지 수정";
 $PMF_LANG["ad_menu_open"] = "질문 수정";
 $PMF_LANG["ad_menu_stat"] = "통계";
 $PMF_LANG["ad_menu_cookie"] = "쿠키 설정";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "뒤로";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "공지 제목";
-$PMF_LANG["ad_news_text"] = "내용";
 $PMF_LANG["ad_news_link_url"] = "관련 Link: (https:// 없이 입력)!";
-$PMF_LANG["ad_news_link_title"] = "Link의 간략 설명(타이틀)";
-$PMF_LANG["ad_news_link_target"] = "Link 보이기";
 $PMF_LANG["ad_news_link_window"] = "새창에서 보이기";
 $PMF_LANG["ad_news_link_faq"] = "현재창(FAQ)에서 보이기";
-$PMF_LANG["ad_news_add"] = "공지 추가";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "제목";
-$PMF_LANG["ad_news_date"] = "날짜";
-$PMF_LANG["ad_news_action"] = "동작";
-$PMF_LANG["ad_news_update"] = "수정";
 $PMF_LANG["ad_news_delete"] = "삭제";
 $PMF_LANG["ad_news_nodata"] = "등록된 데이터가 없습니다.";
-$PMF_LANG["ad_news_updatesuc"] = "수정되었습니다.";
 $PMF_LANG["ad_news_del"] = "공지사항을 삭제하시겠습니까?";
-$PMF_LANG["ad_news_yesdelete"] = "예";
-$PMF_LANG["ad_news_nodelete"] = "아니오";
-$PMF_LANG["ad_news_delsuc"] = "삭제되었습니다.";
-$PMF_LANG["ad_news_updatenews"] = "공지 수정";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "카테고리 추가";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "백업 복구";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "백업";
 $PMF_LANG["ad_logout"] = "세션이 성공적으로 종료되었습니다.";
-$PMF_LANG["ad_news_add"] = "공지 추가";
-$PMF_LANG["ad_news_edit"] = "공지 수정";
 $PMF_LANG["ad_cookie"] = "쿠키";
 $PMF_LANG["ad_sess_head"] = "세션 보기";
 
@@ -632,21 +612,11 @@ $PMF_LANG['ad_export_download'] = '다운로드';
 $PMF_LANG['ad_export_view'] = '인라인 보기';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'FAQ 뉴스';
-$PMF_LANG['ad_news_author_name'] = '작성자 이름:';
-$PMF_LANG['ad_news_author_email'] = '작성자 이메일:';
 $PMF_LANG['ad_news_set_active'] = '활성화';
-$PMF_LANG['ad_news_allowComments'] = '댓글 허용:';
-$PMF_LANG['ad_news_expiration_window'] = '뉴스 만료 기간 (선택사항)';
 $PMF_LANG['ad_news_from'] = '시작일:';
 $PMF_LANG['ad_news_to'] = '종료일:';
-$PMF_LANG['ad_news_insertfail'] = '데이터베이스에 뉴스 항목을 삽입하는 중 오류가 발생했습니다.';
-$PMF_LANG['ad_news_updatefail'] = '데이터베이스에서 뉴스 항목을 업데이트하는 중 오류가 발생했습니다.';
-$PMF_LANG['newsShowCurrent'] = '현재 뉴스 표시.';
-$PMF_LANG['newsShowArchive'] = '보관된 뉴스 표시.';
 $PMF_LANG['newsArchive'] = ' 뉴스 아카이브';
 $PMF_LANG['newsWriteComment'] = '이 항목에 댓글 달기';
-$PMF_LANG['newsCommentDate'] = '추가된 시간: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = '레코드 만료 기간 (선택사항)';
@@ -662,8 +632,6 @@ $PMF_LANG['admin_mainmenu_logout'] = '로그아웃';
 $PMF_LANG["categoryOwnerLabel"] = '카테고리 소유자';
 $PMF_LANG['adminSection'] = '관리';
 $PMF_LANG['err_expiredArticle'] = '이 항목은 만료되어 표시할 수 없습니다';
-$PMF_LANG['err_expiredNews'] = '이 뉴스 항목은 만료되어 표시할 수 없습니다';
-$PMF_LANG['err_inactiveNews'] = '이 뉴스 항목은 검토 중이며 표시할 수 없습니다';
 $PMF_LANG['msgSearchOnAllLanguages'] = '모든 언어로 검색';
 $PMF_LANG['msgTags'] = '태그';
 $PMF_LANG['msg_tags'] = '태그';
@@ -1059,7 +1027,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "인스턴스를 삭제할 수 없
 $PMF_LANG["ad_instance_config"] = "인스턴스 구성";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "이 뉴스 정보";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "접근이 거부되었습니다.";
@@ -1354,7 +1321,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = '비활성 FAQ만';
 $PMF_LANG['msgOnlyNewFAQs'] = '새 FAQ만';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = '뉴스 삭제';
 $PMF_LANG['msgExportUsersAsCSV'] = '사용자를 CSV로 내보내기';
 $PMF_LANG['msgWarning'] = '경고';
 $PMF_LANG['msgUserList'] = '사용자 목록';

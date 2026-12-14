@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " Novinky";
 $PMF_LANG["msgTopTen"] = "Najžiadanejšie FAQ";
 $PMF_LANG["msgHomeThereAre"] = "Tu sú ";
 $PMF_LANG["msgHomeArticlesOnline"] = " FAQ online";
-$PMF_LANG["msgNoNews"] = "Žiadna novinka je dobrá novinka.";
 $PMF_LANG["msgLatestArticles"] = "Posledné FAQ";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Schválené FAQ";
 $PMF_LANG["ad_menu_entry_edit"] = "Upraviť FAQ";
 $PMF_LANG["ad_menu_categ_add"] = "Pridať kategóriu";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Upraviť kategóriu";
-$PMF_LANG["ad_menu_news_add"] = "Pridať novinky";
-$PMF_LANG["ad_menu_news_edit"] = "Upraviť novinky";
 $PMF_LANG["ad_menu_open"] = "Otvoriť otázky";
 $PMF_LANG["ad_menu_stat"] = "Štatistiky";
 $PMF_LANG["ad_menu_cookie"] = "Nastaviť cookies";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "Späť";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Názov článku";
-$PMF_LANG["ad_news_text"] = "Text záznamu";
 $PMF_LANG["ad_news_link_url"] = "Odkaz";
-$PMF_LANG["ad_news_link_title"] = "Názov odkazu";
-$PMF_LANG["ad_news_link_target"] = "Cieľ odkazu";
 $PMF_LANG["ad_news_link_window"] = "Odkaz sa otvorí v novom okne";
 $PMF_LANG["ad_news_link_faq"] = "Odkaz bez FAQ";
-$PMF_LANG["ad_news_add"] = "Pridať novinky";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Názov";
-$PMF_LANG["ad_news_date"] = "Dátum";
-$PMF_LANG["ad_news_action"] = "Akcia";
-$PMF_LANG["ad_news_update"] = "aktualizovať";
 $PMF_LANG["ad_news_delete"] = "vymazať";
 $PMF_LANG["ad_news_nodata"] = "V databáze neboli nájdené žiadne údaje";
-$PMF_LANG["ad_news_updatesuc"] = "Novinky boli aktualizované.";
 $PMF_LANG["ad_news_del"] = "Ste si istý, že si prajete vymazať túto novú položku?";
-$PMF_LANG["ad_news_yesdelete"] = "áno, vymaž!";
-$PMF_LANG["ad_news_nodelete"] = "nie!";
-$PMF_LANG["ad_news_delsuc"] = "Novinka vymazaná.";
-$PMF_LANG["ad_news_updatenews"] = "Novinka aktualizovaná.";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pridať novú kategóriu";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Obnoviť zálohu";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Záloha";
 $PMF_LANG["ad_logout"] = "Sekcia úspešne ukončená.";
-$PMF_LANG["ad_news_add"] = "Pridať novinky";
-$PMF_LANG["ad_news_edit"] = "Upraviť novinky";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Zobraziť sekcie";
 
@@ -637,21 +617,11 @@ $PMF_LANG['ad_export_download'] = 'stiahnuť';
 $PMF_LANG['ad_export_view'] = 'zobraziť in-line';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Dáta noviniek';
-$PMF_LANG['ad_news_author_name'] = 'Meno autora:';
-$PMF_LANG['ad_news_author_email'] = 'E-mail autora:';
 $PMF_LANG['ad_news_set_active'] = 'Aktivovať';
-$PMF_LANG['ad_news_allowComments'] = 'Povoliť komentáre:';
-$PMF_LANG['ad_news_expiration_window'] = 'Okno pre zobrazenie doby platnosti noviniek (voliteľné)';
 $PMF_LANG['ad_news_from'] = 'Od:';
 $PMF_LANG['ad_news_to'] = 'Pre:';
-$PMF_LANG['ad_news_insertfail'] = 'Počas vkladania novinky do databázy sa vyskytla chyba.';
-$PMF_LANG['ad_news_updatefail'] = 'Počas aktualizácie novinky do databázy sa vyskytla chyba.';
-$PMF_LANG['newsShowCurrent'] = 'Zobraziť aktuálne novinky.';
-$PMF_LANG['newsShowArchive'] = 'Zobraziť staršie novinky.';
 $PMF_LANG['newsArchive'] = ' Archív noviniek';
 $PMF_LANG['newsWriteComment'] = 'komentovať položku';
-$PMF_LANG['newsCommentDate'] = 'Pridané: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Okno pre zobrazenie doby vypršania záznamu (voliteľné)';
@@ -667,8 +637,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Odhlásenie';
 $PMF_LANG["categoryOwnerLabel"] = 'Zakladateľ kategórie';
 $PMF_LANG['adminSection'] = 'Administrácia';
 $PMF_LANG['err_expiredArticle'] = 'Táto položka vypršala a nemôže byť zobrazená';
-$PMF_LANG['err_expiredNews'] = 'Táto novinka vypršala a nemôže byť zobrazená';
-$PMF_LANG['err_inactiveNews'] = 'Táto novinka sa upravuje a nemôže byť vymazaná';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'Hľadať vo všetkých jazykoch:';
 $PMF_LANG['msgTags'] = 'Tagy';
 $PMF_LANG['msg_tags'] = 'Tagy';
@@ -1063,7 +1031,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nepodarilo sa odstrániť inštan
 $PMF_LANG["ad_instance_config"] = "Konfigurácia inštancie";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "O tejto správe";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Prístup zamietnutý.";
@@ -1358,7 +1325,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Len neaktívne FAQ';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Len nové FAQ';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Odstrániť správu';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Exportovať používateľov ako csv';
 $PMF_LANG['msgWarning'] = 'Upozornenie';
 $PMF_LANG['msgUserList'] = 'Zoznam používateľov';

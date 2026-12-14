@@ -7,7 +7,9 @@ namespace phpMyFAQ\Setup\Migration\Versions;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Setup\Migration\MigrationInterface;
+use phpMyFAQ\Setup\Migration\Operations\OperationInterface;
 use phpMyFAQ\Setup\Migration\Operations\NewsToPagesOperation;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use phpMyFAQ\Setup\Migration\Operations\PermissionBackfillOperation;
@@ -17,11 +19,13 @@ use PHPUnit\Framework\TestCase;
 
 class Migration430DevTest extends TestCase
 {
+    use TestDatabaseTrait;
+
     private const string CREATE_PLUGINS_TABLE = 'CREATE TABLE faqplugins (name VARCHAR(64) NOT NULL, version VARCHAR(32) NOT NULL, state VARCHAR(20) NOT NULL, installed_at VARCHAR(25) NOT NULL, updated_at VARCHAR(25) NOT NULL, deactivation_reason VARCHAR(255) NULL, manifest_hash VARCHAR(64) NOT NULL, load_failures INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name))';
 
     private const string CREATE_42_PAGES_TABLE = "CREATE TABLE faqcustompages (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, page_title VARCHAR(255) NOT NULL, slug VARCHAR(255) NOT NULL, content TEXT NOT NULL, author_name VARCHAR(255) NOT NULL, author_email VARCHAR(255) NOT NULL, active CHAR(1) NOT NULL DEFAULT 'n', created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated TIMESTAMP NULL, seo_title VARCHAR(60) NULL, seo_description VARCHAR(160) NULL, seo_robots VARCHAR(50) NOT NULL DEFAULT 'index,follow', PRIMARY KEY (id, lang))";
 
-    private const string CREATE_NEWS_TABLE = 'CREATE TABLE faqnews (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, header VARCHAR(255) NOT NULL, artikel TEXT NOT NULL, datum VARCHAR(14) NOT NULL, author_name VARCHAR(255) NULL, author_email VARCHAR(255) NULL, active CHAR(1) NULL, comment CHAR(1) NULL, link VARCHAR(255) NULL, linktitel VARCHAR(255) NULL, target VARCHAR(255) NOT NULL, PRIMARY KEY (id))';
+    private const string CREATE_42_NEWS_TABLE = 'CREATE TABLE faqnews (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, header VARCHAR(255) NOT NULL, artikel TEXT NOT NULL, datum VARCHAR(14) NOT NULL, author_name VARCHAR(255) NULL, author_email VARCHAR(255) NULL, active CHAR(1) NULL, comment CHAR(1) NULL, link VARCHAR(255) NULL, linktitel VARCHAR(255) NULL, target VARCHAR(255) NOT NULL, PRIMARY KEY (id))';
 
     private Migration430Dev $migration;
 
@@ -764,7 +768,7 @@ class Migration430DevTest extends TestCase
 
     public function testUpRecordsTheNewsConversionWhenTheNewsTableExists(): void
     {
-        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -788,7 +792,7 @@ class Migration430DevTest extends TestCase
 
     public function testUpMirrorsTheNewsRightsOntoThePageRights(): void
     {
-        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -809,7 +813,7 @@ class Migration430DevTest extends TestCase
 
     public function testUpRenamesTheNewsScopes(): void
     {
-        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -825,6 +829,246 @@ class Migration430DevTest extends TestCase
             ],
             $renames,
         );
+    }
+
+    public function testUpRemovesTheNewsRightsAndTheNewsTableAfterTheConversion(): void
+    {
+        $this->createCurrentSchema();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $types = array_map(
+            static fn(OperationInterface $operation): string => $operation->getType(),
+            $recorder->getOperations(),
+        );
+        $conversion = array_search('news_to_pages', $types, strict: true);
+        $lastBackfill = max(array_keys($types, 'permission_backfill', strict: true));
+        $drop = $this->positionOfQuery($recorder, 'DROP TABLE faqnews');
+
+        $this->assertNotFalse($conversion);
+        // The removal is recorded after the conversion and after the last grant
+        $this->assertGreaterThan($lastBackfill, $drop);
+        $this->assertGreaterThan($conversion, $drop);
+        $this->assertGreaterThan(
+            $lastBackfill,
+            $this->positionOfQuery($recorder, 'DELETE FROM faqright WHERE right_id = 101'),
+        );
+    }
+
+    public function testUpRemovesEveryAssignmentOfTheNewsRightsBeforeTheRightsThemselves(): void
+    {
+        $this->createCurrentSchema();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        foreach (['addnews' => 101, 'editnews' => 102, 'delnews' => 103, 'view_news' => 104] as $right => $rightId) {
+            $right = $this->positionOfQuery($recorder, sprintf('DELETE FROM faqright WHERE right_id = %d', $rightId));
+            foreach ([
+                'faquser_right',
+                'faqgroup_right',
+                'faquser_right_language',
+                'faqgroup_right_language',
+                'faqgroup_right_category',
+            ] as $table) {
+                $assignment = $this->positionOfQuery(
+                    $recorder,
+                    sprintf('DELETE FROM %s WHERE right_id = %d', $table, $rightId),
+                );
+                $this->assertLessThan($right, $assignment, $table);
+            }
+
+            $this->assertLessThan($this->positionOfQuery($recorder, 'DROP TABLE faqnews'), $right);
+        }
+    }
+
+    public function testUpRecordsNoRemovalWithoutANewsTableAndWithoutNewsRights(): void
+    {
+        $this->createCurrentSchema(withNewsRights: false);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $this->removals($recorder));
+        $this->assertSame([], $recorder->getOperationsByType('permission_backfill'));
+    }
+
+    public function testUpRemovesLeftoverNewsRightsEvenWhenTheNewsTableIsAlreadyGone(): void
+    {
+        $this->createCurrentSchema();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $removals = $this->removals($recorder);
+        $this->assertContains('DELETE FROM faqright WHERE right_id = 101', $removals);
+        $this->assertNotContains('DROP TABLE faqnews', $removals);
+
+        // Without the conversion in this run the page rights are granted before the news rights are removed
+        $types = array_map(
+            static fn(OperationInterface $operation): string => $operation->getType(),
+            $recorder->getOperations(),
+        );
+        $this->assertSame([], array_keys($types, 'news_to_pages', strict: true));
+        $this->assertLessThan(
+            $this->positionOfQuery($recorder, 'DELETE FROM faqright WHERE right_id = 101'),
+            max(array_keys($types, 'permission_backfill', strict: true)),
+        );
+    }
+
+    public function testAfterTheFullUpdateNewsArePagesCommentsMovedRightsGrantedAndTheTableIsGone(): void
+    {
+        $configuration = new Configuration($this->connectToTestDatabaseCopy(new Sqlite3()));
+        $db = $configuration->getDb();
+
+        // The 4.2 state: pages without the page type, the news table, the news rights and what refers to them
+        $db->query('DROP TABLE faqcustompages');
+        $db->query(self::CREATE_42_PAGES_TABLE);
+        $db->query('DROP TABLE IF EXISTS faqnews');
+        $db->query(self::CREATE_42_NEWS_TABLE);
+        $db->query("DELETE FROM faqright WHERE name IN ('addnews', 'editnews', 'delnews', 'view_news', 'addpage', 'editpage', 'delpage')");
+        $db->query("DELETE FROM faquser_right WHERE user_id = 2");
+        $db->query('DELETE FROM faqgroup_right');
+        $db->query('DELETE FROM faqcomments');
+        foreach (['addnews' => 101, 'editnews' => 102, 'delnews' => 103, 'view_news' => 104] as $name => $rightId) {
+            $db->query(sprintf("INSERT INTO faqright (right_id, name, description) VALUES (%d, '%s', '%s')", $rightId, $name, $name));
+        }
+        $db->query('INSERT INTO faquser_right (user_id, right_id) VALUES (2, 102)');
+        $db->query('INSERT INTO faqgroup_right (group_id, right_id) VALUES (1, 102)');
+        $db->query('INSERT INTO faqgroup_right (group_id, right_id) VALUES (1, 104)');
+        $db->query("INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target) VALUES (1, 'en', 'Hello', 'Body one', '20260102030405', 'A', 'a@example.org', 'y', 'y', NULL, NULL, '_blank')");
+        $db->query("INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target) VALUES (2, 'de', 'Hallo', 'Inhalt zwei', '20250607080910', 'B', 'b@example.org', 'n', 'n', NULL, NULL, '_blank')");
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (1, 1, 'news', 'u', 'u@example.org', 'first', '1')");
+        $db->query("INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum) VALUES (2, 2, 'news', 'u', 'u@example.org', 'second', '2')");
+        $db->query("DELETE FROM faqapi_keys");
+        $db->query("INSERT INTO faqapi_keys (id, user_id, api_key, name, scopes) VALUES (1, 1, 'k1', 'key', '[\"news.read\"]')");
+
+        $migration = new Migration430Dev($configuration);
+        $recorder = new OperationRecorder($configuration);
+        $migration->up($recorder);
+        foreach ($recorder->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $pages = $db->fetchAll($db->query(
+            'SELECT id, lang, page_title, content, created, page_type, legacy_news_id FROM faqcustompages ORDER BY legacy_news_id',
+        )) ?? [];
+        $this->assertCount(2, $pages);
+        $this->assertSame(['en', 'Hello', 'Body one', '2026-01-02 03:04:05', 'news'], [
+            $pages[0]->lang,
+            $pages[0]->page_title,
+            $pages[0]->content,
+            $pages[0]->created,
+            $pages[0]->page_type,
+        ]);
+        $this->assertSame(['de', 'Hallo', 'Inhalt zwei', '2025-06-07 08:09:10'], [
+            $pages[1]->lang,
+            $pages[1]->page_title,
+            $pages[1]->content,
+            $pages[1]->created,
+        ]);
+
+        foreach ([[1, 0, 'first'], [2, 1, 'second']] as [$commentId, $pageIndex, $text]) {
+            $comment = $db->fetchObject($db->query(sprintf(
+                'SELECT id, type FROM faqcomments WHERE id_comment = %d',
+                $commentId,
+            )));
+            $this->assertSame('page', $comment->type, $text);
+            $this->assertSame((int) $pages[$pageIndex]->id, (int) $comment->id, $text);
+        }
+
+        $editPage = (int) $db->fetchObject($db->query("SELECT right_id FROM faqright WHERE name = 'editpage'"))->right_id;
+        $this->assertSame(
+            1,
+            $db->numRows($db->query(sprintf('SELECT 1 FROM faquser_right WHERE user_id = 2 AND right_id = %d', $editPage))),
+        );
+        $this->assertSame(
+            1,
+            $db->numRows($db->query(sprintf('SELECT 1 FROM faqgroup_right WHERE group_id = 1 AND right_id = %d', $editPage))),
+        );
+
+        $this->assertSame(
+            0,
+            $db->numRows($db->query("SELECT 1 FROM faqright WHERE name IN ('addnews', 'editnews', 'delnews', 'view_news')")),
+        );
+        foreach (['faquser_right', 'faqgroup_right'] as $table) {
+            $this->assertSame(
+                0,
+                $db->numRows($db->query(sprintf('SELECT 1 FROM %s WHERE right_id IN (101, 102, 103, 104)', $table))),
+                $table,
+            );
+        }
+
+        $this->assertFalse($this->migrationTableExists($configuration, 'faqnews'));
+        $key = $db->fetchObject($db->query('SELECT scopes FROM faqapi_keys WHERE id = 1'));
+        $this->assertSame('["page.read"]', $key->scopes);
+
+        $secondRun = new OperationRecorder($configuration);
+        $migration->up($secondRun);
+        $this->assertSame([], $secondRun->getSqlQueries());
+        // The other steps of the migration record their no-op grants every time; nothing of the news is left
+        foreach (['news_to_pages', 'permission_backfill', 'scope_rename'] as $type) {
+            $this->assertSame([], $secondRun->getOperationsByType($type), $type);
+        }
+    }
+
+    /**
+     * The index of the SQL operation with this query among all recorded operations; fails when it is missing.
+     */
+    private function positionOfQuery(OperationRecorder $recorder, string $query): int
+    {
+        foreach ($recorder->getOperations() as $position => $operation) {
+            if ($operation->getType() === 'sql' && ($operation->toArray()['query'] ?? null) === $query) {
+                return $position;
+            }
+        }
+
+        self::fail(sprintf('The query "%s" was not recorded.', $query));
+    }
+
+    /**
+     * @return list<string> the recorded DELETE and DROP statements
+     */
+    private function removals(OperationRecorder $recorder): array
+    {
+        return array_values(array_filter(
+            $recorder->getSqlQueries(),
+            static fn(string $query): bool => str_starts_with($query, 'DELETE') || str_starts_with($query, 'DROP'),
+        ));
+    }
+
+    private function migrationTableExists(Configuration $configuration, string $table): bool
+    {
+        $db = $configuration->getDb();
+
+        return $db->numRows($db->query(sprintf(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '%s'",
+            $table,
+        ))) > 0;
+    }
+
+    /**
+     * The rights tables of the current schema, with the four news rights 101 to 104 unless told otherwise.
+     */
+    private function createCurrentSchema(bool $withNewsRights = true): void
+    {
+        $this->createRightTables();
+        $db = $this->configuration->getDb();
+        $db->query('CREATE TABLE faqgroup_right (group_id INTEGER NOT NULL, right_id INTEGER NOT NULL, PRIMARY KEY (group_id, right_id))');
+        $db->query('CREATE TABLE faqgroup_right_category (group_id INTEGER NOT NULL, right_id INTEGER NOT NULL, category_id INTEGER NOT NULL, PRIMARY KEY (group_id, right_id, category_id))');
+        $db->query('CREATE TABLE faquser_right_language (user_id INTEGER NOT NULL, right_id INTEGER NOT NULL, language VARCHAR(5) NOT NULL, PRIMARY KEY (user_id, right_id, language))');
+        $db->query('CREATE TABLE faqgroup_right_language (group_id INTEGER NOT NULL, right_id INTEGER NOT NULL, language VARCHAR(5) NOT NULL, PRIMARY KEY (group_id, right_id, language))');
+
+        if (!$withNewsRights) {
+            return;
+        }
+
+        foreach (['addnews' => 101, 'editnews' => 102, 'delnews' => 103, 'view_news' => 104] as $name => $rightId) {
+            $db->query(sprintf("INSERT INTO faqright (right_id, name, description) VALUES (%d, '%s', '%s')", $rightId, $name, $name));
+        }
     }
 
     public function testTheRecordedPageQueriesApplyToSqlite(): void

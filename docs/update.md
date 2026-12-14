@@ -154,6 +154,25 @@ Changes to review when updating to phpMyFAQ 4.3:
   "View statistics"; it still guards the ratings, the search statistics, the content gaps and the dashboard charts.
   The scheduler task `session_cleanup` and the admin API routes `DELETE statistics/sessions`,
   `DELETE statistics/visits/clear` and `POST session/export` were removed.
+- **News are custom pages now.** The news module is gone. Every news entry becomes a custom page of the type news and
+  is managed under **Content >> Custom Pages** (see [News pages](administration.md#7211-news-pages)). The update
+  copies the entries with their text, language, author, date and link, moves their comments to the pages, and then
+  drops the table `faqnews`; back up the database before you update. For administrators:
+  - The rights `addnews`, `editnews` and `delnews` are replaced by `addpage`, `editpage` and `delpage`: every user and
+    group that held one of them holds the matching page right after the update. They **can therefore add, edit or
+    delete every custom page, not only news**; review these users and groups after the update. The right `view_news`
+    is removed.
+  - Old news URLs (`/news/<id>/<language>/<title>.html`) redirect permanently to the page.
+  - `GET /api/v4.0/news` is deprecated and removed in phpMyFAQ 4.4; it answers with the header `Deprecation: true`.
+    Its `id` is now the id of the page and its `url` the URL of the page. Use `GET /api/v4.0/pages?type=news`
+    instead.
+  - The API key scopes `news.read` and `news.write` are renamed to `page.read` and `page.write` in existing API keys
+    and OAuth2 scopes.
+  - Elasticsearch and OpenSearch keep an expired page until the next re-index.
+  - For theme authors: `news.twig` is removed. `custom-page.twig` receives `isNews`, `publishedDate`, `externalLink`,
+    `allowComments`, `comments` and the variables of the comment form; `news-archive.twig` and
+    `partials/page-comments.twig` are new, and `startpage.twig` gains the link to the news archive. Compare your
+    template set with the default one.
 - **New dependency.** phpMyFAQ now requires `symfony/lock`. Release packages and the Docker images contain it. If you
   install from Git or with Composer, run `composer install`. The runners keep their lock files in
   `content/core/locks/`, which ships with the package and must be writable. If it is not, web cron answers with HTTP

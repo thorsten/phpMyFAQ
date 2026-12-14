@@ -114,7 +114,6 @@ $PMF_LANG["msgNews"] = " Jaunumi";
 $PMF_LANG["msgTopTen"] = "TOP 10";
 $PMF_LANG["msgHomeThereAre"] = "Kop&ccedil;jais ierakstu skaits: ";
 $PMF_LANG["msgHomeArticlesOnline"] = "";
-$PMF_LANG["msgNoNews"] = "Jaunumu nav.";
 $PMF_LANG["msgLatestArticles"] = "5 piepras&icirc;t&acirc;kie jaut&acirc;jumi";
 
 // E-Mailbenachrichtigung
@@ -146,8 +145,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Akcept&ccedil;t jaut&acirc;jumus";
 $PMF_LANG["ad_menu_entry_edit"] = "Modific&ccedil;t jaut&acirc;jumus";
 $PMF_LANG["ad_menu_categ_add"] = "Pievienot sada&iuml;u";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Modific&ccedil;t sada&iuml;u";
-$PMF_LANG["ad_menu_news_add"] = "Pievienot jaunu &raquo;";
-$PMF_LANG["ad_menu_news_edit"] = "Modific&ccedil;t jaunumus";
 $PMF_LANG["ad_menu_open"] = "Rind&acirc; st&acirc;vo&eth;ie jaut&acirc;jumi";
 $PMF_LANG["ad_menu_stat"] = "Statistika";
 $PMF_LANG["ad_menu_cookie"] = "K&ucirc;kiji";
@@ -232,27 +229,12 @@ $PMF_LANG["ad_entry_delfail"] = "Ieraksts netika izdz&ccedil;sts!";
 $PMF_LANG["ad_entry_back"] = "Atgriezties";
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Ieraksta ievads";
-$PMF_LANG["ad_news_text"] = "Ieraksta teksts";
 $PMF_LANG["ad_news_link_url"] = "Saite: (bez https://)!";
-$PMF_LANG["ad_news_link_title"] = "Saites teksts";
-$PMF_LANG["ad_news_link_target"] = "Saites veids";
 $PMF_LANG["ad_news_link_window"] = "Atver&acirc;s jaun&acirc; log&acirc;";
 $PMF_LANG["ad_news_link_faq"] = "Iel&acirc;d&ccedil;jas teko&eth;aj&acirc; lap&acirc;";
-$PMF_LANG["ad_news_add"] = "Pievienot jaunumus";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Virsraksts";
-$PMF_LANG["ad_news_date"] = "Datums";
-$PMF_LANG["ad_news_action"] = "Darb&icirc;ba";
-$PMF_LANG["ad_news_update"] = "izmain&icirc;t";
 $PMF_LANG["ad_news_delete"] = "Dz&ccedil;st";
 $PMF_LANG["ad_news_nodata"] = "Inform&acirc;cija datu b&acirc;z&ccedil; nav atrasta";
-$PMF_LANG["ad_news_updatesuc"] = "Jaunumi izmain&icirc;ti.";
 $PMF_LANG["ad_news_del"] = "Vai tie&eth;&acirc;m dz&ccedil;st &eth;o jaunumu?";
-$PMF_LANG["ad_news_yesdelete"] = "j&acirc;, izdz&ccedil;st!";
-$PMF_LANG["ad_news_nodelete"] = "n&ccedil;!";
-$PMF_LANG["ad_news_delsuc"] = "Jaunums izdz&ccedil;sts.";
-$PMF_LANG["ad_news_updatenews"] = "Jaunums izmain&icirc;ts";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pievienot sada&iuml;u";
@@ -396,8 +378,6 @@ $PMF_LANG["ad_csv_rest"] = "Atjaunot rezerves kopiju";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Rezerves kopija";
 $PMF_LANG["ad_logout"] = "Sesija veiksm&icirc;gi pabeigta.";
-$PMF_LANG["ad_news_add"] = "Pievienot jaunumus";
-$PMF_LANG["ad_news_edit"] = "Modific&ccedil;t jaunumus";
 $PMF_LANG["ad_cookie"] = "S&icirc;kdatnes (cookies)";
 $PMF_LANG["ad_sess_head"] = "Sesijas";
 
@@ -628,21 +608,11 @@ $PMF_LANG['ad_export_download'] = 'lejupielādēt';
 $PMF_LANG['ad_export_view'] = 'skatīt tiešsaistē';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'BUJ ziņas';
-$PMF_LANG['ad_news_author_name'] = 'Autora vārds:';
-$PMF_LANG['ad_news_author_email'] = 'Autora e-pasts:';
 $PMF_LANG['ad_news_set_active'] = 'Aktivizēt';
-$PMF_LANG['ad_news_allowComments'] = 'Atļaut komentārus:';
-$PMF_LANG['ad_news_expiration_window'] = 'Ziņu derīguma termiņš (neobligāti)';
 $PMF_LANG['ad_news_from'] = 'No:';
 $PMF_LANG['ad_news_to'] = 'Līdz:';
-$PMF_LANG['ad_news_insertfail'] = 'Radās kļūda, ievietojot ziņu ierakstu datu bāzē.';
-$PMF_LANG['ad_news_updatefail'] = 'Radās kļūda, atjauninot ziņu ierakstu datu bāzē.';
-$PMF_LANG['newsShowCurrent'] = 'Rādīt pašreizējās ziņas.';
-$PMF_LANG['newsShowArchive'] = 'Rādīt arhivētās ziņas.';
 $PMF_LANG['newsArchive'] = ' Ziņu arhīvs';
 $PMF_LANG['newsWriteComment'] = 'komentēt šo ierakstu';
-$PMF_LANG['newsCommentDate'] = 'Pievienots: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Ieraksta derīguma termiņš (neobligāti)';
@@ -658,8 +628,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Iziet';
 $PMF_LANG["categoryOwnerLabel"] = 'Kategorijas īpašnieks';
 $PMF_LANG['adminSection'] = 'Administrācija';
 $PMF_LANG['err_expiredArticle'] = 'Šis ieraksts ir beidzies un nevar tikt parādīts';
-$PMF_LANG['err_expiredNews'] = 'Šis ziņu ieraksts ir beidzies un nevar tikt parādīts';
-$PMF_LANG['err_inactiveNews'] = 'Šis ziņu ieraksts ir pārskatīšanā un nevar tikt parādīts';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'meklēt visās valodās';
 $PMF_LANG['msgTags'] = 'Birkas';
 $PMF_LANG['msg_tags'] = 'Birkas';
@@ -1055,7 +1023,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nevarēja dzēst instanci ";
 $PMF_LANG["ad_instance_config"] = "Instances konfigurācija";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Par šīm ziņām";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Piekļuve liegta.";
@@ -1350,7 +1317,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Tikai neaktīvie BUJ';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Tikai jaunie BUJ';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Dzēst ziņas';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Eksportēt lietotājus kā csv';
 $PMF_LANG['msgWarning'] = 'Brīdinājums';
 $PMF_LANG['msgUserList'] = 'Lietotāju saraksts';

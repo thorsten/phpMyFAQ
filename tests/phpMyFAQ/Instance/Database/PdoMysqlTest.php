@@ -141,7 +141,6 @@ class PdoMysqlTest extends TestCase
             'faqdata',
             'faqdata_revisions',
             'faqglossary',
-            'faqnews',
             'faqquestions',
             'faqright',
             'faqsearches',

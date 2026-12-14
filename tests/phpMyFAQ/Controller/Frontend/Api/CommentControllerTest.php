@@ -11,7 +11,6 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
-use phpMyFAQ\News;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Service\Gravatar;
@@ -45,7 +44,6 @@ class CommentControllerTest extends TestCase
     private Language $language;
     private User $user;
     private Notification $notification;
-    private News $news;
     private Gravatar $gravatar;
 
     /**
@@ -71,7 +69,6 @@ class CommentControllerTest extends TestCase
         $this->language = $this->createStub(Language::class);
         $this->user = $this->createStub(User::class);
         $this->notification = $this->createStub(Notification::class);
-        $this->news = $this->createStub(News::class);
         $this->gravatar = $this->createStub(Gravatar::class);
     }
 
@@ -92,7 +89,6 @@ class CommentControllerTest extends TestCase
             $this->language,
             $this->user,
             $this->notification,
-            $this->news,
             $this->gravatar,
             $this->createStub(CustomPage::class),
         );
@@ -203,11 +199,11 @@ class CommentControllerTest extends TestCase
      * @throws Exception
      * @throws \JsonException
      */
-    public function testCreateWithNewsTypeAndInvalidCsrfTokenThrowsException(): void
+    public function testCreateWithPageTypeAndInvalidCsrfTokenThrowsException(): void
     {
         $requestData = json_encode([
-            'type' => 'news',
-            'newsId' => 1,
+            'type' => 'page',
+            'id' => 1,
             'user' => 'Test User',
             'mail' => 'test@example.com',
             'comment_text' => 'Test comment',

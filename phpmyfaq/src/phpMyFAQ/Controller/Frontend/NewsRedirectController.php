@@ -22,9 +22,11 @@ namespace phpMyFAQ\Controller\Frontend;
 use DateTime;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
+use phpMyFAQ\Security\Attribute\PublicAccess;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 use Twig\Error\LoaderError;
 
 final class NewsRedirectController extends AbstractFrontController
@@ -37,11 +39,17 @@ final class NewsRedirectController extends AbstractFrontController
 
     /**
      * Sends an old news URL (/news/{newsId}/{newsLang}/{slug}.html) permanently to the custom page that
-     * replaced the news entry. The slug of the old URL plays no part. The route is added with the removal
-     * of the old news module.
+     * replaced the news entry. The slug of the old URL plays no part.
      *
      * @throws Exception|LoaderError|\Exception
      */
+    #[Route(
+        path: '/news/{newsId}/{newsLang}/{slug}.html',
+        name: 'public.news',
+        requirements: ['newsId' => '\d+', 'newsLang' => '[a-z\-_]+'],
+        methods: ['GET'],
+    )]
+    #[PublicAccess]
     public function redirectToPage(Request $request): Response
     {
         $newsId = (int) $request->attributes->get('newsId', 0);

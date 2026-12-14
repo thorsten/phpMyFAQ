@@ -84,7 +84,7 @@ final class TranslationController extends AbstractAdministrationApiController
         }
 
         // Validate content type
-        $validContentTypes = ['faq', 'customPage', 'category', 'news'];
+        $validContentTypes = ['faq', 'customPage', 'category'];
         if (!in_array($contentType, $validContentTypes, strict: true)) {
             return $this->json(['success' => false, 'error' => 'Invalid content type'], Response::HTTP_BAD_REQUEST);
         }
@@ -101,7 +101,6 @@ final class TranslationController extends AbstractAdministrationApiController
                 'faq' => $this->translationService->translateFaq($translationRequest),
                 'customPage' => $this->translationService->translateCustomPage($translationRequest),
                 'category' => $this->translationService->translateCategory($translationRequest),
-                'news' => $this->translationService->translateNews($translationRequest),
             };
 
             if ($result->isSuccess()) {
@@ -109,7 +108,6 @@ final class TranslationController extends AbstractAdministrationApiController
                     'faq' => AdminLogType::FAQ_TRANSLATE,
                     'customPage' => AdminLogType::PAGE_TRANSLATE,
                     'category' => AdminLogType::CATEGORY_TRANSLATE,
-                    'news' => AdminLogType::NEWS_TRANSLATE,
                 };
 
                 $this->adminLog->log($this->currentUser, $logType->value . ':' . $sourceLang . '->' . $targetLang);

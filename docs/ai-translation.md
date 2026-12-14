@@ -228,11 +228,6 @@ translation.
 6. Review the translations
 7. Click **Save** to add the translation
 
-### 11.4.4 News Articles
-
-The news editor has no **"Translate with AI"** button yet. The admin API endpoint behind the feature already accepts
-news content (headline, message, and link title), but in the administration you currently translate news manually.
-
 ## 11.5 Best Practices
 
 ### 11.5.1 Review All Translations

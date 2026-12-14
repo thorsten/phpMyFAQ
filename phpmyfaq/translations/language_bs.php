@@ -110,7 +110,6 @@ $PMF_LANG["msgNews"] = " Novosti";
 $PMF_LANG["msgTopTen"] = "TOP 10";
 $PMF_LANG["msgHomeThereAre"] = "Postoji ";
 $PMF_LANG["msgHomeArticlesOnline"] = " unosa u bazi";
-$PMF_LANG["msgNoNews"] = "Nema novosti.";
 $PMF_LANG["msgLatestArticles"] = "Zadnjih 5 unosa u bazu";
 
 // E-Mailbenachrichtigung
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Potvrdi Unose";
 $PMF_LANG["ad_menu_entry_edit"] = "Izmeni Unose";
 $PMF_LANG["ad_menu_categ_add"] = "Dodaj Kategoriju";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Izmeni Kategoriju";
-$PMF_LANG["ad_menu_news_add"] = "Dodaj Novosti";
-$PMF_LANG["ad_menu_news_edit"] = "Izmena Novosti";
 $PMF_LANG["ad_menu_open"] = "Izmeni otvorena pitanja";
 $PMF_LANG["ad_menu_stat"] = "Statistike";
 $PMF_LANG["ad_menu_cookie"] = "Cookies";
@@ -229,27 +226,12 @@ $PMF_LANG["ad_entry_back"] = "Nazad";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Naslov";
-$PMF_LANG["ad_news_text"] = "Tekst";
 $PMF_LANG["ad_news_link_url"] = "Link: (bez https://)!";
-$PMF_LANG["ad_news_link_title"] = "Ime za link (URL)";
-$PMF_LANG["ad_news_link_target"] = "Otvaranje linka (URL-a)";
 $PMF_LANG["ad_news_link_window"] = "Link se otvara u novom prozoru";
 $PMF_LANG["ad_news_link_faq"] = "Link unutar FAQ-a";
-$PMF_LANG["ad_news_add"] = "Dodaj Novosti";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Naslov";
-$PMF_LANG["ad_news_date"] = "Datum";
-$PMF_LANG["ad_news_action"] = "Akcija";
-$PMF_LANG["ad_news_update"] = "izmeni";
 $PMF_LANG["ad_news_delete"] = "obriši";
 $PMF_LANG["ad_news_nodata"] = "Podaci nisu pronađeni u bazi";
-$PMF_LANG["ad_news_updatesuc"] = "Novosti nisu izmenjene.";
 $PMF_LANG["ad_news_del"] = "Da li ste sigurni da želite obrisati ovu novost?";
-$PMF_LANG["ad_news_yesdelete"] = "Da, obriši!";
-$PMF_LANG["ad_news_nodelete"] = "Ne!";
-$PMF_LANG["ad_news_delsuc"] = "Novost obrisana.";
-$PMF_LANG["ad_news_updatenews"] = "Izmeni novost";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Dodaj novu kategoriju";
@@ -393,8 +375,6 @@ $PMF_LANG["ad_csv_rest"] = "Učitaj backup";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Backup";
 $PMF_LANG["ad_logout"] = "Sesija uspešno terminisana.";
-$PMF_LANG["ad_news_add"] = "Dodaj novost";
-$PMF_LANG["ad_news_edit"] = "Izmeni novosti";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Pregled sesija";
 
@@ -633,21 +613,11 @@ $PMF_LANG['ad_export_download'] = 'preuzmi';
 $PMF_LANG['ad_export_view'] = 'pogledaj in-line';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Podaci novosti';
-$PMF_LANG['ad_news_author_name'] = 'Ime Autora:';
-$PMF_LANG['ad_news_author_email'] = 'Email Autora:';
 $PMF_LANG['ad_news_set_active'] = 'Uključi';
-$PMF_LANG['ad_news_allowComments'] = 'Dozvoli komentare:';
-$PMF_LANG['ad_news_expiration_window'] = 'Pode&scaron;avanje trajanja vesti (opciono)';
 $PMF_LANG['ad_news_from'] = 'Od:';
 $PMF_LANG['ad_news_to'] = 'Za:';
-$PMF_LANG['ad_news_insertfail'] = 'Vesti nisu une&scaron;ene u bazu.';
-$PMF_LANG['ad_news_updatefail'] = 'Vesti nisu izmenjene u bazi.';
-$PMF_LANG['newsShowCurrent'] = 'Prikaži nove vesti.';
-$PMF_LANG['newsShowArchive'] = 'Prikaži arhivirane vesti.';
 $PMF_LANG['newsArchive'] = ' Arhiva vesti';
 $PMF_LANG['newsWriteComment'] = 'dodaj komentar';
-$PMF_LANG['newsCommentDate'] = 'Dodato dana: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Pode&scaron;avanje trajanja unosa (opciono)';
@@ -663,8 +633,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Odjava';
 $PMF_LANG["categoryOwnerLabel"] = 'Vlasnik kategorije';
 $PMF_LANG['adminSection'] = 'Administracija';
 $PMF_LANG['err_expiredArticle'] = 'Ovaj unos je istekao i ne može biti prikazan';
-$PMF_LANG['err_expiredNews'] = 'Ove vesti su istekle i ne mogu biti prikazane';
-$PMF_LANG['err_inactiveNews'] = 'Ove vesti su u reviziji i ne mogu biti prikazane';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'Traži u svim jezicima:';
 $PMF_LANG['msgTags'] = 'Oznake';
 $PMF_LANG['msg_tags'] = 'Oznake';
@@ -1059,7 +1027,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nije moguće obrisati instancu ";
 $PMF_LANG["ad_instance_config"] = "Konfiguracija instance";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "O ovoj vijesti";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Pristup odbijen.";
@@ -1354,7 +1321,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Samo neaktivni FAQ-ovi';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Samo novi FAQ-ovi';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Obriši vijest';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Izvezi korisnike kao csv';
 $PMF_LANG['msgWarning'] = 'Upozorenje';
 $PMF_LANG['msgUserList'] = 'Lista korisnika';

@@ -154,7 +154,6 @@ class Sqlite3Test extends TestCase
             'faqdata',
             'faqdata_revisions',
             'faqglossary',
-            'faqnews',
             'faqquestions',
             'faqright',
             'faqsearches',

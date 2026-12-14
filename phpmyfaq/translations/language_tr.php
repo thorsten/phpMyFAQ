@@ -112,7 +112,6 @@ $PMF_LANG["msgMessage"] = "Mesajınız";
 $PMF_LANG["msgTopTen"] = "En popüler sorular";
 $PMF_LANG["msgHomeThereAre"] = "Toplam ";
 $PMF_LANG["msgHomeArticlesOnline"] = " soru bulunuyor";
-$PMF_LANG["msgNoNews"] = "Yeni duyuru eklenmemiş.";
 $PMF_LANG["msgLatestArticles"] = "En yeni sorular";
 
 // E-Mailbenachrichtigung
@@ -144,8 +143,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Soru onayla";
 $PMF_LANG["ad_menu_entry_edit"] = "Soru düzenle";
 $PMF_LANG["ad_menu_categ_add"] = "Kategori ekle";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Kategori düzenle";
-$PMF_LANG["ad_menu_news_add"] = "Duyuru ekle";
-$PMF_LANG["ad_menu_news_edit"] = "Duyurular";
 $PMF_LANG["ad_menu_open"] = "Yanıtsız sorular";
 $PMF_LANG["ad_menu_stat"] = "İstatistikler";
 $PMF_LANG["ad_menu_cookie"] = "Çerezleri ayarla";
@@ -231,27 +228,12 @@ $PMF_LANG["ad_entry_back"] = "Geri";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Article header";
-$PMF_LANG["ad_news_text"] = "Text of the Record";
 $PMF_LANG["ad_news_link_url"] = "Bağlantı";
-$PMF_LANG["ad_news_link_title"] = "Bağlantı başlığı";
-$PMF_LANG["ad_news_link_target"] = "Bağlantı hedefi";
 $PMF_LANG["ad_news_link_window"] = "Bağlantı yeni pencerede açılır";
 $PMF_LANG["ad_news_link_faq"] = "Bağlantı soru içerisinde";
-$PMF_LANG["ad_news_add"] = "Duyuru girdisi ekle";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Başlık";
-$PMF_LANG["ad_news_date"] = "Tarih";
-$PMF_LANG["ad_news_action"] = "Eylem";
-$PMF_LANG["ad_news_update"] = "güncelle";
 $PMF_LANG["ad_news_delete"] = "sil";
 $PMF_LANG["ad_news_nodata"] = "Veritabanında kayıt bulunamadı";
-$PMF_LANG["ad_news_updatesuc"] = "Duyuru başarıyla güncellendi.";
 $PMF_LANG["ad_news_del"] = "Bu duyuru öğesini silmek istediğinizden emin misiniz??";
-$PMF_LANG["ad_news_yesdelete"] = "evet, sil!";
-$PMF_LANG["ad_news_nodelete"] = "hayır";
-$PMF_LANG["ad_news_delsuc"] = "Duyuru öğesi başarıyla silindi.";
-$PMF_LANG["ad_news_updatenews"] = "Duyuru öğesi başarıyla güncellendi.";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Yeni kategori ekle";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Yedeği geri yükle";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Yedekleme";
 $PMF_LANG["ad_logout"] = "Oturum başarıyla sonlandırıldı.";
-$PMF_LANG["ad_news_add"] = "Duyuru ekle";
-$PMF_LANG["ad_news_edit"] = "Duyuru düzenle";
 $PMF_LANG["ad_cookie"] = "Çerezler";
 $PMF_LANG["ad_sess_head"] = "Oturumları görüntüle";
 
@@ -636,21 +616,11 @@ $PMF_LANG['ad_export_download'] = "İndir";
 $PMF_LANG['ad_export_view'] = "Online görüntüle";
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = "Duyurular";
-$PMF_LANG['ad_news_author_name'] = "Yazan";
-$PMF_LANG['ad_news_author_email'] = "Email";
 $PMF_LANG['ad_news_set_active'] = "Aktifleştir";
-$PMF_LANG['ad_news_allowComments'] = "Yorumlara izin ver";
-$PMF_LANG['ad_news_expiration_window'] = "Duyuru geçerlilik süresi (isteğe bağlı)";
 $PMF_LANG['ad_news_from'] = "Şu tarihten";
 $PMF_LANG['ad_news_to'] = "Şu tarihe";
-$PMF_LANG['ad_news_insertfail'] = "Duyuru eklenirken bir hata oluştu.";
-$PMF_LANG['ad_news_updatefail'] = "Duyuru güncellenirken bir hata oluştu.";
-$PMF_LANG['newsShowCurrent'] = "Geçerli duyuruları görüntüle.";
-$PMF_LANG['newsShowArchive'] = "Arşivlenen duyuruları görüntüle.";
 $PMF_LANG['newsArchive'] = " Duyuru arşivi";
 $PMF_LANG['newsWriteComment'] = "Bu girdiye ait yorumlar";
-$PMF_LANG['newsCommentDate'] = "Eklenme: ";
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = "Kayıt geçerlilik zamanı (isteğe bağlı)";
@@ -666,8 +636,6 @@ $PMF_LANG['admin_mainmenu_logout'] = "Çıkış";
 $PMF_LANG["categoryOwnerLabel"] = "Kategori sahibi";
 $PMF_LANG['adminSection'] = "Yönetim";
 $PMF_LANG['err_expiredArticle'] = "Bu girdinin geçerlilik tarihi sona erdi ve görüntülenemez";
-$PMF_LANG['err_expiredNews'] = "Bu duyurunun geçerlilik tarihi sona erdi ve görüntülenemez";
-$PMF_LANG['err_inactiveNews'] = "Bu duyuru taslak halinde olduğundan görüntülenemez";
 $PMF_LANG['msgSearchOnAllLanguages'] = "tüm dillerde ara";
 $PMF_LANG['msgTags'] = "Etiketler";
 $PMF_LANG['msg_tags'] = "Etiketler";
@@ -1062,7 +1030,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Kopya silinemedi ";
 $PMF_LANG["ad_instance_config"] = "Yapılandırma";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Hakkında";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Erişim reddedildi.";
@@ -1351,7 +1318,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Yalnızca pasif SSS\'ler';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Yalnızca yeni SSS\'ler';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Haberi sil';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Kullanıcıları csv olarak dışa aktar';
 $PMF_LANG['msgWarning'] = 'Uyarı';
 $PMF_LANG['msgUserList'] = 'Kullanıcı listesi';

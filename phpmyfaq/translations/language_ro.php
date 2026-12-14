@@ -110,7 +110,6 @@ $PMF_LANG["msgMessage"] = "Mesajul dumneavoastră";
 $PMF_LANG["msgTopTen"] = "Cele mai populare FAQ-uri";
 $PMF_LANG["msgHomeThereAre"] = "Există ";
 $PMF_LANG["msgHomeArticlesOnline"] = " FAQ-uri online";
-$PMF_LANG["msgNoNews"] = "Nicio noutate este o veste bună.";
 $PMF_LANG["msgLatestArticles"] = "Ultimele FAQ-uri";
 
 // Email notification
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Aprobă FAQ-uri";
 $PMF_LANG["ad_menu_entry_edit"] = "Editează FAQ-uri";
 $PMF_LANG["ad_menu_categ_add"] = "Adaugă categorie nouă";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Categorii";
-$PMF_LANG["ad_menu_news_add"] = "Adaugă noutăți";
-$PMF_LANG["ad_menu_news_edit"] = "Noutăți FAQ";
 $PMF_LANG["ad_menu_open"] = "Întrebări deschise";
 $PMF_LANG["ad_menu_stat"] = "Statistici";
 $PMF_LANG["ad_menu_cookie"] = "Setează cookie-uri";
@@ -226,27 +223,12 @@ $PMF_LANG["ad_entry_delsuc"] = "Problema a fost ștearsă cu succes.";
 $PMF_LANG["ad_entry_delfail"] = "Problema nu a fost ștearsă!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "Antet articol";
-$PMF_LANG["ad_news_text"] = "Textul înregistrării";
 $PMF_LANG["ad_news_link_url"] = "Link";
-$PMF_LANG["ad_news_link_title"] = "Titlul linkului";
-$PMF_LANG["ad_news_link_target"] = "Ținta linkului";
 $PMF_LANG["ad_news_link_window"] = "Linkul deschide fereastră nouă";
 $PMF_LANG["ad_news_link_faq"] = "Link în FAQ";
-$PMF_LANG["ad_news_add"] = "Adaugă intrare noutăți";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Titlu";
-$PMF_LANG["ad_news_date"] = "Data";
-$PMF_LANG["ad_news_action"] = "Acțiune";
-$PMF_LANG["ad_news_update"] = "actualizează";
 $PMF_LANG["ad_news_delete"] = "șterge";
 $PMF_LANG["ad_news_nodata"] = "Nu au fost găsite date în baza de date";
-$PMF_LANG["ad_news_updatesuc"] = "Intrarea noutăți a fost actualizată cu succes.";
 $PMF_LANG["ad_news_del"] = "Sunteți sigur că doriți să ștergeți această intrare noutăți?";
-$PMF_LANG["ad_news_yesdelete"] = "da, șterge!";
-$PMF_LANG["ad_news_nodelete"] = "nu";
-$PMF_LANG["ad_news_delsuc"] = "Intrarea noutăți a fost ștearsă cu succes.";
-$PMF_LANG["ad_news_updatenews"] = "Intrare noutăți actualizată.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Adaugă categorie nouă";
@@ -388,8 +370,6 @@ $PMF_LANG["ad_csv_rest"] = "Restaurează o copie de rezervă";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Copie de rezervă";
 $PMF_LANG["ad_logout"] = "Sesiune terminată cu succes.";
-$PMF_LANG["ad_news_add"] = "Adaugă noutăți";
-$PMF_LANG["ad_news_edit"] = "Editează noutăți";
 $PMF_LANG["ad_cookie"] = "Cookie-uri";
 $PMF_LANG["ad_sess_head"] = "Vezi sesiuni";
 
@@ -625,21 +605,11 @@ $PMF_LANG['ad_export_download'] = 'descarcă';
 $PMF_LANG['ad_export_view'] = 'vizualizează inline';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Știri FAQ';
-$PMF_LANG['ad_news_author_name'] = 'Nume autor:';
-$PMF_LANG['ad_news_author_email'] = 'Email autor:';
 $PMF_LANG['ad_news_set_active'] = 'Activează';
-$PMF_LANG['ad_news_allowComments'] = 'Permite comentarii:';
-$PMF_LANG['ad_news_expiration_window'] = 'Fereastra de expirare a știrilor (opțional)';
 $PMF_LANG['ad_news_from'] = 'De la:';
 $PMF_LANG['ad_news_to'] = 'Până la:';
-$PMF_LANG['ad_news_insertfail'] = 'A apărut o eroare la inserarea știrii în baza de date.';
-$PMF_LANG['ad_news_updatefail'] = 'A apărut o eroare la actualizarea știrii în baza de date.';
-$PMF_LANG['newsShowCurrent'] = 'Afișează știrile curente.';
-$PMF_LANG['newsShowArchive'] = 'Afișează știrile arhivate.';
 $PMF_LANG['newsArchive'] = ' Arhivă știri';
 $PMF_LANG['newsWriteComment'] = 'comentează această intrare';
-$PMF_LANG['newsCommentDate'] = 'Adăugat la: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Fereastra de expirare a înregistrării (opțional)';
@@ -655,8 +625,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Deconectare';
 $PMF_LANG["categoryOwnerLabel"] = 'Proprietar categorie';
 $PMF_LANG['adminSection'] = 'Administrare';
 $PMF_LANG['err_expiredArticle'] = 'Această intrare a expirat și nu poate fi afișată';
-$PMF_LANG['err_expiredNews'] = 'Această știre a expirat și nu poate fi afișată';
-$PMF_LANG['err_inactiveNews'] = 'Această știre este în revizuire și nu poate fi afișată';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'caută în toate limbile';
 $PMF_LANG['msgTags'] = 'Etichete';
 $PMF_LANG['msg_tags'] = 'Etichete';
@@ -1052,7 +1020,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nu s-a putut șterge instanța ";
 $PMF_LANG["ad_instance_config"] = "Configurare instanță";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Despre această știre";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Acces refuzat.";
@@ -1347,7 +1314,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Doar FAQs inactive';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Doar FAQs noi';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Șterge știre';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Exportă utilizatori ca csv';
 $PMF_LANG['msgWarning'] = 'Avertisment';
 $PMF_LANG['msgUserList'] = 'Listă utilizatori';

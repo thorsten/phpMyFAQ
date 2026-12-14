@@ -63,7 +63,7 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
      * Fetch comments with pagination and sorting
      *
      * @param int $referenceId Record ID
-     * @param string $type Type (faq or news)
+     * @param string $type Type (faq or page)
      * @param int $limit Items per page
      * @param int $offset Offset for pagination
      * @param string $sortField Field to sort by
@@ -118,7 +118,7 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
      * Count total comments for a reference ID and type
      *
      * @param int $referenceId Record ID
-     * @param string $type Type (faq or news)
+     * @param string $type Type (faq or page)
      * @return int
      */
     public function countByReferenceIdAndType(int $referenceId, string $type): int
@@ -304,13 +304,11 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
             return $row instanceof \stdClass && (int) $row->allow_comments === 1;
         }
 
-        $table = 'news' === $commentType ? 'faqnews' : 'faqdata';
-
         $sql = <<<SQL
                 SELECT
                     comment
                 FROM
-                    %s%s
+                    %sfaqdata
                 WHERE
                     id = %d
                 AND
@@ -320,7 +318,6 @@ readonly class CommentsRepository implements CommentsRepositoryInterface
         $query = sprintf(
             $sql,
             Database::getTablePrefix(),
-            $table,
             $recordId,
             $this->coreConfiguration->getDb()->escape($recordLang),
         );

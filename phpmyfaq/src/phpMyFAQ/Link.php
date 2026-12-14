@@ -25,7 +25,6 @@ namespace phpMyFAQ;
 
 use phpMyFAQ\Link\Strategy\FaqStrategy;
 use phpMyFAQ\Link\Strategy\GenericPathStrategy;
-use phpMyFAQ\Link\Strategy\NewsStrategy;
 use phpMyFAQ\Link\Strategy\SearchStrategy;
 use phpMyFAQ\Link\Strategy\ShowStrategy;
 use phpMyFAQ\Link\Strategy\SitemapStrategy;
@@ -54,8 +53,6 @@ class Link
 
     public const string LINK_HTML_SLASH = '/';
 
-    public const string LINK_NEWS = 'news/';
-
     public const string LINK_SITEMAP = 'sitemap/';
 
     public const string LINK_SLASH = '/';
@@ -80,10 +77,6 @@ class Link
 
     public const string LINK_GET_LETTER = 'letter';
 
-    public const string LINK_GET_NEWS_ID = 'newsid';
-
-    public const string LINK_GET_NEWS_LANG = 'newslang';
-
     public const string LINK_GET_PAGE = 'seite';
 
     public const string LINK_GET_SIDS = 'sid';
@@ -105,8 +98,6 @@ class Link
     public const string LINK_GET_ACTION_HELP = 'help';
 
     public const string LINK_GET_ACTION_LOGIN = 'login';
-
-    public const string LINK_GET_ACTION_NEWS = 'news';
 
     public const string LINK_GET_ACTION_OPEN = 'open-questions';
 
@@ -164,7 +155,6 @@ class Link
         'glossary' => 1,
         'help' => 1,
         'login' => 1,
-        'news' => 1,
         'open-questions' => 1,
         'overview' => 1,
         /* @mago-expect lint:no-literal-password - false positive */
@@ -246,7 +236,6 @@ class Link
                 self::LINK_GET_ACTION_SEARCH => new SearchStrategy(),
                 self::LINK_GET_ACTION_SITEMAP => new SitemapStrategy(),
                 self::LINK_GET_ACTION_SHOW => new ShowStrategy(),
-                self::LINK_GET_ACTION_NEWS => new NewsStrategy(),
                 // Simple path-based strategies
                 self::LINK_GET_ACTION_ADD => new GenericPathStrategy(self::LINK_HTML_ADDCONTENT),
                 self::LINK_GET_ACTION_ASK => new GenericPathStrategy(self::LINK_HTML_ASK),
@@ -616,7 +605,6 @@ class Link
             self::LINK_GET_ACTION_SEARCH => static fn(): SearchStrategy => new SearchStrategy(),
             self::LINK_GET_ACTION_SITEMAP => static fn(): SitemapStrategy => new SitemapStrategy(),
             self::LINK_GET_ACTION_SHOW => static fn(): ShowStrategy => new ShowStrategy(),
-            self::LINK_GET_ACTION_NEWS => static fn(): NewsStrategy => new NewsStrategy(),
             // Simple path-based strategies
             self::LINK_GET_ACTION_ADD => static fn(): GenericPathStrategy => new GenericPathStrategy(
                 self::LINK_HTML_ADDCONTENT,

@@ -29,7 +29,6 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Language;
-use phpMyFAQ\News;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Service\Gravatar;
@@ -54,7 +53,6 @@ final class CommentController extends AbstractController
         private readonly Language $language,
         private readonly User $user,
         private readonly Notification $notification,
-        private readonly News $news,
         private readonly Gravatar $gravatar,
         private readonly CustomPage $customPage,
     ) {
@@ -110,7 +108,6 @@ final class CommentController extends AbstractController
         $type = Filter::filterVar($data->type ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
 
         $faqId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT, default: 0);
-        $newsId = Filter::filterVar($data->newsId ?? null, FILTER_VALIDATE_INT);
         $username = Filter::filterVar($data->user, FILTER_SANITIZE_SPECIAL_CHARS, '');
         $email = Filter::filterEmail($data->mail);
 
@@ -136,7 +133,6 @@ final class CommentController extends AbstractController
         }
 
         $commentId = match ($type) {
-            'news' => (int) $newsId,
             'faq' => (int) $faqId,
             'page' => (int) $faqId,
             default => 0,
@@ -171,7 +167,7 @@ final class CommentController extends AbstractController
             && $commentText !== ''
             && $this->stopWords->checkBannedWord($commentText)
             && $this->comments->isCommentAllowed($commentId, $languageCode, $type)
-            && ($type === CommentType::PAGE || $this->faq->isActive($commentId, $languageCode, $type))
+            && ($type === CommentType::PAGE || $this->faq->isActive($commentId, $languageCode))
         ) {
             $commentEntity = new Comment();
             $commentEntity

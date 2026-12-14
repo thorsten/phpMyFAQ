@@ -75,7 +75,6 @@ class DatabaseSchema
             'faqoauth_auth_codes' => $this->faqoauthAuthCodes(),
             'faqinstances' => $this->faqinstances(),
             'faqinstances_config' => $this->faqinstancesConfig(),
-            'faqnews' => $this->faqnews(),
             'faqcustompages' => $this->faqcustompages(),
             'faqjobs' => $this->faqjobs(),
             'faqplugins' => $this->faqplugins(),
@@ -543,25 +542,6 @@ class DatabaseSchema
             ->primaryKey('identifier')
             ->index('idx_oauth_code_client', 'client_id')
             ->index('idx_oauth_code_user', 'user_id');
-    }
-
-    public function faqnews(): TableBuilder
-    {
-        return new TableBuilder($this->dialect)
-            ->table('faqnews')
-            ->integer('id', false)
-            ->varchar('lang', 5, false)
-            ->varchar('header', 255, false)
-            ->text('artikel', false)
-            ->varchar('datum', 14, false)
-            ->varchar('author_name', 255)
-            ->varchar('author_email', 255)
-            ->char('active', 1, true, 'y')
-            ->char('comment', 1, true, 'n')
-            ->varchar('link', 255)
-            ->varchar('linktitel', 255)
-            ->varchar('target', 255, false)
-            ->primaryKey('id');
     }
 
     public function faqcustompages(): TableBuilder

@@ -53,7 +53,7 @@ flowchart TD
     end
 
     subgraph Domain["Domain Services"]
-        FAQ["Faq / Category / News / Comments / Tags"]
+        FAQ["Faq / Category / CustomPage / Comments / Tags"]
         SEARCH["Search"]
         EXPORT["Export"]
         USER["User / Auth / Permission"]
@@ -447,9 +447,9 @@ backed by readonly repository classes (`BasicPermissionRepository`,
 ## 13.5 FAQ Domain Model
 
 The domain layer is **service-oriented**: each aggregate (`Faq`, `Category`,
-`News`, …) is a service that operates on plain *entity* value objects from the
+`CustomPage`, …) is a service that operates on plain *entity* value objects from the
 `Entity\` namespace and persists through dedicated repositories (`FaqRepository`,
-`CategoryRepository`, `CommentsRepository`, `NewsRepository`, …). The services
+`CategoryRepository`, `CommentsRepository`, `CustomPageRepository`, …). The services
 are largely independent of each other; controllers such as the frontend
 `FaqController` combine them to build a page.
 
@@ -470,11 +470,10 @@ classDiagram
         +buildCategoryTree(id, depth) void
         +getPath(id) array
     }
-    class News {
-        <<readonly>>
-        +getAll(showArchive, active) array
-        +create(NewsMessage) bool
-        +update(NewsMessage) bool
+    class CustomPage {
+        +getVisibleNews(limit, offset, language) array
+        +create(CustomPageEntity) int
+        +update(CustomPageEntity) bool
     }
     class Comments {
         +getCommentsData(referenceId, type) array
@@ -532,7 +531,7 @@ classDiagram
         -type : string
         -comment : string
     }
-    class NewsMessage {
+    class CustomPageEntity {
         <<entity>>
     }
     class QuestionEntity {
@@ -566,7 +565,7 @@ classDiagram
     Category --> CategoryEntity : reads/writes
     Comments --> Comment : reads/writes
     Comments --> CommentType : typed by
-    News --> NewsMessage : reads/writes
+    CustomPage --> CustomPageEntity : reads/writes
     Question --> QuestionEntity : reads/writes
     Rating --> Vote : reads/writes
     Tags --> Tag : reads/writes
@@ -574,7 +573,7 @@ classDiagram
 
     Faq ..> Configuration : injected
     Category ..> Configuration : injected
-    News ..> Configuration : injected
+    CustomPage ..> Configuration : injected
 ```
 
 All services receive `Configuration` via the constructor (omitted from most
@@ -763,7 +762,7 @@ them makes the rest of the system predictable:
 | DI configuration | `phpmyfaq/src/services.php` |
 | Database | `phpmyfaq/src/phpMyFAQ/Database/` |
 | Auth / User / Permission | `phpmyfaq/src/phpMyFAQ/Auth/`, `User/`, `Permission/` |
-| Domain services | `phpmyfaq/src/phpMyFAQ/Faq.php`, `Category.php`, `News.php`, … |
+| Domain services | `phpmyfaq/src/phpMyFAQ/Faq.php`, `Category.php`, `CustomPage.php`, … |
 | Entities & enums | `phpmyfaq/src/phpMyFAQ/Entity/`, `Enums/` |
 | Search | `phpmyfaq/src/phpMyFAQ/Search.php`, `Search/` |
 | Export / Mail | `phpmyfaq/src/phpMyFAQ/Export.php`, `Export/`, `Mail.php`, `Mail/` |

@@ -110,7 +110,6 @@ use phpMyFAQ\Controller\Administration\FormsController as AdminFormsController;
 use phpMyFAQ\Controller\Administration\GlossaryController as AdminGlossaryController;
 use phpMyFAQ\Controller\Administration\GroupController as AdminGroupController;
 use phpMyFAQ\Controller\Administration\InstanceController as AdminInstanceController;
-use phpMyFAQ\Controller\Administration\NewsController as AdminNewsController;
 use phpMyFAQ\Controller\Administration\OpenQuestionsController as AdminOpenQuestionsController;
 use phpMyFAQ\Controller\Administration\OrphanedFaqsController as AdminOrphanedFaqsController;
 use phpMyFAQ\Controller\Administration\PageController as AdminPageController;
@@ -158,7 +157,6 @@ use phpMyFAQ\Controller\Frontend\FaqController as FrontendFaqController;
 use phpMyFAQ\Controller\Frontend\GlossaryController as FrontendGlossaryController;
 use phpMyFAQ\Controller\Frontend\KeycloakAuthenticationController as FrontendKeycloakAuthenticationController;
 use phpMyFAQ\Controller\Frontend\NewsArchiveController as FrontendNewsArchiveController;
-use phpMyFAQ\Controller\Frontend\NewsController as FrontendNewsController;
 use phpMyFAQ\Controller\Frontend\NewsRedirectController as FrontendNewsRedirectController;
 use phpMyFAQ\Controller\Frontend\OAuthDiscoveryController as FrontendOAuthDiscoveryController;
 use phpMyFAQ\Controller\Frontend\OidcAuthenticationController as FrontendOidcAuthenticationController;
@@ -198,7 +196,6 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Ldap;
 use phpMyFAQ\Mail;
-use phpMyFAQ\News;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Plugin\AdminLoggedPluginLifecycle;
 use phpMyFAQ\Plugin\PluginCatalogue;
@@ -831,10 +828,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.configuration'),
     ]);
 
-    $services->set('phpmyfaq.news', News::class)->args([
-        service('phpmyfaq.configuration'),
-    ]);
-
     $services->set('phpmyfaq.custom-page-repository', CustomPageRepository::class)->args([
         service('phpmyfaq.configuration'),
     ]);
@@ -1149,7 +1142,6 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.language'),
         service('phpmyfaq.user'),
         service('phpmyfaq.notification'),
-        service('phpmyfaq.news'),
         service('phpmyfaq.services.gravatar'),
         service('phpmyfaq.custom-page'),
     ]);
@@ -1378,12 +1370,6 @@ return static function (ContainerConfigurator $container): void {
     $services->set(FrontendGlossaryController::class, FrontendGlossaryController::class)->args([
         service('phpmyfaq.glossary'),
     ]);
-    $services->set(FrontendNewsController::class, FrontendNewsController::class)->args([
-        service('phpmyfaq.captcha'),
-        service('phpmyfaq.date'),
-        service('phpmyfaq.mail'),
-        service('phpmyfaq.services.gravatar'),
-    ]);
     $services->set(FrontendNewsArchiveController::class, FrontendNewsArchiveController::class)->args([
         service('phpmyfaq.custom-page.news-list'),
     ]);
@@ -1492,9 +1478,6 @@ return static function (ContainerConfigurator $container): void {
     $services->set(AdminInstanceController::class, AdminInstanceController::class)->args([
         service('phpmyfaq.instance'),
         service('phpmyfaq.instance.client'),
-    ]);
-    $services->set(AdminNewsController::class, AdminNewsController::class)->args([
-        service('phpmyfaq.news'),
     ]);
     $services->set(AdminOpenQuestionsController::class, AdminOpenQuestionsController::class)->args([
         service('phpmyfaq.question'),

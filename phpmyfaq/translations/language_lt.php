@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " – naujienos";
 $PMF_LANG["msgTopTen"] = "Populiariausi DUK";
 $PMF_LANG["msgHomeThereAre"] = "Yra pateikti ";
 $PMF_LANG["msgHomeArticlesOnline"] = " DUK";
-$PMF_LANG["msgNoNews"] = "Tyla – gera byla.";
 $PMF_LANG["msgLatestArticles"] = "Naujausi DUK";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Patvirtinti DUK";
 $PMF_LANG["ad_menu_entry_edit"] = "Redaguoti DUK";
 $PMF_LANG["ad_menu_categ_add"] = "Pridėti grupę";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Redaguoti grupę";
-$PMF_LANG["ad_menu_news_add"] = "Pridėti naujieną";
-$PMF_LANG["ad_menu_news_edit"] = "Redaguoti naujienas";
 $PMF_LANG["ad_menu_open"] = "Atviri klausimai";
 $PMF_LANG["ad_menu_stat"] = "Statistika";
 $PMF_LANG["ad_menu_cookie"] = "Nustatyti slapukus";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "Atgal";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Naujienos antraštė";
-$PMF_LANG["ad_news_text"] = "Įrašo tekstas";
 $PMF_LANG["ad_news_link_url"] = "Saitas (be https://)";
-$PMF_LANG["ad_news_link_title"] = "Saito pavadinimas";
-$PMF_LANG["ad_news_link_target"] = "Saito paskirtis";
 $PMF_LANG["ad_news_link_window"] = "Saitas atveria naują langą";
 $PMF_LANG["ad_news_link_faq"] = "Saitas DUK viduje";
-$PMF_LANG["ad_news_add"] = "Pridėti naujiną";
-$PMF_LANG["ad_news_id"] = "nr.";
-$PMF_LANG["ad_news_headline"] = "Antraštė";
-$PMF_LANG["ad_news_date"] = "Data";
-$PMF_LANG["ad_news_action"] = "Veiksmas";
-$PMF_LANG["ad_news_update"] = "atnaujinti";
 $PMF_LANG["ad_news_delete"] = "šalinti";
 $PMF_LANG["ad_news_nodata"] = "Duomenų bazėje nerasta duomenų";
-$PMF_LANG["ad_news_updatesuc"] = "Naujiena buvo atnaujinta.";
 $PMF_LANG["ad_news_del"] = "Ar tikrai norite pašalinti šį naujienų elementą?";
-$PMF_LANG["ad_news_yesdelete"] = "taip, šalinti!";
-$PMF_LANG["ad_news_nodelete"] = "ne!";
-$PMF_LANG["ad_news_delsuc"] = "Naujienų elementas pašalintas.";
-$PMF_LANG["ad_news_updatenews"] = "Naujienų elementas atnaujintas.";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pridėti naują grupę";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Atkurti iš atsarginės kopijos";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Atsarginė kopija";
 $PMF_LANG["ad_logout"] = "Seansas sėkmingai nutrauktas.";
-$PMF_LANG["ad_news_add"] = "Pridėti naujieną";
-$PMF_LANG["ad_news_edit"] = "Redaguoti naujieną";
 $PMF_LANG["ad_cookie"] = "Slapukai";
 $PMF_LANG["ad_sess_head"] = "Peržiūrėti seansus";
 
@@ -637,21 +617,11 @@ $PMF_LANG['ad_export_download'] = 'atsiųsti';
 $PMF_LANG['ad_export_view'] = 'peržiūrėti tiesiogiai';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Naujienos data';
-$PMF_LANG['ad_news_author_name'] = 'Autoriaus vardas:';
-$PMF_LANG['ad_news_author_email'] = 'Autoriaus el. pašto adresas:';
 $PMF_LANG['ad_news_set_active'] = 'Aktyvinti';
-$PMF_LANG['ad_news_allowComments'] = 'Leisti komentarus:';
-$PMF_LANG['ad_news_expiration_window'] = 'Naujienos galiojimo laiko rėžis (nebūtinas)';
 $PMF_LANG['ad_news_from'] = 'Nuo:';
 $PMF_LANG['ad_news_to'] = 'Iki:';
-$PMF_LANG['ad_news_insertfail'] = 'Įvyko klaida įterpiant naujienos įrašą į duomenų bazę.';
-$PMF_LANG['ad_news_updatefail'] = 'Įvyko klaida atnaujinant naujienos įrašą į duomenų bazėje.';
-$PMF_LANG['newsShowCurrent'] = 'Rodyti dabartines naujienas.';
-$PMF_LANG['newsShowArchive'] = 'Rodyti archyvuotas naujienas.';
 $PMF_LANG['newsArchive'] = ' – naujienų archyvas';
 $PMF_LANG['newsWriteComment'] = 'komentuoti šį įrašą';
-$PMF_LANG['newsCommentDate'] = 'Pridėta: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Įrašo galiojimo laiko rėžis (nebūtinas)';
@@ -667,8 +637,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Atsijungti';
 $PMF_LANG["categoryOwnerLabel"] = 'Grupės valdytojas';
 $PMF_LANG['adminSection'] = 'Administravimas';
 $PMF_LANG['err_expiredArticle'] = 'Šis įrašas nebegalioja ir negali būti parodytas';
-$PMF_LANG['err_expiredNews'] = 'Ši naujiena nebegalioja ir negali būti parodyta';
-$PMF_LANG['err_inactiveNews'] = 'Ši naujiena turi pataisą ir negali būti parodyta';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'Ieškoti visomis kalbomis:';
 $PMF_LANG['msgTags'] = 'Gairės';
 $PMF_LANG['msg_tags'] = 'Gairės';
@@ -1071,7 +1039,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nepavyko ištrinti egzemplioriaus
 $PMF_LANG["ad_instance_config"] = "Egzemplioriaus konfigūracija";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Apie šią naujieną";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Prieiga uždrausta.";
@@ -1366,7 +1333,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Tik neaktyvūs DUK';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Tik nauji DUK';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Ištrinti naujieną';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Eksportuoti vartotojus kaip csv';
 $PMF_LANG['msgWarning'] = 'Įspėjimas';
 $PMF_LANG['msgUserList'] = 'Vartotojų sąrašas';

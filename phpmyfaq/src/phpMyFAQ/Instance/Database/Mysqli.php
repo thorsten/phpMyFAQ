@@ -230,20 +230,6 @@ class Mysqli extends Database implements DriverInterface
             config_value VARCHAR(255) DEFAULT NULL,
             PRIMARY KEY (instance_id, config_name))
             DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
-        'faqnews' => 'CREATE TABLE %sfaqnews (
-            id INT(11) NOT NULL,
-            lang VARCHAR(5) NOT NULL,
-            header VARCHAR(255) NOT NULL,
-            artikel text NOT NULL,
-            datum VARCHAR(14) NOT NULL,
-            author_name  VARCHAR(255) NULL,
-            author_email VARCHAR(255) NULL,
-            active char(1) default \'y\',
-            comment char(1) default \'n\',
-            link VARCHAR(255) DEFAULT NULL,
-            linktitel VARCHAR(255) DEFAULT NULL,
-            target VARCHAR(255) NOT NULL,
-            PRIMARY KEY (id)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB',
         'faqcustompages' => 'CREATE TABLE %sfaqcustompages (
             id INT(11) NOT NULL,
             lang VARCHAR(5) NOT NULL,

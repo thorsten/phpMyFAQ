@@ -109,7 +109,6 @@ $PMF_LANG["msgMessage"] = "Mesej anda";
 $PMF_LANG["msgTopTen"] = "Soalan Lazim paling popular";
 $PMF_LANG["msgHomeThereAre"] = "Terdapat ";
 $PMF_LANG["msgHomeArticlesOnline"] = " Soalan Lazim dalam talian";
-$PMF_LANG["msgNoNews"] = "Tiada berita adalah berita baik.";
 $PMF_LANG["msgLatestArticles"] = "Soalan Lazim terkini";
 
 // Email notification
@@ -141,8 +140,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Luluskan Soalan Lazim";
 $PMF_LANG["ad_menu_entry_edit"] = "Edit Soalan Lazim";
 $PMF_LANG["ad_menu_categ_add"] = "Tambah kategori baharu";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Kategori";
-$PMF_LANG["ad_menu_news_add"] = "Tambah berita";
-$PMF_LANG["ad_menu_news_edit"] = "Berita Soalan Lazim";
 $PMF_LANG["ad_menu_open"] = "Soalan terbuka";
 $PMF_LANG["ad_menu_stat"] = "Statistik";
 $PMF_LANG["ad_menu_cookie"] = "Tetapkan kuki";
@@ -225,27 +222,12 @@ $PMF_LANG["ad_entry_delsuc"] = "Isu berjaya dipadam.";
 $PMF_LANG["ad_entry_delfail"] = "Isu tidak dipadam!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "Tajuk artikel";
-$PMF_LANG["ad_news_text"] = "Teks Rekod";
 $PMF_LANG["ad_news_link_url"] = "Pautan";
-$PMF_LANG["ad_news_link_title"] = "Tajuk pautan";
-$PMF_LANG["ad_news_link_target"] = "Sasaran pautan";
 $PMF_LANG["ad_news_link_window"] = "Pautan membuka tetingkap baharu";
 $PMF_LANG["ad_news_link_faq"] = "Pautan dalam Soalan Lazim";
-$PMF_LANG["ad_news_add"] = "Tambah entri Berita";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Tajuk utama";
-$PMF_LANG["ad_news_date"] = "Tarikh";
-$PMF_LANG["ad_news_action"] = "Tindakan";
-$PMF_LANG["ad_news_update"] = "kemas kini";
 $PMF_LANG["ad_news_delete"] = "padam";
 $PMF_LANG["ad_news_nodata"] = "Tiada data dijumpai dalam pangkalan data";
-$PMF_LANG["ad_news_updatesuc"] = "Entri berita telah berjaya dikemas kini.";
 $PMF_LANG["ad_news_del"] = "Adakah anda pasti ingin memadam entri berita ini?";
-$PMF_LANG["ad_news_yesdelete"] = "ya, padam!";
-$PMF_LANG["ad_news_nodelete"] = "tidak";
-$PMF_LANG["ad_news_delsuc"] = "Entri berita telah berjaya dipadam.";
-$PMF_LANG["ad_news_updatenews"] = "Entri berita dikemas kini.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Tambah kategori baharu";
@@ -387,8 +369,6 @@ $PMF_LANG["ad_csv_rest"] = "Pulihkan sandaran";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Sandaran";
 $PMF_LANG["ad_logout"] = "Sesi berjaya ditamatkan.";
-$PMF_LANG["ad_news_add"] = "Tambah berita";
-$PMF_LANG["ad_news_edit"] = "Edit berita";
 $PMF_LANG["ad_cookie"] = "Kuki";
 $PMF_LANG["ad_sess_head"] = "Lihat sesi";
 
@@ -624,21 +604,11 @@ $PMF_LANG['ad_export_download'] = 'muat turun';
 $PMF_LANG['ad_export_view'] = 'lihat dalam talian';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Berita Soalan Lazim';
-$PMF_LANG['ad_news_author_name'] = 'Nama pengarang:';
-$PMF_LANG['ad_news_author_email'] = 'E-mel pengarang:';
 $PMF_LANG['ad_news_set_active'] = 'Aktifkan';
-$PMF_LANG['ad_news_allowComments'] = 'Benarkan komen:';
-$PMF_LANG['ad_news_expiration_window'] = 'Tetingkap masa tamat tempoh berita (pilihan)';
 $PMF_LANG['ad_news_from'] = 'Dari:';
 $PMF_LANG['ad_news_to'] = 'Ke:';
-$PMF_LANG['ad_news_insertfail'] = 'Ralat berlaku semasa memasukkan entri berita ke dalam pangkalan data.';
-$PMF_LANG['ad_news_updatefail'] = 'Ralat berlaku semasa mengemas kini entri berita dalam pangkalan data.';
-$PMF_LANG['newsShowCurrent'] = 'Tunjukkan berita semasa.';
-$PMF_LANG['newsShowArchive'] = 'Tunjukkan berita arkib.';
 $PMF_LANG['newsArchive'] = ' Arkib berita';
 $PMF_LANG['newsWriteComment'] = 'komen pada entri ini';
-$PMF_LANG['newsCommentDate'] = 'Ditambah pada: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Tetingkap masa tamat tempoh rekod (pilihan)';
@@ -654,8 +624,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Log keluar';
 $PMF_LANG["categoryOwnerLabel"] = 'Pemilik kategori';
 $PMF_LANG['adminSection'] = 'Pentadbiran';
 $PMF_LANG['err_expiredArticle'] = 'Entri ini telah tamat tempoh dan tidak boleh dipaparkan';
-$PMF_LANG['err_expiredNews'] = 'Entri berita ini telah tamat tempoh dan tidak boleh dipaparkan';
-$PMF_LANG['err_inactiveNews'] = 'Entri berita ini dalam semakan dan tidak boleh dipaparkan';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'cari dalam semua bahasa';
 $PMF_LANG['msgTags'] = 'Tag';
 $PMF_LANG['msg_tags'] = 'Tag';
@@ -1051,7 +1019,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Tidak dapat memadam contoh ";
 $PMF_LANG["ad_instance_config"] = "Konfigurasi contoh";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Tentang berita ini";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Akses ditolak.";
@@ -1346,7 +1313,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Hanya FAQ tidak aktif';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Hanya FAQ baharu';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Padam berita';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Eksport pengguna sebagai csv';
 $PMF_LANG['msgWarning'] = 'Amaran';
 $PMF_LANG['msgUserList'] = 'Senarai pengguna';

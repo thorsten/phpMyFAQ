@@ -285,13 +285,13 @@ Classes in `phpMyFAQ\Event\Comment`.
 
 ### `comment.created`
 
-`CommentCreated`. A comment on a FAQ or on a news entry was stored.
+`CommentCreated`. A comment on a FAQ or on a news page was stored.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `commentId` | int | id of the comment |
-| `recordId` | int | id of the FAQ or the news entry the comment belongs to |
-| `type` | string | `faq` or `news` |
+| `recordId` | int | id of the FAQ or the page the comment belongs to |
+| `type` | string | `faq` or `page` |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
 ### `comment.deleted`
@@ -301,48 +301,12 @@ Classes in `phpMyFAQ\Event\Comment`.
 | Field | Type | Meaning |
 |---|---|---|
 | `commentId` | int | id of the comment |
-| `type` | string | `faq` or `news` |
+| `type` | string | `faq` or `page` |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
-Deleting a FAQ removes its comments without this event, and deleting a news entry neither removes nor announces its comments.
+Deleting a FAQ removes its comments without this event, and deleting a page neither removes nor announces its comments.
 
-### 19.4.6 News
-
-Classes in `phpMyFAQ\Event\News`.
-
-### `news.created`
-
-`NewsCreated`. A news entry was created.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `newsId` | int | id of the news entry |
-| `language` | string | language of the news entry |
-| `occurredAt` | string | time of the dispatch, ISO 8601 |
-
-### `news.updated`
-
-`NewsUpdated`. A news entry was saved. The event is dispatched when the statement succeeded, also when it matched no row.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `newsId` | int | id of the news entry |
-| `language` | string | language of the news entry |
-| `occurredAt` | string | time of the dispatch, ISO 8601 |
-
-### `news.deleted`
-
-`NewsDeleted`. A news entry was deleted. The event is dispatched when the statement succeeded, also when it matched no row.
-
-| Field | Type | Meaning |
-|---|---|---|
-| `newsId` | int | id of the news entry |
-| `language` | string | language the entry was deleted in |
-| `occurredAt` | string | time of the dispatch, ISO 8601 |
-
-The comments of the news entry are not deleted and no `comment.deleted` is dispatched for them. The development command `phpmyfaq:seed-testdata --clean` deletes news by SQL and dispatches no events.
-
-### 19.4.7 Custom pages
+### 19.4.6 Custom pages
 
 Classes in `phpMyFAQ\Event\Page`.
 
@@ -381,7 +345,9 @@ Classes in `phpMyFAQ\Event\Page`.
 | `pageType` | string | `page` or `news`; `page` in an event queued before the type existed |
 | `occurredAt` | string | time of the dispatch, ISO 8601 |
 
-### 19.4.8 Users
+The comments of a deleted page are not deleted and no `comment.deleted` is dispatched for them. The development command `phpmyfaq:seed-testdata --fresh` deletes the pages it seeded by SQL and dispatches no events.
+
+### 19.4.7 Users
 
 Classes in `phpMyFAQ\Event\User`. No user event carries a password, a token or an e-mail address.
 
@@ -455,7 +421,7 @@ On the error path of the OpenID Connect and Keycloak logout the event can be dis
 
 Not dispatched: an attempt with a login name that does not exist, an attempt on an account that is locked out or blocked already, and a failed single sign-on or passkey assertion.
 
-### 19.4.9 Search
+### 19.4.8 Search
 
 Classes in `phpMyFAQ\Event\Search`.
 
@@ -480,7 +446,6 @@ they change, which every event of their domain carries:
 
 - moving a category to another parent (`Category::updateParentCategory()`)
 - handing the categories of one user to another (`Category::moveOwnership()`)
-- activating and deactivating a news entry (`News::activate()`, `News::deactivate()`)
 - activating and deactivating a custom page (`CustomPage::activate()`)
 - reopening an answered question (`Question::reopen()`)
 
@@ -490,12 +455,12 @@ they change, which every event of their domain carries:
   dispatch events, apart from the `user.registered` of the accounts the installer and the setup
   create.
 - Deleting a FAQ removes its comments, and deleting a category its relations, without separate
-  events. Deleting news does not touch its comments.
+  events. Deleting a page does not touch its comments.
 - Writes that change a row of a domain without a listed event do not dispatch anything: the
   visibility of a question, the status, the super-admin flag, the password and the passkeys of a
   user, and the rights and group memberships of a user.
 - Events whose write is one `UPDATE` or `DELETE` (`faq.updated`, `question.answered`,
-  `question.deleted`, `news.updated`, `news.deleted`, `page.updated`, `page.deleted`, `user.updated`)
+  `question.deleted`, `page.updated`, `page.deleted`, `user.updated`)
   are dispatched when the statement ran, also when it matched no row.
 - Because phpMyFAQ has no transactions before version 5.0, a write of several statements can stop
   halfway. The event is then not dispatched, and the data that was written stays.

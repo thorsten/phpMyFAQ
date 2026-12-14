@@ -139,8 +139,8 @@ final class AdminMenuBuilderPermissionTest extends TestCase
         yield 'or with one granted' => ['edit_faq+add_faq', true];
         yield 'or with none granted' => ['edit_faq+delete_faq', false];
         yield 'and with one missing' => ['add_faq*edit_faq', false];
-        yield 'and with all granted' => ['add_faq*addnews', true];
-        yield 'or of ands' => ['edit_faq*delete_faq+add_faq*addnews', true];
+        yield 'and with all granted' => ['add_faq*addpage', true];
+        yield 'or of ands' => ['edit_faq*delete_faq+add_faq*addpage', true];
         yield 'unknown right' => ['no_such_right', false];
         yield 'empty restriction' => ['', false];
     }
@@ -148,7 +148,7 @@ final class AdminMenuBuilderPermissionTest extends TestCase
     #[DataProvider('restrictionProvider')]
     public function testPermissionExpressions(string $restrictions, bool $visible): void
     {
-        $this->menuBuilder->setUser($this->createUserWithRights(['add_faq', 'addnews']));
+        $this->menuBuilder->setUser($this->createUserWithRights(['add_faq', 'addpage']));
 
         $entry = $this->menuBuilder->addMenuEntry($restrictions, 'ad_menu_entry_add', 'faq/add');
 

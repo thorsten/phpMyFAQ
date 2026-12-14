@@ -110,7 +110,6 @@ $PMF_LANG["msgMessage"] = "Ваше сообщение";
 $PMF_LANG["msgTopTen"] = "Самые популярные FAQ";
 $PMF_LANG["msgHomeThereAre"] = "Существует ";
 $PMF_LANG["msgHomeArticlesOnline"] = " FAQ онлайн";
-$PMF_LANG["msgNoNews"] = "Отсутствие новостей - хорошая новость.";
 $PMF_LANG["msgLatestArticles"] = "Последние FAQ";
 
 // Email notification
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Утвердить FAQ";
 $PMF_LANG["ad_menu_entry_edit"] = "Редактировать FAQ";
 $PMF_LANG["ad_menu_categ_add"] = "Добавить новую категорию";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Категории";
-$PMF_LANG["ad_menu_news_add"] = "Добавить новость";
-$PMF_LANG["ad_menu_news_edit"] = "Новости FAQ";
 $PMF_LANG["ad_menu_open"] = "Открытые вопросы";
 $PMF_LANG["ad_menu_stat"] = "Статистика";
 $PMF_LANG["ad_menu_cookie"] = "Установить cookie";
@@ -226,27 +223,12 @@ $PMF_LANG["ad_entry_delsuc"] = "Запись успешно удалена.";
 $PMF_LANG["ad_entry_delfail"] = "Запись не была удалена!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "Заголовок статьи";
-$PMF_LANG["ad_news_text"] = "Текст записи";
 $PMF_LANG["ad_news_link_url"] = "Ссылка";
-$PMF_LANG["ad_news_link_title"] = "Заголовок ссылки";
-$PMF_LANG["ad_news_link_target"] = "Цель ссылки";
 $PMF_LANG["ad_news_link_window"] = "Ссылка открывает новое окно";
 $PMF_LANG["ad_news_link_faq"] = "Ссылка внутри FAQ";
-$PMF_LANG["ad_news_add"] = "Добавить новостную запись";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Заголовок";
-$PMF_LANG["ad_news_date"] = "Дата";
-$PMF_LANG["ad_news_action"] = "Действие";
-$PMF_LANG["ad_news_update"] = "обновить";
 $PMF_LANG["ad_news_delete"] = "удалить";
 $PMF_LANG["ad_news_nodata"] = "Данные не найдены в базе данных";
-$PMF_LANG["ad_news_updatesuc"] = "Новостная запись была успешно обновлена.";
 $PMF_LANG["ad_news_del"] = "Вы уверены, что хотите удалить эту новостную запись?";
-$PMF_LANG["ad_news_yesdelete"] = "да, удалить!";
-$PMF_LANG["ad_news_nodelete"] = "нет";
-$PMF_LANG["ad_news_delsuc"] = "Новостная запись была успешно удалена.";
-$PMF_LANG["ad_news_updatenews"] = "Новостная запись обновлена.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Добавить новую категорию";
@@ -388,8 +370,6 @@ $PMF_LANG["ad_csv_rest"] = "Восстановить резервную копи
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Резервное копирование";
 $PMF_LANG["ad_logout"] = "Сеанс успешно завершен.";
-$PMF_LANG["ad_news_add"] = "Добавить новость";
-$PMF_LANG["ad_news_edit"] = "Редактировать новость";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Просмотр сеансов";
 
@@ -625,21 +605,11 @@ $PMF_LANG['ad_export_download'] = 'скачать';
 $PMF_LANG['ad_export_view'] = 'просмотреть встроенно';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Новости FAQ';
-$PMF_LANG['ad_news_author_name'] = 'Имя автора:';
-$PMF_LANG['ad_news_author_email'] = 'Email автора:';
 $PMF_LANG['ad_news_set_active'] = 'Активировать';
-$PMF_LANG['ad_news_allowComments'] = 'Разрешить комментарии:';
-$PMF_LANG['ad_news_expiration_window'] = 'Временное окно истечения новости (опционально)';
 $PMF_LANG['ad_news_from'] = 'С:';
 $PMF_LANG['ad_news_to'] = 'До:';
-$PMF_LANG['ad_news_insertfail'] = 'Произошла ошибка при вставке новостной записи в базу данных.';
-$PMF_LANG['ad_news_updatefail'] = 'Произошла ошибка при обновлении новостной записи в базе данных.';
-$PMF_LANG['newsShowCurrent'] = 'Показать текущие новости.';
-$PMF_LANG['newsShowArchive'] = 'Показать архивные новости.';
 $PMF_LANG['newsArchive'] = ' Архив новостей';
 $PMF_LANG['newsWriteComment'] = 'комментировать эту запись';
-$PMF_LANG['newsCommentDate'] = 'Добавлено: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Временное окно истечения записи (опционально)';
@@ -655,8 +625,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Выход';
 $PMF_LANG["categoryOwnerLabel"] = 'Владелец категории';
 $PMF_LANG['adminSection'] = 'Администрирование';
 $PMF_LANG['err_expiredArticle'] = 'Эта запись истекла и не может быть отображена';
-$PMF_LANG['err_expiredNews'] = 'Эта новостная запись истекла и не может быть отображена';
-$PMF_LANG['err_inactiveNews'] = 'Эта новостная запись находится в ревизии и не может быть отображена';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'искать на всех языках';
 $PMF_LANG['msgTags'] = 'Теги';
 $PMF_LANG['msg_tags'] = 'Теги';
@@ -1052,7 +1020,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Не удалось удалит�
 $PMF_LANG["ad_instance_config"] = "Конфигурация инстанса";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Об этой новости";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Доступ запрещен.";
@@ -1347,7 +1314,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Только неактивные FAQ';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Только новые FAQ';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Удалить новость';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Экспортировать пользователей как csv';
 $PMF_LANG['msgWarning'] = 'Предупреждение';
 $PMF_LANG['msgUserList'] = 'Список пользователей';
