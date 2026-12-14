@@ -523,6 +523,57 @@ final class ElasticsearchControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testImportHandsOnlyVisiblePagesToTheIndexer(): void
+    {
+        $this->storePage(71, 'visible', 'y', null);
+        $this->storePage(72, 'expired', 'y', '2001-01-01 00:00:00');
+        $this->storePage(73, 'inactive', 'n', null);
+        $this->storePage(74, 'expires-later', 'y', '2999-01-01 00:00:00');
+
+        $searchInstance = $this->createSearchInstanceMock();
+        $searchInstance->method('bulkIndex')->willReturn(['success' => true]);
+        $searchInstance
+            ->expects($this->once())
+            ->method('bulkIndexCustomPages')
+            ->with($this->callback(static function (array $pages): bool {
+                $ids = array_map(static fn(array $page): int => (int) $page['id'], $pages);
+                sort($ids);
+
+                return $ids === [71, 74];
+            }))
+            ->willReturn(['success' => true]);
+
+        $faq = $this->createStub(Faq::class);
+        $faq->faqRecords = [];
+
+        $controller = $this->createControllerWithDependencies(
+            $searchInstance,
+            $faq,
+            new CustomPage($this->configuration),
+        );
+        $session = new Session(new MockArraySessionStorage());
+        $csrf = $this->primeCsrf($session, 'elasticsearch');
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->import($this->jsonRequest(['csrf' => $csrf]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    private function storePage(int $id, string $slug, string $active, ?string $expires): void
+    {
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO faqcustompages (id, lang, page_title, slug, content, author_name, author_email, active, created, page_type, expires) VALUES (%d, 'en', 'Title', '%s', 'Content', 'A', 'a@example.org', '%s', '2026-01-01 00:00:00', 'news', %s)",
+            $id,
+            $slug,
+            $active,
+            $expires === null ? 'NULL' : "'" . $expires . "'",
+        ));
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testImportReturnsSuccessWhenFaqsAndCustomPagesAreIndexed(): void
     {
         $elasticsearch = $this->createSearchInstanceMock();

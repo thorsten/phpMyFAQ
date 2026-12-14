@@ -110,8 +110,8 @@ final class OpenSearchController extends AbstractController
             return $this->json(['error' => $bulkIndexResult], Response::HTTP_BAD_REQUEST);
         }
 
-        // Index custom pages
-        $pages = $this->customPage->getAllPages();
+        // Index the visible custom pages only: an inactive or expired page must not be found
+        $pages = $this->customPage->getAllPages(activeOnly: true);
 
         $bulkIndexPagesResult = $openSearch->bulkIndexCustomPages($pages);
         if (!array_key_exists('success', $bulkIndexPagesResult)) {
