@@ -397,10 +397,12 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'languages must be an array.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $languages = array_values(array_filter(
+        // A language listed twice would hit the primary key of the restriction table and roll the
+        // replace back, leaving the restriction unsaved.
+        $languages = array_values(array_unique(array_filter(
             array_map(strval(...), $rawLanguages),
             Language::isASupportedLanguage(...),
-        ));
+        )));
 
         // An empty set means "unrestricted". Dropping every unsupported code would
         // silently turn a narrowing request into a grant, so refuse it instead.
@@ -642,10 +644,11 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'rightIds must be an array.'], Response::HTTP_BAD_REQUEST);
         }
 
-        $rightIds = array_values(array_filter(
+        // A right listed twice would hit the primary key of the group-right table and fail the save.
+        $rightIds = array_values(array_unique(array_filter(
             array_map(intval(...), $rawRightIds),
             static fn(int $id): bool => $id > 0,
-        ));
+        )));
 
         $outcome = $this->groupRights()->replaceGroupRights($this->delegator(), $groupId, $rightIds);
         if ($outcome->isRefused()) {
