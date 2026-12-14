@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -110,9 +111,24 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(\phpMyFAQ\Plugin\PluginSubscriberWiring::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginTranslations::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginResourcePaths::class)]
+// The private configuration of setUp() builds its storage and settings objects
+#[UsesNamespace('phpMyFAQ\\Configuration')]
 #[AllowMockObjectsWithoutExpectations]
 class KernelTest extends TestCase
 {
+    use TestDatabaseTrait;
+
+    /**
+     * Kernel::loadRoutes() loads the plugins of the process-wide configuration. A private,
+     * plugin-free one keeps an active plugin left by an earlier test in this worker out.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->createTestConfiguration();
+    }
+
     protected function tearDown(): void
     {
         ContainerRegistry::reset();
