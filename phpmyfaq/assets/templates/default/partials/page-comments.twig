@@ -3,7 +3,11 @@
 <section class="pb-4 mb-4 d-print-none" aria-labelledby="pmf-page-comments-heading">
   <h2 class="h5" id="pmf-page-comments-heading">{{ msgCommentHeader }}</h2>
   <p>
-    <a href="#" data-bs-toggle="modal" data-bs-target="#pmf-modal-add-comment">{{ msgWriteComment }}</a>
+    {% if allowComments %}
+      <a href="#" data-bs-toggle="modal" data-bs-target="#pmf-modal-add-comment">{{ msgWriteComment }}</a>
+    {% else %}
+      {{ msgWriteNoComment }}
+    {% endif %}
   </p>
   <div id="pmf-comment-add-success"></div>
   <div id="pmf-comment-add-error"></div>
@@ -12,6 +16,7 @@
   </div>
 </section>
 
+{% if allowComments %}
 <div class="modal fade" id="pmf-modal-add-comment" tabindex="-1" aria-labelledby="commentModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
@@ -60,3 +65,4 @@
     </div>
   </div>
 </div>
+{% endif %}
