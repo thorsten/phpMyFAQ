@@ -23,9 +23,9 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
-use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\StatusScope;
 use RuntimeException;
 use stdClass;
 use Throwable;
@@ -90,14 +90,15 @@ final readonly class ContentGapRepository
      * Published FAQs that have votes, worst average first. faqvoting keeps one aggregated row per
      * FAQ (vote = sum of stars, usr = number of votes) without a per-vote date, so the time
      * range of the filter cannot apply here. Only FAQs the requester may read are listed: the
-     * record ACL and the FAQ read right apply as in Faq\Statistics.
+     * record ACL and the FAQ read right apply as in Faq\Statistics, and so does the publication
+     * window, so a scheduled or expired FAQ is not disclosed.
      *
      * @return list<array{faqId: int, language: string, question: string, averageRating: float, votes: int}>
      */
     public function findLowestRatedFaqs(ContentGapFilter $filter, QueryHelper $requester): array
     {
         $prefix = Database::getTablePrefix();
-        $conditions = ['fv.usr > 0', sprintf("fd.status = '%s'", FaqStatus::Published->value)];
+        $conditions = ['fv.usr > 0'];
         if ($filter->language !== null) {
             $conditions[] = sprintf("fd.lang = '%s'", $this->configuration->getDb()->escape($filter->language));
         }
@@ -114,10 +115,11 @@ final readonly class ContentGapRepository
         $query = sprintf(
             'SELECT fd.id AS id, fd.lang AS lang, fd.thema AS question, (fv.vote * 1.0 / fv.usr) AS average, '
             . 'fv.usr AS votes FROM %sfaqvoting fv INNER JOIN %sfaqdata fd ON fd.id = fv.artikel '
-            . 'WHERE %s %s%s ORDER BY average ASC, votes DESC, fd.id ASC %s',
+            . 'WHERE %s%s %s%s ORDER BY average ASC, votes DESC, fd.id ASC %s',
             $prefix,
             $prefix,
             implode(' AND ', $conditions),
+            StatusScope::visibleToReaders()->toSqlFragment('fd'),
             $requester->queryPermissionExistsAll($this->configuration->get(item: 'security.permLevel') !== 'basic'),
             $requester->queryReadScope(),
             $this->limitClause($filter->limit),

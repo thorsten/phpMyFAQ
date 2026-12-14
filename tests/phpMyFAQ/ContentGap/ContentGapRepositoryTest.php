@@ -37,7 +37,10 @@ final class ContentGapRepositoryTest extends TestCase
      */
     public static function timestampProvider(): iterable
     {
-        yield 'DateTime object of the native sqlsrv driver' => [new DateTime('2026-12-01 10:20:30'), '2026-12-01 10:20:30'];
+        yield 'DateTime object of the native sqlsrv driver' => [
+            new DateTime('2026-12-01 10:20:30'),
+            '2026-12-01 10:20:30',
+        ];
         yield 'pdo_sqlsrv string with milliseconds' => ['2026-12-01 10:20:30.000', '2026-12-01 10:20:30'];
         yield 'plain string' => ['2026-12-01 10:20:30', '2026-12-01 10:20:30'];
     }
@@ -87,7 +90,10 @@ final class ContentGapRepositoryTest extends TestCase
         match ($method) {
             'countFeedbackReasons' => $repository->countFeedbackReasons([1], new ContentGapFilter()),
             'findFeedbackComments' => $repository->findFeedbackComments([[1, 'en']], 5),
-            'findLowestRatedFaqs' => $repository->findLowestRatedFaqs(new ContentGapFilter(), new QueryHelper(-1, [-1])),
+            'findLowestRatedFaqs' => $repository->findLowestRatedFaqs(
+                new ContentGapFilter(),
+                new QueryHelper(-1, [-1]),
+            ),
             default => $repository->$method(new ContentGapFilter()),
         };
     }
@@ -98,14 +104,12 @@ final class ContentGapRepositoryTest extends TestCase
         $db = $this->createStub(DatabaseDriver::class);
         $db->method('escape')->willReturnArgument(0);
         $db->method('nextId')->willReturnOnConsecutiveCalls(7, 8);
-        $db
-            ->method('query')
-            ->willReturnCallback(static function (string $query) use (&$queries): bool {
-                $queries[] = $query;
+        $db->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
 
-                // The first id was taken by a concurrent submission.
-                return count($queries) > 1;
-            });
+            // The first id was taken by a concurrent submission.
+            return count($queries) > 1;
+        });
 
         $this->repository($db)->addFeedback(1, 'en', RatingFeedbackReason::Outdated, null);
 
@@ -152,13 +156,11 @@ final class ContentGapRepositoryTest extends TestCase
     {
         $db = $this->createStub(DatabaseDriver::class);
         $db->method('escape')->willReturnArgument(0);
-        $db
-            ->method('query')
-            ->willReturnCallback(static function (string $query) use (&$queries): bool {
-                $queries[] = $query;
+        $db->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
 
-                return true;
-            });
+            return true;
+        });
         $db->method('fetchObject')->willReturnOnConsecutiveCalls(...[...$rows, null]);
 
         return $db;
@@ -216,16 +218,31 @@ final class ContentGapRepositoryTest extends TestCase
             self::row(['id' => '4', 'lang' => 'en', 'question' => ' Why? ', 'average' => '1.3333', 'votes' => '3']),
         ]);
 
-        $faqs = $this->repository($db)->findLowestRatedFaqs(
-            new ContentGapFilter('en', 5),
+        $faqs = $this->repository($db)->findLowestRatedFaqs(new ContentGapFilter('en', 5), new QueryHelper(-1, [-1]));
+
+        $this->assertSame(
+            [
+                ['faqId' => 4, 'language' => 'en', 'question' => 'Why?', 'averageRating' => 1.33, 'votes' => 3],
+            ],
+            $faqs,
+        );
+        $this->assertStringContainsString("fd.lang = 'en'", $queries[0]);
+        $this->assertStringContainsString('fcr.category_id = 5', $queries[0]);
+    }
+
+    public function testLowestRatedFaqsAreLimitedToPublishedFaqsInsideTheirPublicationWindow(): void
+    {
+        $queries = [];
+
+        $this->repository($this->recordingDriver($queries))->findLowestRatedFaqs(
+            new ContentGapFilter(),
             new QueryHelper(-1, [-1]),
         );
 
-        $this->assertSame([
-            ['faqId' => 4, 'language' => 'en', 'question' => 'Why?', 'averageRating' => 1.33, 'votes' => 3],
-        ], $faqs);
-        $this->assertStringContainsString("fd.lang = 'en'", $queries[0]);
-        $this->assertStringContainsString('fcr.category_id = 5', $queries[0]);
+        $this->assertMatchesRegularExpression(
+            "/fv\.usr > 0 AND fd\.status = 'published' AND fd\.date_start <= '(\d{14})' AND fd\.date_end >= '\\1'/",
+            $queries[0],
+        );
     }
 
     public function testFeedbackReasonsAreCountedPerFaqAndLanguage(): void
@@ -240,10 +257,13 @@ final class ContentGapRepositoryTest extends TestCase
 
         $counts = $this->repository($db)->countFeedbackReasons([1, 2], $filter);
 
-        $this->assertSame([
-            '1:en' => ['outdated' => 2, 'unclear' => 1],
-            '2:de' => ['outdated' => 4],
-        ], $counts);
+        $this->assertSame(
+            [
+                '1:en' => ['outdated' => 2, 'unclear' => 1],
+                '2:de' => ['outdated' => 4],
+            ],
+            $counts,
+        );
         $this->assertStringContainsString('faq_id IN (1, 2)', $queries[0]);
         $this->assertStringContainsString("created >= '2026-01-02 03:04:05'", $queries[0]);
     }
@@ -285,7 +305,13 @@ final class ContentGapRepositoryTest extends TestCase
     {
         $queries = [];
         $db = $this->recordingDriver($queries, [
-            self::row(['id' => '9', 'lang' => 'en', 'category_id' => '2', 'question' => 'How?', 'created' => '20260102030405']),
+            self::row([
+                'id' => '9',
+                'lang' => 'en',
+                'category_id' => '2',
+                'question' => 'How?',
+                'created' => '20260102030405',
+            ]),
         ]);
         $filter = new ContentGapFilter(
             'en',
