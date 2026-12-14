@@ -381,8 +381,9 @@ neither listed there nor open for comments.
 The rights to add, edit, and delete news are the rights for custom pages (`addpage`, `editpage`, `delpage`). Whoever
 holds one of them can add, edit, or delete every custom page, not only news.
 
-Elasticsearch and OpenSearch keep an expired page in their index until the next re-index (see the Elasticsearch or
-OpenSearch page of the administration).
+The database search hides an expired page at once. Elasticsearch and OpenSearch keep it in their index until the
+index is rebuilt: the next re-index leaves out every inactive or expired page (see the Elasticsearch or OpenSearch
+page of the administration).
 
 ### 7.2.12 Custom Pages Administration
 
