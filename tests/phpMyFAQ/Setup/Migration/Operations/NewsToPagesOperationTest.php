@@ -183,6 +183,46 @@ final class NewsToPagesOperationTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-z0-9\-_]+$/', $this->pageOfNews(2)->slug);
     }
 
+    public function testASlugOfALongUmlautHeaderFitsTheColumn(): void
+    {
+        $this->news(id: 1, lang: 'de', header: str_repeat('ä', 255));
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $slug = $this->pageOfNews(1)->slug;
+        $this->assertMatchesRegularExpression('/^[a-z0-9\-_]+$/', $slug);
+        $this->assertLessThanOrEqual(255, strlen($slug));
+    }
+
+    public function testTwoLongIdenticalHeadersGetDifferentSlugsThatFitTheColumn(): void
+    {
+        $this->news(id: 1, lang: 'de', header: str_repeat('ä', 255));
+        $this->news(id: 2, lang: 'de', header: str_repeat('ä', 255));
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $first = $this->pageOfNews(1)->slug;
+        $second = $this->pageOfNews(2)->slug;
+        $this->assertNotSame($first, $second);
+        $this->assertLessThanOrEqual(255, strlen($first));
+        $this->assertLessThanOrEqual(255, strlen($second));
+    }
+
+    public function testACutThatEndsOnADashLeavesNoTrailingDash(): void
+    {
+        // 254 letters, a dash, then more letters: the cut for the column falls right after the dash
+        $this->news(id: 1, lang: 'en', header: str_repeat('a', 254) . ' b');
+        $this->news(id: 2, lang: 'en', header: str_repeat('a', 254) . ' b');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        foreach ([1, 2] as $newsId) {
+            $slug = $this->pageOfNews($newsId)->slug;
+            $this->assertStringEndsNotWith('-', $slug);
+            $this->assertLessThanOrEqual(255, strlen($slug));
+        }
+    }
+
     public function testAnUnsafeLinkIsDropped(): void
     {
         $this->news(

@@ -33,7 +33,7 @@ use Throwable;
  * short-lived and are left alone. A table that does not exist is nothing to do. Running the operation
  * again changes nothing: a key without the old scope and a missing old scope row are skipped.
  */
-readonly class ScopeRenameOperation implements OperationInterface
+final readonly class ScopeRenameOperation implements OperationInterface
 {
     public function __construct(
         private Configuration $configuration,

@@ -36,8 +36,11 @@ use Throwable;
  * counts as moved when it no longer has the type "news"; type and record id change in one statement.
  * The copy is written before its comments are moved, so every partial state is completed by the next run.
  */
-readonly class NewsToPagesOperation implements OperationInterface
+final readonly class NewsToPagesOperation implements OperationInterface
 {
+    /** Length of the slug column of faqcustompages */
+    private const int SLUG_LENGTH = 255;
+
     public function __construct(
         private Configuration $configuration,
     ) {
@@ -207,13 +210,17 @@ readonly class NewsToPagesOperation implements OperationInterface
     {
         $slug = strtolower(TitleSlugifier::slug($header));
         $slug = trim((string) preg_replace('/[^a-z0-9\-_]/', replacement: '', subject: $slug), characters: '-');
+        $slug = trim(substr($slug, offset: 0, length: self::SLUG_LENGTH), characters: '-');
         if ($slug === '') {
             $slug = 'news-' . $newsId;
         }
 
         $candidate = $slug;
         for ($suffix = 1; $this->slugExists($candidate, $language); ++$suffix) {
-            $candidate = $slug . '-' . $suffix;
+            // The suffix has to fit, so the base is cut, not the finished slug
+            $ending = '-' . $suffix;
+            $base = trim(substr($slug, offset: 0, length: self::SLUG_LENGTH - strlen($ending)), characters: '-');
+            $candidate = ($base === '' ? 'news-' . $newsId : $base) . $ending;
         }
 
         return $candidate;
