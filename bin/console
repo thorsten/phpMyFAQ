@@ -28,6 +28,7 @@ use phpMyFAQ\Command\BackupRestoreCommand;
 use phpMyFAQ\Command\CreateHashesCommand;
 use phpMyFAQ\Command\InstallCommand;
 use phpMyFAQ\Command\McpServerCommand;
+use phpMyFAQ\Command\PluginCreateCommand;
 use phpMyFAQ\Command\PluginHashCommand;
 use phpMyFAQ\Command\PluginListCommand;
 use phpMyFAQ\Command\PluginTransitionCommand;
@@ -86,6 +87,7 @@ $application->addCommand(new CreateHashesCommand($container->get('phpmyfaq.syste
 $application->addCommand(new InstallCommand($container->get('phpmyfaq.system')));
 // Needs no database and loads no plugin: plugin authors run it before phpMyFAQ is installed
 $application->addCommand(new PluginHashCommand());
+$application->addCommand(new PluginCreateCommand($container->get('filesystem')));
 
 if ($isInstalled) {
     $application->addCommand(new UpdateCommand());

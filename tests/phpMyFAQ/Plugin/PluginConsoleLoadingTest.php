@@ -21,6 +21,7 @@ final class PluginConsoleLoadingTest extends TestCase
         $application->addCommand($update);
         $application->addCommand(new Command('phpmyfaq:backup:create'));
         $application->addCommand(new Command('phpmyfaq:plugin:list'));
+        $application->addCommand(new Command('phpmyfaq:plugin:create'));
         $application->addCommand(new Command('phpmyfaq:plugin:activate'));
         $application->addCommand(new Command('phpmyfaq:plugin:deactivate'));
 
@@ -51,6 +52,7 @@ final class PluginConsoleLoadingTest extends TestCase
             'core command after -vvv and double dash' => [['bin/console', '-vvv', '--', 'phpmyfaq:update'], false],
             'core alias' => [['bin/console', 'upd'], false],
             'upper-case core command' => [['bin/console', 'PHPMYFAQ:UPDATE'], false],
+            'plugin generator' => [['bin/console', 'phpmyfaq:plugin:create', 'FaqBadges', '--dir', 'x'], false],
             'recovery command' => [['bin/console', 'phpmyfaq:plugin:deactivate', 'DemoPlugin'], false],
             'recovery command after double dash' => [['bin/console', '--', 'phpmyfaq:plugin:deactivate', 'Foo'], false],
             'upper-case recovery command' => [['bin/console', 'PHPMYFAQ:PLUGIN:DEACTIVATE', 'Foo'], false],

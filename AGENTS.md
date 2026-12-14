@@ -150,7 +150,7 @@ entrypoint creates.
 ## Console
 
 `php bin/console list` shows the commands. Only `phpmyfaq:install`, `phpmyfaq:hashes:create` and
-`phpmyfaq:plugin:hash` exist before installation; the others are registered once a database configuration
+`phpmyfaq:plugin:hash`, `phpmyfaq:plugin:create` exist before installation; the others are registered once a database configuration
 is found: `phpmyfaq:update`, `phpmyfaq:seed-testdata`, `phpmyfaq:mcp:server`,
 `phpmyfaq:backup:create|list|restore|prune` and
 `phpmyfaq:plugin:list|install|activate|deactivate|update|uninstall`. Commands live in `phpmyfaq/src/phpMyFAQ/Command/` and
