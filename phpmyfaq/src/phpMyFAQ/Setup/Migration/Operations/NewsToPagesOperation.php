@@ -222,7 +222,9 @@ final readonly class NewsToPagesOperation implements OperationInterface
             return '';
         }
 
-        if (!$this->isMailOrSiteRelative($link)) {
+        // Invalid UTF-8 is replaced, not emptied; a link that still encodes to nothing is no link
+        $href = $this->isMailOrSiteRelative($link) ? $this->encoded(trim($link)) : '';
+        if ($href === '') {
             $this->configuration->getLogger()->warning('The link of a news entry is no http(s), mailto or site-relative link and was dropped.', [
                 'news_id' => $newsId,
                 'link' => $link,
@@ -231,22 +233,23 @@ final readonly class NewsToPagesOperation implements OperationInterface
             return '';
         }
 
-        $link = trim($link);
         $title = trim($title);
 
-        return sprintf(
-            '<p><a href="%s">%s</a></p>',
-            htmlspecialchars($link, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8'),
-            htmlspecialchars($title === '' ? $link : $title, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8'),
-        );
+        return sprintf('<p><a href="%s">%s</a></p>', $href, $title === '' ? $href : $this->encoded($title));
+    }
+
+    private function encoded(string $value): string
+    {
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, encoding: 'UTF-8');
     }
 
     /**
      * A mailto: address or a reference within the site ("/", "./" or "#", but not the protocol-relative "//").
+     * Browsers read a backslash like a slash ("/\host" is "//host"), so a link with a backslash is none of them.
      */
     private function isMailOrSiteRelative(string $link): bool
     {
-        if (preg_match('/[\x00-\x1F\x7F]/', $link) === 1) {
+        if (preg_match('/[\x00-\x1F\x7F\\\\]/', $link) === 1) {
             return false;
         }
 

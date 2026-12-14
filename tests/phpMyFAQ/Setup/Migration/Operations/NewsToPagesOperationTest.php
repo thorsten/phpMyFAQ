@@ -336,6 +336,48 @@ final class NewsToPagesOperationTest extends TestCase
         $this->assertDroppedLinkLogged($log, 6, "/a\tb");
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function linksWithABackslash(): iterable
+    {
+        yield 'slash backslash' => ['/\evil.example'];
+        yield 'backslash slash' => ['\/evil.example'];
+    }
+
+    #[DataProvider('linksWithABackslash')]
+    public function testALinkWithABackslashIsDroppedAndLogged(string $link): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 8, lang: 'en', header: 'Backslash', artikel: 'Text', link: $link, linkTitle: 'Click');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame('Text', $this->onlyPage()->content);
+        $this->assertDroppedLinkLogged($log, 8, $link);
+    }
+
+    public function testAnInvalidByteSequenceInTheTitleIsReplacedNotEmptied(): void
+    {
+        $this->news(id: 9, lang: 'en', header: 'Bytes', artikel: 'Text', link: '/faq.html', linkTitle: "More \xC3\x28 here");
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertSame("Text<p><a href=\"/faq.html\">More \u{FFFD}( here</a></p>", $this->onlyPage()->content);
+    }
+
+    public function testALinkWithAnInvalidByteSequenceIsNeverAnEmptyHref(): void
+    {
+        $log = $this->recordLog();
+        $this->news(id: 10, lang: 'en', header: 'Bytes', artikel: 'Text', link: "/faq\xC3\x28.html", linkTitle: 'More');
+
+        $this->assertTrue(new NewsToPagesOperation($this->configuration)->execute());
+
+        $this->assertStringNotContainsString('href=""', $this->onlyPage()->content);
+        $this->assertSame("Text<p><a href=\"/faq\u{FFFD}(.html\">More</a></p>", $this->onlyPage()->content);
+        $this->assertSame([], $log->getRecords());
+    }
+
     public function testAnEmptyLinkIsNeitherMovedNorLogged(): void
     {
         $log = $this->recordLog();

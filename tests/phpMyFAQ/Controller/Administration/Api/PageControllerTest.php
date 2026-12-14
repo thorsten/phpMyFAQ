@@ -653,11 +653,14 @@ final class PageControllerTest extends TestCase
 
         $pageId = $this->createPageViaController('unit-test-activate-' . bin2hex(random_bytes(4)));
 
+        // The page is deactivated: it is removed from the indexes, not written to them
         $elasticsearch = $this->createMock(Elasticsearch::class);
-        $elasticsearch->expects($this->once())->method('updateCustomPage');
+        $elasticsearch->expects($this->never())->method('updateCustomPage');
+        $elasticsearch->expects($this->once())->method('deleteCustomPage')->with($pageId, 'en');
 
         $openSearch = $this->createMock(OpenSearch::class);
-        $openSearch->expects($this->once())->method('updateCustomPage');
+        $openSearch->expects($this->never())->method('updateCustomPage');
+        $openSearch->expects($this->once())->method('deleteCustomPage')->with($pageId, 'en');
 
         $controller = $this->createControllerWithSearchDependencies($elasticsearch, $openSearch);
         $container = $this->createAuthenticatedContainer();
@@ -1435,9 +1438,9 @@ final class PageControllerTest extends TestCase
      * @param array<string, mixed> $overrides
      * @throws \Exception
      */
-    private function sendCreate(array $overrides = []): Response
+    private function sendCreate(array $overrides = [], ?PageController $controller = null): Response
     {
-        $controller = $this->createController();
+        $controller ??= $this->createController();
         $container = $this->createAuthenticatedContainer();
         $session = $container->get('session');
         self::assertInstanceOf(Session::class, $session);
@@ -1460,9 +1463,9 @@ final class PageControllerTest extends TestCase
      * @param array<string, mixed> $overrides
      * @throws \Exception
      */
-    private function sendUpdate(int $pageId, array $overrides = []): Response
+    private function sendUpdate(int $pageId, array $overrides = [], ?PageController $controller = null): Response
     {
-        $controller = $this->createController();
+        $controller ??= $this->createController();
         $container = $this->createAuthenticatedContainer();
         $session = $container->get('session');
         self::assertInstanceOf(Session::class, $session);
@@ -1813,6 +1816,108 @@ final class PageControllerTest extends TestCase
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame(Translation::get('ad_page_invalid_type'), $payload['error']);
         self::assertSame('news', $this->storedRow($pageId)->page_type);
+    }
+
+    /**
+     * A news page that expired in 2001: valid input, but not visible now.
+     *
+     * @return array<string, mixed>
+     */
+    private function expiredNewsFields(): array
+    {
+        return ['pageType' => 'news', 'published' => '2000-01-01T00:00', 'expires' => '2001-01-01T00:00'];
+    }
+
+    /**
+     * A controller whose search engines must never receive the page, only its removal.
+     */
+    private function controllerThatMayOnlyRemove(int $removals): PageController
+    {
+        $this->configuration->set('search.enableElasticsearch', true);
+        $this->configuration->set('search.enableOpenSearch', true);
+
+        $elasticsearch = $this->createMock(Elasticsearch::class);
+        $elasticsearch->expects($this->never())->method('indexCustomPage');
+        $elasticsearch->expects($this->never())->method('updateCustomPage');
+        $elasticsearch->expects($this->exactly($removals))->method('deleteCustomPage');
+        $openSearch = $this->createMock(OpenSearch::class);
+        $openSearch->expects($this->never())->method('indexCustomPage');
+        $openSearch->expects($this->never())->method('updateCustomPage');
+        $openSearch->expects($this->exactly($removals))->method('deleteCustomPage');
+
+        return $this->createControllerWithSearchDependencies($elasticsearch, $openSearch);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testCreatingAnExpiredPageDoesNotWriteItToTheSearchIndex(): void
+    {
+        $response = $this->sendCreate($this->expiredNewsFields(), $this->controllerThatMayOnlyRemove(1));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTranslatingAnExpiredNewsPageDoesNotWriteTheTranslationToTheSearchIndex(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate($this->expiredNewsFields())->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        $response = $this->sendCreate(
+            ['pageId' => (int) $created['id'], 'lang' => 'de'],
+            $this->controllerThatMayOnlyRemove(1),
+        );
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSavingAnIndexedPageWithAnExpiryInThePastRemovesItFromTheSearchIndex(): void
+    {
+        $pageId = $this->createPageViaController('indexed-' . bin2hex(random_bytes(4)));
+
+        $response = $this->sendUpdate($pageId, $this->expiredNewsFields(), $this->controllerThatMayOnlyRemove(1));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testActivatingAnExpiredPageDoesNotWriteItToTheSearchIndex(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['active' => false, ...$this->expiredNewsFields()])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $controller = $this->controllerThatMayOnlyRemove(1);
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'activate-page');
+        $controller->setContainer($container);
+
+        $response = $controller->activate(new Request([], [], [], [], [], [], json_encode([
+            'csrfToken' => $token,
+            'id' => $pageId,
+            'status' => true,
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        self::assertSame('y', $this->storedRow($pageId)->active);
     }
 
     /**

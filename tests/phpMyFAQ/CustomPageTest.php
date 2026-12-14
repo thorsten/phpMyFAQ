@@ -154,6 +154,7 @@ class CustomPageTest extends TestCase
     public function testDelete(): void
     {
         $this->mockRepository->expects($this->once())->method('delete')->with(1, 'en')->willReturn(true);
+        $this->mockRepository->method('deleteComments')->willReturn(true);
 
         $this->assertTrue($this->customPage->delete(1));
     }

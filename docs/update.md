@@ -177,8 +177,11 @@ Changes to review when updating to phpMyFAQ 4.3:
     instead.
   - The API key scopes `news.read` and `news.write` are renamed to `page.read` and `page.write` in existing API keys
     and OAuth2 scopes.
-  - The database search hides an expired or inactive page at once. With Elasticsearch or OpenSearch an expired page
-    stays in the index until it is rebuilt; the next re-index leaves it out.
+  - The database search hides an expired or inactive page at once. Saving, translating or activating a page removes
+    it from the Elasticsearch or OpenSearch index when it is inactive or expired. A page that expires later, by the
+    passing of time, stays in the index until the index is rebuilt: **Drop Index**, **Create Index** and **Full
+    import** on the Elasticsearch page (**Delete Search Index**, **Create Search Index** and **Complete Import** on
+    the OpenSearch page). **Full import** alone adds documents but removes none.
   - For theme authors: `news.twig` is removed. `custom-page.twig` receives `isNews`, `publishedDate`, `publishedAt`,
     `externalLink`, `allowComments`, `comments`, `canEditPage`, `editUrl` and the variables of the comment form;
     `news-archive.twig` and `partials/page-comments.twig` are new, and `startpage.twig` gains the link to the news
