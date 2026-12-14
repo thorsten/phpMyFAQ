@@ -196,7 +196,6 @@ $PMF_LANG['ad_news_link_window'] = 'เปิดในหน้าใหม่';
 $PMF_LANG['ad_news_link_faq'] = 'เปิดหน้าในFAQ';
 $PMF_LANG['ad_news_delete'] = 'ลบ';
 $PMF_LANG['ad_news_nodata'] = 'ไม่พบข้อมูลในฐานข้อมูล';
-$PMF_LANG['ad_news_del'] = 'โปรดยืนยันการลบประกาศข่าว?';
 $PMF_LANG['msgNewCategory'] = 'เพิ่มหัวข้อใหม่';
 $PMF_LANG['ad_categ_catnum'] = 'หมายเลขของหัวข้อ:';
 $PMF_LANG['ad_categ_subcatnum'] = 'หมายเลขของหัวข้อย่อย:';

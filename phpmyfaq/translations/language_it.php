@@ -198,7 +198,6 @@ $PMF_LANG['ad_news_link_window'] = 'Il link apre una nuova finestra';
 $PMF_LANG['ad_news_link_faq'] = 'Il link si apre nella stessa finestra';
 $PMF_LANG['ad_news_delete'] = 'Cancella';
 $PMF_LANG['ad_news_nodata'] = 'Nessuna informazione trovata nel database';
-$PMF_LANG['ad_news_del'] = 'Sei sicuro di voler cancellare questa news?';
 $PMF_LANG['msgNewCategory'] = 'Aggiungi una nuova categoria';
 $PMF_LANG['ad_categ_catnum'] = 'Numero della categoria:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Numero Sottocategoria:';

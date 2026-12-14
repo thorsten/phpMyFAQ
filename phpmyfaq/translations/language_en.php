@@ -232,7 +232,6 @@ $PMF_LANG['ad_news_link_window'] = 'Link opens new window';
 $PMF_LANG['ad_news_link_faq'] = 'Link within the FAQ';
 $PMF_LANG['ad_news_delete'] = 'delete';
 $PMF_LANG['ad_news_nodata'] = 'No data found in database';
-$PMF_LANG['ad_news_del'] = 'Are you sure you want to delete this news entry?';
 
 // Category management
 $PMF_LANG['msgNewCategory'] = 'Add new category';

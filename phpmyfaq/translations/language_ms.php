@@ -227,7 +227,6 @@ $PMF_LANG["ad_news_link_window"] = "Pautan membuka tetingkap baharu";
 $PMF_LANG["ad_news_link_faq"] = "Pautan dalam Soalan Lazim";
 $PMF_LANG["ad_news_delete"] = "padam";
 $PMF_LANG["ad_news_nodata"] = "Tiada data dijumpai dalam pangkalan data";
-$PMF_LANG["ad_news_del"] = "Adakah anda pasti ingin memadam entri berita ini?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Tambah kategori baharu";

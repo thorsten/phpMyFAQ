@@ -194,7 +194,6 @@ $PMF_LANG['ad_news_link_window'] = '新規ウィンドウでリンクを開く';
 $PMF_LANG['ad_news_link_faq'] = 'FAQ 内のリンク';
 $PMF_LANG['ad_news_delete'] = '削除';
 $PMF_LANG['ad_news_nodata'] = 'データベースにデータが見つかりませんでした。';
-$PMF_LANG['ad_news_del'] = 'これを削除しますか?';
 $PMF_LANG['msgNewCategory'] = '新しいカテゴリーの追加';
 $PMF_LANG['ad_categ_catnum'] = 'カテゴリー番号:';
 $PMF_LANG['ad_categ_subcatnum'] = 'サブカテゴリー番号:';

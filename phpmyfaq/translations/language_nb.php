@@ -195,7 +195,6 @@ $PMF_LANG['ad_news_link_window'] = 'Lenke åpner nytt vindu';
 $PMF_LANG['ad_news_link_faq'] = 'Lenke inne i FAQ';
 $PMF_LANG['ad_news_delete'] = 'Slett';
 $PMF_LANG['ad_news_nodata'] = 'Ingen data funnet i databasen';
-$PMF_LANG['ad_news_del'] = 'Er du sikker på at du vil slette dette?';
 $PMF_LANG['msgNewCategory'] = 'Legg til ny kategori';
 $PMF_LANG['ad_categ_catnum'] = 'Kategorinummer:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Underkategorinummer:';

@@ -231,7 +231,6 @@ $PMF_LANG["ad_news_link_window"] = "Lien dans une nouvelle fenêtre";
 $PMF_LANG["ad_news_link_faq"] = "Lien dans la FAQ";
 $PMF_LANG["ad_news_delete"] = "Supprimer";
 $PMF_LANG["ad_news_nodata"] = "Pas de donnée trouvée dans la base";
-$PMF_LANG["ad_news_del"] = "Êtes-vous sûr de vouloir supprimer cette actualité ?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Ajouter une nouvelle catégorie";

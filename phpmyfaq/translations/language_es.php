@@ -231,7 +231,6 @@ $PMF_LANG['ad_news_link_window'] = 'Nueva ventana';
 $PMF_LANG['ad_news_link_faq'] = 'Dentro del FAQ';
 $PMF_LANG['ad_news_delete'] = 'Eliminar';
 $PMF_LANG['ad_news_nodata'] = 'No hay datos en la base de datos';
-$PMF_LANG['ad_news_del'] = '¿Seguro que deseas eliminar esta noticia?';
 
 // Gestión de la categoría
 $PMF_LANG['msgNewCategory'] = 'Añadir nueva categoría';

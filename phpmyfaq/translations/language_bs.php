@@ -231,7 +231,6 @@ $PMF_LANG["ad_news_link_window"] = "Link se otvara u novom prozoru";
 $PMF_LANG["ad_news_link_faq"] = "Link unutar FAQ-a";
 $PMF_LANG["ad_news_delete"] = "obriši";
 $PMF_LANG["ad_news_nodata"] = "Podaci nisu pronađeni u bazi";
-$PMF_LANG["ad_news_del"] = "Da li ste sigurni da želite obrisati ovu novost?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Dodaj novu kategoriju";

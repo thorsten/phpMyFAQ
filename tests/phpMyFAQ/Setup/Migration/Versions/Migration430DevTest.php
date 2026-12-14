@@ -1015,6 +1015,58 @@ class Migration430DevTest extends TestCase
         }
     }
 
+    public function testUpDropsTheNewsCategoryTableAfterTheNewsTable(): void
+    {
+        $this->createCurrentSchema();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+        $this->createNewsCategoryTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $categoryDrop = $this->positionOfQuery($recorder, 'DROP TABLE faqcategory_news');
+        $this->assertGreaterThan($this->positionOfQuery($recorder, 'DROP TABLE faqnews'), $categoryDrop);
+        $this->assertSame(array_key_last($recorder->getOperations()) ?? 0, $categoryDrop);
+
+        foreach ($recorder->getOperations() as $operation) {
+            $operation->execute();
+        }
+        $this->assertFalse($this->migrationTableExists($this->configuration, 'faqcategory_news'));
+    }
+
+    public function testUpDropsTheNewsCategoryTableEvenWhenTheNewsTableIsGone(): void
+    {
+        $this->createCurrentSchema(withNewsRights: false);
+        $this->createNewsCategoryTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame(['DROP TABLE faqcategory_news'], $this->removals($recorder));
+        foreach ($recorder->getOperations() as $operation) {
+            $operation->execute();
+        }
+        $this->assertFalse($this->migrationTableExists($this->configuration, 'faqcategory_news'));
+    }
+
+    public function testUpRecordsNothingForTheNewsCategoryTableWhenItDoesNotExist(): void
+    {
+        $this->createCurrentSchema();
+        $this->configuration->getDb()->query(self::CREATE_42_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertNotContains('DROP TABLE faqcategory_news', $recorder->getSqlQueries());
+    }
+
+    private function createNewsCategoryTable(): void
+    {
+        $this->configuration->getDb()->query(
+            'CREATE TABLE faqcategory_news (category_id INTEGER NOT NULL, news_id INTEGER NOT NULL, PRIMARY KEY (category_id, news_id))',
+        );
+    }
+
     /**
      * The index of the SQL operation with this query among all recorded operations; fails when it is missing.
      */

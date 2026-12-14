@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Đường dẫn mở ra cửa sổ mới";
 $PMF_LANG["ad_news_link_faq"] = "Đường dẫn ngoài phần 'Các câu hỏi thường gặp'";
 $PMF_LANG["ad_news_delete"] = "xóa";
 $PMF_LANG["ad_news_nodata"] = "Dữ liệu không tìm thấy";
-$PMF_LANG["ad_news_del"] = "Bạn có chắc muốn xóa nội dung mới này?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Thêm một mục mới";

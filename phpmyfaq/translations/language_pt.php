@@ -198,7 +198,6 @@ $PMF_LANG['ad_news_link_window'] = ' O link será aberto numa nova janela';
 $PMF_LANG['ad_news_link_faq'] = ' Link dentro das FAQ (i.e., interno)';
 $PMF_LANG['ad_news_delete'] = 'Apagar';
 $PMF_LANG['ad_news_nodata'] = 'Não foi encontrada informação na base de dados.';
-$PMF_LANG['ad_news_del'] = 'Tem a certeza que deseja apagar esta notícia?';
 $PMF_LANG['msgNewCategory'] = 'Adicionar Categoria';
 $PMF_LANG['ad_categ_catnum'] = 'Categoria Número:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Subcategoria Número:';

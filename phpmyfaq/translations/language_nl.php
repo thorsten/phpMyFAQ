@@ -200,7 +200,6 @@ $PMF_LANG['ad_news_link_window'] = 'Link opent in een nieuw venster';
 $PMF_LANG['ad_news_link_faq'] = 'Link binnen de FAQ';
 $PMF_LANG['ad_news_delete'] = 'verwijderen';
 $PMF_LANG['ad_news_nodata'] = 'Geen gegevens gevonden in de database';
-$PMF_LANG['ad_news_del'] = 'Weet u zeker dat u dit nieuwsartikel wilt verwijderen?';
 $PMF_LANG['msgNewCategory'] = 'Nieuwe categorie toevoegen';
 $PMF_LANG['ad_categ_catnum'] = 'Categorienummer:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Subcategorienummer:';

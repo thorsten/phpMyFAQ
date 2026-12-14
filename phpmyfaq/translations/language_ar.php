@@ -195,7 +195,6 @@ $PMF_LANG['ad_news_link_window'] = 'في نافذة جديدة';
 $PMF_LANG['ad_news_link_faq'] = 'في نفس النافذة';
 $PMF_LANG['ad_news_delete'] = 'حذف';
 $PMF_LANG['ad_news_nodata'] = 'لا يوجد بيانات بعد';
-$PMF_LANG['ad_news_del'] = 'هل ترغب فعلاً بحذف هذا الخبر ؟';
 $PMF_LANG['msgNewCategory'] = 'إضافة تصنيف جديد';
 $PMF_LANG['ad_categ_catnum'] = 'رقم التصنيف:';
 $PMF_LANG['ad_categ_subcatnum'] = 'رقم التصنيف الفرعي:';

@@ -231,7 +231,6 @@ $PMF_LANG["ad_news_link_window"] = "कड़ी नया विण्डो �
 $PMF_LANG["ad_news_link_faq"] = "सहायता केंद्र की कड़ी";
 $PMF_LANG["ad_news_delete"] = "मिटा दें";
 $PMF_LANG["ad_news_nodata"] = "डाटाबेस में कोई जानकारी उपलब्ध नहीं है";
-$PMF_LANG["ad_news_del"] = "क्या निश्चित रूप से इस समाचार को मिटा दिया जाए?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "नया वर्ग जोडें";

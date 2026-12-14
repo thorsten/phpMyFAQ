@@ -198,7 +198,6 @@ $PMF_LANG['ad_news_link_window'] = 'פתח יעד בחלון חדש';
 $PMF_LANG['ad_news_link_faq'] = 'פתח בחלון הנוכחי';
 $PMF_LANG['ad_news_delete'] = 'מחק';
 $PMF_LANG['ad_news_nodata'] = 'לא נמצא מידע';
-$PMF_LANG['ad_news_del'] = 'האם אתה בטוח שברצונך למחוק את החדשה הנל?';
 $PMF_LANG['msgNewCategory'] = 'הוסף קטגוריה';
 $PMF_LANG['ad_categ_catnum'] = 'מספר קטגוריה:';
 $PMF_LANG['ad_categ_subcatnum'] = 'מספר קטגורית משנה:';

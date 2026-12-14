@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Saitas atveria naują langą";
 $PMF_LANG["ad_news_link_faq"] = "Saitas DUK viduje";
 $PMF_LANG["ad_news_delete"] = "šalinti";
 $PMF_LANG["ad_news_nodata"] = "Duomenų bazėje nerasta duomenų";
-$PMF_LANG["ad_news_del"] = "Ar tikrai norite pašalinti šį naujienų elementą?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pridėti naują grupę";

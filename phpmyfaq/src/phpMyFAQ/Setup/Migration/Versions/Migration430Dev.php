@@ -196,6 +196,11 @@ readonly class Migration430Dev extends AbstractMigration
         if ($newsTableExists) {
             $recorder->addSql($this->dropTable('faqnews'), 'Drop faqnews');
         }
+
+        // Checked on its own, so a run that stopped after the drop of faqnews still removes it
+        if ($this->tableExists('faqcategory_news', 'category_id')) {
+            $recorder->addSql($this->dropTable('faqcategory_news'), 'Drop faqcategory_news');
+        }
     }
 
     /**

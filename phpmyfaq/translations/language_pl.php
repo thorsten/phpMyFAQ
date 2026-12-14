@@ -228,7 +228,6 @@ $PMF_LANG["ad_news_link_window"] = "Link otwiera nowe okno";
 $PMF_LANG["ad_news_link_faq"] = "Link w FAQ";
 $PMF_LANG["ad_news_delete"] = "usuń";
 $PMF_LANG["ad_news_nodata"] = "Brak wpisów, w bazie danych";
-$PMF_LANG["ad_news_del"] = "Czy na pewno chcesz usunąć ten wpis wiadomości?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Dodaj nową kategorię";

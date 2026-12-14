@@ -232,7 +232,6 @@ $PMF_LANG["ad_news_link_window"] = "Povezavo odpri v novo okno";
 $PMF_LANG["ad_news_link_faq"] = "Povezava znotraj aplikacije FAQ";
 $PMF_LANG["ad_news_delete"] = "odstrani";
 $PMF_LANG["ad_news_nodata"] = "Ni podatkov v bazi";
-$PMF_LANG["ad_news_del"] = "Res odstranim ta vnos novic?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Dodaj novo kategorjio";

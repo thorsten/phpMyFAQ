@@ -97,10 +97,6 @@ class Sqlite3 extends Database implements DriverInterface
             category_id INTEGER NOT NULL,
             group_id INTEGER NOT NULL,
             PRIMARY KEY (category_id, group_id))',
-        'faqcategory_news' => 'CREATE TABLE %sfaqcategory_news (
-            category_id INTEGER NOT NULL,
-            news_id INTEGER NOT NULL,
-            PRIMARY KEY (category_id, news_id))',
         'faqcategory_order' => 'CREATE TABLE %sfaqcategory_order (
             category_id INTEGER NOT NULL,
             parent_id INTEGER DEFAULT NULL,
@@ -237,7 +233,16 @@ class Sqlite3 extends Database implements DriverInterface
             seo_title VARCHAR(60) NULL,
             seo_description VARCHAR(160) NULL,
             seo_robots VARCHAR(50) NOT NULL DEFAULT \'index,follow\',
+            page_type VARCHAR(10) NOT NULL DEFAULT \'page\',
+            published DATETIME NULL,
+            expires DATETIME NULL,
+            link VARCHAR(255) NULL,
+            link_title VARCHAR(255) NULL,
+            link_target VARCHAR(255) NULL,
+            allow_comments INTEGER NOT NULL DEFAULT 0,
+            legacy_news_id INTEGER NULL,
             PRIMARY KEY (id, lang))',
+        'faqcustompages_type_idx' => 'CREATE INDEX idx_custompages_type ON %sfaqcustompages (page_type, lang)',
         'faqquestions' => 'CREATE TABLE %sfaqquestions (
             id INTEGER NOT NULL,
             lang VARCHAR(5) NOT NULL,

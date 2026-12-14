@@ -234,7 +234,6 @@ $PMF_LANG["ad_news_link_window"] = "Atver&acirc;s jaun&acirc; log&acirc;";
 $PMF_LANG["ad_news_link_faq"] = "Iel&acirc;d&ccedil;jas teko&eth;aj&acirc; lap&acirc;";
 $PMF_LANG["ad_news_delete"] = "Dz&ccedil;st";
 $PMF_LANG["ad_news_nodata"] = "Inform&acirc;cija datu b&acirc;z&ccedil; nav atrasta";
-$PMF_LANG["ad_news_del"] = "Vai tie&eth;&acirc;m dz&ccedil;st &eth;o jaunumu?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Pievienot sada&iuml;u";

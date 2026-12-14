@@ -233,7 +233,6 @@ $PMF_LANG["ad_news_link_window"] = "Bydd y ddolen yn agor ffenestr newydd";
 $PMF_LANG["ad_news_link_faq"] = "Dolen o fewn y Cwestiynau Cyffredinol";
 $PMF_LANG["ad_news_delete"] = "dileu";
 $PMF_LANG["ad_news_nodata"] = "Ni chafwyd data yn y gronfa ddata";
-$PMF_LANG["ad_news_del"] = "Ydych chi'n siwr eich bod am ddileu'r eitem newyddion hon?";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Ychwanegu categori newydd";

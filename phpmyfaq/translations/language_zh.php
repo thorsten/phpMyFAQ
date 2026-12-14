@@ -198,7 +198,6 @@ $PMF_LANG['ad_news_link_window'] = '在新窗口打开链接';
 $PMF_LANG['ad_news_link_faq'] = '此FAQ内部链接';
 $PMF_LANG['ad_news_delete'] = '删除';
 $PMF_LANG['ad_news_nodata'] = '数据库中没有找到相关数据';
-$PMF_LANG['ad_news_del'] = '确认删除这条公告?';
 $PMF_LANG['msgNewCategory'] = '添加新的类别';
 $PMF_LANG['ad_categ_catnum'] = '类别编号:';
 $PMF_LANG['ad_categ_subcatnum'] = '子类别编号:';

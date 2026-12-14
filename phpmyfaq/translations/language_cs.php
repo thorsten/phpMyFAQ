@@ -196,7 +196,6 @@ $PMF_LANG['ad_news_link_window'] = 'Odkaz otevře nové okno';
 $PMF_LANG['ad_news_link_faq'] = 'Odkaz uvnitř systému';
 $PMF_LANG['ad_news_delete'] = 'smaž';
 $PMF_LANG['ad_news_nodata'] = 'Data nenalezena.';
-$PMF_LANG['ad_news_del'] = 'Určitě chcete smazat tuto novinku?';
 $PMF_LANG['msgNewCategory'] = 'Přidej novou kategorii';
 $PMF_LANG['ad_categ_catnum'] = 'Číslo kategorie:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Číslo podkategorie:';

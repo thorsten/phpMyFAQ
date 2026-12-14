@@ -383,7 +383,6 @@ class Pgsql implements DatabaseDriver
             $prefix . 'faqcategories',
             $prefix . 'faqcategoryrelations',
             $prefix . 'faqcategory_group',
-            $prefix . 'faqcategory_news',
             $prefix . 'faqcategory_order',
             $prefix . 'faqcategory_user',
             $prefix . 'faqchanges',

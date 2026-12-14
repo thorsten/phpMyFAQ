@@ -228,7 +228,6 @@ $PMF_LANG["ad_news_link_window"] = "Link åbner nyt vindue";
 $PMF_LANG["ad_news_link_faq"] = "Link inden for FAQ'en";
 $PMF_LANG["ad_news_delete"] = "slet";
 $PMF_LANG["ad_news_nodata"] = "Ingen data fundet i databasen";
-$PMF_LANG["ad_news_del"] = "Er du sikker på, at du vil slette denne nyhedspost?";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Tilføj ny kategori";

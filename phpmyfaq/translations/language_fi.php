@@ -197,7 +197,6 @@ $PMF_LANG['ad_news_link_window'] = 'Linkki avaa uuden ikkunan';
 $PMF_LANG['ad_news_link_faq'] = 'Linkki kysymyksen sisällä';
 $PMF_LANG['ad_news_delete'] = 'poista';
 $PMF_LANG['ad_news_nodata'] = 'Tietoa ei löytynyt tietokannasta';
-$PMF_LANG['ad_news_del'] = 'Oletko varma, että haluat poistaa tämän uutisen?';
 $PMF_LANG['msgNewCategory'] = 'Lisää uusi kategoria';
 $PMF_LANG['ad_categ_catnum'] = 'Kategorian numero:';
 $PMF_LANG['ad_categ_subcatnum'] = 'Alikategorian numero:';

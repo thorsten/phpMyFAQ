@@ -233,7 +233,6 @@ $PMF_LANG["ad_news_link_window"] = "Bağlantı yeni pencerede açılır";
 $PMF_LANG["ad_news_link_faq"] = "Bağlantı soru içerisinde";
 $PMF_LANG["ad_news_delete"] = "sil";
 $PMF_LANG["ad_news_nodata"] = "Veritabanında kayıt bulunamadı";
-$PMF_LANG["ad_news_del"] = "Bu duyuru öğesini silmek istediğinizden emin misiniz??";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Yeni kategori ekle";
