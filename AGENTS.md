@@ -11,6 +11,7 @@ It is built using HTML5, CSS, TypeScript, and PHP and supports various databases
 - `/phpmyfaq/admin`: Contains the admin entry point and the admin frontend.
 - `/phpmyfaq/admin/assets`: Contains the TypeScript and SCSS source files for the admin frontend. The tests are located in the same directory as the source files to ensure they are always updated together.
 - `/phpmyfaq/assets`: Contains the TypeScript and SCSS source files for the frontend. The tests are located in the same directory as the source files to ensure they are always updated together.
+- `/phpmyfaq/content/plugins`: The bundled example plugins (`HelloWorld`, `ReadingTime`, `EnhancedExample`), one directory with a `plugin.json` each.
 - `/phpmyfaq/src/phpMyFAQ`: Contains the source code for the PHP backend.
 - `/phpmyfaq/src/libs`: Composer's vendor directory (not `vendor/`). Never edit it. CLI tools live in
   `phpmyfaq/src/libs/bin/` (`phpunit`, `mago`, `rector`, etc.).
@@ -153,8 +154,8 @@ entrypoint creates.
 `phpmyfaq:plugin:hash` and `phpmyfaq:plugin:create` exist before installation; the others are registered
 once a database configuration is found: `phpmyfaq:update`, `phpmyfaq:seed-testdata`, `phpmyfaq:mcp:server`,
 `phpmyfaq:backup:create|list|restore|prune` and
-`phpmyfaq:plugin:list|install|activate|deactivate|update|uninstall`. Commands live in `phpmyfaq/src/phpMyFAQ/Command/` and
-are registered in `bin/console`.
+`phpmyfaq:plugin:list|install|activate|deactivate|update|uninstall`, followed by the commands of the active plugins
+(`<plugin-slug>:…`). Commands live in `phpmyfaq/src/phpMyFAQ/Command/` and are registered in `bin/console`.
 
 ## Git Hooks and Commit Messages
 
@@ -244,6 +245,43 @@ a write method. It exempts `changeGroup()`/`deleteGroup()` on `$this->groupRight
 API `GroupController` and, in `NOT_DELEGATED`, `Administration/GroupController::addGroup` and
 `Api/UserController::removeFromAllGroups`. Its check against reading a right's scope covers the
 admin API `UserController` and `GroupController` only.
+
+## Plugins and Domain Events
+
+`docs/plugins.md` (plugin API v2) and `docs/events.md` (domain event catalogue) are the contracts for
+plugin authors; `PluginDocumentationTest` and `EventCatalogueDocumentationTest` keep them in step
+with the code.
+
+- A plugin extends phpMyFAQ only through `phpMyFAQ\Plugin\PluginRegistrar`, and only with a
+  capability its `plugin.json` declares. Do not add a second way in (a new hook in `PluginManager`,
+  a scan of `content/plugins`, a `triggerEvent()` call that hands out a mutable core object): add a
+  registrar method and a `PluginCapability` case instead, and document both in `docs/plugins.md`
+  (`tests/phpMyFAQ/Plugin/PluginDocumentationTest.php` fails otherwise).
+- phpMyFAQ includes a PHP file of a plugin only when the plugin is `Active` in `faqplugins`, or when
+  a lifecycle operation works on that plugin. Code that lists plugins reads `plugin.json` as data.
+  The plugin root is `PMF_CONTENT_DIR . '/plugins'`.
+- `IncludablePluginFile` is the only gate for a plugin file that is included, rendered or served:
+  listed in `files`, hash matching, no symbolic link, inside the plugin directory. Every new path
+  that reads a plugin file for execution or delivery goes through it.
+- The `phpmyfaq:plugin:*` commands never load the active plugins: they are the way back when a
+  plugin breaks every request. Keep it so in `bin/console` and `PluginConsoleLoading`.
+- A subscriber of a plugin is a `TemplateExtensionSubscriber` (template extension points, cases of
+  `TemplateExtensionPoint`, or a point of its own) or a plain `EventSubscriberInterface` (domain
+  events), never both. Plugin translation keys are `plugin.<slug>.<key>`. Example plugins escape
+  every value they render (`htmlspecialchars(..., ENT_QUOTES | ENT_HTML5, 'UTF-8')`): listener
+  output is printed raw.
+- State changes of a plugin go through `PluginLifecycleManager`; plugin management routes carry
+  `#[SuperAdmin]`.
+- A service dispatches a domain event (`phpMyFAQ\Event\…`, catalogue in `docs/events.md`) through
+  `$configuration->getDomainEventDispatcher()` after the last statement of its write succeeded;
+  controllers and repositories never dispatch. A new or changed event needs its section in
+  `docs/events.md`.
+- Every bundled plugin needs a current `files` block: after changing a file under
+  `phpmyfaq/content/plugins/`, run `php bin/console phpmyfaq:plugin:hash phpmyfaq/content/plugins/<Name>`
+  (`BundledPluginsIntegrityTest` fails otherwise). Mago does not cover that directory: run `php -l`
+  on the changed files and the plugin's test in `tests/phpMyFAQ/Plugin/`.
+- Tests of plugin code use `phpMyFAQ\Plugin\Testing\PluginTestCase`; tests of a dispatching service
+  use `RecordingEventDispatcher`.
 
 ## Dependency Injection
 

@@ -65,8 +65,8 @@ with `template.`; a site owner places that point with `{{ phpMyFAQPlugin('name',
 What a plugin listener can rely on:
 
 - It receives domain events only. Other code dispatches other kinds of events under names a plugin
-  can declare too (for example the registration of scheduled tasks); a plugin listener is never
-  called for those. An event class of your own that implements `DomainEvent` and is dispatched with
+  can declare too (for example the template extension point of another plugin); a plugin listener
+  is never called for those. An event class of your own that implements `DomainEvent` and is dispatched with
   `DispatchesDomainEvents` reaches it.
 - Whatever it prints is discarded, in a request and in a queue job alike. An exception of an
   asynchronous listener still reaches the queue, so the retry policy applies.

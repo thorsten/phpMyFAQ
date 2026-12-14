@@ -1076,9 +1076,11 @@ input field, you can define whether it is active and whether it is required, and
 
 ### 7.6.10 Plugins
 
-The "Plugins" page lists the installed plugins with their name, version, author, and description. Plugins that are
-incompatible with your phpMyFAQ version are listed separately, together with the reason. See [Plugins](plugins.md) for
-details on writing and installing plugins.
+The "Plugins" page is shown to super admins only. It lists every plugin in the plugin directory with its name, version,
+author, description and state, and offers the actions that fit the state: install, activate, deactivate, update and
+uninstall. A deactivated plugin shows the reason. An active plugin with settings links its settings page. See
+[Installing and managing plugins](plugins.md#141-installing-and-managing-plugins) for the states and the console
+commands, and [Plugins](plugins.md) for details on writing plugins.
 
 ### 7.6.11 OAuth 2.0 clients and scopes
 

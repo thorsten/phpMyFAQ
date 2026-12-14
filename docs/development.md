@@ -357,7 +357,7 @@ php bin/scheduler.php run
 php bin/scheduler.php run --force
 ```
 
-For your own jobs and tasks, see [Plugins](plugins.md#1412-queue-jobs).
+For your own jobs and tasks, see [Plugins](plugins.md#1413-queue-jobs).
 
 ### 12.6.5 How to get the phpMyFAQ source code?
 
@@ -862,8 +862,8 @@ Example:
 
 ### Plugin Twig Extension
 
-The plugin function triggers a plugin event and outputs the rendered result of all plugins listening to it. See
-[Plugins](plugins.md) for details.
+The plugin function renders a template extension point: the output of all active plugins listening to it. See
+[Template extension points](plugins.md#146-template-extension-points) for details.
 
 Example:
 
