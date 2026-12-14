@@ -23,6 +23,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Filesystem\Filesystem;
 
+/* @mago-expect lint:too-many-methods - one recording method per kind of migration operation */
 class OperationRecorder
 {
     /** @var OperationInterface[] */
@@ -321,5 +322,23 @@ class OperationRecorder
     public function count(): int
     {
         return count($this->operations);
+    }
+
+    /**
+     * Records the conversion of the news entries and their comments into pages of the type "news".
+     */
+    public function convertNewsToPages(): self
+    {
+        $this->operations[] = new NewsToPagesOperation($this->configuration);
+        return $this;
+    }
+
+    /**
+     * Records the renaming of an API scope in the stored API keys and OAuth2 scopes.
+     */
+    public function renameScope(string $oldScope, string $newScope): self
+    {
+        $this->operations[] = new ScopeRenameOperation($this->configuration, $oldScope, $newScope);
+        return $this;
     }
 }

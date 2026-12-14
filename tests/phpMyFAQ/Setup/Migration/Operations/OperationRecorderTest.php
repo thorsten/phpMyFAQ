@@ -297,4 +297,26 @@ class OperationRecorderTest extends TestCase
         $this->assertCount(1, $operations);
         $this->assertSame($customOp, $operations[0]);
     }
+
+    public function testConvertNewsToPagesRecordsOneOperation(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+
+        $this->assertSame($recorder, $recorder->convertNewsToPages());
+
+        $operations = $recorder->getOperations();
+        $this->assertCount(1, $operations);
+        $this->assertInstanceOf(NewsToPagesOperation::class, $operations[0]);
+    }
+
+    public function testRenameScopeRecordsOneOperation(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+
+        $this->assertSame($recorder, $recorder->renameScope('news.read', 'page.read'));
+
+        $operations = $recorder->getOperations();
+        $this->assertCount(1, $operations);
+        $this->assertInstanceOf(ScopeRenameOperation::class, $operations[0]);
+    }
 }

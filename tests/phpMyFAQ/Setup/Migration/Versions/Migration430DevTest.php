@@ -8,13 +8,20 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Setup\Migration\MigrationInterface;
+use phpMyFAQ\Setup\Migration\Operations\NewsToPagesOperation;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
+use phpMyFAQ\Setup\Migration\Operations\PermissionBackfillOperation;
+use phpMyFAQ\Setup\Migration\Operations\ScopeRenameOperation;
 use phpMyFAQ\Setup\Migration\Operations\PermissionGrantOperation;
 use PHPUnit\Framework\TestCase;
 
 class Migration430DevTest extends TestCase
 {
     private const string CREATE_PLUGINS_TABLE = 'CREATE TABLE faqplugins (name VARCHAR(64) NOT NULL, version VARCHAR(32) NOT NULL, state VARCHAR(20) NOT NULL, installed_at VARCHAR(25) NOT NULL, updated_at VARCHAR(25) NOT NULL, deactivation_reason VARCHAR(255) NULL, manifest_hash VARCHAR(64) NOT NULL, load_failures INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (name))';
+
+    private const string CREATE_42_PAGES_TABLE = "CREATE TABLE faqcustompages (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, page_title VARCHAR(255) NOT NULL, slug VARCHAR(255) NOT NULL, content TEXT NOT NULL, author_name VARCHAR(255) NOT NULL, author_email VARCHAR(255) NOT NULL, active CHAR(1) NOT NULL DEFAULT 'n', created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated TIMESTAMP NULL, seo_title VARCHAR(60) NULL, seo_description VARCHAR(160) NULL, seo_robots VARCHAR(50) NOT NULL DEFAULT 'index,follow', PRIMARY KEY (id, lang))";
+
+    private const string CREATE_NEWS_TABLE = 'CREATE TABLE faqnews (id INTEGER NOT NULL, lang VARCHAR(5) NOT NULL, header VARCHAR(255) NOT NULL, artikel TEXT NOT NULL, datum VARCHAR(14) NOT NULL, author_name VARCHAR(255) NULL, author_email VARCHAR(255) NULL, active CHAR(1) NULL, comment CHAR(1) NULL, link VARCHAR(255) NULL, linktitel VARCHAR(255) NULL, target VARCHAR(255) NOT NULL, PRIMARY KEY (id))';
 
     private Migration430Dev $migration;
 
@@ -40,6 +47,7 @@ class Migration430DevTest extends TestCase
         $this->configuration = new Configuration($dbHandle);
         $this->migration = new Migration430Dev($this->configuration);
         $this->createCurrentPluginsTable();
+        $this->createCurrentPagesTable();
     }
 
     protected function tearDown(): void
@@ -708,6 +716,149 @@ class Migration430DevTest extends TestCase
         $this->assertSame($expected, $sql);
     }
 
+    public function testUpAddsThePageTypeColumnsToA42PagesTable(): void
+    {
+        $this->replaceWith42PagesTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame(
+            [
+                "ALTER TABLE faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+                'ALTER TABLE faqcustompages ADD COLUMN published TIMESTAMP NULL',
+                'ALTER TABLE faqcustompages ADD COLUMN expires TIMESTAMP NULL',
+                'ALTER TABLE faqcustompages ADD COLUMN link VARCHAR(255) NULL',
+                'ALTER TABLE faqcustompages ADD COLUMN link_title VARCHAR(255) NULL',
+                'ALTER TABLE faqcustompages ADD COLUMN link_target VARCHAR(255) NULL',
+                'ALTER TABLE faqcustompages ADD COLUMN allow_comments INTEGER NOT NULL DEFAULT 0',
+                'ALTER TABLE faqcustompages ADD COLUMN legacy_news_id INTEGER NULL',
+                'CREATE INDEX IF NOT EXISTS idx_custompages_type ON faqcustompages (page_type, lang)',
+            ],
+            $this->pageQueries($recorder),
+        );
+    }
+
+    public function testThePageStepsAreANoOpOnACurrentPagesTable(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $this->pageQueries($recorder));
+    }
+
+    public function testUpFinishesAPagesTableThatAnInterruptedRunLeftHalfExtended(): void
+    {
+        $this->replaceWith42PagesTable();
+        $this->configuration
+            ->getDb()
+            ->query("ALTER TABLE faqcustompages ADD COLUMN page_type VARCHAR(10) NOT NULL DEFAULT 'page'");
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $queries = $this->pageQueries($recorder);
+        $this->assertCount(8, $queries);
+        $this->assertStringContainsString('ADD COLUMN published', $queries[0]);
+    }
+
+    public function testUpRecordsTheNewsConversionWhenTheNewsTableExists(): void
+    {
+        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertCount(1, $recorder->getOperationsByType('news_to_pages'));
+        $this->assertContainsOnlyInstancesOf(
+            NewsToPagesOperation::class,
+            $recorder->getOperationsByType('news_to_pages'),
+        );
+    }
+
+    public function testUpRecordsNoNewsConversionWithoutANewsTable(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertSame([], $recorder->getOperationsByType('news_to_pages'));
+        $this->assertSame([], $recorder->getOperationsByType('permission_backfill'));
+        $this->assertSame([], $recorder->getOperationsByType('scope_rename'));
+    }
+
+    public function testUpMirrorsTheNewsRightsOntoThePageRights(): void
+    {
+        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $pairs = array_map(static fn(PermissionBackfillOperation $operation): array => [
+            $operation->getPermissionName(),
+            $operation->getMirrorFrom(),
+        ], array_values($recorder->getOperationsByType('permission_backfill')));
+        $this->assertSame(
+            [
+                ['addpage',  'addnews'],
+                ['editpage', 'editnews'],
+                ['delpage',  'delnews'],
+            ],
+            $pairs,
+        );
+    }
+
+    public function testUpRenamesTheNewsScopes(): void
+    {
+        $this->configuration->getDb()->query(self::CREATE_NEWS_TABLE);
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $renames = array_map(static fn(ScopeRenameOperation $operation): array => [
+            $operation->toArray()['oldScope'],
+            $operation->toArray()['newScope'],
+        ], array_values($recorder->getOperationsByType('scope_rename')));
+        $this->assertSame(
+            [
+                ['news.read',  'page.read'],
+                ['news.write', 'page.write'],
+            ],
+            $renames,
+        );
+    }
+
+    public function testTheRecordedPageQueriesApplyToSqlite(): void
+    {
+        $this->replaceWith42PagesTable();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $db = $this->configuration->getDb();
+        foreach ($this->pageQueries($recorder) as $query) {
+            $this->assertNotFalse($db->query($query), $query);
+        }
+
+        $this->assertNotFalse($db->query(
+            "INSERT INTO faqcustompages (id, lang, page_title, slug, content, author_name, author_email, active, page_type, published, expires, link, link_title, link_target, allow_comments, legacy_news_id) VALUES (1, 'en', 'T', 't', 'C', '', '', 'y', 'news', '2026-01-01 00:00:00', '2027-01-01 00:00:00', 'https://example.org', 'More', 'blank', 1, 7)",
+        ));
+        $row = $db->fetchObject($db->query(
+            'SELECT page_type, allow_comments, legacy_news_id FROM faqcustompages WHERE id = 1',
+        ));
+        $this->assertSame('news', $row->page_type);
+        $this->assertSame(7, (int) $row->legacy_news_id);
+
+        $this->assertNotFalse($db->query(
+            "INSERT INTO faqcustompages (id, lang, page_title, slug, content, author_name, author_email) VALUES (2, 'en', 'T', 'u', 'C', '', '')",
+        ));
+        $row = $db->fetchObject($db->query(
+            'SELECT page_type, allow_comments, published FROM faqcustompages WHERE id = 2',
+        ));
+        $this->assertSame('page', $row->page_type);
+        $this->assertSame(0, (int) $row->allow_comments);
+        $this->assertNull($row->published);
+    }
+
     /**
      * @param list<int> $sessionTimes
      */
@@ -718,6 +869,46 @@ class Migration430DevTest extends TestCase
         foreach ($sessionTimes as $sid => $time) {
             $db->query(sprintf("INSERT INTO faqsessions (sid, user_id, ip, time) VALUES (%d, 0, '192.168.0.0', %d)", $sid + 1, $time));
         }
+    }
+
+    /**
+     * The pages table as the installer creates it, with the columns of the page type.
+     */
+    private function createCurrentPagesTable(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(self::CREATE_42_PAGES_TABLE);
+        foreach ([
+            "page_type VARCHAR(10) NOT NULL DEFAULT 'page'",
+            'published TIMESTAMP NULL',
+            'expires TIMESTAMP NULL',
+            'link VARCHAR(255) NULL',
+            'link_title VARCHAR(255) NULL',
+            'link_target VARCHAR(255) NULL',
+            'allow_comments INTEGER NOT NULL DEFAULT 0',
+            'legacy_news_id INTEGER NULL',
+        ] as $column) {
+            $db->query('ALTER TABLE faqcustompages ADD COLUMN ' . $column);
+        }
+        $db->query('CREATE INDEX idx_custompages_type ON faqcustompages (page_type, lang)');
+    }
+
+    /**
+     * @return list<string> the recorded statements that change the pages table
+     */
+    private function pageQueries(OperationRecorder $recorder): array
+    {
+        return array_values(array_filter($recorder->getSqlQueries(), static fn(string $query): bool => str_contains(
+            $query,
+            'faqcustompages',
+        )));
+    }
+
+    private function replaceWith42PagesTable(): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('DROP TABLE faqcustompages');
+        $db->query(self::CREATE_42_PAGES_TABLE);
     }
 
     private function createCurrentPluginsTable(): void
