@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2a64cae2abfa0946acbb2b23ec2a17da",
+    "content-hash": "2feff02ea3f1713733e345481b92113f",
     "packages": [
         {
             "name": "2tvenom/cborencode",
@@ -12304,16 +12304,16 @@
         },
         {
             "name": "zircote/swagger-php",
-            "version": "7.13.0",
+            "version": "7.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/zircote/swagger-php.git",
-                "reference": "29102d4e00bdb7fd4607004cb48072f2da5f5cd2"
+                "reference": "5b992ac2d50e32bb103b8e695b45d4fac67c020c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/zircote/swagger-php/zipball/29102d4e00bdb7fd4607004cb48072f2da5f5cd2",
-                "reference": "29102d4e00bdb7fd4607004cb48072f2da5f5cd2",
+                "url": "https://api.github.com/repos/zircote/swagger-php/zipball/5b992ac2d50e32bb103b8e695b45d4fac67c020c",
+                "reference": "5b992ac2d50e32bb103b8e695b45d4fac67c020c",
                 "shasum": ""
             },
             "require": {
@@ -12321,7 +12321,7 @@
                 "php": ">=8.2",
                 "phpstan/phpdoc-parser": "^2.0",
                 "psr/log": "^1.1 || ^2.0 || ^3.0",
-                "radebatz/type-info-extras": "^1.0.11",
+                "radebatz/type-info-extras": "^1.1",
                 "symfony/console": "^5.4 || ^6.4 || ^7.0 || ^8.0",
                 "symfony/deprecation-contracts": "^2 || ^3",
                 "symfony/finder": "^5.4 || ^6.4 || ^7.0 || ^8.0",
@@ -12384,7 +12384,7 @@
             ],
             "support": {
                 "issues": "https://github.com/zircote/swagger-php/issues",
-                "source": "https://github.com/zircote/swagger-php/tree/7.13.0"
+                "source": "https://github.com/zircote/swagger-php/tree/7.15.0"
             },
             "funding": [
                 {
@@ -12392,7 +12392,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-03T22:31:44+00:00"
+            "time": "2026-12-07T02:19:49+00:00"
         }
     ],
     "aliases": [],
