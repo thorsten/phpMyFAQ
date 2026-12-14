@@ -83,7 +83,9 @@ final class AttachmentReencryptionOperationTest extends TestCase
         $attachment = AttachmentFactory::create();
         $attachment->setRecordId($recordId);
         $attachment->setRecordLang('en');
-        $this->assertTrue($attachment->save($this->sourceFile, 'secret.txt'));
+        // A unique name gives a unique virtual hash, and so a directory no parallel test shares.
+        $filename = 'secret-' . bin2hex(random_bytes(6)) . '.txt';
+        $this->assertTrue($attachment->save($this->sourceFile, $filename));
 
         $filePath = (string) new ReflectionMethod(File::class, 'buildFilePath')->invoke($attachment);
         $this->encryptedDirectories[] = dirname($filePath, 3);

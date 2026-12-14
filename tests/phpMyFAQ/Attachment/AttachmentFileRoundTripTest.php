@@ -36,6 +36,12 @@ final class AttachmentFileRoundTripTest extends TestCase
 
     private string $sourceFile;
 
+    /**
+     * Unique per test: the file name is part of the virtual hash that names the directory of an
+     * encrypted attachment below the shared temp dir, so a fixed name makes parallel tests collide.
+     */
+    private string $secretFilename;
+
     /** @var array<string, mixed> */
     private array $previousFactoryState = [];
 
@@ -67,6 +73,7 @@ final class AttachmentFileRoundTripTest extends TestCase
         self::assertNotFalse($sourceFile);
         file_put_contents($sourceFile, 'attachment payload');
         $this->sourceFile = $sourceFile;
+        $this->secretFilename = 'secret-' . bin2hex(random_bytes(6)) . '.txt';
     }
 
     protected function tearDown(): void
@@ -154,7 +161,7 @@ final class AttachmentFileRoundTripTest extends TestCase
         $attachment->setRecordId(1);
         $attachment->setRecordLang('en');
 
-        $this->assertTrue($attachment->save($this->sourceFile, 'secret.txt'));
+        $this->assertTrue($attachment->save($this->sourceFile, $this->secretFilename));
         $attachmentId = $attachment->getId();
         $this->assertTrue($attachment->isEncrypted());
 
@@ -354,7 +361,7 @@ final class AttachmentFileRoundTripTest extends TestCase
         $attachment = AttachmentFactory::create();
         $attachment->setRecordId(1);
         $attachment->setRecordLang('en');
-        $this->assertTrue($attachment->save($this->sourceFile, 'secret.txt'));
+        $this->assertTrue($attachment->save($this->sourceFile, $this->secretFilename));
 
         $filePath = (string) new ReflectionMethod(File::class, 'buildFilePath')->invoke($attachment);
         $this->encryptedDirectory = dirname($filePath, 3);
@@ -386,7 +393,7 @@ final class AttachmentFileRoundTripTest extends TestCase
             $attachment->renewEncryption();
             $this->fail('Expected an AttachmentException.');
         } catch (AttachmentException $attachmentException) {
-            $this->assertStringContainsString('secret.txt', $attachmentException->getMessage());
+            $this->assertStringContainsString($this->secretFilename, $attachmentException->getMessage());
         }
 
         $this->assertSame($stored, file_get_contents($filePath));
