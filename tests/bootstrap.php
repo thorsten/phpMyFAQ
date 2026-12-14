@@ -20,6 +20,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Language;
 use phpMyFAQ\Setup\Installation\DatabaseSchema;
+use phpMyFAQ\Setup\Installation\DefaultDataSeeder;
 use phpMyFAQ\Setup\Installer;
 use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\SqliteDialect;
 use phpMyFAQ\Strings;
@@ -133,7 +134,7 @@ require PMF_TEST_DIR . '/phpMyFAQ/Configuration/Storage/RedisExtensionShim.php';
  * This avoids reinstall races in PHPUnit separate-process tests and coverage subprocesses.
  *
  * The expected tables and columns are derived from the authoritative DatabaseSchema, so a
- * test database that predates a schema change (a newly added table or column) is
+ * test database that predates a schema change (a newly added table, column or seeded right) is
  * automatically detected as stale and rebuilt — instead of silently producing "no such
  * table" or "no such column" errors.
  */
@@ -190,7 +191,16 @@ function canReusePreparedTestDatabase(string $databasePath, string $databaseConf
             }
         }
 
-        return true;
+        // And for the seeded rights: a right the installer would create today was added after
+        // the database was built, and a test would see a database no installation produces.
+        $rights = $pdo->query('SELECT name FROM faqright');
+        if ($rights === false) {
+            return false;
+        }
+
+        $seededRights = array_column(new DefaultDataSeeder()->getMainRights(), 'name');
+
+        return array_diff($seededRights, $rights->fetchAll(\PDO::FETCH_COLUMN)) === [];
     } catch (\PDOException) {
         return false;
     }

@@ -162,6 +162,7 @@ class PermissionGrantOperationTest extends TestCase
     public function testExecuteGrantsTheRightToTheUserWhoHasTheRequiredLogin(): void
     {
         $configuration = $this->connectToDatabaseCopy();
+        $this->removeRight(PermissionType::PLUGIN_INSTALL->value);
 
         $operation = new PermissionGrantOperation(
             $configuration,
@@ -181,6 +182,7 @@ class PermissionGrantOperationTest extends TestCase
     public function testExecuteCreatesTheRightButGrantsItToNobodyWhenTheUserHasAnotherLogin(): void
     {
         $configuration = $this->connectToDatabaseCopy();
+        $this->removeRight(PermissionType::PLUGIN_INSTALL->value);
         $this->dbHandle->query("UPDATE faquser SET login = 'somebody-else' WHERE user_id = 1");
 
         $operation = new PermissionGrantOperation(
@@ -201,6 +203,7 @@ class PermissionGrantOperationTest extends TestCase
     public function testExecuteCreatesTheRightButGrantsItToNobodyWhenNoUserHasTheId(): void
     {
         $configuration = $this->connectToDatabaseCopy();
+        $this->removeRight(PermissionType::PLUGIN_INSTALL->value);
 
         $operation = new PermissionGrantOperation(
             $configuration,
@@ -269,6 +272,17 @@ class PermissionGrantOperationTest extends TestCase
         $configurationProperty->setValue(null, $configuration);
 
         return $configuration;
+    }
+
+    /**
+     * A fresh installation seeds the right and grants it to the administrator; the operation is
+     * tested on a database that does not know it yet, as an update finds it.
+     */
+    private function removeRight(string $name): void
+    {
+        $rightId = $this->rightId($name);
+        $this->dbHandle->query(sprintf('DELETE FROM faquser_right WHERE right_id = %d', $rightId));
+        $this->dbHandle->query(sprintf('DELETE FROM faqright WHERE right_id = %d', $rightId));
     }
 
     private function rightId(string $name): int
