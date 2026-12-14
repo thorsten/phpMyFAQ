@@ -30,12 +30,18 @@ final readonly class NewsFieldsReader
     /**
      * Reads the page type and the news fields of a request onto the page.
      *
+     * A request without a page type keeps the type the page has; an unknown page type is refused.
+     *
      * @param PageType|null $fixedType the type of the page a translation belongs to, which the request cannot change
      * @return string|null the translated message of the first invalid field, null when all are valid
      */
     public function applyTo(\stdClass $data, CustomPageEntity $page, ?PageType $fixedType = null): ?string
     {
-        $type = $fixedType ?? PageType::tryFrom((string) ($data->pageType ?? PageType::Page->value));
+        $type = match (true) {
+            $fixedType !== null => $fixedType,
+            ($data->pageType ?? null) === null => $page->getPageType(),
+            default => PageType::tryFrom(is_scalar($data->pageType) ? (string) $data->pageType : ''),
+        };
         if ($type === null) {
             return Translation::getString(key: 'ad_page_invalid_type');
         }

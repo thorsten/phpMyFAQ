@@ -1696,7 +1696,7 @@ final class PageControllerTest extends TestCase
     public function testATranslationKeepsTheTypeOfThePage(): void
     {
         $created = json_decode(
-            (string) $this->sendCreate(['pageType' => 'news'])->getContent(),
+            (string) $this->sendCreate(['pageType' => 'news', 'allowComments' => true])->getContent(),
             true,
             512,
             JSON_THROW_ON_ERROR,
@@ -1707,13 +1707,112 @@ final class PageControllerTest extends TestCase
             'pageId' => $pageId,
             'lang' => 'de',
             'pageType' => 'page',
-            'allowComments' => true,
+            'allowComments' => false,
         ]);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
         $row = $this->storedRow($pageId, 'de');
         self::assertSame('news', $row->page_type);
         self::assertSame(1, (int) $row->allow_comments);
+    }
+
+    /**
+     * The translate form carries no news fields: the translation starts with those of the page it translates.
+     *
+     * @throws \Exception
+     */
+    public function testATranslationOfANewsPageStartsWithItsNewsFields(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate([
+                'pageType' => 'news',
+                'published' => '2026-03-01T08:30',
+                'expires' => '2999-04-01T09:00',
+                'link' => 'https://example.com/more',
+                'linkTitle' => 'Read more',
+                'linkTarget' => 'blank',
+                'allowComments' => true,
+            ])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $response = $this->sendCreate(['pageId' => $pageId, 'lang' => 'de']);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow($pageId, 'de');
+        self::assertSame('news', $row->page_type);
+        self::assertSame('2026-03-01 08:30:00', $row->published);
+        self::assertSame('2999-04-01 09:00:00', $row->expires);
+        self::assertSame('https://example.com/more', $row->link);
+        self::assertSame('Read more', $row->link_title);
+        self::assertSame('blank', $row->link_target);
+        self::assertSame(1, (int) $row->allow_comments);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateWithoutAPageTypeKeepsTheStoredType(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['pageType' => 'news'])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $response = $this->sendUpdate($pageId, ['published' => '2026-05-01T10:15']);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow($pageId);
+        self::assertSame('news', $row->page_type);
+        self::assertSame('2026-05-01 10:15:00', $row->published);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateWithThePageTypePageConvertsANewsPage(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['pageType' => 'news', 'allowComments' => true])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $response = $this->sendUpdate($pageId, ['pageType' => 'page']);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+        $row = $this->storedRow($pageId);
+        self::assertSame('page', $row->page_type);
+        self::assertSame(0, (int) $row->allow_comments);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRefusesAnUnknownPageType(): void
+    {
+        $created = json_decode(
+            (string) $this->sendCreate(['pageType' => 'news'])->getContent(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $pageId = (int) $created['id'];
+
+        $response = $this->sendUpdate($pageId, ['pageType' => 'blog']);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('ad_page_invalid_type'), $payload['error']);
+        self::assertSame('news', $this->storedRow($pageId)->page_type);
     }
 
     /**

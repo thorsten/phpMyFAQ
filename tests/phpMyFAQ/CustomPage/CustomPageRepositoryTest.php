@@ -646,6 +646,39 @@ class CustomPageRepositoryTest extends TestCase
         return $page;
     }
 
+    public function testPagesWithTheSameSortValueArePagedInAStableOrder(): void
+    {
+        // Both pages have the same creation date; the newer page comes first on every page of the list
+        $first = $this->repository->insert($this->page('first'));
+        $second = $this->repository->insert($this->page('second'));
+
+        foreach (['DESC', 'ASC'] as $sortOrder) {
+            $pageOne = iterator_to_array($this->repository->getAllPaginated('en', false, 1, 0, 'created', $sortOrder), false);
+            $pageTwo = iterator_to_array($this->repository->getAllPaginated('en', false, 1, 1, 'created', $sortOrder), false);
+
+            $this->assertSame([$second, $first], [(int) $pageOne[0]->id, (int) $pageTwo[0]->id], $sortOrder);
+        }
+    }
+
+    public function testAListSortedByIdNamesTheIdOnce(): void
+    {
+        $queries = [];
+        $db = $this->createStub(DatabaseDriver::class);
+        $db->method('escape')->willReturnArgument(0);
+        $db->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
+
+            return true;
+        });
+        $db->method('fetchObject')->willReturn(false);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($db);
+
+        iterator_to_array(new CustomPageRepository($configuration)->getAllPaginated('en', false, 10, 0, 'id', 'ASC'));
+
+        $this->assertStringEndsWith('ORDER BY id ASC', $queries[0]);
+    }
+
     /**
      * SQL Server knows no LIMIT clause: the page is passed to the driver, which renders it.
      */
@@ -675,7 +708,7 @@ class CustomPageRepositoryTest extends TestCase
         iterator_to_array($repository->getAllLanguagesPaginated(false, 0, 0, 'id', 'DESC'));
 
         $this->assertCount(2, $calls);
-        $this->assertStringEndsWith('ORDER BY slug ASC', $calls[0][0]);
+        $this->assertStringEndsWith('ORDER BY slug ASC, id DESC', $calls[0][0]);
         $this->assertStringNotContainsString('LIMIT', $calls[0][0]);
         $this->assertSame([20, 10], [$calls[0][1], $calls[0][2]]);
         $this->assertStringEndsWith('ORDER BY id DESC', $calls[1][0]);

@@ -284,7 +284,8 @@ readonly class CustomPage
     }
 
     /**
-     * Create a translation for an existing custom page.
+     * Create a translation for an existing custom page. A translation of a news page starts with the publication
+     * date, the expiry date, the external link and the comment setting of the page it translates.
      *
      * @param CustomPageEntity $page Custom page entity
      * @param int $pageId The existing page ID to use
@@ -292,6 +293,20 @@ readonly class CustomPage
      */
     public function createTranslation(CustomPageEntity $page, int $pageId): bool
     {
+        // The page in the current language, as the translate form shows it; the first stored language otherwise
+        $translated = $this->getById($pageId) ?? $this->getById(
+            $pageId,
+            $this->repository->getExistingLanguages($pageId)[0] ?? '',
+        );
+        if ($translated?->getPageType() === PageType::News) {
+            $page
+                ->setPageType(PageType::News)
+                ->setPublished($translated->getPublished())
+                ->setExpires($translated->getExpires())
+                ->setExternalLink($translated->getExternalLink())
+                ->setAllowComments($translated->allowsComments());
+        }
+
         $created = $this->repository->insertTranslation($page, $pageId);
         new CustomPageEvents($this->configuration)->created($created, $pageId, $page);
 
@@ -334,6 +349,15 @@ readonly class CustomPage
         $stored = $this->repository->getById($pageId, $language);
         $type = PageType::tryFrom((string) ($stored->page_type ?? 'page')) ?? PageType::Page;
         $deleted = $this->repository->delete($pageId, $language);
+        // A new page can get the ID of a page whose last language is gone, and with it its comments. The page row
+        // goes first: a comment left without its page is the safer partial state.
+        $lastLanguageDeleted = $deleted && $this->repository->getExistingLanguages($pageId) === [];
+        if ($lastLanguageDeleted && !$this->repository->deleteComments($pageId)) {
+            $this->configuration->getLogger()->error('The comments of a deleted page could not be deleted; delete its comments of type "page".', [
+                'page_id' => $pageId,
+            ]);
+        }
+
         new CustomPageEvents($this->configuration)->deleted($deleted, $pageId, $language, $type);
 
         return $deleted;

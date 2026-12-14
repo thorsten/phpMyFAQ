@@ -65,10 +65,17 @@ final readonly class NewsList
     {
         $item = new stdClass();
         $item->url = sprintf('%spage/%s.html', $this->configuration->getDefaultUrl(), $page->getSlug());
-        $item->header = $page->getPageTitle();
-        $item->content = strip_tags($page->getContent());
+        // Title and content hold entities (the title from the input filter, the content as HTML); the template
+        // escapes the text once
+        $item->header = $this->text($page->getPageTitle());
+        $item->content = $this->text(strip_tags($page->getContent()));
         $item->date = new Date($this->configuration)->format($page->getPublicationDate()->format('YmdHis'));
 
         return $item;
+    }
+
+    private function text(string $html): string
+    {
+        return html_entity_decode($html, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
     }
 }

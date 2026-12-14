@@ -123,6 +123,11 @@ interface CustomPageRepositoryInterface
 
     public function delete(int $pageId, string $language): bool;
 
+    /**
+     * Delete the comments of a page; for the page whose last language is gone.
+     */
+    public function deleteComments(int $pageId): bool;
+
     public function activate(int $pageId, bool $status): bool;
 
     public function slugExists(string $slug, string $language, ?int $excludeId = null): bool;
