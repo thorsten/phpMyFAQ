@@ -44,10 +44,10 @@ final class PluginDirectoryWebAccessTest extends TestCase
         ];
         yield 'IIS, directory of the plugins, no handlers' => ['phpmyfaq/content/plugins/web.config', '<handlers>', 1];
         yield 'nginx' => ['nginx.conf', 'location ^~ /content/plugins/ {', 1];
-        yield 'nginx, any case' => ['nginx.conf', 'location ~* ^/content/plugins(/|$) {', 1];
+        yield 'nginx, any case' => ['nginx.conf', 'location ~* ^/content/(core|upgrades|plugins|user/attachments)(/|$) {', 1];
         yield 'nginx, Docker, any case, both server blocks' => [
             '.docker/nginx/default.conf',
-            'location ~* ^/content/plugins(/|$) {',
+            'location ~* ^/content/(core|upgrades|plugins|user/attachments)(/|$) {',
             2,
         ];
         yield 'nginx, Docker, both server blocks' => [
@@ -92,7 +92,7 @@ final class PluginDirectoryWebAccessTest extends TestCase
         self::assertCount($serverBlocks, $blocks);
         foreach ($blocks as $block) {
             self::assertSame(1, preg_match('/^\s*location ~\*? [^\n]*/m', $block, $first));
-            self::assertSame('location ~* ^/content/plugins(/|$) {', trim($first[0]));
+            self::assertSame('location ~* ^/content/(core|upgrades|plugins|user/attachments)(/|$) {', trim($first[0]));
             self::assertStringContainsString('return 403;', substr($block, (int) strpos($block, $first[0]), 120));
         }
     }

@@ -419,7 +419,7 @@ final class PluginDocumentationTest extends TestCase
     {
         foreach ([
             'location ^~ /content/plugins/',
-            'location ~* ^/content/plugins(/|$)',
+            'location ~* ^/content/(core|upgrades|plugins|user/attachments)(/|$)',
             'location ^~ /plugin/',
         ] as $rule) {
             $this->assertMentions(

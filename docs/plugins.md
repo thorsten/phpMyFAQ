@@ -131,11 +131,12 @@ path such as `/faq`, put that path in front of every location (`/faq/content/plu
 
 If you maintain your own nginx configuration, add these blocks to every `server` block of phpMyFAQ.
 The regular expression location covers file systems that ignore letter case (macOS, Windows, SMB or
-NFS mounts); it has to be the first regular expression location of the `server` block, above the
-locations for PHP and static files:
+NFS mounts), for the plugin directory and for the other denied directories below `content/`; it has
+to be the first regular expression location of the `server` block, above the locations for PHP and
+static files:
 
 ```nginx
-location ~* ^/content/plugins(/|$) {
+location ~* ^/content/(core|upgrades|plugins|user/attachments)(/|$) {
     deny all;
     return 403;
 }

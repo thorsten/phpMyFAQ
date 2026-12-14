@@ -125,18 +125,20 @@ DirectoryIndex index.php
     # the path to your phpMyFAQ installation
     RewriteBase /
     # Block zip files in content directory
-    RewriteRule ^content/.*\.zip$ - [F,L]
+    RewriteRule ^content/.*\.zip$ - [F,NC,L]
     # Block direct access to server-side internals under content/core/
     # (user tracking logs, configuration with DB credentials, logs, caches).
     # The tracking logs may contain sensitive query strings such as password
     # reset signatures, so they must never be served to HTTP clients.
-    RewriteRule ^content/core/ - [F,L]
+    # NC here and below: on a case-insensitive file system /content/Core/ is the
+    # same directory.
+    RewriteRule ^content/core/ - [F,NC,L]
     # Block the updater's working directory (downloaded packages, extracted
     # code, full-installation backups including the configuration)
-    RewriteRule ^content/upgrades/ - [F,L]
+    RewriteRule ^content/upgrades/ - [F,NC,L]
     # Block direct access to attachments: downloads must go through the
     # permission-checked /attachment/{id} controller
-    RewriteRule ^content/user/attachments/ - [F,L]
+    RewriteRule ^content/user/attachments/ - [F,NC,L]
     # Block direct access to plugin files: plugin code is never served, and the
     # declared assets of an active plugin are delivered by /plugin/{plugin}/assets/.
     # NC: on a case-insensitive file system /content/Plugins/ is the same directory.
