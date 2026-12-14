@@ -49,6 +49,8 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     private TransitionGuard $guard;
 
+    private PluginOpcodeCache $opcodeCache;
+
     /* @mago-expect lint:excessive-parameter-list - the constructor shared with services.php and later tasks; each collaborator is one lifecycle concern */
     public function __construct(
         private Configuration $configuration,
@@ -61,7 +63,9 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         private LoggerInterface $logger,
         string $pluginDirectory,
         string $phpMyFaqVersion,
+        ?PluginOpcodeCache $opcodeCache = null,
     ) {
+        $this->opcodeCache = $opcodeCache ?? new PluginOpcodeCache($logger);
         $this->directory = new PluginDirectory($pluginDirectory, $filesystem);
         $this->requirements = new PluginRequirements($repository, $integrity, $this->directory, $phpMyFaqVersion);
         $this->guard = new TransitionGuard($repository, $logger);
@@ -179,6 +183,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         $progress->stored('the plugin is recorded as installed');
         $this->logger->info('Plugin installed.', ['plugin' => $name, 'version' => $manifest->version]);
+        $this->opcodeCache->invalidate($manifest);
 
         return LifecycleOutcome::done();
     }
@@ -241,6 +246,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
         $progress->stored('the plugin is recorded as active');
         $this->logger->info('Plugin activated.', ['plugin' => $name, 'version' => $manifest->version]);
+        $this->opcodeCache->invalidate($manifest);
 
         return LifecycleOutcome::done();
     }
@@ -341,6 +347,7 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
             'from' => $installed->version,
             'to' => $manifest->version,
         ]);
+        $this->opcodeCache->invalidate($manifest);
 
         return LifecycleOutcome::done();
     }
@@ -441,6 +448,10 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
         $outcome = $this->removal->removeEverythingStoredFor($name);
         if ($outcome->succeeded() || $outcome->refusal()?->step === LifecycleStep::Files) {
             $progress->stored('the plugin is removed from the database');
+        }
+
+        if ($outcome->succeeded() && $manifest instanceof PluginManifest) {
+            $this->opcodeCache->invalidate($manifest);
         }
 
         return $outcome;

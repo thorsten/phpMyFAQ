@@ -714,8 +714,12 @@ tampering with a plugin after its installation, not against a malicious plugin.
   attacker who can already write below `content/plugins/` and replaces a file between the check and
   the include gets their code run; OPcache can keep such code. Templates and assets are not affected:
   phpMyFAQ compiles or sends the bytes it hashed. Make the plugin files writable only for the user
-  who deploys them, never for other system users. If you run OPcache with
-  `opcache.validate_timestamps=0`, reset OPcache after you install or update a plugin.
+  who deploys them, never for other system users. After an installation, update, activation or
+  uninstallation phpMyFAQ invalidates the cached opcodes of the plugin's listed PHP files, as far
+  as `opcache.restrict_api` allows it, but only in the OPcache of the process that ran the
+  transition. If you run OPcache with `opcache.validate_timestamps=0`, reset OPcache yourself when
+  you replace plugin files outside these transitions, when the console ran the transition (the
+  command line has its own OPcache), and when other worker processes do not share that OPcache.
 - **Twig is not sandboxed.** A plugin template runs with the rights of the application, like the
   PHP code of the plugin.
 - **Escaping.** The output of a template extension listener is printed unescaped (section 14.6).
