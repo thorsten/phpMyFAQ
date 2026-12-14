@@ -269,6 +269,51 @@ final readonly class CustomPageRepository implements CustomPageRepositoryInterfa
         return $row instanceof \stdClass ? (int) ($row->total ?? 0) : 0;
     }
 
+    /**
+     * Search the visible pages for words in the title or the content.
+     *
+     * The words arrive prepared by the caller: escaped for the database and with the LIKE metacharacters escaped
+     * by the escape character '|'. A page matches when it contains any of the words.
+     *
+     * @param list<string> $words
+     * @param string|null $language Restrict the search to this language, null searches all languages
+     * @return list<stdClass>
+     */
+    public function search(array $words, ?string $language, string $now): array
+    {
+        if ($words === []) {
+            return [];
+        }
+
+        $conditions = array_map(static fn(string $word): string => sprintf(
+            "(page_title LIKE '%%%s%%' ESCAPE '|' OR content LIKE '%%%s%%' ESCAPE '|')",
+            $word,
+            $word,
+        ), $words);
+
+        $languageCondition = $language === null
+            ? ''
+            : sprintf(" AND lang = '%s'", $this->configuration->getDb()->escape($language));
+
+        $query = sprintf(
+            'SELECT id, lang, 0 AS solution_id, 0 AS category_id, page_title AS question, content AS answer, slug,
+                0.5 AS score
+            FROM %sfaqcustompages
+            WHERE %s%s AND (%s)',
+            Database::getTablePrefix(),
+            $this->visibilityCondition($now),
+            $languageCondition,
+            implode(' OR ', $conditions),
+        );
+
+        $result = $this->configuration->getDb()->query($query);
+        if (!$result || $this->configuration->getDb()->numRows($result) === 0) {
+            return [];
+        }
+
+        return $this->configuration->getDb()->fetchAll($result) ?? [];
+    }
+
     public function getByLegacyNewsId(int $newsId, string $language): ?stdClass
     {
         $query = sprintf(

@@ -890,6 +890,52 @@ class SearchTest extends TestCase
         }
     }
 
+    private function insertPageWithState(int $id, string $active, ?string $expires): void
+    {
+        $expiresSql = $expires === null ? 'NULL' : "'" . $expires . "'";
+        $this->dbHandle->query(
+            'INSERT INTO faqcustompages (id, lang, page_title, slug, content, author_name, author_email, active, created, expires, page_type) VALUES '
+            . sprintf(
+                "(%d, 'en', 'Visibility Page', 'visibility-%d', 'Visibility body', 'Test', 'test@example.org', '%s', '2024-01-01 00:00:00', %s, 'news')",
+                $id,
+                $id,
+                $active,
+                $expiresSql,
+            ),
+        );
+    }
+
+    public function testAnExpiredPageIsNotFound(): void
+    {
+        $this->insertPageWithState(701, 'y', date('Y-m-d H:i:s', strtotime('-1 day')));
+
+        $this->assertSame([], $this->invokePrivateMethod($this->search, 'searchCustomPages', 'Visibility', true));
+
+        $this->dbHandle->query('DELETE FROM faqcustompages WHERE id = 701');
+    }
+
+    public function testAnInactivePageIsNotFound(): void
+    {
+        $this->insertPageWithState(702, 'n', null);
+
+        $this->assertSame([], $this->invokePrivateMethod($this->search, 'searchCustomPages', 'Visibility', true));
+
+        $this->dbHandle->query('DELETE FROM faqcustompages WHERE id = 702');
+    }
+
+    public function testAVisibleNewsPageIsFound(): void
+    {
+        $this->insertPageWithState(703, 'y', date('Y-m-d H:i:s', strtotime('+1 day')));
+        $this->insertPageWithState(704, 'y', null);
+
+        $result = $this->invokePrivateMethod($this->search, 'searchCustomPages', 'Visibility', true);
+
+        $this->assertCount(2, $result);
+        $this->assertSame('Visibility Page', $result[0]->question);
+
+        $this->dbHandle->query('DELETE FROM faqcustompages WHERE id IN (703, 704)');
+    }
+
     public function testSearchCustomPagesReturnsEmptyArrayForShortSearchWordsOnly(): void
     {
         $this->assertSame([], $this->invokePrivateMethod($this->search, 'searchCustomPages', 'an of', false));
