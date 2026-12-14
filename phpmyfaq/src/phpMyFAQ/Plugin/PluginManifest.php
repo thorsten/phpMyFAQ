@@ -38,6 +38,15 @@ final readonly class PluginManifest
     /** Length of faqplugins.version. */
     public const int VERSION_MAX_LENGTH = 32;
 
+    /**
+     * Longest version constraint ("phpmyfaq" and each "requires"). IncompatibilityReason stores
+     * "Requires phpMyFAQ <range>; this installation runs <version>." in faqplugins.deactivation_reason
+     * (255 bytes): 44 bytes of text + 128 for the range leave 83 bytes for the phpMyFAQ version, far
+     * more than a version such as "4.3.0-dev" or one as long as VERSION_MAX_LENGTH (32) needs, so the
+     * version at the end, which the update report matches, is never cut off. Constraints are ASCII.
+     */
+    public const int RANGE_MAX_LENGTH = 128;
+
     /** A real plugin.json is a few hundred bytes; anything above this is not read. */
     public const int MAX_FILE_BYTES = 262_144;
 
@@ -534,6 +543,16 @@ final readonly class PluginManifest
      */
     private static function constraint(string $expression, string $key, string $name): VersionConstraint
     {
+        if (strlen($expression) > self::RANGE_MAX_LENGTH) {
+            throw new InvalidManifest(sprintf(
+                'Plugin "%s": "%s" has %d characters; a version constraint may have at most %d.',
+                $name,
+                $key,
+                strlen($expression),
+                self::RANGE_MAX_LENGTH,
+            ));
+        }
+
         try {
             return VersionConstraint::fromString($expression);
         } catch (InvalidArgumentException $invalidArgumentException) {

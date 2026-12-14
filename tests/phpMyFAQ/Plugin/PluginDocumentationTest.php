@@ -339,6 +339,24 @@ final class PluginDocumentationTest extends TestCase
         );
     }
 
+    public function testTheManifestTableStatesTheRangeLimitOfTheCode(): void
+    {
+        foreach (['phpmyfaq', 'requires'] as $key) {
+            $this->assertSame(
+                1,
+                preg_match(
+                    '/^\\| `' . $key . '` +\\|[^\n]*\bat most ' . PluginManifest::RANGE_MAX_LENGTH . ' characters\b/m',
+                    self::section('## 14.2 The manifest'),
+                ),
+                sprintf(
+                    'The row of `%s` in section 14.2 must say "at most %d characters" (PluginManifest::RANGE_MAX_LENGTH).',
+                    $key,
+                    PluginManifest::RANGE_MAX_LENGTH,
+                ),
+            );
+        }
+    }
+
     public function testItStatesTheEntryLimitOnceWithTheValueOfTheCode(): void
     {
         $this->assertSame(

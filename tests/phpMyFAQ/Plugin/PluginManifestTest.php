@@ -312,6 +312,42 @@ final class PluginManifestTest extends TestCase
         );
     }
 
+    public function testARangeMayFillTheRangeLimitExactly(): void
+    {
+        $range = str_repeat('>=4.3 ', 21) . '<5';
+
+        $manifest = PluginManifest::fromArray(
+            self::data(['phpmyfaq' => $range, 'requires' => ['OtherPlugin' => $range]]),
+            $this->directory(),
+        );
+
+        $this->assertSame(128, PluginManifest::RANGE_MAX_LENGTH);
+        $this->assertSame(PluginManifest::RANGE_MAX_LENGTH, strlen($manifest->phpMyFaqRange));
+        $this->assertSame($range, $manifest->requires['OtherPlugin']);
+    }
+
+    public function testARangeLongerThanTheLimitIsRefused(): void
+    {
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage(sprintf(
+            'Plugin "ReadingTime": "phpmyfaq" has 129 characters; a version constraint may have at most %d.',
+            PluginManifest::RANGE_MAX_LENGTH,
+        ));
+
+        PluginManifest::fromArray(self::data(['phpmyfaq' => str_repeat('>=4.3 ', 21) . '<50']), $this->directory());
+    }
+
+    public function testARequiredRangeLongerThanTheLimitIsRefused(): void
+    {
+        $this->expectException(InvalidManifest::class);
+        $this->expectExceptionMessage('"requires" has 129 characters');
+
+        PluginManifest::fromArray(
+            self::data(['requires' => ['OtherPlugin' => str_repeat('>=4.3 ', 21) . '<50']]),
+            $this->directory(),
+        );
+    }
+
     public function testAManifestIsReadFromItsFile(): void
     {
         file_put_contents($this->directory() . '/plugin.json', json_encode(self::data(), JSON_THROW_ON_ERROR));

@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(PluginManifest::class)]
 #[UsesClass(VersionConstraint::class)]
 #[UsesClass(PluginCapability::class)]
+#[UsesClass(Utf8Text::class)]
 final class IncompatibilityReasonTest extends TestCase
 {
     private function manifest(string $range): PluginManifest
@@ -53,5 +54,17 @@ final class IncompatibilityReasonTest extends TestCase
             'Failed to load 3 times in a row: Requires phpMyFAQ <5.0; this installation runs 5.0.0.',
             '5.0.0',
         ));
+    }
+
+    public function testTheReasonOfTheLongestRangeStillFitsTheStoredReason(): void
+    {
+        // The longest range, and a phpMyFAQ version as long as the longest plugin version
+        $manifest = $this->manifest(str_repeat('>=4.3 ', 21) . '<5');
+        $version = '1.0.0-' . str_repeat('a', PluginManifest::VERSION_MAX_LENGTH - 6);
+
+        $stored = Utf8Text::cut(IncompatibilityReason::of($manifest, $version), 255);
+
+        $this->assertSame(PluginManifest::RANGE_MAX_LENGTH, strlen($manifest->phpMyFaqRange));
+        $this->assertTrue(IncompatibilityReason::isFor($stored, $version));
     }
 }
