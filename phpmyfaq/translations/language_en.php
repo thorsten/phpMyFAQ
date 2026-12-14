@@ -2306,5 +2306,9 @@ $PMF_LANG['msgFaqTemplateInvalid'] = 'A FAQ template needs a name of at most 255
 $PMF_LANG['permission::add_faq_template'] = 'Add FAQ templates';
 $PMF_LANG['permission::edit_faq_template'] = 'Edit FAQ templates';
 $PMF_LANG['permission::delete_faq_template'] = 'Delete FAQ templates';
+$PMF_LANG['permission::plugin_install'] = 'Install and update plugins';
+$PMF_LANG['permission::plugin_activate'] = 'Activate and deactivate plugins';
+$PMF_LANG['permission::plugin_uninstall'] = 'Uninstall plugins';
+$PMF_LANG['permission::plugin_settings'] = 'Change plugin settings';
 
 return $PMF_LANG;

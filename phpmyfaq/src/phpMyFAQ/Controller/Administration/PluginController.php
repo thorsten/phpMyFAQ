@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Plugin\IntegrityResult;
 use phpMyFAQ\Plugin\IntegrityViolationKind;
 use phpMyFAQ\Plugin\OfferedTransitions;
@@ -35,7 +36,9 @@ use phpMyFAQ\Plugin\PluginRootPath;
 use phpMyFAQ\Plugin\PluginSetting;
 use phpMyFAQ\Plugin\PluginSettings;
 use phpMyFAQ\Plugin\PluginStatus;
-use phpMyFAQ\Security\Attribute\SuperAdmin;
+use phpMyFAQ\Plugin\PluginTransition;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\IsGrantedAny;
 use phpMyFAQ\Session\Token;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -74,7 +77,12 @@ final class PluginController extends AbstractAdministrationController
      * @throws \Exception
      */
     #[Route(path: '/plugins', name: 'admin.configuration.plugins', methods: ['GET'])]
-    #[SuperAdmin]
+    #[IsGrantedAny(
+        PermissionType::PLUGIN_INSTALL,
+        PermissionType::PLUGIN_ACTIVATE,
+        PermissionType::PLUGIN_UNINSTALL,
+        PermissionType::PLUGIN_SETTINGS,
+    )]
     public function index(Request $request): Response
     {
         // Loading first: a plugin that fails to load can be deactivated, which the catalogue then shows
@@ -125,7 +133,7 @@ final class PluginController extends AbstractAdministrationController
         requirements: ['plugin' => '[A-Z][A-Za-z0-9]{1,63}'],
         methods: ['GET'],
     )]
-    #[SuperAdmin]
+    #[IsGranted(PermissionType::PLUGIN_SETTINGS)]
     public function settings(Request $request, string $plugin): Response
     {
         // Only a loaded, that is an active, plugin has registrations.
@@ -166,8 +174,13 @@ final class PluginController extends AbstractAdministrationController
             'skipped' => $entry->status === PluginStatus::Active ? $this->rootPath->shorten($skipped) : '',
             'tampered' => $this->violations($integrity, IntegrityViolationKind::Tampered),
             'unavailable' => $this->violations($integrity, IntegrityViolationKind::Unavailable),
-            'transitions' => OfferedTransitions::of($entry),
-            'hasSettingsPage' => OfferedTransitions::hasSettingsPage($entry),
+            // The page offers what the state of the plugin allows and the user holds the right for
+            'transitions' => array_values(array_filter(
+                OfferedTransitions::of($entry),
+                fn(PluginTransition $transition): bool => $this->userMay($transition->permission()),
+            )),
+            'hasSettingsPage' =>
+                OfferedTransitions::hasSettingsPage($entry) && $this->userMay(PermissionType::PLUGIN_SETTINGS),
         ];
     }
 

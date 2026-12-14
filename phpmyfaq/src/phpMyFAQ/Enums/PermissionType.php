@@ -103,6 +103,14 @@ enum PermissionType: string
 
     case PASSWORD_CHANGE = 'passwd';
 
+    case PLUGIN_ACTIVATE = 'plugin_activate';
+
+    case PLUGIN_INSTALL = 'plugin_install';
+
+    case PLUGIN_SETTINGS = 'plugin_settings';
+
+    case PLUGIN_UNINSTALL = 'plugin_uninstall';
+
     case QUESTION_ADD = 'addquestion';
 
     case QUESTION_DELETE = 'delquestion';

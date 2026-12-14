@@ -37,13 +37,20 @@ abstract class ControllerWebTestCase extends WebTestCase
 
     /**
      * An admin request of another user than the super admin, for example one who holds only some rights.
+     * The context is 'admin' or 'admin-api'.
      */
-    protected function requestAdminAs(int $userId, string $method, string $uri): Response
-    {
+    protected function requestAdminAs(
+        int $userId,
+        string $method,
+        string $uri,
+        string $context = 'admin',
+        array $server = [],
+        ?string $content = null,
+    ): Response {
         $this->authenticatedUserId = $userId;
 
         try {
-            return $this->requestWithContext('admin', $method, $uri, [], [], null, true);
+            return $this->requestWithContext($context, $method, $uri, [], $server, $content, true);
         } finally {
             $this->authenticatedUserId = 1;
         }

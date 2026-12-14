@@ -148,6 +148,18 @@ class OperationRecorderTest extends TestCase
         $this->assertInstanceOf(PermissionGrantOperation::class, $operations[0]);
     }
 
+    public function testGrantPermissionPassesTheUserAndTheRequiredLoginOn(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+        $recorder->grantPermission('test_permission', 'Test permission description', userId: 3, requiredLogin: 'admin');
+
+        $operation = $recorder->getOperations()[0];
+
+        $this->assertInstanceOf(PermissionGrantOperation::class, $operation);
+        $this->assertSame(3, $operation->getUserId());
+        $this->assertSame('admin', $operation->toArray()['requiredLogin']);
+    }
+
     public function testRenamePermission(): void
     {
         $recorder = new OperationRecorder($this->configuration);

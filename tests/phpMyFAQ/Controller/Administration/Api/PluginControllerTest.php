@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\LifecycleOutcome;
 use phpMyFAQ\Plugin\LifecycleStep;
@@ -21,6 +22,7 @@ use phpMyFAQ\Plugin\PluginSetting;
 use phpMyFAQ\Plugin\PluginSettings;
 use phpMyFAQ\Plugin\PluginSettingType;
 use phpMyFAQ\Plugin\PluginState;
+use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -33,6 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -77,38 +80,102 @@ final class PluginControllerTest extends TestCase
         parent::tearDown();
     }
 
-    public function testAGuestIsRefused(): void
+    #[DataProvider('methodProvider')]
+    public function testAGuestIsRefused(string $method): void
     {
         $this->expectException(UnauthorizedHttpException::class);
 
         $this->enforceAccessControl(
             $this->controller(),
-            'transition',
+            $method,
             $this->createGuestContainer(),
             $this->jsonRequest(['name' => 'Sample', 'csrf' => 'x']),
         );
     }
 
-    #[DataProvider('routeProvider')]
-    public function testAUserHoldingEveryRightIsRefusedWhenNotSuperAdmin(string $method): void
+    #[DataProvider('methodProvider')]
+    public function testAUserWithoutAnyRightIsRefused(string $method): void
     {
         $this->expectException(ForbiddenException::class);
 
         $this->enforceAccessControl(
             $this->controller(),
             $method,
-            $this->container(superAdmin: false),
+            $this->container(superAdmin: false, rights: []),
             $this->jsonRequest(['name' => 'Sample', 'csrf' => 'x']),
         );
     }
 
     /**
+     * The three transition routes and the settings route each name one right; the other three
+     * do not open them.
+     */
+    #[DataProvider('routeProvider')]
+    public function testAUserHoldingEveryOtherPluginRightIsRefused(string $method, PermissionType $right): void
+    {
+        $others = array_values(array_filter(
+            self::pluginRights(),
+            static fn(PermissionType $candidate): bool => $candidate !== $right,
+        ));
+
+        $this->expectException(ForbiddenException::class);
+
+        $this->enforceAccessControl(
+            $this->controller(),
+            $method,
+            $this->container(superAdmin: false, rights: $others),
+            $this->jsonRequest(['name' => 'Sample', 'csrf' => 'x']),
+        );
+    }
+
+    /**
+     * No super admin flag is needed: the one right of the route is enough.
+     */
+    #[DataProvider('routeProvider')]
+    public function testAUserHoldingOnlyTheRightOfTheRouteIsLetThrough(string $method, PermissionType $right): void
+    {
+        $this->enforceAccessControl(
+            $this->controller(),
+            $method,
+            $this->container(superAdmin: false, rights: [$right]),
+            $this->jsonRequest(['name' => 'Sample', 'csrf' => 'x']),
+        );
+
+        $this->addToAssertionCount(1);
+    }
+
+    /**
      * @return iterable<string, array{string}>
+     */
+    public static function methodProvider(): iterable
+    {
+        foreach (self::routeProvider() as $name => [$method]) {
+            yield $name => [$method];
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, PermissionType}>
      */
     public static function routeProvider(): iterable
     {
-        yield 'transition' => ['transition'];
-        yield 'settings' => ['saveSettings'];
+        yield 'install' => ['install', PermissionType::PLUGIN_INSTALL];
+        yield 'activate' => ['activate', PermissionType::PLUGIN_ACTIVATE];
+        yield 'uninstall' => ['uninstall', PermissionType::PLUGIN_UNINSTALL];
+        yield 'settings' => ['saveSettings', PermissionType::PLUGIN_SETTINGS];
+    }
+
+    /**
+     * @return list<PermissionType>
+     */
+    private static function pluginRights(): array
+    {
+        return [
+            PermissionType::PLUGIN_INSTALL,
+            PermissionType::PLUGIN_ACTIVATE,
+            PermissionType::PLUGIN_UNINSTALL,
+            PermissionType::PLUGIN_SETTINGS,
+        ];
     }
 
     public function testAnInvalidCsrfTokenIsRefusedBeforeAnythingRuns(): void
@@ -116,7 +183,7 @@ final class PluginControllerTest extends TestCase
         $lifecycle = $this->createMock(PluginLifecycleActions::class);
         $lifecycle->expects($this->never())->method($this->anything());
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => 'forged']),
             'install',
         );
@@ -134,7 +201,7 @@ final class PluginControllerTest extends TestCase
         $lifecycle = $this->createMock(PluginLifecycleActions::class);
         $lifecycle->expects($this->never())->method($this->anything());
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             new Request([], [], [], [], [], [], '{"name": "Sample", '),
             'install',
         );
@@ -148,7 +215,7 @@ final class PluginControllerTest extends TestCase
         $lifecycle = $this->createMock(PluginLifecycleActions::class);
         $lifecycle->expects($this->never())->method($this->anything());
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => $name, 'csrf' => $this->validToken()]),
             'install',
         );
@@ -170,23 +237,6 @@ final class PluginControllerTest extends TestCase
         yield 'array' => [['Sample']];
         yield 'number' => [42];
         yield 'too long' => [str_repeat('A', 65)];
-    }
-
-    /**
-     * The route admits the five transitions only; a direct call with anything else is refused.
-     */
-    public function testAnUnknownTransitionIsRefusedBeforeAnythingRuns(): void
-    {
-        $lifecycle = $this->createMock(PluginLifecycleActions::class);
-        $lifecycle->expects($this->never())->method($this->anything());
-
-        $response = $this->controller($lifecycle)->transition(
-            $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
-            'explode',
-        );
-
-        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame(['error' => 'The request is not valid.'], $this->payload($response));
     }
 
     /**
@@ -214,7 +264,7 @@ final class PluginControllerTest extends TestCase
             ->with('Sample')
             ->willReturn(LifecycleOutcome::done());
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             $transition,
         );
@@ -232,7 +282,7 @@ final class PluginControllerTest extends TestCase
             ->with('Sample', 'Deactivated by an administrator.')
             ->willReturn(LifecycleOutcome::done());
 
-        $this->controller($lifecycle)->transition(
+        $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'deactivate',
         );
@@ -287,7 +337,7 @@ final class PluginControllerTest extends TestCase
         $lifecycle = $this->createStub(PluginLifecycleActions::class);
         $lifecycle->method('install')->willReturn(LifecycleOutcome::refused($step, 'detail of the step'));
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'install',
         );
@@ -321,7 +371,7 @@ final class PluginControllerTest extends TestCase
                 return LifecycleOutcome::refused(LifecycleStep::Hook, 'deactivate() threw.');
             });
 
-        $response = $this->controller($lifecycle, repository: $repository)->transition(
+        $response = $this->transition($this->controller($lifecycle, repository: $repository), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'deactivate',
         );
@@ -346,7 +396,7 @@ final class PluginControllerTest extends TestCase
                 return LifecycleOutcome::refused(LifecycleStep::Migrations, 'A migration failed.');
             });
 
-        $payload = $this->payload($this->controller($lifecycle, repository: $repository)->transition(
+        $payload = $this->payload($this->transition($this->controller($lifecycle, repository: $repository), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'update',
         ));
@@ -373,7 +423,7 @@ final class PluginControllerTest extends TestCase
                 ));
             });
 
-        $response = $this->controller($lifecycle, repository: $repository)->transition(
+        $response = $this->transition($this->controller($lifecycle, repository: $repository), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'uninstall',
         );
@@ -403,7 +453,7 @@ final class PluginControllerTest extends TestCase
                 return LifecycleOutcome::refused(LifecycleStep::Integrity, $detail);
             });
 
-        $response = $this->controller($lifecycle, repository: $repository)->transition(
+        $response = $this->transition($this->controller($lifecycle, repository: $repository), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'uninstall',
         );
@@ -438,7 +488,7 @@ final class PluginControllerTest extends TestCase
         $lifecycle = $this->createStub(PluginLifecycleActions::class);
         $lifecycle->method('activate')->willThrowException($throwable);
 
-        $response = $this->controller($lifecycle)->transition(
+        $response = $this->transition($this->controller($lifecycle), 
             $this->jsonRequest(['name' => 'Sample', 'csrf' => $this->validToken()]),
             'activate',
         );
@@ -618,6 +668,18 @@ final class PluginControllerTest extends TestCase
     }
 
     /**
+     * The route that owns the transition: the three routes share the URL plugin/{transition}.
+     */
+    private function transition(PluginController $controller, Request $request, string $transition): JsonResponse
+    {
+        return match (PluginTransition::from($transition)->permission()) {
+            PermissionType::PLUGIN_INSTALL => $controller->install($request, $transition),
+            PermissionType::PLUGIN_ACTIVATE => $controller->activate($request, $transition),
+            default => $controller->uninstall($request, $transition),
+        };
+    }
+
+    /**
      * What the plugin manager returns for the loaded, that is the active, plugins.
      *
      * @return array<string, PluginRegistrations>
@@ -694,10 +756,19 @@ final class PluginControllerTest extends TestCase
         return $controller;
     }
 
-    private function container(bool $superAdmin): ContainerInterface
+    /**
+     * @param list<PermissionType>|null $rights the rights the user holds; null: every right
+     */
+    private function container(bool $superAdmin, ?array $rights = null): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);
-        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(static fn(int $userId, string $right): bool => $rights === null || in_array(
+                $right,
+                array_map(static fn(PermissionType $held): string => $held->value, $rights),
+                true,
+            ));
 
         $currentUser = $this->createStub(CurrentUser::class);
         $currentUser->perm = $permission;

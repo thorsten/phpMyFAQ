@@ -435,26 +435,31 @@ final class AbstractAdministrationControllerTest extends TestCase
     }
 
     /**
-     * The plugin list answers 403 to everyone but a super admin, so only a super admin sees its
-     * menu entry; the right to edit the configuration does not show it.
+     * Any one of the four plugin rights opens the plugin list, so the entry is requested with the
+     * four rights as alternatives ('+' stands for 'or'): no single right and no combination is
+     * needed, and the right to edit the configuration is not among them.
      *
      * @throws \Exception
      */
-    public function testThePluginListEntryIsShownToASuperAdminOnly(): void
+    public function testThePluginListEntryIsOfferedToTheHolderOfAnyPluginRight(): void
     {
-        $controller = new AbstractAdministrationControllerTestStub();
-        $controller->setContainer($this->createControllerContainer());
-        $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.system']));
-
-        self::assertArrayHasKey('plugins', $this->menuPermissions);
-
-        $this->menuPermissions = [];
         $controller = new AbstractAdministrationControllerTestStub();
         $controller->setContainer($this->createControllerContainer(superAdmin: false));
         $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.system']));
 
-        self::assertArrayHasKey('system', $this->menuPermissions);
-        self::assertArrayNotHasKey('plugins', $this->menuPermissions);
+        self::assertArrayHasKey('plugins', $this->menuPermissions);
+        $alternatives = explode('+', $this->menuPermissions['plugins']);
+        sort($alternatives);
+        self::assertSame(
+            [
+                PermissionType::PLUGIN_ACTIVATE->value,
+                PermissionType::PLUGIN_INSTALL->value,
+                PermissionType::PLUGIN_SETTINGS->value,
+                PermissionType::PLUGIN_UNINSTALL->value,
+            ],
+            $alternatives,
+        );
+        self::assertStringNotContainsString('*', $this->menuPermissions['plugins']);
     }
 
     /**

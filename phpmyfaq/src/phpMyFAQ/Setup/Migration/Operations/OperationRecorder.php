@@ -145,11 +145,22 @@ class OperationRecorder
 
     /**
      * Records a permission grant operation. A right that already exists is left as it is,
-     * so the operation is safe to re-run.
+     * so the operation is safe to re-run. With $requiredLogin the right is granted only when the
+     * user carries that login; otherwise it is created and granted to nobody.
      */
-    public function grantPermission(string $name, string $description, int $userId = 1): self
-    {
-        $this->operations[] = new PermissionGrantOperation($this->configuration, $name, $description, $userId);
+    public function grantPermission(
+        string $name,
+        string $description,
+        int $userId = 1,
+        ?string $requiredLogin = null,
+    ): self {
+        $this->operations[] = new PermissionGrantOperation(
+            $this->configuration,
+            $name,
+            $description,
+            $userId,
+            $requiredLogin,
+        );
         return $this;
     }
 

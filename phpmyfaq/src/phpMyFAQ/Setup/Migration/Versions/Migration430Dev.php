@@ -82,7 +82,25 @@ readonly class Migration430Dev extends AbstractMigration
         $this->replaceSessionTracking($recorder);
         $this->addFaqTemplates($recorder);
         $this->addPluginRegistry($recorder);
+        $this->addPluginRights($recorder);
         $this->removeObsoletePluginFiles($recorder);
+    }
+
+    /**
+     * The rights to manage plugins. A holder can run the code of every plugin in content/plugins, so
+     * the update gives them to the user with the id 1 only while that account is still called "admin";
+     * a super admin holds every right anyway and grants them to others on purpose.
+     */
+    private function addPluginRights(OperationRecorder $recorder): void
+    {
+        foreach ([
+            PermissionType::PLUGIN_INSTALL->value => 'Right to install and update plugins',
+            PermissionType::PLUGIN_ACTIVATE->value => 'Right to activate and deactivate plugins',
+            PermissionType::PLUGIN_UNINSTALL->value => 'Right to uninstall plugins',
+            PermissionType::PLUGIN_SETTINGS->value => 'Right to change the settings of plugins',
+        ] as $name => $description) {
+            $recorder->grantPermission($name, $description, userId: 1, requiredLogin: 'admin');
+        }
     }
 
     /**

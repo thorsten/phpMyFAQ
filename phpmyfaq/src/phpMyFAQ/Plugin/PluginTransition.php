@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Plugin;
 
+use phpMyFAQ\Enums\PermissionType;
+
 enum PluginTransition: string
 {
     case Install = 'install';
@@ -38,6 +40,18 @@ enum PluginTransition: string
             self::Deactivate => $actions->deactivate($name, $reason),
             self::Update => $actions->update($name),
             self::Uninstall => $actions->uninstall($name),
+        };
+    }
+
+    /**
+     * The right a user needs to run the transition in the administration.
+     */
+    public function permission(): PermissionType
+    {
+        return match ($this) {
+            self::Install, self::Update => PermissionType::PLUGIN_INSTALL,
+            self::Activate, self::Deactivate => PermissionType::PLUGIN_ACTIVATE,
+            self::Uninstall => PermissionType::PLUGIN_UNINSTALL,
         };
     }
 

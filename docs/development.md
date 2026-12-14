@@ -554,7 +554,8 @@ the next section and `userMay()` for single data elements.
 `#[SuperAdmin]` admits only a logged-in user whose super admin flag is set. No right and no group
 membership can replace the flag; a guest is answered like on any protected route (401 or the login
 page), a logged-in user who is not a super admin with 403. A plugin route may carry it in the admin
-and admin API contexts only.
+and admin API contexts only. No route of phpMyFAQ itself carries it at the moment: plugin management
+needs the rights `plugin_install`, `plugin_activate`, `plugin_uninstall` and `plugin_settings`.
 
 ### 12.6.13 Object access
 

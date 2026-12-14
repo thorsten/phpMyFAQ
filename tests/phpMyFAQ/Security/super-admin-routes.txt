@@ -1,4 +1,0 @@
-phpMyFAQ\Controller\Administration\Api\PluginController::saveSettings
-phpMyFAQ\Controller\Administration\Api\PluginController::transition
-phpMyFAQ\Controller\Administration\PluginController::index
-phpMyFAQ\Controller\Administration\PluginController::settings

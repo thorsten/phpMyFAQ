@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Setup\Installation;
 
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Enums\PermissionType;
 use PHPUnit\Framework\TestCase;
 
 class DefaultDataSeederTest extends TestCase
@@ -96,7 +97,22 @@ class DefaultDataSeederTest extends TestCase
     {
         $rights = $this->seeder->getMainRights();
         $this->assertNotEmpty($rights);
-        $this->assertEquals(52, count($rights));
+        $this->assertEquals(56, count($rights));
+    }
+
+    public function testGetMainRightsHasTheFourRightsToManagePlugins(): void
+    {
+        $names = array_column($this->seeder->getMainRights(), 'name');
+
+        foreach ([
+            PermissionType::PLUGIN_INSTALL,
+            PermissionType::PLUGIN_ACTIVATE,
+            PermissionType::PLUGIN_UNINSTALL,
+            PermissionType::PLUGIN_SETTINGS,
+        ] as $right) {
+            $this->assertContains($right->value, $names);
+        }
+        $this->assertSame(array_unique($names), $names, 'A right is listed twice.');
     }
 
     public function testGetMainRightsHasCorrectStructure(): void

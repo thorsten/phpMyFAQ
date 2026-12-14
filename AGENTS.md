@@ -270,8 +270,10 @@ with the code.
   events), never both. Plugin translation keys are `plugin.<slug>.<key>`. Example plugins escape
   every value they render (`htmlspecialchars(..., ENT_QUOTES | ENT_HTML5, 'UTF-8')`): listener
   output is printed raw.
-- State changes of a plugin go through `PluginLifecycleManager`; plugin management routes carry
-  `#[SuperAdmin]`.
+- State changes of a plugin go through `PluginLifecycleManager`. Each plugin management route carries
+  the right `PluginTransition::permission()` names (`PLUGIN_INSTALL`, `PLUGIN_ACTIVATE`,
+  `PLUGIN_UNINSTALL`) or `PLUGIN_SETTINGS`; the update grants these rights to nobody but the user
+  with the id 1 named `admin`, because a holder decides which plugin code runs.
 - A service dispatches a domain event (`phpMyFAQ\Event\…`, catalogue in `docs/events.md`) through
   `$configuration->getDomainEventDispatcher()` after the last statement of its write succeeded;
   controllers and repositories never dispatch. A new or changed event needs its section in

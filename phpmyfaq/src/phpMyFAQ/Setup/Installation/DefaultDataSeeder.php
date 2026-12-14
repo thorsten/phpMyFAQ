@@ -475,6 +475,16 @@ class DefaultDataSeeder
             ['name' => PermissionType::FAQ_TEMPLATE_ADD->value, 'description' => 'Right to add FAQ templates'],
             ['name' => PermissionType::FAQ_TEMPLATE_EDIT->value, 'description' => 'Right to edit FAQ templates'],
             ['name' => PermissionType::FAQ_TEMPLATE_DELETE->value, 'description' => 'Right to delete FAQ templates'],
+            ['name' => PermissionType::PLUGIN_INSTALL->value, 'description' => 'Right to install and update plugins'],
+            [
+                'name' => PermissionType::PLUGIN_ACTIVATE->value,
+                'description' => 'Right to activate and deactivate plugins',
+            ],
+            ['name' => PermissionType::PLUGIN_UNINSTALL->value, 'description' => 'Right to uninstall plugins'],
+            [
+                'name' => PermissionType::PLUGIN_SETTINGS->value,
+                'description' => 'Right to change the settings of plugins',
+            ],
         ];
     }
 

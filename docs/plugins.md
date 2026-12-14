@@ -9,7 +9,24 @@ phpMyFAQ 4.0 to 4.2 are not loaded any more; section 14.11 shows how to migrate 
 
 ## 14.1 Installing and managing plugins
 
-Only a super admin can manage plugins.
+Managing plugins needs one of four rights. A super admin holds all of them; grant them to other
+users and groups like every other right:
+
+| Right                              | Allows                                                         |
+| ---------------------------------- | -------------------------------------------------------------- |
+| Install and update plugins         | **Install** and **Update**                                     |
+| Activate and deactivate plugins    | **Activate** and **Deactivate**                                |
+| Uninstall plugins                  | **Uninstall**: deletes the tables, settings and files          |
+| Change plugin settings             | the settings page of an active plugin                          |
+
+Any of the four opens the plugin page; it offers only what the user holds the right for. A new
+installation gives the rights to the first administrator. The update to 4.3 gives them to the user
+with the id 1 if that account is still called `admin`, and to nobody else.
+
+> **Warning:** a plugin is PHP code that runs with every right of phpMyFAQ. A user who may activate
+> or install plugins can run the code of every plugin that lies in the plugin directory, and so
+> reach every FAQ, every user record and the configuration. Grant these rights only to people you
+> would also make a super admin, see [Security model](#148-security-model).
 
 1. Copy the plugin directory into the `plugins` directory of the content directory
    (`content/plugins/` in a default installation), for example `content/plugins/ReadingTime/`.
@@ -723,7 +740,8 @@ default and the translation key of its label. A key starts with a letter and has
 digits, `.`, `_` and `-`. The types are `Text`, `Number` and `Toggle` (`true` or `false`).
 
 - The default is stored when the plugin is installed, or when an update adds the setting.
-- A super admin changes the value on the settings page of the plugin, linked on the plugin page.
+- A user with the right "Change plugin settings" changes the value on the settings page of the
+  plugin, linked on the plugin page.
   The page checks each value against its type.
 - Read the value with `$registrar->context()->setting('retentionDays')` and write it with
   `saveSetting()`. Fall back to your default when the value is `null` or invalid.
@@ -758,11 +776,16 @@ A plugin is trusted code. It runs with all rights of phpMyFAQ: it can read and c
 every file the web server may access and every setting. The checks of phpMyFAQ protect against
 tampering with a plugin after its installation, not against a malicious plugin.
 
-- **Super admins only.** The plugin page, the plugin settings pages and their API routes are
-  `#[SuperAdmin]` routes. Installing, activating, deactivating, updating and uninstalling a plugin
-  and changing its settings need a super admin. On the command line, whoever may run
-  `bin/console` may manage plugins. Every transition is logged (section 14.1.2); a change of
-  settings is not.
+- **Four rights, as powerful as a super admin.** The plugin page needs one of the rights
+  `plugin_install`, `plugin_activate`, `plugin_uninstall` and `plugin_settings`; each transition
+  and the settings need their own right (section 14.1). No right is implied by another. Whoever
+  may activate or install a plugin decides which PHP code of the plugin directory runs, so these
+  rights are as powerful as the super admin flag: a holder cannot bring code onto the server, but
+  can start every plugin that someone with access to the server copied there. The update gives
+  the rights only to the user with the id 1 named `admin`. Nobody can grant a right they do not
+  hold themselves. On the command line, whoever may run `bin/console` may manage plugins. Every
+  transition is logged with the user who started it (section 14.1.2); a change of settings is
+  not.
 - **Installation is a manual copy.** A plugin directory is copied into `content/plugins/` by someone
   with access to the server, then installed. From then on phpMyFAQ includes no PHP file of the
   plugin, renders no template of it and serves no asset of it unless the file is listed in `files`

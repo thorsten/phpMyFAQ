@@ -1076,7 +1076,9 @@ input field, you can define whether it is active and whether it is required, and
 
 ### 7.6.10 Plugins
 
-The "Plugins" page is shown to super admins only. It lists every plugin in the plugin directory with its name, version,
+The "Plugins" page is shown to users with one of the rights "Install and update plugins", "Activate and deactivate
+plugins", "Uninstall plugins" and "Change plugin settings"; each action needs its own right. These rights let a user
+run plugin code, so grant them as carefully as the super admin flag. The page lists every plugin in the plugin directory with its name, version,
 author, description and state, and offers the actions that fit the state: install, activate, deactivate, update and
 uninstall. A deactivated plugin shows the reason. An active plugin with settings links its settings page. The "Help"
 button explains the steps and where an active plugin shows up, see also

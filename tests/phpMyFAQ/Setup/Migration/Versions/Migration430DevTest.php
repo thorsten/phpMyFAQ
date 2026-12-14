@@ -9,6 +9,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Setup\Migration\MigrationInterface;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
+use phpMyFAQ\Setup\Migration\Operations\PermissionGrantOperation;
 use PHPUnit\Framework\TestCase;
 
 class Migration430DevTest extends TestCase
@@ -412,6 +413,7 @@ class Migration430DevTest extends TestCase
         $this->createCurrentContentGapTables();
         $this->createCurrentVisitsTable();
         $this->createRightTables();
+        $this->createAdministrator('admin');
 
         $recorder = new OperationRecorder($this->configuration);
         $this->migration->up($recorder);
@@ -430,7 +432,15 @@ class Migration430DevTest extends TestCase
             'SELECT r.name FROM faqright r JOIN faquser_right ur ON ur.right_id = r.right_id WHERE ur.user_id = 1 ORDER BY r.name',
         ));
         $this->assertSame(
-            ['add_faq_template', 'delete_faq_template', 'edit_faq_template'],
+            [
+                'add_faq_template',
+                'delete_faq_template',
+                'edit_faq_template',
+                'plugin_activate',
+                'plugin_install',
+                'plugin_settings',
+                'plugin_uninstall',
+            ],
             array_column($granted ?? [], 'name'),
         );
 
@@ -441,7 +451,68 @@ class Migration430DevTest extends TestCase
         foreach ($secondRun->getOperations() as $operation) {
             $this->assertTrue($operation->execute(), $operation->getDescription());
         }
-        $this->assertSame(3, $db->numRows($db->query('SELECT right_id FROM faqright')));
+        $this->assertSame(7, $db->numRows($db->query('SELECT right_id FROM faqright')));
+    }
+
+    public function testUpRecordsTheFourPluginRightsForUserOneWhileHeIsCalledAdmin(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createRightTables();
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $recorded = [];
+        foreach ($recorder->getOperations() as $operation) {
+            if ($operation instanceof PermissionGrantOperation && str_starts_with($operation->getPermissionName(), 'plugin_')) {
+                $recorded[$operation->getPermissionName()] = $operation->toArray();
+            }
+        }
+
+        $this->assertEqualsCanonicalizing(
+            ['plugin_install', 'plugin_activate', 'plugin_uninstall', 'plugin_settings'],
+            array_keys($recorded),
+        );
+        foreach ($recorded as $name => $operation) {
+            $this->assertSame(1, $operation['userId'], $name);
+            $this->assertSame('admin', $operation['requiredLogin'], $name);
+            $this->assertNotSame('', $operation['permissionDescription'], $name);
+        }
+    }
+
+    public function testUpGrantsThePluginRightsToUserOneOnlyWhileHeIsCalledAdmin(): void
+    {
+        $this->createCurrentQueueTables();
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentContentGapTables();
+        $this->createCurrentVisitsTable();
+        $this->createCurrentFaqTemplatesTable();
+        $this->createRightTables();
+        $this->createAdministrator('somebody-else');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+        foreach ($recorder->getOperations() as $operation) {
+            $this->assertTrue($operation->execute(), $operation->getDescription());
+        }
+
+        $db = $this->configuration->getDb();
+        $created = $db->fetchAll($db->query("SELECT name FROM faqright WHERE name LIKE 'plugin\\_%' ESCAPE '\\' ORDER BY name"));
+        $this->assertSame(
+            ['plugin_activate', 'plugin_install', 'plugin_settings', 'plugin_uninstall'],
+            array_column($created ?? [], 'name'),
+            'The rights exist, so that a super admin can hand them out.',
+        );
+        $this->assertSame(
+            0,
+            $db->numRows($db->query(
+                "SELECT ur.right_id FROM faquser_right ur JOIN faqright r ON r.right_id = ur.right_id WHERE r.name LIKE 'plugin\\_%' ESCAPE '\\'",
+            )),
+            'Nobody holds them: the account with the id 1 is not called admin.',
+        );
     }
 
     public function testUpDoesNotCountADayTwiceWhenAnEarlierRunStoppedBeforeTheSessionTableWasDropped(): void
@@ -675,6 +746,25 @@ class Migration430DevTest extends TestCase
         // A right is granted through the permission level of the installation.
         $db->query("INSERT INTO faqconfig (config_name, config_value) VALUES ('security.permLevel', 'basic')");
         $this->configuration->getAll();
+    }
+
+    /**
+     * The account with the id 1 as the installer creates it, under the given login: the migration
+     * reads its login before it grants a right that lets its holder run plugin code.
+     */
+    private function createAdministrator(string $login): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query('ALTER TABLE faquser ADD COLUMN login VARCHAR(128)');
+        $db->query('ALTER TABLE faquser ADD COLUMN account_status VARCHAR(50)');
+        $db->query('ALTER TABLE faquser ADD COLUMN is_superadmin INTEGER DEFAULT 0');
+        $db->query('ALTER TABLE faquser ADD COLUMN auth_source VARCHAR(100)');
+        $db->query('CREATE TABLE faquserdata (user_id INTEGER NOT NULL, last_modified VARCHAR(14), display_name VARCHAR(128), '
+        . 'email VARCHAR(128), is_visible INTEGER DEFAULT 0, twofactor_enabled INTEGER DEFAULT 0, secret VARCHAR(128))');
+        $db->query(sprintf(
+            "INSERT INTO faquser (user_id, login, account_status, is_superadmin, auth_source) VALUES (1, '%s', 'active', 1, 'local')",
+            $db->escape($login),
+        ));
     }
 
     private function createCurrentVisitsTable(): void

@@ -24,11 +24,16 @@ use phpMyFAQ\User;
 
 readonly class PermissionGrantOperation implements OperationInterface
 {
+    /**
+     * @param string|null $requiredLogin when set, the right is granted only if the user has this login;
+     *                                   otherwise the right is created and nobody receives it
+     */
     public function __construct(
         private Configuration $configuration,
         private string $permissionName,
         private string $permissionDescription,
         private int $userId = 1,
+        private ?string $requiredLogin = null,
     ) {
     }
 
@@ -77,6 +82,10 @@ readonly class PermissionGrantOperation implements OperationInterface
                 return false;
             }
 
+            if (!$this->receivesTheRight($user)) {
+                return true;
+            }
+
             return $user->perm->grantUserRight($this->userId, $rightId);
         } catch (\Exception) {
             return false;
@@ -91,6 +100,20 @@ readonly class PermissionGrantOperation implements OperationInterface
             'permissionName' => $this->permissionName,
             'permissionDescription' => $this->permissionDescription,
             'userId' => $this->userId,
+            'requiredLogin' => $this->requiredLogin,
         ];
+    }
+
+    /**
+     * The account with the id 1 is the administrator the installer created, unless somebody renamed
+     * or replaced it: a sensitive right goes to it only while it still carries the expected login.
+     */
+    private function receivesTheRight(User $user): bool
+    {
+        if ($this->requiredLogin === null) {
+            return true;
+        }
+
+        return $user->getUserById($this->userId, allowBlockedUsers: true) && $user->getLogin() === $this->requiredLogin;
     }
 }

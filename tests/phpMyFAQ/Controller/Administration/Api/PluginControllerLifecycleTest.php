@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\PluginFixtures;
 use phpMyFAQ\Plugin\PluginIntegrity;
@@ -15,6 +16,7 @@ use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Plugin\PluginRootPath;
 use phpMyFAQ\Plugin\PluginSettings;
 use phpMyFAQ\Plugin\PluginState;
+use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Plugin\SqliteDatabaseType;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -26,6 +28,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -118,7 +121,7 @@ final class PluginControllerLifecycleTest extends TestCase
         $this->assertTransition('activate', $manifest->name, Response::HTTP_OK);
         $before = $this->repository->find($manifest->name);
 
-        $response = $this->controller()->transition(
+        $response = $this->transition($this->controller(), 
             new Request([], [], [], [], [], [], json_encode([
                 'name' => $manifest->name,
                 'csrf' => 'forged',
@@ -135,7 +138,7 @@ final class PluginControllerLifecycleTest extends TestCase
      */
     private function assertTransition(string $transition, string $name, int $status): array
     {
-        $response = $this->controller()->transition(
+        $response = $this->transition($this->controller(), 
             new Request([], [], [], [], [], [], json_encode([
                 'name' => $name,
                 'csrf' => $this->validToken(),
@@ -148,6 +151,15 @@ final class PluginControllerLifecycleTest extends TestCase
         self::assertSame($status, $response->getStatusCode(), $transition . ': ' . json_encode($payload));
 
         return $payload;
+    }
+
+    private function transition(PluginController $controller, Request $request, string $transition): JsonResponse
+    {
+        return match (PluginTransition::from($transition)->permission()) {
+            PermissionType::PLUGIN_INSTALL => $controller->install($request, $transition),
+            PermissionType::PLUGIN_ACTIVATE => $controller->activate($request, $transition),
+            default => $controller->uninstall($request, $transition),
+        };
     }
 
     private function controller(): PluginController

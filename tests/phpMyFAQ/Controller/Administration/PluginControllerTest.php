@@ -10,6 +10,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\PluginCatalogue;
@@ -30,6 +31,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -227,6 +229,94 @@ final class PluginControllerTest extends TestCase
             'data-pmf-reload-hint="The state of this plugin changed. Reload the page to see what you can do with it now."',
             $content,
         );
+    }
+
+    /**
+     * The list offers a transition only to a user who holds the right the transition needs, and the
+     * settings link only with the right to change settings: each of the four rights opens its own
+     * controls and nothing else.
+     *
+     * @param list<PermissionType> $rights
+     * @param list<string> $offered the transitions that are shown, besides the ones that are hidden
+     *
+     * @throws \Exception
+     */
+    #[DataProvider('rightsProvider')]
+    public function testIndexOffersOnlyWhatTheUserHoldsTheRightFor(array $rights, array $offered, bool $settings): void
+    {
+        $content = $this->indexContentOfEveryStatus($rights);
+
+        $all = ['install', 'update', 'activate', 'deactivate', 'uninstall'];
+        foreach ($all as $transition) {
+            $button = 'data-pmf-transition="' . $transition . '"';
+            if (in_array($transition, $offered, true)) {
+                self::assertStringContainsString($button, $content, $transition);
+            } else {
+                self::assertStringNotContainsString($button, $content, $transition);
+            }
+        }
+
+        if ($settings) {
+            self::assertStringContainsString('href="./plugin-settings/Running"', $content);
+        } else {
+            self::assertStringNotContainsString('plugin-settings/', $content);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{list<PermissionType>, list<string>, bool}>
+     */
+    public static function rightsProvider(): iterable
+    {
+        yield 'every right' => [
+            [
+                PermissionType::PLUGIN_INSTALL,
+                PermissionType::PLUGIN_ACTIVATE,
+                PermissionType::PLUGIN_UNINSTALL,
+                PermissionType::PLUGIN_SETTINGS,
+            ],
+            ['install', 'update', 'activate', 'deactivate', 'uninstall'],
+            true,
+        ];
+        yield 'install only' => [[PermissionType::PLUGIN_INSTALL], ['install', 'update'], false];
+        yield 'activate only' => [[PermissionType::PLUGIN_ACTIVATE], ['activate', 'deactivate'], false];
+        yield 'uninstall only' => [[PermissionType::PLUGIN_UNINSTALL], ['uninstall'], false];
+        yield 'settings only' => [[PermissionType::PLUGIN_SETTINGS], [], true];
+        yield 'no plugin right' => [[PermissionType::CONFIGURATION_EDIT], [], false];
+    }
+
+    /**
+     * A list with a plugin in every status that offers a button: Fresh (install), Running (deactivate,
+     * settings), Stopped (activate, uninstall), Newer (update).
+     *
+     * @param list<PermissionType> $rights
+     *
+     * @throws \Exception
+     */
+    private function indexContentOfEveryStatus(array $rights): string
+    {
+        $repository = new PluginRepository($this->configuration);
+
+        $this->writePlugin('Fresh');
+        $this->writePlugin('Running', ['capabilities' => ['settings']]);
+        $this->writePlugin('Stopped');
+        $this->writePlugin('Newer', ['version' => '1.1.0']);
+
+        foreach (['Running', 'Stopped', 'Newer'] as $name) {
+            $repository->add($name, '1.0.0', str_repeat('a', 64));
+        }
+
+        $repository->changeState('Running', PluginState::Active);
+        $repository->changeState('Stopped', PluginState::Deactivated, 'Requires phpMyFAQ >=9.0');
+
+        $controller = $this->controller(
+            $this->pluginRoot,
+            $repository,
+            ['Running' => $this->readingTimeRegistrations()],
+            rights: $rights,
+        );
+
+        return $this->indexContent($controller);
     }
 
     /**
@@ -454,12 +544,14 @@ final class PluginControllerTest extends TestCase
     /**
      * @param array<string, PluginRegistrations> $registrations what the loaded plugins registered
      * @param array<string, string> $skipped active plugins that were not loaded, with the reason
+     * @param list<PermissionType>|null $rights the rights the user holds; null: every right
      */
     private function controller(
         string $pluginRoot,
         PluginRepository $repository,
         array $registrations = [],
         array $skipped = [],
+        ?array $rights = null,
     ): PluginController {
         $pluginManager = $this->createStub(PluginManager::class);
         $pluginManager->method('registrations')->willReturn($registrations);
@@ -471,7 +563,7 @@ final class PluginControllerTest extends TestCase
             new PluginSettings($this->configuration),
             rootPath: new PluginRootPath($pluginRoot),
         );
-        $controller->setContainer($this->createControllerContainer());
+        $controller->setContainer($this->createControllerContainer($rights));
 
         return $controller;
     }
@@ -508,10 +600,20 @@ final class PluginControllerTest extends TestCase
         );
     }
 
-    private function createControllerContainer(): ContainerInterface
+    /**
+     * @param list<PermissionType>|null $rights the rights the user holds; null: every right
+     */
+    private function createControllerContainer(?array $rights = null): ContainerInterface
     {
+        $held = $rights === null ? null : array_map(static fn(PermissionType $right): string => $right->value, $rights);
         $permission = $this->createMock(PermissionInterface::class);
-        $permission->method('hasPermission')->willReturn(true);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(static fn(int $userId, string $right): bool => $held === null || in_array(
+                $right,
+                $held,
+                true,
+            ));
 
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;

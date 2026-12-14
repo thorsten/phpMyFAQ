@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Controller\Administration\PluginController as PluginPageController;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Plugin\InstalledPlugin;
 use phpMyFAQ\Plugin\LifecycleStep;
 use phpMyFAQ\Plugin\PluginLifecycleActions;
@@ -35,7 +36,7 @@ use phpMyFAQ\Plugin\PluginSettingType;
 use phpMyFAQ\Plugin\PluginTransition;
 use phpMyFAQ\Plugin\Refusal;
 use phpMyFAQ\Plugin\RefusalAftermath;
-use phpMyFAQ\Security\Attribute\SuperAdmin;
+use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use stdClass;
@@ -72,16 +73,57 @@ final class PluginController extends AbstractAdministrationApiController
     }
 
     /**
+     * The three routes share the URL plugin/{transition} and differ in the transitions they accept:
+     * each right of PluginTransition::permission() has its route, so the access attribute decides.
+     *
      * @throws \Exception
      */
     #[Route(
         path: 'plugin/{transition}',
-        name: 'admin.api.plugin.transition',
-        requirements: ['transition' => 'install|activate|deactivate|update|uninstall'],
+        name: 'admin.api.plugin.install',
+        requirements: ['transition' => 'install|update'],
         methods: ['POST'],
     )]
-    #[SuperAdmin]
-    public function transition(Request $request, string $transition): JsonResponse
+    #[IsGranted(PermissionType::PLUGIN_INSTALL)]
+    public function install(Request $request, string $transition): JsonResponse
+    {
+        return $this->transition($request, $transition);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[Route(
+        path: 'plugin/{transition}',
+        name: 'admin.api.plugin.activate',
+        requirements: ['transition' => 'activate|deactivate'],
+        methods: ['POST'],
+    )]
+    #[IsGranted(PermissionType::PLUGIN_ACTIVATE)]
+    public function activate(Request $request, string $transition): JsonResponse
+    {
+        return $this->transition($request, $transition);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[Route(
+        path: 'plugin/{transition}',
+        name: 'admin.api.plugin.uninstall',
+        requirements: ['transition' => 'uninstall'],
+        methods: ['POST'],
+    )]
+    #[IsGranted(PermissionType::PLUGIN_UNINSTALL)]
+    public function uninstall(Request $request, string $transition): JsonResponse
+    {
+        return $this->transition($request, $transition);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function transition(Request $request, string $transition): JsonResponse
     {
         $data = $this->decodeJsonObject($request) ?? new stdClass();
 
@@ -104,7 +146,7 @@ final class PluginController extends AbstractAdministrationApiController
      * @throws \Exception
      */
     #[Route(path: 'plugin/settings', name: 'admin.api.plugin.settings', methods: ['POST'])]
-    #[SuperAdmin]
+    #[IsGranted(PermissionType::PLUGIN_SETTINGS)]
     public function saveSettings(Request $request): JsonResponse
     {
         $data = $this->decodeJsonObject($request) ?? new stdClass();
