@@ -86,5 +86,5 @@
       "pre-push": "composer lint && composer validate && composer test && pnpm pretty-quick --staged && pnpm test"
     }
   },
-  "packageManager": "pnpm@8.15.5"
+  "packageManager": "pnpm@8.15.9"
 }
