@@ -57,6 +57,35 @@ class CurrentUserTest extends TestCase
         $this->assertFalse($this->currentUser->isLoggedIn());
     }
 
+    public function testIsBlockedByLoginOnlyModeForGuestsWhenEnabled(): void
+    {
+        $this->configuration->set('security.enableLoginOnly', 'true');
+
+        try {
+            $currentUser = new CurrentUser(new Configuration($this->configuration->getDb()));
+
+            $currentUser->setLoggedIn(false);
+            $this->assertTrue($currentUser->isBlockedByLoginOnlyMode());
+
+            $currentUser->setLoggedIn(true);
+            $this->assertFalse($currentUser->isBlockedByLoginOnlyMode());
+        } finally {
+            $this->configuration->set('security.enableLoginOnly', 'false');
+        }
+    }
+
+    public function testIsNotBlockedByLoginOnlyModeWhenDisabled(): void
+    {
+        $this->configuration->set('security.enableLoginOnly', 'false');
+        $currentUser = new CurrentUser(new Configuration($this->configuration->getDb()));
+
+        $currentUser->setLoggedIn(false);
+        $this->assertFalse($currentUser->isBlockedByLoginOnlyMode());
+
+        $currentUser->setLoggedIn(true);
+        $this->assertFalse($currentUser->isBlockedByLoginOnlyMode());
+    }
+
     public function testSessionIsTimedOutReturnsFalseWhenNotTimedOut(): void
     {
         $this->currentUser->setSessionTimeout(3600); // 1 hour

@@ -100,6 +100,14 @@ Strings::init($faqLangCode);
 // authenticate with session information
 $user = $container->get('phpmyfaq.user.current_user');
 
+// This script is reachable directly, so it has to enforce the "Complete secured FAQ"
+// mode itself, exactly as index.php and AbstractController::isSecured() do.
+if ($user->isBlockedByLoginOnlyMode()) {
+    $response = new Response('', Response::HTTP_UNAUTHORIZED);
+    $response->send();
+    exit();
+}
+
 // Get current user and group id - default: -1
 [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($user);
 
