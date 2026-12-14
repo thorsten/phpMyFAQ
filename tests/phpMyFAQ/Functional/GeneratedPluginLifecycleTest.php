@@ -12,6 +12,7 @@ use phpMyFAQ\Plugin\PluginLifecycleManager;
 use phpMyFAQ\Plugin\PluginLoader;
 use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Plugin\PluginState;
+use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -39,6 +40,7 @@ final class GeneratedPluginLifecycleTest extends ControllerWebTestCase
     {
         new Filesystem()->remove(PMF_CONTENT_DIR . '/plugins/' . self::PLUGIN);
         PluginLoader::reset();
+        Translation::resetInstance();
 
         parent::tearDown();
     }
@@ -63,6 +65,12 @@ final class GeneratedPluginLifecycleTest extends ControllerWebTestCase
         self::assertDone($lifecycle->activate(self::PLUGIN));
         self::assertSame(PluginState::Active, new PluginRepository($configuration)->find(self::PLUGIN)?->state);
 
+        // As a request does: the translations are ready, then the plugin manager registers the plugin's keys
+        Translation::resetInstance();
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage('en')
+            ->setCurrentLanguage('en');
         $configuration->setPluginManager();
         $manager = $configuration->getPluginManager();
         self::assertSame('Hello, World!', $manager->triggerEvent('generated-probe.example', 'World'));

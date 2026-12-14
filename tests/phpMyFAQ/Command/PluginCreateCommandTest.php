@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Command;
 
 use phpMyFAQ\Plugin\PluginCapability;
+use phpMyFAQ\Core\Error;
 use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginFileHashes;
 use phpMyFAQ\Plugin\PluginIntegrity;
@@ -14,6 +15,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -461,6 +464,90 @@ final class PluginCreateCommandTest extends TestCase
         $this->assertSame($handler, $current);
     }
 
+    /** @return array<string, array{bool}> */
+    public static function errorHandlers(): array
+    {
+        return ['without the error handler of phpMyFAQ' => [false], 'with the error handler of phpMyFAQ' => [true]];
+    }
+
+    #[DataProvider('errorHandlers')]
+    public function testAPluginDirectoryThatCannotBeReadEndsAsFailureAndWritesNothing(bool $withErrorHandler): void
+    {
+        $this->skipAsRoot();
+        $unreadable = $this->pluginDirectory . '/unreadable';
+        mkdir($unreadable, 0o300);
+
+        try {
+            [$exitCode, $output] = $this->createWith($withErrorHandler, 'FaqBadges', ['--dir' => $unreadable]);
+        } finally {
+            chmod($unreadable, 0o755);
+        }
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('The plugin directory "' . realpath($unreadable) . '" cannot be read.', $output);
+        $this->assertSame([], array_values(array_diff(scandir($unreadable), ['.', '..'])));
+    }
+
+    #[DataProvider('errorHandlers')]
+    public function testAnInstalledPluginRootThatCannotBeReadEndsAsFailureAndWritesNothing(bool $withErrorHandler): void
+    {
+        $this->skipAsRoot();
+        $installed = PMF_CONTENT_DIR . '/plugins';
+        chmod($installed, 0o300);
+
+        try {
+            [$exitCode, $output] = $this->createWith($withErrorHandler, 'FaqBadges');
+        } finally {
+            chmod($installed, 0o755);
+        }
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('cannot be read.', $output);
+        $this->assertSame([], array_values(array_diff(scandir($this->pluginDirectory), ['.', '..'])));
+    }
+
+    /** A fresh checkout has no plugin root of the installation yet: nothing there can collide. */
+    public function testAMissingInstalledPluginRootIsNoError(): void
+    {
+        $installed = PMF_CONTENT_DIR . '/plugins';
+        $moved = $installed . '-moved';
+        rename($installed, $moved);
+
+        try {
+            [$exitCode, $output] = $this->create('FaqBadges');
+        } finally {
+            rename($moved, $installed);
+        }
+
+        $this->assertSame(Command::SUCCESS, $exitCode, $output);
+    }
+
+    public function testMkdirReportsTheReasonAndAnExistingEntryAsAlreadyExisting(): void
+    {
+        $mkdir = new ReflectionMethod(PluginCreateCommand::class, 'createDirectory');
+        $command = new PluginCreateCommand(new Filesystem());
+        file_put_contents($this->pluginDirectory . '/file', 'x');
+
+        $this->assertMessage('already exists', fn() => $mkdir->invoke($command, $this->pluginDirectory));
+        $this->assertMessage('already exists', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/file'));
+        $this->assertMessage('Not a directory', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/file/x'));
+        $this->assertMessage('No such file or directory', fn() => $mkdir->invoke($command, $this->pluginDirectory . '/a/b'));
+    }
+
+    public function testTheGeneratedTranslationAndTheFallbackDiffer(): void
+    {
+        $this->create('FaqBadges');
+
+        $this->assertStringContainsString(
+            "'Hello'",
+            (string) file_get_contents($this->pluginDirectory . '/FaqBadges/translations/language_en.php'),
+        );
+        $this->assertStringNotContainsString(
+            "'Hello'",
+            (string) file_get_contents($this->pluginDirectory . '/FaqBadges/FaqBadgesSubscriber.php'),
+        );
+    }
+
     public function testTheSkeletonRefusesAnInvalidName(): void
     {
         $this->expectException(PluginException::class);
@@ -499,6 +586,41 @@ final class PluginCreateCommandTest extends TestCase
 
         $this->assertSame(0, $status, $lines);
         $this->assertMatchesRegularExpression('/OK \(\d+ tests?, \d+ assertions?\)/', $lines);
+    }
+
+    private function skipAsRoot(): void
+    {
+        if (posix_geteuid() === 0) {
+            $this->markTestSkipped('root reads every directory.');
+        }
+    }
+
+    private function assertMessage(string $expected, callable $call): void
+    {
+        try {
+            $call();
+            $this->fail('A RuntimeException was expected.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertStringContainsString($expected, $runtimeException->getMessage());
+        }
+    }
+
+    /**
+     * @param array<string, string> $options
+     * @return array{int, string}
+     */
+    private function createWith(bool $errorHandler, string $name, array $options = []): array
+    {
+        if (!$errorHandler) {
+            return $this->create($name, $options);
+        }
+
+        set_error_handler(Error::errorHandler(...));
+        try {
+            return $this->create($name, $options);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     /** @param list<string> $command */

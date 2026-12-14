@@ -100,7 +100,14 @@ final class PluginCreateCommand extends Command
             return Command::FAILURE;
         }
 
-        $existing = $this->existingEntry($skeleton->name, $pluginDirectory);
+        try {
+            $existing = $this->existingEntry($skeleton->name, $pluginDirectory);
+        } catch (RuntimeException $runtimeException) {
+            $symfonyStyle->error($runtimeException->getMessage());
+
+            return Command::FAILURE;
+        }
+
         if ($existing !== null) {
             $symfonyStyle->error(sprintf('"%s" already exists. Choose another name or remove it first.', $existing));
 
@@ -159,8 +166,7 @@ final class PluginCreateCommand extends Command
         }
 
         foreach ($directories as $directory) {
-            $entries = scandir($directory);
-            foreach ($entries === false ? [] : $entries as $entry) {
+            foreach ($this->entriesOf($directory) as $entry) {
                 if (strcasecmp($entry, $name) === 0) {
                     return $directory . '/' . $entry;
                 }
@@ -168,6 +174,30 @@ final class PluginCreateCommand extends Command
         }
 
         return null;
+    }
+
+    /**
+     * A collision check that cannot read the directory would pass silently, so it is a failure.
+     * scandir() either returns false or, under the error handler of phpMyFAQ, throws.
+     *
+     * @return list<string>
+     * @throws RuntimeException
+     */
+    private function entriesOf(string $directory): array
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            $entries = scandir($directory);
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($entries === false) {
+            throw new RuntimeException(sprintf('The plugin directory "%s" cannot be read.', $directory));
+        }
+
+        return $entries;
     }
 
     /**
@@ -201,7 +231,12 @@ final class PluginCreateCommand extends Command
      */
     private function createDirectory(string $directory): void
     {
-        set_error_handler(static fn(): bool => true);
+        $reason = '';
+        set_error_handler(static function (int $level, string $message) use (&$reason): bool {
+            $reason = $message;
+
+            return true;
+        });
 
         try {
             $created = mkdir($directory, permissions: 0o755);
@@ -209,9 +244,15 @@ final class PluginCreateCommand extends Command
             restore_error_handler();
         }
 
-        if (!$created) {
-            throw new RuntimeException(sprintf('The directory "%s" cannot be created.', $directory));
+        if ($created) {
+            return;
         }
+
+        if (file_exists($directory) || is_link($directory)) {
+            throw new RuntimeException(sprintf('"%s" already exists.', $directory));
+        }
+
+        throw new RuntimeException(sprintf('The directory "%s" cannot be created: %s', $directory, $reason));
     }
 
     /**

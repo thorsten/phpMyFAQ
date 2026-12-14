@@ -179,10 +179,11 @@ final readonly class PluginSkeleton
 
                 $greeting = Translation::getString(self::GREETING);
 
+                // A key without translation shows as the key itself, so a missing text is easy to spot
                 // The output of a listener is printed raw: escape everything the plugin did not write itself
                 $event->setOutput(sprintf(
                     '%s, %s!',
-                    self::escape($greeting !== '' ? $greeting : 'Hello'),
+                    self::escape($greeting !== '' ? $greeting : self::GREETING),
                     self::escape((string) $data),
                 ));
             }
@@ -205,6 +206,10 @@ final readonly class PluginSkeleton
         use phpMyFAQ\Plugin\Testing\PluginTestCase;
         use PHPUnit\Framework\Attributes\CoversNothing;
 
+        /**
+         * PluginTestCase does not load translations: these tests see the fallback, which is the
+         * translation key. The translation file is covered by the lifecycle of the installed plugin.
+         */
         #[CoversNothing]
         final class __NAME__PluginTest extends PluginTestCase
         {
@@ -220,13 +225,13 @@ final readonly class PluginSkeleton
 
             public function testTheExampleTemplatePointGreets(): void
             {
-                $this->assertSame('Hello, World!', $this->triggerTemplatePoint('__SLUG__.example', 'World'));
+                $this->assertSame('plugin.__SLUG__.greeting, World!', $this->triggerTemplatePoint('__SLUG__.example', 'World'));
             }
 
             public function testMarkupInTheDataIsEscaped(): void
             {
                 $this->assertSame(
-                    'Hello, &lt;b&gt;&quot;x&quot;&lt;/b&gt;!',
+                    'plugin.__SLUG__.greeting, &lt;b&gt;&quot;x&quot;&lt;/b&gt;!',
                     $this->triggerTemplatePoint('__SLUG__.example', '<b>"x"</b>'),
                 );
             }
