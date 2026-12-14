@@ -272,7 +272,7 @@ readonly class CustomPage
         $stored = $this->repository->getById($page->getId(), $page->getLanguage());
         $updated = $this->repository->update($page);
         if ($updated && $stored !== null && ($stored->page_type ?? 'page') !== $page->getPageType()->value) {
-            $this->repository->changeType($page->getId(), $page->getPageType());
+            $updated = $this->repository->changeType($page->getId(), $page->getPageType());
         }
 
         new CustomPageEvents($this->configuration)->updated($updated, $page);

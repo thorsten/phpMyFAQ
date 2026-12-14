@@ -462,6 +462,18 @@ class CustomPageTest extends TestCase
         $this->assertTrue($this->customPage->update($this->changedPage(PageType::News)));
     }
 
+    public function testUpdateFailsAndAnnouncesNothingWhenTheTypeChangeFails(): void
+    {
+        $events = new \phpMyFAQ\Event\EventRecorder();
+        $events->attachTo($this->configuration);
+        $this->mockRepository->method('getById')->willReturn($this->newsRow('page'));
+        $this->mockRepository->method('update')->willReturn(true);
+        $this->mockRepository->expects($this->once())->method('changeType')->willReturn(false);
+
+        $this->assertFalse($this->customPage->update($this->changedPage(PageType::News)));
+        $this->assertSame([], $events->all());
+    }
+
     public function testUpdateKeepsTheTypeWhenItIsTheSame(): void
     {
         $this->mockRepository->method('getById')->willReturn($this->newsRow('news'));
