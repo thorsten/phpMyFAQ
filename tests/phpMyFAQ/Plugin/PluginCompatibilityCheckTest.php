@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(PluginCompatibilityCheck::class)]
@@ -257,6 +258,72 @@ final class PluginCompatibilityCheckTest extends TestCase
         }
 
         $this->assertStringContainsString('no logger', (string) file_get_contents($this->pluginRoot . '/php-errors.log'));
+    }
+
+    public function testAPluginTheLoadTimeCheckDeactivatedForTheNewVersionIsReportedToo(): void
+    {
+        $outdated = $this->writePlugin($this->uniquePluginName('Outdated'), ['phpmyfaq' => '<5.0']);
+        $this->record($outdated, PluginState::Active);
+
+        // The first request of the new code loads the plugins before the update step runs
+        new PluginManager(
+            $this->configuration,
+            $this->pluginRoot,
+            '5.0.0',
+            new EventDispatcher(),
+            new PluginPresenceCheck(),
+        )->registrations();
+        $this->assertSame(PluginState::Deactivated, $this->repository->find($outdated->name)?->state);
+
+        $this->assertSame([$outdated->name], $this->check()->deactivateIncompatible('5.0.0'));
+    }
+
+    public function testAPluginTheCheckDeactivatedIsReportedAgainAfterTheLoadTimeCheckRan(): void
+    {
+        $outdated = $this->writePlugin($this->uniquePluginName('Outdated'), ['phpmyfaq' => '<5.0']);
+        $this->record($outdated, PluginState::Active);
+
+        $this->assertSame([$outdated->name], $this->check()->deactivateIncompatible('5.0.0'));
+        new PluginManager(
+            $this->configuration,
+            $this->pluginRoot,
+            '5.0.0',
+            new EventDispatcher(),
+            new PluginPresenceCheck(),
+        )->registrations();
+
+        $this->assertSame([$outdated->name], $this->check()->deactivateIncompatible('5.0.0'));
+    }
+
+    public function testBothListsAreMergedAndSortedByName(): void
+    {
+        $early = $this->writePlugin('Zulu' . $this->uniquePluginName('Early'), ['phpmyfaq' => '<5.0']);
+        $late = $this->writePlugin('Alpha' . $this->uniquePluginName('Late'), ['phpmyfaq' => '<5.0']);
+        $this->record($early, PluginState::Active);
+        $this->repository->changeState(
+            $early->name,
+            PluginState::Deactivated,
+            IncompatibilityReason::of($early, '5.0.0'),
+        );
+        $this->record($late, PluginState::Active);
+
+        $this->assertSame([$late->name, $early->name], $this->check()->deactivateIncompatible('5.0.0'));
+    }
+
+    public function testAPluginDeactivatedForAnotherVersionOrReasonIsNotReported(): void
+    {
+        $older = $this->writePlugin($this->uniquePluginName('Older'), ['phpmyfaq' => '<4.3']);
+        $failing = $this->writePlugin($this->uniquePluginName('Failing'), ['phpmyfaq' => '<5.0']);
+        $this->record($older, PluginState::Active);
+        $this->repository->changeState($older->name, PluginState::Deactivated, IncompatibilityReason::of($older, '4.3.0'));
+        $this->record($failing, PluginState::Active);
+        $this->repository->changeState(
+            $failing->name,
+            PluginState::Deactivated,
+            'Failed to load 3 times in a row: Requires phpMyFAQ <5.0; this installation runs 5.0.0.',
+        );
+
+        $this->assertSame([], $this->check()->deactivateIncompatible('5.0.0'));
     }
 
     public function testTheUpdateStepReturnsTheDeactivatedPlugins(): void

@@ -73,16 +73,17 @@ final readonly class PluginCompatibilityCheck
     }
 
     /**
-     * @return list<string> the names of the plugins that were deactivated
+     * The first request of the new code may have loaded the plugins before this step ran; its check
+     * switched an incompatible plugin off already, with the same reason. Both are reported.
+     *
+     * @return list<string> the names of the plugins deactivated because they do not support this
+     *     version, sorted by name
      */
     public function deactivateIncompatible(string $phpMyFaqVersion): array
     {
-        $deactivated = [];
         foreach ($this->repository->active() as $installed) {
             try {
-                if ($this->deactivateIfIncompatible($installed->name, $phpMyFaqVersion)) {
-                    $deactivated[] = $installed->name;
-                }
+                $this->deactivateIfIncompatible($installed->name, $phpMyFaqVersion);
             } catch (Throwable $throwable) {
                 $this->logger->warning('A plugin could not be checked for the new phpMyFAQ version.', [
                     'plugin' => $installed->name,
@@ -91,36 +92,59 @@ final readonly class PluginCompatibilityCheck
             }
         }
 
-        return $deactivated;
+        return $this->deactivatedFor($phpMyFaqVersion);
     }
 
     /**
-     * @return bool true when the plugin was switched off
+     * @return list<string>
      */
-    private function deactivateIfIncompatible(string $name, string $phpMyFaqVersion): bool
+    private function deactivatedFor(string $phpMyFaqVersion): array
+    {
+        try {
+            $installedPlugins = $this->repository->all();
+        } catch (PluginRegistryUnreadable $pluginRegistryUnreadable) {
+            $this->logger->warning('The deactivated plugins could not be listed.', [
+                'error' => $pluginRegistryUnreadable->getMessage(),
+            ]);
+
+            return [];
+        }
+
+        $names = [];
+        foreach ($installedPlugins as $installed) {
+            if (
+                $installed->state !== PluginState::Deactivated
+                || !IncompatibilityReason::isFor($installed->deactivationReason, $phpMyFaqVersion)
+            ) {
+                continue;
+            }
+
+            $names[] = $installed->name;
+        }
+
+        sort($names, SORT_STRING);
+
+        return $names;
+    }
+
+    private function deactivateIfIncompatible(string $name, string $phpMyFaqVersion): void
     {
         $manifest = $this->manifestOf($name);
         if ($manifest->supports($phpMyFaqVersion)) {
-            return false;
+            return;
         }
 
-        $reason = sprintf(
-            'Requires phpMyFAQ %s; this installation runs %s.',
-            $manifest->phpMyFaqRange,
-            $phpMyFaqVersion,
-        );
+        $reason = IncompatibilityReason::of($manifest, $phpMyFaqVersion);
         if (!$this->repository->changeState($name, PluginState::Deactivated, $reason)) {
             $this->logger->error('An incompatible plugin could not be deactivated.', [
                 'plugin' => $name,
                 'reason' => $reason,
             ]);
 
-            return false;
+            return;
         }
 
         $this->logger->warning('An incompatible plugin was deactivated.', ['plugin' => $name, 'reason' => $reason]);
-
-        return true;
     }
 
     /**

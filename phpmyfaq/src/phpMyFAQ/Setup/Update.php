@@ -508,7 +508,8 @@ class Update extends AbstractSetup
     }
 
     /**
-     * The plugins the last applyUpdates() deactivated because they do not support the new version.
+     * The plugins deactivated because they do not support the new version: by the last applyUpdates()
+     * or, before it ran, by the check of the plugin manager in the first request of the new code.
      *
      * @return list<string>
      */

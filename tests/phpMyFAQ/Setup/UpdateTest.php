@@ -218,6 +218,33 @@ class UpdateTest extends TestCase
         $this->assertSame([PluginState::Deactivated->value], array_values(array_unique($states)));
     }
 
+    public function testApplyUpdatesAlsoReportsAPluginThatTheFirstRequestOfTheNewCodeDeactivated(): void
+    {
+        $pluginDirectory = $this->writePluginDirectory(['Outdated' => '<4.0']);
+
+        $configuration = new Configuration($this->dbHandle);
+        $repository = new PluginRepository($configuration);
+        $this->assertTrue($repository->add('Outdated', '1.0.0', str_repeat('a', 64)));
+        // What the check of the plugin manager stores when a request loads the plugins before the update ran
+        $repository->changeState(
+            'Outdated',
+            PluginState::Deactivated,
+            sprintf('Requires phpMyFAQ <4.0; this installation runs %s.', System::getVersion()),
+        );
+
+        $update = new Update(new System(), $configuration);
+        $update->version = '4.2.0-RC.1';
+        $update->pluginDirectory = $pluginDirectory;
+
+        try {
+            $this->assertTrue($update->applyUpdates());
+        } finally {
+            new Filesystem()->remove($pluginDirectory);
+        }
+
+        $this->assertSame(['Outdated'], $update->getDeactivatedPlugins());
+    }
+
     public function testApplyUpdatesSucceedsWhenAPluginDirectoryIsUnreadable(): void
     {
         $configuration = new Configuration($this->dbHandle);

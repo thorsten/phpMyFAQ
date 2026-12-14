@@ -101,8 +101,11 @@ A plugin that another installed plugin names in its `requires` cannot be deactiv
 uninstalled. Deactivate and uninstall the other plugin first.
 
 When you update phpMyFAQ, every active plugin that does not support the new version is deactivated
-with a reason instead of breaking the installation. The update names these plugins. Install a
-compatible version of the plugin and activate it again.
+with a reason instead of breaking the installation. Often the first request of the new code
+switches it off, before the database update runs; the update itself catches the rest. Either way,
+the database update names every plugin deactivated because it does not support the new version: as
+a warning on the update page and on the console of `phpmyfaq:update`. Install a compatible version
+of the plugin and activate it again.
 
 ### 14.1.4 Web server configuration
 

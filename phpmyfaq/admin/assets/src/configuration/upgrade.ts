@@ -32,6 +32,8 @@ interface StreamMessage {
   success?: string;
   error?: string;
   message?: string;
+  warning?: string;
+  deactivatedPlugins?: string[];
 }
 
 /**
@@ -45,19 +47,23 @@ interface StreamMessage {
  *
  * @param response - The fetch Response object with a readable stream
  * @param progressBarId - The ID of the progress bar element
- * @returns Promise that resolves on success and rejects on failure
+ * @returns Promise that resolves with the terminal line on success (null when nothing could be read)
+ *   and rejects on failure
  */
-export const handleStreamingProgress = async (response: Response, progressBarId: string): Promise<void> => {
+export const handleStreamingProgress = async (
+  response: Response,
+  progressBarId: string
+): Promise<StreamMessage | null> => {
   const progressBar = document.getElementById(progressBarId);
 
   if (!progressBar) {
     console.error(`Progress bar element with id "${progressBarId}" not found`);
-    return;
+    return null;
   }
 
   if (!response.body) {
     console.error('Response body is null, cannot stream progress');
-    return;
+    return null;
   }
 
   const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
@@ -119,6 +125,23 @@ export const handleStreamingProgress = async (response: Response, progressBarId:
   bar.innerText = '100%';
   bar.classList.remove('progress-bar-animated', 'bg-primary');
   bar.classList.add('bg-success');
+
+  return state.terminal;
+};
+
+/**
+ * Shows a non-fatal warning of the database update, e.g. the plugins it deactivated, as text.
+ */
+const showUpdateWarning = (card: HTMLElement | null, warning: string | undefined): void => {
+  if (!card || !warning) {
+    return;
+  }
+
+  const alert = document.createElement('div');
+  alert.className = 'alert alert-warning mt-3 mb-0';
+  alert.setAttribute('role', 'alert');
+  alert.textContent = warning;
+  (card.querySelector('.card-body') ?? card).appendChild(alert);
 };
 
 export const handleCheckForUpdates = (): void => {
@@ -388,11 +411,12 @@ const updateDatabase = async (csrfToken: string): Promise<void> => {
 
   try {
     const response = await startDatabaseUpdate(csrfToken);
-    await handleStreamingProgress(response, 'result-update-database');
+    const terminal = await handleStreamingProgress(response, 'result-update-database');
 
     if (card) {
       card.classList.add('text-bg-success');
     }
+    showUpdateWarning(card, terminal?.warning);
   } catch (error) {
     console.error('Error during database update:', error);
     const progressBar = document.getElementById('result-update-database') as HTMLElement | null;

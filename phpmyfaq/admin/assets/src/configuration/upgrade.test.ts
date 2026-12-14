@@ -28,6 +28,9 @@ import {
   checkForUpdates as checkForUpdatesApi,
   downloadPackage,
   extractPackage,
+  startDatabaseUpdate,
+  startInstallation,
+  startTemporaryBackup,
 } from '../api';
 import { versionCompare } from '../../../../assets/src/utils';
 
@@ -703,5 +706,64 @@ describe('handleCheckForUpdates - no buttons', () => {
     document.body.innerHTML = '<div></div>';
 
     expect(() => handleCheckForUpdates()).not.toThrow();
+  });
+});
+
+describe('handleCheckForUpdates - Install Package', () => {
+  const streamOf = (terminal: Record<string, unknown>): Response => {
+    return new Response(JSON.stringify(terminal) + '\n');
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.body.innerHTML = `
+      <div id="pmf-update-step-install-package" class="card">
+        <div class="card-body">
+          <button id="pmf-button-install-package" data-pmf-csrf="csrf123">Install</button>
+          <div id="spinner-install-package" class="d-none"></div>
+          <div class="progress-bar progress-bar-animated bg-primary" id="result-backup-package"></div>
+          <div class="progress-bar progress-bar-animated bg-primary" id="result-install-package"></div>
+          <div class="progress-bar progress-bar-animated bg-primary" id="result-update-database"></div>
+        </div>
+      </div>
+    `;
+    vi.mocked(startTemporaryBackup).mockResolvedValue(streamOf({ success: 'Backup done' }));
+    vi.mocked(startInstallation).mockResolvedValue(streamOf({ success: 'Package installed' }));
+  });
+
+  const install = async (): Promise<HTMLElement> => {
+    handleCheckForUpdates();
+    (document.getElementById('pmf-button-install-package') as HTMLButtonElement).click();
+
+    const card = document.getElementById('pmf-update-step-install-package') as HTMLElement;
+    await vi.waitFor(() => {
+      expect(card.classList.contains('text-bg-success')).toBe(true);
+    });
+
+    return card;
+  };
+
+  it('should show no warning when the update deactivated no plugin', async () => {
+    vi.mocked(startDatabaseUpdate).mockResolvedValue(streamOf({ success: 'Database successfully updated.' }));
+
+    const card = await install();
+
+    expect(startDatabaseUpdate).toHaveBeenCalledWith('csrf123');
+    expect(card.querySelector('.alert-warning')).toBeNull();
+  });
+
+  it('should show the warning about deactivated plugins as text', async () => {
+    const warning = 'These plugins were deactivated: <img src="x" onerror="alert(1)">Outdated';
+    vi.mocked(startDatabaseUpdate).mockResolvedValue(
+      streamOf({ success: 'Database successfully updated.', deactivatedPlugins: ['Outdated'], warning })
+    );
+
+    const card = await install();
+
+    const alert = card.querySelector('.card-body > .alert.alert-warning') as HTMLElement | null;
+    expect(alert).not.toBeNull();
+    expect(alert?.getAttribute('role')).toBe('alert');
+    expect(alert?.textContent).toBe(warning);
+    expect(alert?.querySelector('img')).toBeNull();
   });
 });

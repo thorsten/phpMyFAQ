@@ -93,11 +93,7 @@ final readonly class ActivePluginCheck
         }
 
         if (!$manifest->supports($this->phpMyFaqVersion)) {
-            return LoadRefusal::deactivation(sprintf(
-                'Requires phpMyFAQ %s; this installation runs %s.',
-                $manifest->phpMyFaqRange,
-                $this->phpMyFaqVersion,
-            ));
+            return LoadRefusal::deactivation(IncompatibilityReason::of($manifest, $this->phpMyFaqVersion));
         }
 
         return null;
