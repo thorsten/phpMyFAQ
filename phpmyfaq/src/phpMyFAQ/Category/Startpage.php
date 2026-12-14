@@ -129,13 +129,15 @@ class Startpage
                 break;
             }
 
-            $link = sprintf('./category/%d/%s.html', (int) $row['id'], TitleSlugifier::slug((string) $row['name']));
+            // Names are stored entity-encoded, the Twig template escapes them on output
+            $name = html_entity_decode((string) $row['name'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+            $link = sprintf('./category/%d/%s.html', (int) $row['id'], TitleSlugifier::slug($name));
             $image = '' === $row['image'] ? '' : 'content/user/images/' . (string) $row['image'];
 
             $category = [
                 'id' => (int) $row['id'],
                 'url' => $link,
-                'name' => $row['name'],
+                'name' => $name,
                 'description' => $row['description'],
                 'image' => $image,
             ];

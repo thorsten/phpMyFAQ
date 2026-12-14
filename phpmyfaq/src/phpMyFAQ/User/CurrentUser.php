@@ -287,6 +287,17 @@ class CurrentUser extends User
     }
 
     /**
+     * Returns true if the "Complete secured FAQ" mode (security.enableLoginOnly)
+     * is enabled and this user is not logged in. Every entry point that serves
+     * FAQ content without passing through index.php or a controller has to
+     * refuse the request in that case.
+     */
+    public function isBlockedByLoginOnlyMode(): bool
+    {
+        return !$this->loggedIn && true === $this->configuration->get(item: 'security.enableLoginOnly');
+    }
+
+    /**
      * Records a failed second-factor attempt.
      *
      * The token step is part of the login, so its failures consume the same
