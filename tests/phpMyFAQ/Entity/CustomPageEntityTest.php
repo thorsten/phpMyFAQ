@@ -17,6 +17,8 @@
 namespace phpMyFAQ\Entity;
 
 use DateTime;
+use phpMyFAQ\CustomPage\ExternalLink;
+use phpMyFAQ\Enums\PageType;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -258,5 +260,41 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals('SEO Title', $this->customPage->getSeoTitle());
         $this->assertEquals('SEO Description', $this->customPage->getSeoDescription());
         $this->assertEquals('index,nofollow', $this->customPage->getSeoRobots());
+    }
+
+    public function testThePublicationDateFallsBackToTheCreationDate(): void
+    {
+        $page = (new CustomPageEntity())->setCreated(new DateTime('2026-01-01'));
+        $this->assertEquals(new DateTime('2026-01-01'), $page->getPublicationDate());
+
+        $page->setPublished(new DateTime('2026-05-05'));
+        $this->assertEquals(new DateTime('2026-05-05'), $page->getPublicationDate());
+    }
+
+    public function testVisibility(): void
+    {
+        $now = new DateTime('2026-06-01 12:00:00');
+        $page = (new CustomPageEntity())->setActive(true);
+
+        $this->assertTrue($page->isVisibleAt($now));
+        $this->assertFalse($page->setExpires(new DateTime('2026-06-01 12:00:00'))->isVisibleAt($now));
+        $this->assertTrue($page->setExpires(new DateTime('2026-06-01 12:00:01'))->isVisibleAt($now));
+        $this->assertFalse($page->setActive(false)->isVisibleAt($now));
+    }
+
+    public function testNewsDefaultsAndSetters(): void
+    {
+        $page = new CustomPageEntity();
+        $this->assertSame(PageType::Page, $page->getPageType());
+        $this->assertFalse($page->allowsComments());
+        $this->assertNull($page->getPublished());
+        $this->assertNull($page->getExpires());
+        $this->assertNull($page->getExternalLink());
+
+        $link = ExternalLink::fromStrings('https://example.org', 'More', 'blank');
+        $page->setPageType(PageType::News)->setAllowComments(true)->setExternalLink($link);
+        $this->assertSame(PageType::News, $page->getPageType());
+        $this->assertTrue($page->allowsComments());
+        $this->assertSame($link, $page->getExternalLink());
     }
 }

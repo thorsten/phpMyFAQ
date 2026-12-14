@@ -20,7 +20,11 @@ declare(strict_types=1);
 namespace phpMyFAQ\Entity;
 
 use DateTime;
+use DateTimeInterface;
+use phpMyFAQ\CustomPage\ExternalLink;
+use phpMyFAQ\Enums\PageType;
 
+/* @mago-expect lint:too-many-properties - one entity for every page type, the news fields share the table row */
 class CustomPageEntity
 {
     private int $id;
@@ -48,6 +52,16 @@ class CustomPageEntity
     private ?string $seoDescription = null;
 
     private string $seoRobots = 'index,follow';
+
+    private PageType $pageType = PageType::Page;
+
+    private ?DateTime $published = null;
+
+    private ?DateTime $expires = null;
+
+    private ?ExternalLink $externalLink = null;
+
+    private bool $allowComments = false;
 
     public function getId(): int
     {
@@ -190,5 +204,70 @@ class CustomPageEntity
     {
         $this->seoRobots = $seoRobots;
         return $this;
+    }
+
+    public function getPageType(): PageType
+    {
+        return $this->pageType;
+    }
+
+    public function setPageType(PageType $pageType): CustomPageEntity
+    {
+        $this->pageType = $pageType;
+        return $this;
+    }
+
+    public function getPublished(): ?DateTime
+    {
+        return $this->published;
+    }
+
+    public function setPublished(?DateTime $published): CustomPageEntity
+    {
+        $this->published = $published;
+        return $this;
+    }
+
+    public function getPublicationDate(): DateTime
+    {
+        return $this->published ?? $this->created;
+    }
+
+    public function getExpires(): ?DateTime
+    {
+        return $this->expires;
+    }
+
+    public function setExpires(?DateTime $expires): CustomPageEntity
+    {
+        $this->expires = $expires;
+        return $this;
+    }
+
+    public function getExternalLink(): ?ExternalLink
+    {
+        return $this->externalLink;
+    }
+
+    public function setExternalLink(?ExternalLink $externalLink): CustomPageEntity
+    {
+        $this->externalLink = $externalLink;
+        return $this;
+    }
+
+    public function allowsComments(): bool
+    {
+        return $this->allowComments;
+    }
+
+    public function setAllowComments(bool $allowComments): CustomPageEntity
+    {
+        $this->allowComments = $allowComments;
+        return $this;
+    }
+
+    public function isVisibleAt(DateTimeInterface $now): bool
+    {
+        return $this->active && ($this->expires === null || $this->expires > $now);
     }
 }
