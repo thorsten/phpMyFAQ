@@ -691,16 +691,8 @@ class FaqTest extends TestCase
         $this->assertSame($next, $this->faq->getSolutionIdFromId(999998, 'en'));
     }
 
-    public function testIsActiveHandlesNewsAndMissingRecords(): void
+    public function testIsActiveIsFalseForAMissingRecord(): void
     {
-        $this->configuration
-            ->getDb()
-            ->query(
-                "INSERT INTO faqnews (id, lang, header, artikel, datum, author_name, author_email, active, comment, link, linktitel, target)
-             VALUES (6001, 'en', 'News header', 'News article', '20260301000000', 'Author', 'author@example.com', 'n', 'n', '', '', '_self')",
-            );
-
-        $this->assertFalse($this->faq->isActive(6001, 'en', 'news'));
         $this->assertFalse($this->faq->isActive(999997, 'en'));
     }
 

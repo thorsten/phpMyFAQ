@@ -24,6 +24,8 @@ use phpMyFAQ\Setup\Migration\AbstractMigration;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
 
+/* @mago-expect lint:kan-defect - one migration step per schema change of the 4.3 development cycle */
+/* @mago-expect lint:too-many-methods - one method per migration step */
 readonly class Migration430Dev extends AbstractMigration
 {
     /**
@@ -85,11 +87,12 @@ readonly class Migration430Dev extends AbstractMigration
         $this->addPluginRights($recorder);
         $this->removeObsoletePluginFiles($recorder);
         $this->mergeNewsIntoPages($recorder);
+        $this->removeNewsModule($recorder);
     }
 
     /**
      * News become pages of the type "news" (#4911). This step only adds and copies: the news rights and
-     * the faqnews table are removed by a later step. Every part is guarded, so the migration stays safe
+     * the faqnews table are removed by removeNewsModule(). Every part is guarded, so the migration stays safe
      * to re-run, and the news rights are named as strings because the enum case is removed with the module.
      */
     private function mergeNewsIntoPages(OperationRecorder $recorder): void
@@ -127,6 +130,17 @@ readonly class Migration430Dev extends AbstractMigration
 
         $recorder->convertNewsToPages();
 
+        $this->mirrorNewsRights($recorder);
+
+        $recorder->renameScope('news.read', 'page.read');
+        $recorder->renameScope('news.write', 'page.write');
+    }
+
+    /**
+     * Gives the holders of a news right the matching page right, with the news rights named as strings.
+     */
+    private function mirrorNewsRights(OperationRecorder $recorder): void
+    {
         foreach ([
             PermissionType::PAGE_ADD->value => ['addnews', 'Right to add custom pages'],
             PermissionType::PAGE_EDIT->value => ['editnews', 'Right to edit custom pages'],
@@ -134,9 +148,79 @@ readonly class Migration430Dev extends AbstractMigration
         ] as $pageRight => [$newsRight, $description]) {
             $recorder->backfillPermission($pageRight, $description, mirrorFrom: $newsRight);
         }
+    }
 
-        $recorder->renameScope('news.read', 'page.read');
-        $recorder->renameScope('news.write', 'page.write');
+    /**
+     * Runs after mergeNewsIntoPages(): the operations are executed in the order they are recorded and the
+     * update stops at the first operation that fails (MigrationExecutor), so the news data is only removed
+     * once it has been copied. Assignments go first, the rights next and the table last, so every partial
+     * state is one the next run completes. News rights that are left without the news table (the table was
+     * dropped by hand) are removed too, but only after the page rights were granted to their holders.
+     */
+    private function removeNewsModule(OperationRecorder $recorder): void
+    {
+        $rightIds = $this->newsRightIds();
+        $newsTableExists = $this->tableExists('faqnews', 'id');
+
+        if ($rightIds !== []) {
+            if (!$newsTableExists) {
+                // mergeNewsIntoPages() grants the page rights only while the news table exists
+                $this->mirrorNewsRights($recorder);
+            }
+
+            foreach ($rightIds as $right => $rightId) {
+                foreach ([
+                    'faquser_right',
+                    'faqgroup_right',
+                    'faquser_right_language',
+                    'faqgroup_right_language',
+                    'faqgroup_right_category',
+                ] as $assignments) {
+                    if (!$this->tableExists($assignments, 'right_id')) {
+                        continue;
+                    }
+
+                    $recorder->addSql(
+                        sprintf('DELETE FROM %s WHERE right_id = %d', $this->table($assignments), $rightId),
+                        sprintf('Remove the assignments of the right %s from %s', $right, $assignments),
+                    );
+                }
+
+                $recorder->addSql(
+                    sprintf('DELETE FROM %s WHERE right_id = %d', $this->table('faqright'), $rightId),
+                    sprintf('Remove the right %s', $right),
+                );
+            }
+        }
+
+        if ($newsTableExists) {
+            $recorder->addSql($this->dropTable('faqnews'), 'Drop faqnews');
+        }
+    }
+
+    /**
+     * @return array<string, int> the ids of the news rights that exist, keyed by name
+     */
+    private function newsRightIds(): array
+    {
+        if (!$this->tableExists('faqright', 'right_id')) {
+            return [];
+        }
+
+        $db = $this->configuration->getDb();
+        $rightIds = [];
+        foreach (['addnews', 'editnews', 'delnews', 'view_news'] as $right) {
+            $row = $db->fetchObject($db->query(sprintf(
+                "SELECT right_id FROM %s WHERE name = '%s'",
+                $this->table('faqright'),
+                $right,
+            )));
+            if ($row instanceof \stdClass && property_exists($row, 'right_id')) {
+                $rightIds[$right] = (int) $row->right_id;
+            }
+        }
+
+        return $rightIds;
     }
 
     /**

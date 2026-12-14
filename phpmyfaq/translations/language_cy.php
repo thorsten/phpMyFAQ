@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " Newyddion";
 $PMF_LANG["msgTopTen"] = "10 UCHAF";
 $PMF_LANG["msgHomeThereAre"] = "Mae ";
 $PMF_LANG["msgHomeArticlesOnline"] = " cofnod ar-lein";
-$PMF_LANG["msgNoNews"] = "Prin chwedl, llawen chwedl.";
 $PMF_LANG["msgLatestArticles"] = "Y pum cwestiwn a ofynnwyd yn fwyaf diweddar";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Cymeradwyo Cofnodion";
 $PMF_LANG["ad_menu_entry_edit"] = "Golygu Cofnodion";
 $PMF_LANG["ad_menu_categ_add"] = "Ychwanegu Categori";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Golygu Categori";
-$PMF_LANG["ad_menu_news_add"] = "Ychwanegu Newyddion";
-$PMF_LANG["ad_menu_news_edit"] = "Golygu Newyddion";
 $PMF_LANG["ad_menu_open"] = "Golygu cwestiynau agored";
 $PMF_LANG["ad_menu_stat"] = "Ystadegau";
 $PMF_LANG["ad_menu_cookie"] = "Cwcis";
@@ -231,27 +228,12 @@ $PMF_LANG["ad_entry_back"] = "Yn ôl";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Pennawd yr Erthygl";
-$PMF_LANG["ad_news_text"] = "Testun y Cofnod";
 $PMF_LANG["ad_news_link_url"] = "Dolen: (without https://)!";
-$PMF_LANG["ad_news_link_title"] = "Teitl y ddolen";
-$PMF_LANG["ad_news_link_target"] = "Targed y ddolen";
 $PMF_LANG["ad_news_link_window"] = "Bydd y ddolen yn agor ffenestr newydd";
 $PMF_LANG["ad_news_link_faq"] = "Dolen o fewn y Cwestiynau Cyffredinol";
-$PMF_LANG["ad_news_add"] = "Ychwanegu Newyddion";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Pennawd";
-$PMF_LANG["ad_news_date"] = "Dyddiad";
-$PMF_LANG["ad_news_action"] = "Gweithred";
-$PMF_LANG["ad_news_update"] = "diweddariad";
 $PMF_LANG["ad_news_delete"] = "dileu";
 $PMF_LANG["ad_news_nodata"] = "Ni chafwyd data yn y gronfa ddata";
-$PMF_LANG["ad_news_updatesuc"] = "Diweddarwyd y Newyddion.";
 $PMF_LANG["ad_news_del"] = "Ydych chi'n siwr eich bod am ddileu'r eitem newyddion hon?";
-$PMF_LANG["ad_news_yesdelete"] = "ydw, dilëwch!";
-$PMF_LANG["ad_news_nodelete"] = "nac ydw!";
-$PMF_LANG["ad_news_delsuc"] = "Dilëwyd yr eitem newyddion.";
-$PMF_LANG["ad_news_updatenews"] = "Diweddaru'r newyddion";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Ychwanegu categori newydd";
@@ -395,8 +377,6 @@ $PMF_LANG["ad_csv_rest"] = "Adfer ffeiliau wrth gefn";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Wrth gefn";
 $PMF_LANG["ad_logout"] = "Terfynwyd y sesiwn yn llwyddiannus.";
-$PMF_LANG["ad_news_add"] = "Ychwanegu newyddion";
-$PMF_LANG["ad_news_edit"] = "Golygu newyddion";
 $PMF_LANG["ad_cookie"] = "Cwcis";
 $PMF_LANG["ad_sess_head"] = "Gweld sesiynau";
 
@@ -633,21 +613,11 @@ $PMF_LANG['ad_export_download'] = 'lawrlwytho';
 $PMF_LANG['ad_export_view'] = 'gweld ar-lein';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Newyddion FAQ';
-$PMF_LANG['ad_news_author_name'] = 'Enw awdur:';
-$PMF_LANG['ad_news_author_email'] = 'E-bost awdur:';
 $PMF_LANG['ad_news_set_active'] = 'Actifadu';
-$PMF_LANG['ad_news_allowComments'] = 'Caniatáu sylwadau:';
-$PMF_LANG['ad_news_expiration_window'] = 'Ffenestr amser dod i ben newyddion (dewisol)';
 $PMF_LANG['ad_news_from'] = 'O:';
 $PMF_LANG['ad_news_to'] = 'I:';
-$PMF_LANG['ad_news_insertfail'] = 'Digwyddodd gwall wrth fewnosod y cofnod newyddion i\'r gronfa ddata.';
-$PMF_LANG['ad_news_updatefail'] = 'Digwyddodd gwall wrth ddiweddaru\'r cofnod newyddion yn y gronfa ddata.';
-$PMF_LANG['newsShowCurrent'] = 'Dangos newyddion cyfredol.';
-$PMF_LANG['newsShowArchive'] = 'Dangos newyddion wedi\'u harchifo.';
 $PMF_LANG['newsArchive'] = ' Archif newyddion';
 $PMF_LANG['newsWriteComment'] = 'rhoi sylw ar y cofnod hwn';
-$PMF_LANG['newsCommentDate'] = 'Ychwanegwyd ar: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Ffenestr amser dod i ben cofnod (dewisol)';
@@ -663,8 +633,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Allgofnodi';
 $PMF_LANG["categoryOwnerLabel"] = 'Perchennog categori';
 $PMF_LANG['adminSection'] = 'Gweinyddiaeth';
 $PMF_LANG['err_expiredArticle'] = 'Mae\'r cofnod hwn wedi dod i ben ac ni ellir ei ddangos';
-$PMF_LANG['err_expiredNews'] = 'Mae\'r cofnod newyddion hwn wedi dod i ben ac ni ellir ei ddangos';
-$PMF_LANG['err_inactiveNews'] = 'Mae\'r cofnod newyddion hwn yn cael ei adolygu ac ni ellir ei ddangos';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'chwilio yn yr holl ieithoedd';
 $PMF_LANG['msgTags'] = 'Tagiau';
 $PMF_LANG['msg_tags'] = 'Tagiau';
@@ -1060,7 +1028,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Ni ellid dileu achos ";
 $PMF_LANG["ad_instance_config"] = "Cyfluniad achos";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Ynghylch y newyddion hyn";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Mynediad wedi\'i wrthod.";
@@ -1355,7 +1322,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Dim ond FAQs anweithredol';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Dim ond FAQs newydd';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Dileu newyddion';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Allforio defnyddwyr fel csv';
 $PMF_LANG['msgWarning'] = 'Rhybudd';
 $PMF_LANG['msgUserList'] = 'Rhestr o ddefnyddwyr';

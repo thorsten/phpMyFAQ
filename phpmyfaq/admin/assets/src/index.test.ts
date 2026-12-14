@@ -76,9 +76,6 @@ vi.mock('./content', () => ({
   handleFaqTemplates: vi.fn(() => trackCall('handleFaqTemplates')),
   handleFaqTemplateForm: vi.fn(() => trackCall('handleFaqTemplateForm')),
   handleFaqTemplatePicker: vi.fn(() => trackCall('handleFaqTemplatePicker')),
-  handleAddNews: vi.fn(() => trackCall('handleAddNews')),
-  handleNews: vi.fn(() => trackCall('handleNews')),
-  handleEditNews: vi.fn(() => trackCall('handleEditNews')),
   handleAddPage: vi.fn(() => trackCall('handleAddPage')),
   handlePages: vi.fn(() => trackCall('handlePages')),
   handleEditPage: vi.fn(() => trackCall('handleEditPage')),
@@ -255,11 +252,6 @@ describe('admin index.ts', () => {
     // Forms
     expect(calls).toContain('handleFormEdit');
     expect(calls).toContain('handleFormTranslations');
-
-    // News
-    expect(calls).toContain('handleAddNews');
-    expect(calls).toContain('handleNews');
-    expect(calls).toContain('handleEditNews');
 
     // Pages
     expect(calls).toContain('handleAddPage');

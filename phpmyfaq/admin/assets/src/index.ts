@@ -71,9 +71,6 @@ import {
   handleAddGlossary,
   onOpenUpdateGlossaryModal,
   handleUpdateGlossary,
-  handleAddNews,
-  handleNews,
-  handleEditNews,
   handleAddPage,
   handlePages,
   handleEditPage,
@@ -267,11 +264,6 @@ document.addEventListener('DOMContentLoaded', async (): Promise<void> => {
 
   handleFormEdit();
   handleFormTranslations();
-
-  // News
-  handleAddNews();
-  handleNews();
-  handleEditNews();
 
   // Custom Pages
   handleAddPage();

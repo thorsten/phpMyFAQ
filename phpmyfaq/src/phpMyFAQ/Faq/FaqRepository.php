@@ -350,39 +350,9 @@ final class FaqRepository implements FaqRepositoryInterface
         return $this->configuration->getDb()->numRows($result) > 0;
     }
 
-    public function isActive(int $faqId, string $faqLang, string $commentType = 'faq'): bool
+    public function isActive(int $faqId, string $faqLang): bool
     {
-        if ('news' !== $commentType) {
-            return $this->getStatus($faqId, $faqLang) === FaqStatus::Published;
-        }
-
-        $query = sprintf(
-            "
-            SELECT
-                active
-            FROM
-                %sfaqnews
-            WHERE
-                id = %d
-            AND
-                lang = '%s'",
-            Database::getTablePrefix(),
-            $faqId,
-            $this->configuration->getDb()->escape($faqLang),
-        );
-
-        $result = $this->configuration->getDb()->query($query);
-
-        $row = $this->configuration->getDb()->fetchObject($result);
-        if (!$row) {
-            return false;
-        }
-
-        if ($row->active === 'y' || $row->active === 'yes') {
-            return true;
-        }
-
-        return false;
+        return $this->getStatus($faqId, $faqLang) === FaqStatus::Published;
     }
 
     public function getStatus(int $faqId, string $faqLang): FaqStatus

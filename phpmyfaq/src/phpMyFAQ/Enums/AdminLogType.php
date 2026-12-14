@@ -50,12 +50,6 @@ enum AdminLogType: string
     case ATTACHMENT_ADD = 'attachment-add';
     case ATTACHMENT_DELETE = 'attachment-delete';
 
-    // News
-    case NEWS_ADD = 'news-add';
-    case NEWS_EDIT = 'news-edit';
-    case NEWS_DELETE = 'news-delete';
-    case NEWS_TRANSLATE = 'news-translate';
-
     // Custom Pages
     case PAGE_ADD = 'page-add';
     case PAGE_EDIT = 'page-edit';

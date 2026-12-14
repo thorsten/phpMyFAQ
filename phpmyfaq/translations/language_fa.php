@@ -111,7 +111,6 @@ $PMF_LANG["msgMessage"] = "پیام شما";
 $PMF_LANG["msgTopTen"] = "محبوب‌ترین پرسش و پاسخ‌ها";
 $PMF_LANG["msgHomeThereAre"] = "وجود دارد ";
 $PMF_LANG["msgHomeArticlesOnline"] = " پرسش و پاسخ آنلاین";
-$PMF_LANG["msgNoNews"] = "عدم وجود خبر، خبر خوبی است.";
 $PMF_LANG["msgLatestArticles"] = "آخرین پرسش و پاسخ‌ها";
 
 // Email notification
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "تأیید پرسش و پاسخ‌ها";
 $PMF_LANG["ad_menu_entry_edit"] = "ویرایش پرسش و پاسخ‌ها";
 $PMF_LANG["ad_menu_categ_add"] = "افزودن دسته‌بندی جدید";
 $PMF_LANG["msgHeaderCategoryOverview"] = "دسته‌بندی‌ها";
-$PMF_LANG["ad_menu_news_add"] = "افزودن اخبار";
-$PMF_LANG["ad_menu_news_edit"] = "اخبار پرسش و پاسخ";
 $PMF_LANG["ad_menu_open"] = "پرسش‌های باز";
 $PMF_LANG["ad_menu_stat"] = "آمار";
 $PMF_LANG["ad_menu_cookie"] = "تنظیم کوکی‌ها";
@@ -227,27 +224,12 @@ $PMF_LANG["ad_entry_delsuc"] = "موضوع با موفقیت حذف شد.";
 $PMF_LANG["ad_entry_delfail"] = "موضوع حذف نشد!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "سرتیتر مقاله";
-$PMF_LANG["ad_news_text"] = "متن رکورد";
 $PMF_LANG["ad_news_link_url"] = "لینک";
-$PMF_LANG["ad_news_link_title"] = "عنوان لینک";
-$PMF_LANG["ad_news_link_target"] = "هدف لینک";
 $PMF_LANG["ad_news_link_window"] = "لینک پنجره جدید باز می‌کند";
 $PMF_LANG["ad_news_link_faq"] = "لینک در پرسش و پاسخ";
-$PMF_LANG["ad_news_add"] = "افزودن مدخل خبری";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "سرتیتر";
-$PMF_LANG["ad_news_date"] = "تاریخ";
-$PMF_LANG["ad_news_action"] = "عملیات";
-$PMF_LANG["ad_news_update"] = "به‌روزرسانی";
 $PMF_LANG["ad_news_delete"] = "حذف";
 $PMF_LANG["ad_news_nodata"] = "هیچ داده‌ای در پایگاه داده یافت نشد";
-$PMF_LANG["ad_news_updatesuc"] = "مدخل خبری با موفقیت به‌روزرسانی شد.";
 $PMF_LANG["ad_news_del"] = "آیا مطمئن هستید که می‌خواهید این مدخل خبری را حذف کنید؟";
-$PMF_LANG["ad_news_yesdelete"] = "بله، حذف شود!";
-$PMF_LANG["ad_news_nodelete"] = "خیر";
-$PMF_LANG["ad_news_delsuc"] = "مدخل خبری با موفقیت حذف شد.";
-$PMF_LANG["ad_news_updatenews"] = "مدخل خبری به‌روزرسانی شد.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "افزودن دسته‌بندی جدید";
@@ -389,8 +371,6 @@ $PMF_LANG["ad_csv_rest"] = "بازیابی پشتیبان";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "پشتیبان";
 $PMF_LANG["ad_logout"] = "نشست با موفقیت پایان یافت.";
-$PMF_LANG["ad_news_add"] = "افزودن اخبار";
-$PMF_LANG["ad_news_edit"] = "ویرایش اخبار";
 $PMF_LANG["ad_cookie"] = "کوکی‌ها";
 $PMF_LANG["ad_sess_head"] = "مشاهده نشست‌ها";
 
@@ -628,21 +608,11 @@ $PMF_LANG['ad_export_download'] = 'دانلود';
 $PMF_LANG['ad_export_view'] = 'مشاهده درون‌خطی';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'اخبار پرسش و پاسخ';
-$PMF_LANG['ad_news_author_name'] = 'نام نویسنده:';
-$PMF_LANG['ad_news_author_email'] = 'ایمیل نویسنده:';
 $PMF_LANG['ad_news_set_active'] = 'فعال‌سازی';
-$PMF_LANG['ad_news_allowComments'] = 'اجازه نظردهی:';
-$PMF_LANG['ad_news_expiration_window'] = 'بازه زمانی انقضای خبر (اختیاری)';
 $PMF_LANG['ad_news_from'] = 'از:';
 $PMF_LANG['ad_news_to'] = 'تا:';
-$PMF_LANG['ad_news_insertfail'] = 'خطایی در درج مدخل خبری به پایگاه داده رخ داد.';
-$PMF_LANG['ad_news_updatefail'] = 'خطایی در به‌روزرسانی مدخل خبری در پایگاه داده رخ داد.';
-$PMF_LANG['newsShowCurrent'] = 'نمایش اخبار جاری.';
-$PMF_LANG['newsShowArchive'] = 'نمایش اخبار بایگانی شده.';
 $PMF_LANG['newsArchive'] = ' بایگانی اخبار';
 $PMF_LANG['newsWriteComment'] = 'دیدگاه برای این مدخل';
-$PMF_LANG['newsCommentDate'] = 'افزوده شده در: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'بازه زمانی انقضای رکورد (اختیاری)';
@@ -658,8 +628,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'خروج';
 $PMF_LANG["categoryOwnerLabel"] = 'مالک دسته‌بندی';
 $PMF_LANG['adminSection'] = 'مدیریت';
 $PMF_LANG['err_expiredArticle'] = 'این مدخل منقضی شده است و نمی‌تواند نمایش داده شود';
-$PMF_LANG['err_expiredNews'] = 'این مدخل خبری منقضی شده است و نمی‌تواند نمایش داده شود';
-$PMF_LANG['err_inactiveNews'] = 'این مدخل خبری در حال بازبینی است و نمی‌تواند نمایش داده شود';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'جستجو در همه زبان‌ها';
 $PMF_LANG['msgTags'] = 'برچسب‌ها';
 $PMF_LANG['msg_tags'] = 'برچسب‌ها';
@@ -1055,7 +1023,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "نمی‌توان نمونه را
 $PMF_LANG["ad_instance_config"] = "پیکربندی نمونه";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "درباره این خبر";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "دسترسی رد شد.";
@@ -1350,7 +1317,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'فقط پرسش و پاسخ‌های غیر�
 $PMF_LANG['msgOnlyNewFAQs'] = 'فقط پرسش و پاسخ‌های جدید';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'حذف خبر';
 $PMF_LANG['msgExportUsersAsCSV'] = 'صادرات کاربران به صورت csv';
 $PMF_LANG['msgWarning'] = 'هشدار';
 $PMF_LANG['msgUserList'] = 'لیست کاربران';

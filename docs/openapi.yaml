@@ -1394,107 +1394,6 @@ paths:
                         },
                     }
                   oauthDiscovery: { type: object }
-  /api/v4.0/news:
-    get:
-      tags:
-        - 'Public Endpoints'
-      operationId: getNews
-      parameters:
-        - name: Accept-Language
-          in: header
-          description: 'The language code for the news.'
-          schema:
-            type: string
-        - name: page
-          in: query
-          description: 'Page number for pagination (page-based)'
-          required: false
-          schema:
-            type: integer
-            default: 1
-        - name: per_page
-          in: query
-          description: 'Items per page (page-based, max 100)'
-          required: false
-          schema:
-            type: integer
-            default: 25
-        - name: limit
-          in: query
-          description: 'Number of items to return (offset-based, max 100)'
-          required: false
-          schema:
-            type: integer
-            default: 25
-        - name: offset
-          in: query
-          description: 'Starting offset (offset-based)'
-          required: false
-          schema:
-            type: integer
-            default: 0
-        - name: sort
-          in: query
-          description: 'Field to sort by'
-          required: false
-          schema:
-            type: string
-            enum:
-              - id
-              - datum
-              - header
-              - author_name
-            default: datum
-        - name: order
-          in: query
-          description: 'Sort direction'
-          required: false
-          schema:
-            type: string
-            enum:
-              - asc
-              - desc
-            default: desc
-      responses:
-        '200':
-          description: 'Returns paginated news for the given language provided by "Accept-Language".'
-          content:
-            application/json:
-              schema: {}
-              example:
-                success: true
-                data:
-                  - {
-                      id: 1,
-                      lang: en,
-                      date: '2019-08-23T20:43:00+0200',
-                      header: 'Hallo, World!',
-                      content: 'Hello, phpMyFAQ!',
-                      authorName: 'phpMyFAQ User',
-                      active: true,
-                      allowComments: true,
-                      link: '',
-                      linkTitle: '',
-                      target: '',
-                      url: 'https://www.example.org/news/1/de/hallo-phpmyfaq.html',
-                    }
-                meta:
-                  pagination:
-                    {
-                      total: 50,
-                      count: 25,
-                      per_page: 25,
-                      current_page: 1,
-                      total_pages: 2,
-                      links:
-                        {
-                          first: '/api/v4.0/news?page=1&per_page=25',
-                          last: '/api/v4.0/news?page=2&per_page=25',
-                          prev: null,
-                          next: '/api/v4.0/news?page=2&per_page=25',
-                        },
-                    }
-                  sorting: { field: datum, order: desc }
   /api/v4.0/open-questions:
     get:
       tags:
@@ -1707,6 +1606,109 @@ paths:
                   sorting: { field: published, order: desc }
         '400':
           description: 'If the type is neither "page" nor "news".'
+  /api/v4.0/news:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Deprecated: use /api/v4.0/pages?type=news. This endpoint is removed in phpMyFAQ 4.4. The id is the id of the page and the url is the URL of the page.'
+      operationId: getNews
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the news.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - datum
+              - header
+              - author_name
+            default: datum
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: 'Returns paginated news for the given language provided by "Accept-Language".'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 1,
+                      lang: en,
+                      date: '2019-08-23T20:43:00+0200',
+                      header: 'Hallo, World!',
+                      content: 'Hello, phpMyFAQ!',
+                      authorName: 'phpMyFAQ User',
+                      active: true,
+                      allowComments: true,
+                      link: '',
+                      linkTitle: '',
+                      target: '',
+                      url: 'https://www.example.org/news/1/de/hallo-phpmyfaq.html',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/news?page=1&per_page=25',
+                          last: '/api/v4.0/news?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/news?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: datum, order: desc }
+      deprecated: true
   '/api/v4.0/pdf/{categoryId}/{faqId}':
     get:
       tags:

@@ -110,7 +110,6 @@ $PMF_LANG["msgMessage"] = "您的訊息";
 $PMF_LANG["msgTopTen"] = "最熱門的 FAQs";
 $PMF_LANG["msgHomeThereAre"] = "線上有 ";
 $PMF_LANG["msgHomeArticlesOnline"] = " 筆 FAQs";
-$PMF_LANG["msgNoNews"] = "沒新問題就是好消息。";
 $PMF_LANG["msgLatestArticles"] = "最新的 FAQs";
 
 // E-Mail benachrichtigung / email notification / Email 訊息
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "核准發佈 FAQs";
 $PMF_LANG["ad_menu_entry_edit"] = "編輯現有 FAQs";
 $PMF_LANG["ad_menu_categ_add"] = "新增類別";
 $PMF_LANG["msgHeaderCategoryOverview"] = "編輯類別";
-$PMF_LANG["ad_menu_news_add"] = "新增新聞";
-$PMF_LANG["ad_menu_news_edit"] = "FAQ 新聞";
 $PMF_LANG["ad_menu_open"] = "待回答問題";
 $PMF_LANG["ad_menu_stat"] = "統計";
 $PMF_LANG["ad_menu_cookie"] = "設定 cookies";
@@ -229,27 +226,12 @@ $PMF_LANG["ad_entry_back"] = "返回";
 
 
 // Newsverwaltung / News Administration / 新聞管理
-$PMF_LANG["ad_news_header"] = "文章標題";
-$PMF_LANG["ad_news_text"] = "記錄內容";
 $PMF_LANG["ad_news_link_url"] = "連結";
-$PMF_LANG["ad_news_link_title"] = "超連結標題";
-$PMF_LANG["ad_news_link_target"] = "超連結目標";
 $PMF_LANG["ad_news_link_window"] = "超連結以新視窗開啟";
 $PMF_LANG["ad_news_link_faq"] = "超連結為內部的 FAQ";
-$PMF_LANG["ad_news_add"] = "新增一筆新聞項目";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "頭條標題";
-$PMF_LANG["ad_news_date"] = "日期";
-$PMF_LANG["ad_news_action"] = "動作";
-$PMF_LANG["ad_news_update"] = "更新";
 $PMF_LANG["ad_news_delete"] = "刪除";
 $PMF_LANG["ad_news_nodata"] = "資料庫內沒有找到相關資料";
-$PMF_LANG["ad_news_updatesuc"] = "新聞已更新成功。";
 $PMF_LANG["ad_news_del"] = "您確定要刪除這條新聞項目嗎?";
-$PMF_LANG["ad_news_yesdelete"] = "是的，請刪除!";
-$PMF_LANG["ad_news_nodelete"] = "不要";
-$PMF_LANG["ad_news_delsuc"] = "新聞已經刪除成功。";
-$PMF_LANG["ad_news_updatenews"] = "新聞項目已更新。";
 
 // Kategorieverwaltung / Entity Administration / 類別管理
 $PMF_LANG["msgNewCategory"] = "新增類別";
@@ -392,8 +374,6 @@ $PMF_LANG["ad_csv_rest"] = "還原一個備份";
 // Added v0.8 - 25.05.2001 - Bastian - Admin - 管理
 $PMF_LANG["ad_menu_backup"] = "備份";
 $PMF_LANG["ad_logout"] = "連線 session 終止成功。";
-$PMF_LANG["ad_news_add"] = "新增新聞 ";
-$PMF_LANG["ad_news_edit"] = "編輯新聞 ";
 $PMF_LANG["ad_cookie"] = "網頁 ";
 $PMF_LANG["ad_sess_head"] = "檢視連線 ";
 
@@ -634,21 +614,11 @@ $PMF_LANG['ad_export_download'] = "下載";
 $PMF_LANG['ad_export_view'] = "檢視";
 
 // added v2.0.0 - 2006-07-22 by Matteo 開發者
-$PMF_LANG['ad_news_data'] = "FAQ 新聞";
-$PMF_LANG['ad_news_author_name'] = "作者姓名";
-$PMF_LANG['ad_news_author_email'] = "作者 email";
 $PMF_LANG['ad_news_set_active'] = "啟用";
-$PMF_LANG['ad_news_allowComments'] = "允許評論";
-$PMF_LANG['ad_news_expiration_window'] = "新聞即將過期時間視窗(非必要)";
 $PMF_LANG['ad_news_from'] = "來自";
 $PMF_LANG['ad_news_to'] = "至";
-$PMF_LANG['ad_news_insertfail'] = "插入新聞項目至資料庫時發生錯誤。";
-$PMF_LANG['ad_news_updatefail'] = "更新新聞項目至資料庫時發生錯誤。";
-$PMF_LANG['newsShowCurrent'] = "顯示目前新聞。";
-$PMF_LANG['newsShowArchive'] = "顯示已封存的歷史新聞。";
 $PMF_LANG['newsArchive'] = "封存的新聞歷史";
 $PMF_LANG['newsWriteComment'] = "評論於此項目";
-$PMF_LANG['newsCommentDate'] = "新增於:";
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten 開發者
 $PMF_LANG['ad_record_expiration_window'] = "記錄時間即將過期視窗(非必要)";
@@ -664,8 +634,6 @@ $PMF_LANG['admin_mainmenu_logout'] = "登出";
 $PMF_LANG["categoryOwnerLabel"] = "類別擁有者";
 $PMF_LANG['adminSection'] = "系統管理";
 $PMF_LANG['err_expiredArticle'] = "此項目已過期,無法被顯示!";
-$PMF_LANG['err_expiredNews'] = "這條新聞已過期,無法被顯示。";
-$PMF_LANG['err_inactiveNews'] = "這條新聞在修訂中,無法被顯示";
 $PMF_LANG['msgSearchOnAllLanguages'] = "搜尋所有的語言";
 $PMF_LANG['msgTags'] = "標籤";
 $PMF_LANG['msg_tags'] = "標籤";
@@ -1061,7 +1029,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "不能刪除實例 (Could not del
 $PMF_LANG["ad_instance_config"] = "實例設定 (Instance configuration)";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten 開發者
-$PMF_LANG["msgAboutThisNews"] = "關於此新聞";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten 開發者
 $PMF_LANG["msgAccessDenied"] = "存取拒絕。";
@@ -1356,7 +1323,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = '僅非啟用的 FAQ';
 $PMF_LANG['msgOnlyNewFAQs'] = '僅新的 FAQ';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = '刪除消息';
 $PMF_LANG['msgExportUsersAsCSV'] = '將使用者匯出為 CSV';
 $PMF_LANG['msgWarning'] = '警告';
 $PMF_LANG['msgUserList'] = '使用者清單';

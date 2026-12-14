@@ -110,7 +110,6 @@ $PMF_LANG["msgMessage"] = "Din besked";
 $PMF_LANG["msgTopTen"] = "Mest populære FAQs";
 $PMF_LANG["msgHomeThereAre"] = "Der er ";
 $PMF_LANG["msgHomeArticlesOnline"] = " FAQs online";
-$PMF_LANG["msgNoNews"] = "Ingen nyheder er gode nyheder.";
 $PMF_LANG["msgLatestArticles"] = "Seneste FAQs";
 
 // Email notification
@@ -142,8 +141,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Godkend FAQs";
 $PMF_LANG["ad_menu_entry_edit"] = "Rediger FAQs";
 $PMF_LANG["ad_menu_categ_add"] = "Tilføj ny kategori";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Kategorier";
-$PMF_LANG["ad_menu_news_add"] = "Tilføj nyheder";
-$PMF_LANG["ad_menu_news_edit"] = "FAQ Nyheder";
 $PMF_LANG["ad_menu_open"] = "Åbne spørgsmål";
 $PMF_LANG["ad_menu_stat"] = "Statistik";
 $PMF_LANG["ad_menu_cookie"] = "Indstil cookies";
@@ -226,27 +223,12 @@ $PMF_LANG["ad_entry_delsuc"] = "Emne slettet med succes.";
 $PMF_LANG["ad_entry_delfail"] = "Emne blev ikke slettet!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "Artikeloverskrift";
-$PMF_LANG["ad_news_text"] = "Tekst for posten";
 $PMF_LANG["ad_news_link_url"] = "Link";
-$PMF_LANG["ad_news_link_title"] = "Titel på linket";
-$PMF_LANG["ad_news_link_target"] = "Mål for linket";
 $PMF_LANG["ad_news_link_window"] = "Link åbner nyt vindue";
 $PMF_LANG["ad_news_link_faq"] = "Link inden for FAQ'en";
-$PMF_LANG["ad_news_add"] = "Tilføj nyhedspost";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Overskrift";
-$PMF_LANG["ad_news_date"] = "Dato";
-$PMF_LANG["ad_news_action"] = "Handling";
-$PMF_LANG["ad_news_update"] = "opdater";
 $PMF_LANG["ad_news_delete"] = "slet";
 $PMF_LANG["ad_news_nodata"] = "Ingen data fundet i databasen";
-$PMF_LANG["ad_news_updatesuc"] = "Nyhedsposten er opdateret med succes.";
 $PMF_LANG["ad_news_del"] = "Er du sikker på, at du vil slette denne nyhedspost?";
-$PMF_LANG["ad_news_yesdelete"] = "ja, slet!";
-$PMF_LANG["ad_news_nodelete"] = "nej";
-$PMF_LANG["ad_news_delsuc"] = "Nyhedsposten er slettet med succes.";
-$PMF_LANG["ad_news_updatenews"] = "Nyhedspost opdateret.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Tilføj ny kategori";
@@ -388,8 +370,6 @@ $PMF_LANG["ad_csv_rest"] = "Gendan en sikkerhedskopi";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Sikkerhedskopi";
 $PMF_LANG["ad_logout"] = "Sessionen blev afsluttet med succes.";
-$PMF_LANG["ad_news_add"] = "Tilføj nyheder";
-$PMF_LANG["ad_news_edit"] = "Rediger nyheder";
 $PMF_LANG["ad_cookie"] = "Cookies";
 $PMF_LANG["ad_sess_head"] = "Vis sessioner";
 
@@ -627,21 +607,11 @@ $PMF_LANG['ad_export_download'] = 'hent';
 $PMF_LANG['ad_export_view'] = 'vis inline';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'FAQ Nyheder';
-$PMF_LANG['ad_news_author_name'] = 'Forfatter navn:';
-$PMF_LANG['ad_news_author_email'] = 'Forfatter e-mail:';
 $PMF_LANG['ad_news_set_active'] = 'Aktiver';
-$PMF_LANG['ad_news_allowComments'] = 'Tillad kommentarer:';
-$PMF_LANG['ad_news_expiration_window'] = 'Nyheders udløbstidsvindue (valgfrit)';
 $PMF_LANG['ad_news_from'] = 'Fra:';
 $PMF_LANG['ad_news_to'] = 'Til:';
-$PMF_LANG['ad_news_insertfail'] = 'Der opstod en fejl ved indsættelse af nyhedsposten i databasen.';
-$PMF_LANG['ad_news_updatefail'] = 'Der opstod en fejl ved opdatering af nyhedsposten i databasen.';
-$PMF_LANG['newsShowCurrent'] = 'Vis aktuelle nyheder.';
-$PMF_LANG['newsShowArchive'] = 'Vis arkiverede nyheder.';
 $PMF_LANG['newsArchive'] = ' Nyhedsarkiv';
 $PMF_LANG['newsWriteComment'] = 'kommenter denne post';
-$PMF_LANG['newsCommentDate'] = 'Tilføjet kl.: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Post udløbstidsvindue (valgfrit)';
@@ -657,8 +627,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Log ud';
 $PMF_LANG["categoryOwnerLabel"] = 'Kategori ejer';
 $PMF_LANG['adminSection'] = 'Administration';
 $PMF_LANG['err_expiredArticle'] = 'Denne post er udløbet og kan ikke vises';
-$PMF_LANG['err_expiredNews'] = 'Denne nyhedspost er udløbet og kan ikke vises';
-$PMF_LANG['err_inactiveNews'] = 'Denne nyhedspost er under revision og kan ikke vises';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'søg i alle sprog';
 $PMF_LANG['msgTags'] = 'Tags';
 $PMF_LANG['msg_tags'] = 'Tags';
@@ -1054,7 +1022,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Kunne ikke slette instans ";
 $PMF_LANG["ad_instance_config"] = "Instans konfiguration";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Om denne nyhed";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Adgang nægtet.";
@@ -1349,7 +1316,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Kun inaktive FAQs';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Kun nye FAQs';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Slet nyheder';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Eksporter brugere som csv';
 $PMF_LANG['msgWarning'] = 'Advarsel';
 $PMF_LANG['msgUserList'] = 'Liste over brugere';

@@ -36,12 +36,12 @@ class CommentTypeTest extends TestCase
     }
 
     /**
-     * Test NEWS constant value
+     * Test PAGE constant value
      */
-    public function testNewsConstant(): void
+    public function testPageConstant(): void
     {
-        $this->assertEquals('news', CommentType::NEWS);
-        $this->assertIsString(CommentType::NEWS);
+        $this->assertEquals('page', CommentType::PAGE);
+        $this->assertIsString(CommentType::PAGE);
     }
 
     /**
@@ -49,7 +49,7 @@ class CommentTypeTest extends TestCase
      */
     public function testConstantsAreDifferent(): void
     {
-        $this->assertNotEquals(CommentType::FAQ, CommentType::NEWS);
+        $this->assertNotEquals(CommentType::FAQ, CommentType::PAGE);
     }
 
     /**
@@ -58,7 +58,7 @@ class CommentTypeTest extends TestCase
     public function testConstantsAreNotEmpty(): void
     {
         $this->assertNotEmpty(CommentType::FAQ);
-        $this->assertNotEmpty(CommentType::NEWS);
+        $this->assertNotEmpty(CommentType::PAGE);
     }
 
     /**
@@ -66,8 +66,8 @@ class CommentTypeTest extends TestCase
      */
     public function testConstantsContainExpectedValues(): void
     {
-        $expectedValues = ['faq', 'news'];
-        $actualValues = [CommentType::FAQ, CommentType::NEWS];
+        $expectedValues = ['faq', 'page'];
+        $actualValues = [CommentType::FAQ, CommentType::PAGE];
 
         $this->assertEquals($expectedValues, $actualValues);
     }
@@ -79,12 +79,12 @@ class CommentTypeTest extends TestCase
     {
         $commentTypes = [
             CommentType::FAQ,
-            CommentType::NEWS,
+            CommentType::PAGE,
         ];
 
         $this->assertCount(2, $commentTypes);
         $this->assertContains('faq', $commentTypes);
-        $this->assertContains('news', $commentTypes);
+        $this->assertContains('page', $commentTypes);
     }
 
     /**
@@ -96,8 +96,8 @@ class CommentTypeTest extends TestCase
 
         if ($type === CommentType::FAQ) {
             $result = 'FAQ comment';
-        } elseif ($type === CommentType::NEWS) {
-            $result = 'News comment';
+        } elseif ($type === CommentType::PAGE) {
+            $result = 'Page comment';
         } else {
             $result = 'Unknown';
         }
@@ -112,20 +112,20 @@ class CommentTypeTest extends TestCase
     {
         $results = [];
 
-        foreach ([CommentType::FAQ, CommentType::NEWS] as $type) {
+        foreach ([CommentType::FAQ, CommentType::PAGE] as $type) {
             switch ($type) {
                 case CommentType::FAQ:
                     $results[] = 'FAQ type detected';
                     break;
-                case CommentType::NEWS:
-                    $results[] = 'News type detected';
+                case CommentType::PAGE:
+                    $results[] = 'Page type detected';
                     break;
                 default:
                     $results[] = 'Unknown type';
             }
         }
 
-        $this->assertEquals(['FAQ type detected', 'News type detected'], $results);
+        $this->assertEquals(['FAQ type detected', 'Page type detected'], $results);
     }
 
     /**
@@ -145,8 +145,8 @@ class CommentTypeTest extends TestCase
         $reflection = new ReflectionClass(CommentType::class);
 
         $this->assertTrue($reflection->hasConstant('FAQ'));
-        $this->assertTrue($reflection->hasConstant('NEWS'));
+        $this->assertTrue($reflection->hasConstant('PAGE'));
         $this->assertEquals('faq', $reflection->getConstant('FAQ'));
-        $this->assertEquals('news', $reflection->getConstant('NEWS'));
+        $this->assertEquals('page', $reflection->getConstant('PAGE'));
     }
 }

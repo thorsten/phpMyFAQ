@@ -342,7 +342,7 @@ the top menu.
 
 ### 7.2.7 Comment Administration
 
-In this frontend, you can see all comments that have been posted in the FAQs and the news. You can't edit comments,
+In this frontend, you can see all comments that have been posted in the FAQs and on the news pages. You can't edit comments,
 but you can delete them with one easy click.
 
 ### 7.2.8 Attachment Administration
@@ -360,10 +360,29 @@ You can edit existing tags, and if you need to, you can delete the tag.
 A glossary is a list of terms in a particular domain of knowledge with the definitions for those terms. You can add,
 edit, and delete glossary items here. The items will be automatically displayed in <abbr> tags in the frontend.
 
-### 7.2.11 News Administration
+### 7.2.11 News pages
 
-phpMyFAQ offers the ability to post news on the starting page of your FAQ.
-In the administration area, you can create new news, edit existing news, or delete them.
+News are custom pages of the type **News** (see 7.2.12). Create, edit, and delete them under **Content >> Custom
+Pages**; there is no separate news administration any more. Choose the type **News** in the editor to show the fields of
+a news page:
+
+- **Publication date**: The date shown on the start page and in the archive, and the sort order of the news (newest
+  first). A date in the future does not hide the page.
+- **Expiry date** (optional): After this date the page is no longer shown on the start page, in the archive, in the
+  sitemap, in the search, and through the REST API; its URL answers with "not found".
+- **External link**, **Link text**, and **Open link in**: An optional link to another page. Only `http` and `https`
+  addresses are accepted.
+- **Allow comments**: Visitors can comment on the page.
+
+The start page lists the latest news pages (**Number of news articles**,
+`records.numberOfShownNewsEntries`) with a link to the news archive at `/news.html`. A page of the type **Page** is
+neither listed there nor open for comments.
+
+The rights to add, edit, and delete news are the rights for custom pages (`addpage`, `editpage`, `delpage`). Whoever
+holds one of them can add, edit, or delete every custom page, not only news.
+
+Elasticsearch and OpenSearch keep an expired page in their index until the next re-index (see the Elasticsearch or
+OpenSearch page of the administration).
 
 ### 7.2.12 Custom Pages Administration
 

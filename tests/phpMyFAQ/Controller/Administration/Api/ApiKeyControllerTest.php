@@ -289,12 +289,12 @@ final class ApiKeyControllerTest extends TestCase
         $response = $controller->create(new Request([], [], [], [], [], [], json_encode([
             'csrf' => $token,
             'name' => 'Generated key',
-            'scopes' => ['faq.read', 'news.write'],
+            'scopes' => ['faq.read', 'page.write'],
         ], JSON_THROW_ON_ERROR)));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-        self::assertSame(sprintf(Translation::get('msgApiKeyScopeNotHeld'), 'news.write'), $payload['error']);
+        self::assertSame(sprintf(Translation::get('msgApiKeyScopeNotHeld'), 'page.write'), $payload['error']);
         self::assertSame(0, $this->countApiKeysForUser(42));
     }
 
@@ -315,12 +315,12 @@ final class ApiKeyControllerTest extends TestCase
         $response = $controller->create(new Request([], [], [], [], [], [], json_encode([
             'csrf' => $token,
             'name' => 'Super admin key',
-            'scopes' => ['faq.read', 'news.write'],
+            'scopes' => ['faq.read', 'page.write'],
         ], JSON_THROW_ON_ERROR)));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
-        self::assertSame(['faq.read', 'news.write'], $payload['scopes']);
+        self::assertSame(['faq.read', 'page.write'], $payload['scopes']);
         self::assertSame(1, $this->countApiKeysForUser(42));
     }
 

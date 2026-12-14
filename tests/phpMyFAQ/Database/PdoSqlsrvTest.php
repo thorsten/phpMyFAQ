@@ -472,9 +472,9 @@ class PdoSqlsrvTest extends TestCase
     {
         $tableNames = $this->pdoSqlsrv->getTableNames('pmf_');
 
-        $this->assertCount(60, $tableNames);
+        $this->assertCount(59, $tableNames);
         $this->assertSame('pmf_faqadmindashboard', $tableNames[0]);
-        $this->assertSame('pmf_faqvoting', $tableNames[59]);
+        $this->assertSame('pmf_faqvoting', $tableNames[58]);
     }
 
     public function testQueryPrepareExecuteAndVersionsWorkWithInjectedPdo(): void
@@ -579,7 +579,7 @@ class PdoSqlsrvTest extends TestCase
         $scrollable = [PDO::ATTR_CURSOR => PDO::CURSOR_SCROLL];
 
         $result = $this->pdoSqlsrv->query('SELECT id FROM faqvoting WHERE artikel = 1');
-        $this->pdoSqlsrv->query('  (select id FROM faqdata) UNION (SELECT id FROM faqnews)');
+        $this->pdoSqlsrv->query('  (select id FROM faqdata) UNION (SELECT id FROM faqcustompages)');
         $this->pdoSqlsrv->query('SELECT id FROM faqdata ORDER BY id', 10, 5);
 
         $this->assertSame($statement, $result);
@@ -587,7 +587,7 @@ class PdoSqlsrvTest extends TestCase
         $this->assertSame(
             [
                 ['SELECT id FROM faqvoting WHERE artikel = 1',                               $scrollable],
-                ['  (select id FROM faqdata) UNION (SELECT id FROM faqnews)',                $scrollable],
+                ['  (select id FROM faqdata) UNION (SELECT id FROM faqcustompages)',                $scrollable],
                 ['SELECT id FROM faqdata ORDER BY id OFFSET 10 ROWS FETCH NEXT 5 ROWS ONLY', $scrollable],
             ],
             $prepared,

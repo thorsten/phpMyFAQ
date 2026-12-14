@@ -121,11 +121,11 @@ class CommentsTest extends TestCase
     public function testCountCommentsReturnsTotalForReferenceAndType(): void
     {
         $this->createCommentWithData(1, 'FAQ comment', 'faq@example.org', 'faqUser', 100, CommentType::FAQ);
-        $this->createCommentWithData(1, 'News comment', 'news@example.org', 'newsUser', 200, CommentType::NEWS);
+        $this->createCommentWithData(1, 'Page comment', 'page@example.org', 'pageUser', 200, CommentType::PAGE);
         $this->createCommentWithData(2, 'Other FAQ comment', 'other@example.org', 'otherUser', 300, CommentType::FAQ);
 
         $this->assertSame(1, $this->comments->countComments(1, CommentType::FAQ));
-        $this->assertSame(1, $this->comments->countComments(1, CommentType::NEWS));
+        $this->assertSame(1, $this->comments->countComments(1, CommentType::PAGE));
         $this->assertSame(1, $this->comments->countComments(2, CommentType::FAQ));
         $this->assertSame(0, $this->comments->countComments(999, CommentType::FAQ));
     }

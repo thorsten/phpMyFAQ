@@ -16,7 +16,7 @@
 /**
  * Content types that can be translated
  */
-export type ContentType = 'faq' | 'customPage' | 'category' | 'news';
+export type ContentType = 'faq' | 'customPage' | 'category';
 
 /**
  * Field mapping: source field selector -> target field selector

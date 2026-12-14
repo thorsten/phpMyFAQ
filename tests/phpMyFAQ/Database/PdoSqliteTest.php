@@ -362,7 +362,6 @@ class PdoSqliteTest extends TestCase
             'faqconfig',
             'faqgroup',
             'faqcomments',
-            'faqnews',
         ];
 
         foreach ($expectedTables as $expectedTable) {

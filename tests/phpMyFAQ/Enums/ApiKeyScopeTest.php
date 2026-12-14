@@ -59,8 +59,6 @@ final class ApiKeyScopeTest extends TestCase
         yield 'faq.write' => [ApiKeyScope::FAQ_WRITE, PermissionType::FAQ_EDIT];
         yield 'category.read' => [ApiKeyScope::CATEGORY_READ, PermissionType::CATEGORIES_VIEW];
         yield 'category.write' => [ApiKeyScope::CATEGORY_WRITE, PermissionType::CATEGORY_EDIT];
-        yield 'news.read' => [ApiKeyScope::NEWS_READ, PermissionType::NEWS_VIEW];
-        yield 'news.write' => [ApiKeyScope::NEWS_WRITE, PermissionType::NEWS_EDIT];
         yield 'page.read' => [ApiKeyScope::PAGE_READ, PermissionType::PAGE_EDIT];
         yield 'page.write' => [ApiKeyScope::PAGE_WRITE, PermissionType::PAGE_EDIT];
         yield 'attachment.read' => [ApiKeyScope::ATTACHMENT_READ, PermissionType::ATTACHMENT_DOWNLOAD];

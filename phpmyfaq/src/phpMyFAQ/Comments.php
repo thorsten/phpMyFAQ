@@ -48,7 +48,7 @@ class Comments
      * Returns all user comments from a record by type.
      *
      * @param int $referenceId record id
-     * @param string $type record type: {faq|news}
+     * @param string $type record type: {faq|page}
      *
      * @return Comment[]
      */
@@ -77,7 +77,7 @@ class Comments
      * Returns paginated user comments from a record by type.
      *
      * @param int $referenceId Record ID
-     * @param string $type Record type: {faq|news}
+     * @param string $type Record type: {faq|page}
      * @param int $limit Items per page
      * @param int $offset Offset for pagination
      * @param string $sortField Field to sort by
@@ -117,7 +117,7 @@ class Comments
      * Count total comments for a reference ID and type.
      *
      * @param int $referenceId Record ID
-     * @param string $type Record type: {faq|news}
+     * @param string $type Record type: {faq|page}
      * @return int
      */
     public function countComments(int $referenceId, string $type): int
@@ -152,7 +152,7 @@ class Comments
     /**
      * Returns the number of comments of each FAQ record as an array.
      *
-     * @param string $type Type of comment: faq or news
+     * @param string $type Type of comment: faq or page
      * @return array<int, int>
      */
     public function getNumberOfComments(string $type = CommentType::FAQ): array
@@ -186,7 +186,7 @@ class Comments
     /**
      * Returns all comments with their categories.
      *
-     * @param string $type Type of comment: faq or news
+     * @param string $type Type of comment: faq or page
      * @return Comment[]
      */
     public function getAllComments(string $type = CommentType::FAQ): array
@@ -218,9 +218,9 @@ class Comments
     /**
      * Checks if comments are disabled for the FAQ record.
      *
-     * @param int    $recordId ID of FAQ or news entry
+     * @param int    $recordId ID of the FAQ or page
      * @param string $recordLang  Language
-     * @param string $commentType Type of comment: faq or news
+     * @param string $commentType Type of comment: faq or page
      * @return bool false, if comments are disabled
      */
     public function isCommentAllowed(int $recordId, string $recordLang, string $commentType = 'faq'): bool

@@ -43,8 +43,6 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 #[UsesClass(\phpMyFAQ\Language\LanguageCodes::class)]
 #[UsesClass(\phpMyFAQ\Language\LanguageDetector::class)]
 #[UsesClass(\phpMyFAQ\Language\Plurals::class)]
-#[UsesClass(\phpMyFAQ\News::class)]
-#[UsesClass(\phpMyFAQ\News\NewsRepository::class)]
 #[UsesClass(\phpMyFAQ\Permission::class)]
 #[UsesClass(\phpMyFAQ\Permission\BasicPermission::class)]
 #[UsesClass(\phpMyFAQ\Permission\BasicPermissionRepository::class)]

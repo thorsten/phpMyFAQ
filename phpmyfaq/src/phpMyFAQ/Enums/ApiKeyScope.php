@@ -34,10 +34,6 @@ enum ApiKeyScope: string
 
     case CATEGORY_WRITE = 'category.write';
 
-    case NEWS_READ = 'news.read';
-
-    case NEWS_WRITE = 'news.write';
-
     case PAGE_READ = 'page.read';
 
     case PAGE_WRITE = 'page.write';
@@ -64,8 +60,6 @@ enum ApiKeyScope: string
             self::FAQ_WRITE => PermissionType::FAQ_EDIT,
             self::CATEGORY_READ => PermissionType::CATEGORIES_VIEW,
             self::CATEGORY_WRITE => PermissionType::CATEGORY_EDIT,
-            self::NEWS_READ => PermissionType::NEWS_VIEW,
-            self::NEWS_WRITE => PermissionType::NEWS_EDIT,
             self::PAGE_READ, self::PAGE_WRITE => PermissionType::PAGE_EDIT,
             self::ATTACHMENT_READ => PermissionType::ATTACHMENT_DOWNLOAD,
             self::COMMENT_WRITE => PermissionType::COMMENT_ADD,

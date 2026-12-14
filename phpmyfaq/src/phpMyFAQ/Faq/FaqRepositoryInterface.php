@@ -75,9 +75,9 @@ interface FaqRepositoryInterface
     ): bool;
 
     /**
-     * Checks whether a FAQ (or news) record is active.
+     * Checks whether a FAQ is published.
      */
-    public function isActive(int $faqId, string $faqLang, string $commentType = 'faq'): bool;
+    public function isActive(int $faqId, string $faqLang): bool;
 
     /**
      * Returns the editorial status of a FAQ record, or Draft when the record does not exist.

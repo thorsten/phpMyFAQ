@@ -67,8 +67,10 @@ final class Migration430DevMysqlTest extends TestCase
         new Migration430Dev($configuration)->up($recorder);
 
         $queries = $recorder->getSqlQueries();
-        $this->assertCount(1, $queries);
+        // The stub reports the news table as existing, so its removal is recorded last
+        $this->assertCount(2, $queries);
         $this->assertStringStartsWith('CREATE TABLE IF NOT EXISTS faqscheduler_tasks (', $queries[0]);
+        $this->assertSame('DROP TABLE faqnews', $queries[array_key_last($queries)]);
         $this->assertCount(11, $recorder->getOperationsByType('config_add'));
     }
 
@@ -113,7 +115,8 @@ final class Migration430DevMysqlTest extends TestCase
         $this->assertStringContainsString('FLOOR((time + ', $aggregateQuery);
         $this->assertContains("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-04', 7)", $queries);
         $this->assertContains("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-05', 3)", $queries);
-        $this->assertSame('DROP TABLE faqsessions', $queries[array_key_last($queries)]);
+        // The stub reports the news table as existing, so its removal is recorded last
+        $this->assertSame('DROP TABLE faqnews', $queries[array_key_last($queries)]);
         $this->assertGreaterThan(
             array_search("INSERT INTO faqvisitsdaily (day, visits) VALUES ('2024-10-05', 3)", $queries, strict: true),
             array_search('DROP TABLE faqsessions', $queries, strict: true),

@@ -52,7 +52,7 @@ class BackupHandlerTest extends TestCase
     private function backup(): Backup
     {
         $backup = $this->createStub(Backup::class);
-        $backup->method('getBackupTableNames')->willReturn('faqconfig faqdata faqnews ');
+        $backup->method('getBackupTableNames')->willReturn('faqconfig faqdata faqglossary ');
         $backup->method('backupHeader')->willReturnCallback(static fn(string $tables): string => '-- ' . $tables);
         $backup->method('tableBackupQueries')->willReturnCallback(
             static fn(string $table): string => '[' . $table . ']',
@@ -76,7 +76,7 @@ class BackupHandlerTest extends TestCase
 
         $this->assertTrue($outcome->isFinished());
         $this->assertSame(
-            '-- faqconfig faqdata faqnews [faqconfig][faqdata][faqnews]',
+            '-- faqconfig faqdata faqglossary [faqconfig][faqdata][faqglossary]',
             file_get_contents($this->directory . '/phpmyfaq-data.2026-12-06-10-00-00.sql'),
         );
         $this->assertSame(
@@ -104,7 +104,7 @@ class BackupHandlerTest extends TestCase
         $this->assertSame('2', $second->cursor);
         $this->assertTrue($third->isFinished());
         $this->assertSame(
-            '-- faqconfig faqdata faqnews [faqconfig][faqdata][faqnews]',
+            '-- faqconfig faqdata faqglossary [faqconfig][faqdata][faqglossary]',
             file_get_contents($this->directory . '/phpmyfaq-data.2026-12-06-10-00-00.sql'),
         );
     }
@@ -119,7 +119,7 @@ class BackupHandlerTest extends TestCase
         $handler->handle($message, new JobContext('1', $this->farDeadline()));
 
         $this->assertSame(
-            '-- faqconfig faqdata faqnews [faqconfig][faqdata][faqnews]',
+            '-- faqconfig faqdata faqglossary [faqconfig][faqdata][faqglossary]',
             file_get_contents($this->directory . '/phpmyfaq-data.2026-12-06-10-00-00.sql'),
         );
     }

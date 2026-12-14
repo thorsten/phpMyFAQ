@@ -27,7 +27,7 @@ use phpMyFAQ\Translation\Exception\TranslationException;
 /**
  * Class ContentTranslationService
  *
- * High-level service for translating different content types (FAQ, Custom Pages, Categories, News).
+ * High-level service for translating different content types (FAQ, Custom Pages, Categories).
  */
 class ContentTranslationService
 {
@@ -182,55 +182,6 @@ class ContentTranslationService
         if (array_key_exists('description', $fields) && $fields['description'] !== '') {
             $result['description'] = $this->provider->translate(
                 $fields['description'],
-                $request->getSourceLang(),
-                $request->getTargetLang(),
-                false,
-            );
-        }
-
-        return new TranslationResult($result, true);
-    }
-
-    /**
-     * Translate News fields (header, message, linkTitle).
-     *
-     * @param TranslationRequest $request Translation request
-     * @return TranslationResult Translation result
-     * @throws TranslationException
-     */
-    public function translateNews(TranslationRequest $request): TranslationResult
-    {
-        if (!$this->provider) {
-            throw new TranslationException('No translation provider configured');
-        }
-
-        $fields = $request->getFields();
-        $result = [];
-
-        // Translate header
-        if (array_key_exists('header', $fields) && $fields['header'] !== '') {
-            $result['header'] = $this->provider->translate(
-                $fields['header'],
-                $request->getSourceLang(),
-                $request->getTargetLang(),
-                false,
-            );
-        }
-
-        // Translate message
-        if (array_key_exists('message', $fields) && $fields['message'] !== '') {
-            $result['message'] = $this->provider->translate(
-                $fields['message'],
-                $request->getSourceLang(),
-                $request->getTargetLang(),
-                false,
-            );
-        }
-
-        // Translate link title
-        if (array_key_exists('linkTitle', $fields) && $fields['linkTitle'] !== '') {
-            $result['linkTitle'] = $this->provider->translate(
-                $fields['linkTitle'],
                 $request->getSourceLang(),
                 $request->getTargetLang(),
                 false,

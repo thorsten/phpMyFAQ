@@ -109,7 +109,6 @@ $PMF_LANG["msgMessage"] = "Az Ön üzenete";
 $PMF_LANG["msgTopTen"] = "Legnépszerűbb GYIK-ok";
 $PMF_LANG["msgHomeThereAre"] = "Jelenleg ";
 $PMF_LANG["msgHomeArticlesOnline"] = " GYIK elérhető";
-$PMF_LANG["msgNoNews"] = "Nincs hír, jó hír.";
 $PMF_LANG["msgLatestArticles"] = "Legújabb GYIK-ok";
 
 // Email notification
@@ -141,8 +140,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "GYIK-ok jóváhagyása";
 $PMF_LANG["ad_menu_entry_edit"] = "GYIK-ok szerkesztése";
 $PMF_LANG["ad_menu_categ_add"] = "Új kategória hozzáadása";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Kategóriák";
-$PMF_LANG["ad_menu_news_add"] = "Hír hozzáadása";
-$PMF_LANG["ad_menu_news_edit"] = "GYIK Hírek";
 $PMF_LANG["ad_menu_open"] = "Nyitott kérdések";
 $PMF_LANG["ad_menu_stat"] = "Statisztikák";
 $PMF_LANG["ad_menu_cookie"] = "Cookie beállítása";
@@ -225,27 +222,12 @@ $PMF_LANG["ad_entry_delsuc"] = "Téma sikeresen törölve.";
 $PMF_LANG["ad_entry_delfail"] = "A téma nem lett törölve!";
 
 // News management
-$PMF_LANG["ad_news_header"] = "Cikk címe";
-$PMF_LANG["ad_news_text"] = "A bejegyzés szövege";
 $PMF_LANG["ad_news_link_url"] = "Link";
-$PMF_LANG["ad_news_link_title"] = "A link címe";
-$PMF_LANG["ad_news_link_target"] = "A link célja";
 $PMF_LANG["ad_news_link_window"] = "Link új ablakban nyílik meg";
 $PMF_LANG["ad_news_link_faq"] = "Link a GYIK-on belül";
-$PMF_LANG["ad_news_add"] = "Hír bejegyzés hozzáadása";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Címsor";
-$PMF_LANG["ad_news_date"] = "Dátum";
-$PMF_LANG["ad_news_action"] = "Művelet";
-$PMF_LANG["ad_news_update"] = "frissítés";
 $PMF_LANG["ad_news_delete"] = "törlés";
 $PMF_LANG["ad_news_nodata"] = "Nem található adat az adatbázisban";
-$PMF_LANG["ad_news_updatesuc"] = "A hír bejegyzés sikeresen frissítve.";
 $PMF_LANG["ad_news_del"] = "Biztosan törölni szeretné ezt a hír bejegyzést?";
-$PMF_LANG["ad_news_yesdelete"] = "igen, törlés!";
-$PMF_LANG["ad_news_nodelete"] = "nem";
-$PMF_LANG["ad_news_delsuc"] = "A hír bejegyzés sikeresen törölve.";
-$PMF_LANG["ad_news_updatenews"] = "Hír bejegyzés frissítve.";
 
 // Category management
 $PMF_LANG["msgNewCategory"] = "Új kategória hozzáadása";
@@ -387,8 +369,6 @@ $PMF_LANG["ad_csv_rest"] = "Biztonsági mentés visszaállítása";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Biztonsági mentés";
 $PMF_LANG["ad_logout"] = "Munkamenet sikeresen lezárva.";
-$PMF_LANG["ad_news_add"] = "Hír hozzáadása";
-$PMF_LANG["ad_news_edit"] = "Hír szerkesztése";
 $PMF_LANG["ad_cookie"] = "Cookie-k";
 $PMF_LANG["ad_sess_head"] = "Munkamenetek megtekintése";
 
@@ -626,21 +606,11 @@ $PMF_LANG['ad_export_download'] = 'letöltés';
 $PMF_LANG['ad_export_view'] = 'megtekintés beágyazva';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'GYIK Hírek';
-$PMF_LANG['ad_news_author_name'] = 'Szerző neve:';
-$PMF_LANG['ad_news_author_email'] = 'Szerző e-mail címe:';
 $PMF_LANG['ad_news_set_active'] = 'Aktiválás';
-$PMF_LANG['ad_news_allowComments'] = 'Hozzászólások engedélyezése:';
-$PMF_LANG['ad_news_expiration_window'] = 'Hírek lejárati ideje (opcionális)';
 $PMF_LANG['ad_news_from'] = 'Ettől:';
 $PMF_LANG['ad_news_to'] = 'Eddig:';
-$PMF_LANG['ad_news_insertfail'] = 'Hiba történt a hír bejegyzés adatbázisba történő beszúrása során.';
-$PMF_LANG['ad_news_updatefail'] = 'Hiba történt a hír bejegyzés adatbázisban történő frissítése során.';
-$PMF_LANG['newsShowCurrent'] = 'Aktuális hírek megjelenítése.';
-$PMF_LANG['newsShowArchive'] = 'Archivált hírek megjelenítése.';
 $PMF_LANG['newsArchive'] = ' Hír archívum';
 $PMF_LANG['newsWriteComment'] = 'kommentálás ehhez a bejegyzéshez';
-$PMF_LANG['newsCommentDate'] = 'Hozzáadva: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Bejegyzés lejárati ideje (opcionális)';
@@ -656,8 +626,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Kijelentkezés';
 $PMF_LANG["categoryOwnerLabel"] = 'Kategória tulajdonosa';
 $PMF_LANG['adminSection'] = 'Adminisztráció';
 $PMF_LANG['err_expiredArticle'] = 'Ez a bejegyzés lejárt és nem jeleníthető meg';
-$PMF_LANG['err_expiredNews'] = 'Ez a hír bejegyzés lejárt és nem jeleníthető meg';
-$PMF_LANG['err_inactiveNews'] = 'Ez a hír bejegyzés felülvizsgálat alatt áll és nem jeleníthető meg';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'keresés minden nyelven';
 $PMF_LANG['msgTags'] = 'Címkék';
 $PMF_LANG['msg_tags'] = 'Címkék';
@@ -1053,7 +1021,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Nem sikerült a példány törlé
 $PMF_LANG["ad_instance_config"] = "Példány konfiguráció";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Erről a hírről";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Hozzáférés megtagadva.";
@@ -1348,7 +1315,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'Csak inaktív GYIK-ek';
 $PMF_LANG['msgOnlyNewFAQs'] = 'Csak új GYIK-ek';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Hír törlése';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Felhasználók exportálása csv-be';
 $PMF_LANG['msgWarning'] = 'Figyelmeztetés';
 $PMF_LANG['msgUserList'] = 'Felhasználók listája';

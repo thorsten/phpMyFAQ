@@ -231,9 +231,10 @@ final class MigrationVersionsDialectsTest extends TestCase
         new Migration430Dev($configuration)->up($recorder);
 
         $queries = $recorder->getSqlQueries();
-        // The stub reports every table as existing, the session table of an older installation included
-        $this->assertCount(3, $queries);
+        // The stub reports every table as existing, the session table and the news table of an older installation included
+        $this->assertCount(4, $queries);
         $this->assertSame('DROP TABLE pmf_faqsessions', $queries[2]);
+        $this->assertSame('DROP TABLE pmf_faqnews', $queries[array_key_last($queries)]);
         $this->assertSame('DROP TABLE pmf_faqscheduler_tasks', $queries[0]);
         $this->assertStringContainsString('pmf_faqscheduler_tasks', $queries[1]);
         $this->assertMatchesRegularExpression('/last_run_at INT(EGER)? NULL/', $queries[1]);

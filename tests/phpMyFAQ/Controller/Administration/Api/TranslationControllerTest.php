@@ -267,6 +267,32 @@ final class TranslationControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testTranslateRejectsTheRemovedNewsContentType(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $token = $this->createValidCsrfToken($session, 'translate');
+
+        $controller = $this->createControllerWithService($this->createStub(ContentTranslationService::class));
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'pmf-csrf-token' => $token,
+            'contentType' => 'news',
+            'sourceLang' => 'en',
+            'targetLang' => 'de',
+            'fields' => ['question' => 'Test'],
+        ], JSON_THROW_ON_ERROR));
+
+        $response = $controller->translate($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertFalse($payload['success']);
+        self::assertSame('Invalid content type', $payload['error']);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testTranslateReturnsTranslatedFieldsForSuccessfulFaqTranslation(): void
     {
         $session = new Session(new MockArraySessionStorage());
@@ -312,17 +338,17 @@ final class TranslationControllerTest extends TestCase
         $translationService = $this->createMock(ContentTranslationService::class);
         $translationService
             ->expects($this->once())
-            ->method('translateNews')
+            ->method('translateCustomPage')
             ->willReturn(new TranslationResult([], false, 'Provider unavailable'));
 
         $controller = $this->createControllerWithService($translationService);
         $controller->setContainer($this->createAuthenticatedContainer($session));
         $request = new Request([], [], [], [], [], [], json_encode([
             'pmf-csrf-token' => $token,
-            'contentType' => 'news',
+            'contentType' => 'customPage',
             'sourceLang' => 'en',
             'targetLang' => 'de',
-            'fields' => ['title' => 'News title'],
+            'fields' => ['title' => 'Page title'],
         ], JSON_THROW_ON_ERROR));
 
         $response = $controller->translate($request);
@@ -357,7 +383,6 @@ final class TranslationControllerTest extends TestCase
         return [
             'custom page' => ['customPage', 'translateCustomPage', 'page-translate:en->de'],
             'category' => ['category', 'translateCategory', 'category-translate:en->de'],
-            'news' => ['news', 'translateNews', 'news-translate:en->de'],
         ];
     }
 

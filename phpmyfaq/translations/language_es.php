@@ -113,7 +113,6 @@ $PMF_LANG['msgMessage'] = 'Mensaje';
 $PMF_LANG['msgTopTen'] = "FAQs populares";
 $PMF_LANG['msgHomeThereAre'] = "Hay ";
 $PMF_LANG['msgHomeArticlesOnline'] = " FAQs disponibles.";
-$PMF_LANG['msgNoNews'] = "No tener noticias es una buena noticia.";
 $PMF_LANG['msgLatestArticles'] = "Últimas FAQs";
 
 // Notificación por correo electrónico
@@ -145,8 +144,6 @@ $PMF_LANG['ad_menu_entry_aprove'] = 'Aprobar FAQs';
 $PMF_LANG['ad_menu_entry_edit'] = 'Editar FAQs';
 $PMF_LANG['ad_menu_categ_add'] = 'Añadir categoría';
 $PMF_LANG['msgHeaderCategoryOverview'] = 'Editar categoría';
-$PMF_LANG['ad_menu_news_add'] = 'Añadir Noticias';
-$PMF_LANG['ad_menu_news_edit'] = 'Editar Noticias';
 $PMF_LANG['ad_menu_open'] = 'Preguntas abiertas';
 $PMF_LANG['ad_menu_stat'] = 'Estadísticas';
 $PMF_LANG['ad_menu_cookie'] = 'Cookies';
@@ -229,27 +226,12 @@ $PMF_LANG['ad_entry_delsuc'] = 'Entrada de la FAQ eliminado correctamente.';
 $PMF_LANG['ad_entry_delfail'] = 'Entrada de la FAQ no ha sido eliminada!';
 
 // Gestión de noticias
-$PMF_LANG['ad_news_header'] = 'Cabecera';
-$PMF_LANG['ad_news_text'] = 'Texto';
 $PMF_LANG['ad_news_link_url'] = 'link';
-$PMF_LANG['ad_news_link_title'] = 'Título del link:';
-$PMF_LANG['ad_news_link_target'] = 'Destino del link';
 $PMF_LANG['ad_news_link_window'] = 'Nueva ventana';
 $PMF_LANG['ad_news_link_faq'] = 'Dentro del FAQ';
-$PMF_LANG['ad_news_add'] = 'Añadir noticias';
-$PMF_LANG['ad_news_id'] = '#';
-$PMF_LANG['ad_news_headline'] = 'Titular';
-$PMF_LANG['ad_news_date'] = 'Fecha';
-$PMF_LANG['ad_news_action'] = 'Acción';
-$PMF_LANG['ad_news_update'] = 'actualizar';
 $PMF_LANG['ad_news_delete'] = 'Eliminar';
 $PMF_LANG['ad_news_nodata'] = 'No hay datos en la base de datos';
-$PMF_LANG['ad_news_updatesuc'] = 'La noticia ha sido guardada correctamente.';
 $PMF_LANG['ad_news_del'] = '¿Seguro que deseas eliminar esta noticia?';
-$PMF_LANG['ad_news_yesdelete'] = '¡Sí, eliminar!';
-$PMF_LANG['ad_news_nodelete'] = '¡No!';
-$PMF_LANG['ad_news_delsuc'] = 'La noticia ha sido eliminada con éxito.';
-$PMF_LANG['ad_news_updatenews'] = 'Editar noticia';
 
 // Gestión de la categoría
 $PMF_LANG['msgNewCategory'] = 'Añadir nueva categoría';
@@ -389,8 +371,6 @@ $PMF_LANG['ad_csv_rest'] = 'Restaurar un backup';
 
 // Añadido v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG['ad_logout'] = 'Sesión terminada correctamente.';
-$PMF_LANG["ad_news_add"] = "Añadir noticias";
-$PMF_LANG['ad_news_edit'] = 'Editar noticias';
 $PMF_LANG['ad_cookie'] = 'Cookies';
 $PMF_LANG['ad_sess_head'] = 'Ver sesiones';
 
@@ -623,21 +603,11 @@ $PMF_LANG['ad_export_download'] = 'Descargar';
 $PMF_LANG['ad_export_view'] = 'ver en línea';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'Mensaje';
-$PMF_LANG['ad_news_author_name'] = 'Autor';
-$PMF_LANG['ad_news_author_email'] = 'E-mail del autor';
 $PMF_LANG['ad_news_set_active'] = 'Activar';
-$PMF_LANG['ad_news_allowComments'] = 'Permitir comentarios';
-$PMF_LANG['ad_news_expiration_window'] = 'Fecha de caducidad del mensaje (opcional)';
 $PMF_LANG['ad_news_from'] = 'de';
 $PMF_LANG['ad_news_to'] = 'a';
-$PMF_LANG['ad_news_insertfail'] = 'Se ha producido un error al guardar en la base de datos.';
-$PMF_LANG['ad_news_updatefail'] = 'Se ha producido un error al actualizar la entrada en la base de datos.';
-$PMF_LANG['newsShowCurrent'] = 'Ver noticias actuales.';
-$PMF_LANG['newsShowArchive'] = 'Ver noticias archivadas.';
 $PMF_LANG['newsArchive'] = ' Archivo de noticias';
 $PMF_LANG['newsWriteComment'] = 'Comentar esta entrada';
-$PMF_LANG['newsCommentDate'] = 'Escrito en: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Fecha de caducidad de la entrada (opcional)';
@@ -653,8 +623,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Cerrar sesión';
 $PMF_LANG['categoryOwnerLabel'] = 'Propietario de la categoría';
 $PMF_LANG['adminSection'] = 'Administración';
 $PMF_LANG['err_expiredArticle'] = 'Esta FAQ ha expirado y no puede ser mostrada';
-$PMF_LANG['err_expiredNews'] = 'Este mensaje ha expirado y no puede ser mostrado';
-$PMF_LANG['err_inactiveNews'] = 'Este mensaje está siendo revisado y no puede ser mostrado';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'buscar en todos los idiomas';
 $PMF_LANG['msgTags'] = 'Etiquetas';
 $PMF_LANG['msg_tags'] = 'Etiquetas';
@@ -1050,7 +1018,6 @@ $PMF_LANG['ad_instance_error_cannotdelete'] = 'No se puede eliminar la instancia
 $PMF_LANG['ad_instance_config'] = 'Configuración de la instancia';
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG['msgAboutThisNews'] = 'Sobre este mensaje';
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG['msgAccessDenied'] = 'Acceso denegado.';
@@ -1310,7 +1277,6 @@ $PMF_LANG['msgTranslationText'] = 'Texto de traducción';
 $PMF_LANG['msgAddTranslation'] = 'Agregar traducción';
 
 // añadido v4.0.0-alpha.2 - 2024-04-21 por Jan
-$PMF_LANG['msgDeleteNews'] = 'Eliminar noticia';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Exportar usuarios como CSV';
 $PMF_LANG['msgWarning'] = 'Advertencia';
 $PMF_LANG['msgUserList'] = 'Lista de usuarios';

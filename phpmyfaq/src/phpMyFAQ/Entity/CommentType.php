@@ -27,7 +27,5 @@ class CommentType
 {
     final public const string FAQ = 'faq';
 
-    final public const string NEWS = 'news';
-
     final public const string PAGE = 'page';
 }

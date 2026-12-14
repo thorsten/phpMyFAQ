@@ -38,8 +38,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[UsesClass(\phpMyFAQ\Queue\Transport\DatabaseTransport::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryEvents::class)]
 #[UsesClass(\phpMyFAQ\Event\Category\CategoryCreated::class)]
-#[UsesClass(\phpMyFAQ\News\NewsEvents::class)]
-#[UsesClass(\phpMyFAQ\Event\News\NewsCreated::class)]
 #[UsesClass(\phpMyFAQ\Category::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryCache::class)]
 #[UsesClass(\phpMyFAQ\Category\CategoryPermissionContext::class)]
@@ -62,7 +60,11 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[UsesClass(\phpMyFAQ\Database\Sqlite3::class)]
 #[UsesClass(\phpMyFAQ\Entity\CategoryEntity::class)]
 #[UsesClass(\phpMyFAQ\Entity\FaqEntity::class)]
-#[UsesClass(\phpMyFAQ\Entity\NewsMessage::class)]
+#[UsesClass(\phpMyFAQ\CustomPage::class)]
+#[UsesClass(\phpMyFAQ\CustomPage\CustomPageRepository::class)]
+#[UsesClass(\phpMyFAQ\CustomPage\CustomPageEvents::class)]
+#[UsesClass(\phpMyFAQ\Entity\CustomPageEntity::class)]
+#[UsesClass(\phpMyFAQ\Event\Page\PageCreated::class)]
 #[UsesClass(\phpMyFAQ\Environment::class)]
 #[UsesClass(\phpMyFAQ\Faq::class)]
 #[UsesClass(\phpMyFAQ\Faq\FaqRepository::class)]
@@ -77,8 +79,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[UsesClass(\phpMyFAQ\Language\LanguageCodes::class)]
 #[UsesClass(\phpMyFAQ\Language\LanguageDetector::class)]
 #[UsesClass(\phpMyFAQ\Language\Plurals::class)]
-#[UsesClass(\phpMyFAQ\News::class)]
-#[UsesClass(\phpMyFAQ\News\NewsRepository::class)]
 #[UsesClass(\phpMyFAQ\Plugin\PluginManager::class)]
 #[UsesClass(\phpMyFAQ\Plugin\NonThrowingLogger::class)]
 #[UsesClass(\phpMyFAQ\Strings::class)]
@@ -199,7 +199,7 @@ class SeedTestDataCommandTest extends TestCase
         // Glossary: 6 per locale x 2 = 12 rows.
         $this->assertSame(12, $this->countSeededGlossary());
 
-        // News: 3 per locale x 2 = 6 rows.
+        // News pages: 3 per locale x 2 = 6 rows.
         $this->assertSame(6, $this->countSeededNews());
 
         // Tags must be attached: at least one row in faqdata_tags per seeded FAQ.
@@ -406,13 +406,29 @@ class SeedTestDataCommandTest extends TestCase
         $this->assertSame(0, $inserted);
     }
 
-    public function testSeedGlossaryAndNewsSkipTranslationsThatAreNotObjects(): void
+    public function testSeedGlossarySkipsTranslationsThatAreNotObjects(): void
     {
         $this->useConfiguration($this->configuration);
         $entries = [['translations' => ['en' => 'flat', 'de' => null]]];
 
         $this->assertSame(0, $this->invokePrivate('seedGlossary', $entries, ['de', 'en']));
-        $this->assertSame(0, $this->invokePrivate('seedNews', $entries, ['de', 'en']));
+    }
+
+    public function testSeedNewsPagesSkipsEntriesOfALanguageThatIsNotSeeded(): void
+    {
+        $this->useConfiguration($this->configuration);
+        $entries = [
+            [
+                'lang' => 'fr',
+                'title' => 'Titre',
+                'slug' => 'titre',
+                'content' => '<p>Contenu</p>',
+                'published' => '2026-03-02 09:00:00',
+                'allowComments' => false,
+            ],
+        ];
+
+        $this->assertSame(0, $this->invokePrivate('seedNewsPages', $entries, ['de', 'en']));
         $this->assertSame(0, $this->countSeededNews());
     }
 
@@ -549,7 +565,7 @@ class SeedTestDataCommandTest extends TestCase
         $email = $this->configuration->getDb()->escape(SeedTestDataCommand::EMAIL);
 
         return $this->countScalar(sprintf(
-            "SELECT COUNT(*) AS c FROM %sfaqnews WHERE author_name = '%s' AND author_email = '%s'",
+            "SELECT COUNT(*) AS c FROM %sfaqcustompages WHERE page_type = 'news' AND author_name = '%s' AND author_email = '%s'",
             $prefix,
             $author,
             $email,

@@ -195,11 +195,6 @@ class FaqRepositoryTest extends TestCase
         $this->assertFalse($this->faqRepository->isActive(999997, 'en'));
     }
 
-    public function testIsActiveUsesNewsTableForNewsCommentType(): void
-    {
-        $this->assertFalse($this->faqRepository->isActive(6001, 'en', 'news'));
-    }
-
     public function testGetIdFromSolutionId(): void
     {
         $this->seedFaqRecord(id: 5016, solutionId: 7070, question: 'Resolved Question', categoryId: 77);
@@ -661,17 +656,17 @@ class FaqRepositoryTest extends TestCase
     }
 
     /**
-     * faqcomments.id holds the record id of a FAQ or of a news entry; deleting FAQ #n must
-     * not take the comments on news #n with it.
+     * faqcomments.id holds the record id of a FAQ or of a page; deleting FAQ #n must
+     * not take the comments on page #n with it.
      */
-    public function testDeleteByIdAndLanguageKeepsNewsCommentsSharingTheRecordId(): void
+    public function testDeleteByIdAndLanguageKeepsPageCommentsSharingTheRecordId(): void
     {
         $this->seedFaqRecord(id: 5056, solutionId: 7460, question: 'Only English', lang: 'en');
         $this->seedSharedFaqRows(5056);
         $database = $this->configuration->getDb();
         $database->query(sprintf(
             "INSERT INTO %sfaqcomments (id_comment, id, type, usr, email, comment, datum)
-             VALUES (995056, 5056, 'news', 'Commenter', 'commenter@example.com', 'News comment', '1700000000')",
+             VALUES (995056, 5056, 'page', 'Commenter', 'commenter@example.com', 'Page comment', '1700000000')",
             Database::getTablePrefix(),
         ));
 
@@ -683,7 +678,7 @@ class FaqRepositoryTest extends TestCase
         ));
         $remaining = $database->fetchAll($result);
         $this->assertCount(1, $remaining);
-        $this->assertSame('news', $remaining[0]->type);
+        $this->assertSame('page', $remaining[0]->type);
     }
 
     public function testQueryRenderableFaqsByCategoryIdReturnsResult(): void
@@ -1014,17 +1009,6 @@ class FaqRepositoryTest extends TestCase
 
             $this->assertCount(2, $rows, 'The clause is dropped, both rows are returned: ' . $clause);
         }
-    }
-
-    public function testIsActiveReturnsTrueForActiveNews(): void
-    {
-        $this->configuration
-            ->getDb()
-            ->query(
-                "INSERT INTO faqnews (id, lang, header, artikel, datum, active, target) VALUES (6002, 'en', 'Header', 'Body', '20260101000000', 'y', '')",
-            );
-
-        $this->assertTrue($this->faqRepository->isActive(6002, 'en', 'news'));
     }
 
     public function testFetchAllFaqsSupportsNullComparisonConditions(): void

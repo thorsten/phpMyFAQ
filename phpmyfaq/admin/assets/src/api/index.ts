@@ -14,7 +14,6 @@ export * from './jobs';
 export * from './ldap';
 export * from './markdown';
 export * from './media-browser';
-export * from './news';
 export * from './oauth2';
 export * from './opensearch';
 export * from './push';

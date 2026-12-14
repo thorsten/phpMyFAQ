@@ -869,9 +869,9 @@ class Faq
         return $this->faqRepository->hasTranslation($faqId, $faqLang);
     }
 
-    public function isActive(int $faqId, string $faqLang, string $commentType = 'faq'): bool
+    public function isActive(int $faqId, string $faqLang): bool
     {
-        return $this->faqRepository->isActive($faqId, $faqLang, $commentType);
+        return $this->faqRepository->isActive($faqId, $faqLang);
     }
 
     public function getStatus(int $faqId, string $faqLang): FaqStatus

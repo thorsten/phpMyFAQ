@@ -29,7 +29,7 @@ readonly class TranslationRequest
     /**
      * Constructor.
      *
-     * @param string $contentType Content type ('faq', 'customPage', 'category', 'news')
+     * @param string $contentType Content type ('faq', 'customPage', 'category')
      * @param string $sourceLang Source language code (ISO 639-1)
      * @param string $targetLang Target language code (ISO 639-1)
      * @param array<string, string> $fields Fields to translate (fieldName => value)

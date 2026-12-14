@@ -111,7 +111,6 @@ $PMF_LANG["msgNews"] = " - Azken orduko berriak";
 $PMF_LANG["msgTopTen"] = "TOP 10";
 $PMF_LANG["msgHomeThereAre"] = "Guztira ";
 $PMF_LANG["msgHomeArticlesOnline"] = " erregistro daude";
-$PMF_LANG["msgNoNews"] = "Ez dago berririk.";
 $PMF_LANG["msgLatestArticles"] = "Azken bost erregistroak";
 
 // E-Mailbenachrichtigung
@@ -143,8 +142,6 @@ $PMF_LANG["ad_menu_entry_aprove"] = "Erregistroak onetsi";
 $PMF_LANG["ad_menu_entry_edit"] = "Erregistroak editatu";
 $PMF_LANG["ad_menu_categ_add"] = "Atala gehitu";
 $PMF_LANG["msgHeaderCategoryOverview"] = "Atala editatu";
-$PMF_LANG["ad_menu_news_add"] = "Albisteak gehitu";
-$PMF_LANG["ad_menu_news_edit"] = "Albisteak editatu";
 $PMF_LANG["ad_menu_open"] = "Editatu galdera irekiak";
 $PMF_LANG["ad_menu_stat"] = "Estatistikak";
 $PMF_LANG["ad_menu_cookie"] = "Cookie-ak";
@@ -230,27 +227,12 @@ $PMF_LANG["ad_entry_back"] = "Itzuli";
 
 
 // Newsverwaltung
-$PMF_LANG["ad_news_header"] = "Artikuluaren goiburua";
-$PMF_LANG["ad_news_text"] = "Erregistroaren  testua";
 $PMF_LANG["ad_news_link_url"] = "Esteka: (https:// gabe)";
-$PMF_LANG["ad_news_link_title"] = "Estekaren izenburua";
-$PMF_LANG["ad_news_link_target"] = "Estekaren jomuga";
 $PMF_LANG["ad_news_link_window"] = "Esteka beste leiho batean irekiko da";
 $PMF_LANG["ad_news_link_faq"] = "Esteka FAQaren barruan irekiko da";
-$PMF_LANG["ad_news_add"] = "Albisteak gehitu";
-$PMF_LANG["ad_news_id"] = "#";
-$PMF_LANG["ad_news_headline"] = "Izenburua";
-$PMF_LANG["ad_news_date"] = "Eguna";
-$PMF_LANG["ad_news_action"] = "Ekintza";
-$PMF_LANG["ad_news_update"] = "eguneratua";
 $PMF_LANG["ad_news_delete"] = "ezabatu";
 $PMF_LANG["ad_news_nodata"] = "Ez dago daturik datu-basean";
-$PMF_LANG["ad_news_updatesuc"] = "Albisteak eguneratu dira.";
 $PMF_LANG["ad_news_del"] = "Ziur al zaude albiste hau ezabatu nahi duzula?";
-$PMF_LANG["ad_news_yesdelete"] = "Bai, ezabatu!";
-$PMF_LANG["ad_news_nodelete"] = "ez!";
-$PMF_LANG["ad_news_delsuc"] = " Albisteak ezabatu dira.";
-$PMF_LANG["ad_news_updatenews"] = "Albisteak eguneratu";
 
 // Kategorieverwaltung
 $PMF_LANG["msgNewCategory"] = "Atal berria gehitu";
@@ -394,8 +376,6 @@ $PMF_LANG["ad_csv_rest"] = "Backup bat berrezarri";
 // Added v0.8 - 25.05.2001 - Bastian - Admin
 $PMF_LANG["ad_menu_backup"] = "Backup";
 $PMF_LANG["ad_logout"] = " Saioa ondo amaitu da.";
-$PMF_LANG["ad_news_add"] = "Albisteak gehitu";
-$PMF_LANG["ad_news_edit"] = "Albisteak editatu";
 $PMF_LANG["ad_cookie"] = "Cookie-ak";
 $PMF_LANG["ad_sess_head"] = "Saioak ikusi";
 
@@ -632,21 +612,11 @@ $PMF_LANG['ad_export_download'] = 'deskargatu';
 $PMF_LANG['ad_export_view'] = 'lineaz ikusi';
 
 // added v2.0.0 - 2006-07-22 by Matteo
-$PMF_LANG['ad_news_data'] = 'FAQ Albisteak';
-$PMF_LANG['ad_news_author_name'] = 'Egilearen izena:';
-$PMF_LANG['ad_news_author_email'] = 'Egilearen emaila:';
 $PMF_LANG['ad_news_set_active'] = 'Aktibatu';
-$PMF_LANG['ad_news_allowComments'] = 'Iruzkinak onartu:';
-$PMF_LANG['ad_news_expiration_window'] = 'Albisteen iraungitze denboraren leihoa (aukerakoa)';
 $PMF_LANG['ad_news_from'] = 'Nondik:';
 $PMF_LANG['ad_news_to'] = 'Nora:';
-$PMF_LANG['ad_news_insertfail'] = 'Errore bat gertatu da albiste sarrera datu basean txertatzerakoan.';
-$PMF_LANG['ad_news_updatefail'] = 'Errore bat gertatu da albiste sarrera datu basean eguneratzerakoan.';
-$PMF_LANG['newsShowCurrent'] = 'Uneko albisteak erakutsi.';
-$PMF_LANG['newsShowArchive'] = 'Artxibatutako albisteak erakutsi.';
 $PMF_LANG['newsArchive'] = ' Albiste artxiboa';
 $PMF_LANG['newsWriteComment'] = 'sarrera honi buruz iruzkindu';
-$PMF_LANG['newsCommentDate'] = 'Gehitua: ';
 
 // added v2.0.0 - 2006-07-29 by Matteo & Thorsten
 $PMF_LANG['ad_record_expiration_window'] = 'Erregistroaren iraungitze denboraren leihoa (aukerakoa)';
@@ -662,8 +632,6 @@ $PMF_LANG['admin_mainmenu_logout'] = 'Saioa itxi';
 $PMF_LANG["categoryOwnerLabel"] = 'Kategoriaren jabea';
 $PMF_LANG['adminSection'] = 'Administrazioa';
 $PMF_LANG['err_expiredArticle'] = 'Sarrera hau iraungi egin da eta ezin da bistaratu';
-$PMF_LANG['err_expiredNews'] = 'Albiste sarrera hau iraungi egin da eta ezin da bistaratu';
-$PMF_LANG['err_inactiveNews'] = 'Albiste sarrera hau berrikuspena egiten ari da eta ezin da bistaratu';
 $PMF_LANG['msgSearchOnAllLanguages'] = 'hizkuntza guztietan bilatu';
 $PMF_LANG['msgTags'] = 'Etiketak';
 $PMF_LANG['msg_tags'] = 'Etiketak';
@@ -1059,7 +1027,6 @@ $PMF_LANG["ad_instance_error_cannotdelete"] = "Ezin izan da instantzia ezabatu "
 $PMF_LANG["ad_instance_config"] = "Instantziaren konfigurazioa";
 
 // added v2.8.0-RC3 - 2013-03-03 by Thorsten
-$PMF_LANG["msgAboutThisNews"] = "Albiste honi buruz";
 
 // added v.2.8.1 - 2013-06-23 by Thorsten
 $PMF_LANG["msgAccessDenied"] = "Sarbidea ukatua.";
@@ -1354,7 +1321,6 @@ $PMF_LANG['msgOnlyInactiveFAQs'] = 'FAQ inaktiboak bakarrik';
 $PMF_LANG['msgOnlyNewFAQs'] = 'FAQ berriak bakarrik';
 
 // added v4.0.0-alpha.2 - 2024-04-21 by Jan
-$PMF_LANG['msgDeleteNews'] = 'Ezabatu albisteak';
 $PMF_LANG['msgExportUsersAsCSV'] = 'Esportatu erabiltzaileak csv gisa';
 $PMF_LANG['msgWarning'] = 'Abisua';
 $PMF_LANG['msgUserList'] = 'Erabiltzaileen zerrenda';

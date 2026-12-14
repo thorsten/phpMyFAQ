@@ -163,8 +163,9 @@ Terms from the glossary are highlighted in the answer and show their definition 
 - **FAQ Overview:** The _FAQ Overview_ page lists all FAQs with their answers, grouped by category.
 - **Sitemap:** The sitemap lists all FAQs by the first letter of their question.
 - **Glossary:** The _FAQ Glossary_ page lists all glossary terms and their definitions.
-- **News:** The latest news are shown on the start page. Every news entry has its own page, where users can add
-  comments if allowed.
+- **News:** The latest news are shown on the start page, with a link to the news archive (`/news.html`), which lists
+  all news, newest first. Every news entry is a page of its own, where users can add comments if allowed. A news
+  entry with an expiry date disappears from the list after that date.
 - **Contact:** The _Contact_ page offers a contact form to send a message to the administrator.
 
 ## 6.14 Messages

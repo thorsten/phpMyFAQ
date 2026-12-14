@@ -20,8 +20,6 @@ final class EventCatalogueDocumentationTest extends TestCase
     private const array NOT_COVERED = [
         'Category::updateParentCategory()',
         'Category::moveOwnership()',
-        'News::activate()',
-        'News::deactivate()',
         'CustomPage::activate()',
         'Question::reopen()',
     ];

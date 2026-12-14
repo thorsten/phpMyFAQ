@@ -28,16 +28,17 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Category\Permission as CategoryPermission;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Json;
+use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
 use phpMyFAQ\Entity\CategoryEntity;
+use phpMyFAQ\Entity\CustomPageEntity;
 use phpMyFAQ\Entity\FaqEntity;
-use phpMyFAQ\Entity\NewsMessage;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Environment;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission as FaqPermission;
 use phpMyFAQ\Glossary;
-use phpMyFAQ\News;
 use phpMyFAQ\Tags;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -123,7 +124,7 @@ class SeedTestDataCommand extends Command
             $categories = $this->loadFixture('categories.json');
             $faqs = $this->loadFixture('faqs.json');
             $glossary = $this->loadFixture('glossary.json');
-            $news = $this->loadFixture('news.json');
+            $newsPages = $this->loadFixture('news-pages.json');
 
             $categoryIdMap = $this->seedCategories($categories, $locales);
             $io->writeln(sprintf(' <info>✓</info> %d categories seeded', count($categoryIdMap)));
@@ -134,8 +135,8 @@ class SeedTestDataCommand extends Command
             $glossaryCount = $this->seedGlossary($glossary, $locales);
             $io->writeln(sprintf(' <info>✓</info> %d glossary entries seeded', $glossaryCount));
 
-            $newsCount = $this->seedNews($news, $locales);
-            $io->writeln(sprintf(' <info>✓</info> %d news entries seeded', $newsCount));
+            $newsCount = $this->seedNewsPages($newsPages, $locales);
+            $io->writeln(sprintf(' <info>✓</info> %d news pages seeded', $newsCount));
 
             $io->success(sprintf('Test data seeded successfully for locales: %s', implode(', ', $locales)));
 
@@ -350,39 +351,36 @@ class SeedTestDataCommand extends Command
     }
 
     /**
-     * @param array<int, array<string, mixed>> $entries
+     * @param array<int, array<string, mixed>> $entries one entry per language: lang, title, slug, content, published, allowComments
      * @param array<int, string>               $locales
      */
-    private function seedNews(array $entries, array $locales): int
+    private function seedNewsPages(array $entries, array $locales): int
     {
-        $newsService = new News($this->configuration);
+        $customPage = new CustomPage($this->configuration);
         $inserted = 0;
 
         foreach ($entries as $entry) {
-            foreach ($locales as $locale) {
-                $translation = $entry['translations'][$locale] ?? null;
-                if (!is_array($translation)) {
-                    continue;
-                }
+            $language = (string) ($entry['lang'] ?? '');
+            if (!in_array($language, $locales, strict: true)) {
+                continue;
+            }
 
-                $message = new NewsMessage();
-                $message->setLanguage($locale);
-                $message->setHeader((string) $translation['header']);
-                $message->setMessage((string) $translation['message']);
-                $message->setAuthor(self::AUTHOR);
-                $message->setEmail(self::EMAIL);
-                $message->setActive(true);
-                $message->setComment(false);
-                $message->setCreated(new DateTime());
-                $message->setDateStart(new DateTime());
-                $message->setDateEnd(new DateTime('9999-12-31 23:59:59'));
-                $message->setLink('');
-                $message->setLinkTitle('');
-                $message->setLinkTarget('');
+            $page = new CustomPageEntity();
+            $page
+                ->setLanguage($language)
+                ->setPageTitle((string) $entry['title'])
+                ->setSlug($customPage->generateUniqueSlug((string) $entry['slug'], $language))
+                ->setContent((string) $entry['content'])
+                ->setAuthorName(self::AUTHOR)
+                ->setAuthorEmail(self::EMAIL)
+                ->setActive(true)
+                ->setCreated(new DateTime())
+                ->setPageType(PageType::News)
+                ->setPublished(new DateTime((string) $entry['published']))
+                ->setAllowComments((bool) ($entry['allowComments'] ?? false));
 
-                if ($newsService->create($message)) {
-                    $inserted++;
-                }
+            if ($customPage->create($page) > 0) {
+                $inserted++;
             }
         }
 
@@ -448,7 +446,12 @@ class SeedTestDataCommand extends Command
 
         $deletes = [
             sprintf("DELETE FROM %sfaqdata WHERE author = '%s' AND email = '%s'", $prefix, $author, $email),
-            sprintf("DELETE FROM %sfaqnews WHERE author_name = '%s' AND author_email = '%s'", $prefix, $author, $email),
+            sprintf(
+                "DELETE FROM %sfaqcustompages WHERE author_name = '%s' AND author_email = '%s'",
+                $prefix,
+                $author,
+                $email,
+            ),
         ];
 
         foreach ($deletes as $query) {

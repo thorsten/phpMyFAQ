@@ -30,7 +30,7 @@ final readonly class CommentDeleted implements DomainEvent
     public const string NAME = 'comment.deleted';
 
     /**
-     * @param string $type "faq" or "news"
+     * @param string $type "faq" or "page"
      */
     public function __construct(
         public int $commentId,

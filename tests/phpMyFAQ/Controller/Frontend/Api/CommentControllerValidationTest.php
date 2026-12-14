@@ -10,7 +10,6 @@ use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
-use phpMyFAQ\News;
 use phpMyFAQ\Notification;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Service\Gravatar;
@@ -53,7 +52,6 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             $language,
             $user ?? $this->createStub(User::class),
             $notification ?? $this->createStub(Notification::class),
-            $this->createStub(News::class),
             $gravatar ?? $this->createStub(Gravatar::class),
             $customPage ?? $this->createStub(CustomPage::class),
         );
@@ -159,69 +157,39 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
     }
 
     /**
-     * The news page posts its comment form with type=news and the news ID in newsId.
+     * News are pages now: the old comment type is refused, and nothing is stored under it.
      */
-    public function testCreateStoresCommentForNewsThatAllowsComments(): void
+    public function testCreateRefusesTheRemovedNewsCommentType(): void
     {
-        $faq = $this->createMock(Faq::class);
-        $faq->expects($this->never())->method('isFaqAccessibleForUser');
-        $faq->expects($this->once())->method('isActive')->with(5, 'en', 'news')->willReturn(true);
-
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(5, 'en', 'news')->willReturn(true);
-        $comments
-            ->expects($this->once())
-            ->method('create')
-            ->with($this->callback(
-                static fn($comment): bool => (
-                    $comment->getRecordId() === 5
-                    && $comment->getType() === 'news'
-                    && $comment->getUsername() === 'Test User'
-                    && $comment->getComment() === 'Test comment'
-                ),
-            ))
-            ->willReturn(true);
-
-        $notification = $this->createMock(Notification::class);
-        $notification->expects($this->never())->method('sendFaqCommentNotification');
-
-        $response = $this->createNewsComment($faq, $comments, $notification);
-        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
-
-        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame(Translation::get('msgCommentThanks'), $payload['success']);
-        self::assertSame('Test User', $payload['commentData']['username']);
-    }
-
-    public function testCreateRejectsCommentForNewsThatDoesNotAllowComments(): void
-    {
-        $faq = $this->createMock(Faq::class);
-        $faq->expects($this->never())->method('isActive');
-
-        $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(5, 'en', 'news')->willReturn(false);
         $comments->expects($this->never())->method('create');
+        $comments->expects($this->never())->method('isCommentAllowed');
 
-        $response = $this->createNewsComment($faq, $comments, $this->createStub(Notification::class));
+        $this->configuration->getAll();
+        $this->overrideConfigurationValues(['main.enableCommentEditor' => '0']);
+
+        $controller = $this->createController(comments: $comments);
+        [$session, $csrfToken] = $this->createValidCsrfSession();
+        $currentUser = $this->createAuthenticatedUserMock();
+        $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
+        $this->injectControllerState($controller, $currentUser, $session);
+
+        $response = $controller->create(Request::create('/api/comment/create', 'POST', content: json_encode([
+            'pmf-csrf-token' => $csrfToken,
+            'type' => 'news',
+            'newsId' => '5',
+            'id' => '5',
+            'lang' => 'en',
+            'user' => 'Test User',
+            'mail' => 'test@example.com',
+            'comment_text' => 'Test comment',
+            'captcha' => 'ignored-for-logged-in-user',
+        ], JSON_THROW_ON_ERROR)));
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
     }
 
-    public function testCreateRejectsCommentForInactiveNews(): void
-    {
-        $faq = $this->createMock(Faq::class);
-        $faq->expects($this->once())->method('isActive')->with(5, 'en', 'news')->willReturn(false);
-
-        $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(5, 'en', 'news')->willReturn(true);
-        $comments->expects($this->never())->method('create');
-
-        $response = $this->createNewsComment($faq, $comments, $this->createStub(Notification::class));
-
-        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
-    }
-
-    public function testCreateReturnsForbiddenForNewsCommentWhenCommentsAreNotAllowed(): void
+    public function testCreateReturnsForbiddenForCommentWhenCommentsAreNotAllowed(): void
     {
         $this->configuration->getAll();
         $this->overrideConfigurationValues(['records.allowCommentsForGuests' => '0']);
@@ -235,45 +203,18 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => false]);
         $this->injectControllerState($controller, $currentUser, $session);
 
-        $response = $controller->create($this->createNewsCommentRequest($csrfToken));
-
-        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
-    }
-
-    private function createNewsComment(Faq $faq, Comments $comments, Notification $notification): Response
-    {
-        $this->configuration->getAll();
-        $this->overrideConfigurationValues(['main.enableCommentEditor' => '0']);
-
-        $stopWords = $this->createStub(StopWords::class);
-        $stopWords->method('checkBannedWord')->willReturn(true);
-
-        $controller = $this->createController(
-            faq: $faq,
-            comments: $comments,
-            stopWords: $stopWords,
-            notification: $notification,
-        );
-        [$session, $csrfToken] = $this->createValidCsrfSession();
-        $currentUser = $this->createAuthenticatedUserMock();
-        $currentUser->perm = $this->createConfiguredStub(PermissionInterface::class, ['hasPermission' => true]);
-        $this->injectControllerState($controller, $currentUser, $session);
-
-        return $controller->create($this->createNewsCommentRequest($csrfToken));
-    }
-
-    private function createNewsCommentRequest(string $csrfToken): Request
-    {
-        return Request::create('/api/comment/create', 'POST', content: json_encode([
+        $response = $controller->create(Request::create('/api/comment/create', 'POST', content: json_encode([
             'pmf-csrf-token' => $csrfToken,
-            'type' => 'news',
-            'newsId' => '5',
+            'type' => 'faq',
+            'id' => '5',
             'lang' => 'en',
             'user' => 'Test User',
             'mail' => 'test@example.com',
             'comment_text' => 'Test comment',
             'captcha' => 'ignored-for-logged-in-user',
-        ], JSON_THROW_ON_ERROR));
+        ], JSON_THROW_ON_ERROR)));
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
     }
 
     public function testCreateThrowsExceptionWhenEmailIsInvalid(): void
@@ -525,10 +466,10 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->method('setUser')->willReturnSelf();
         $faq->method('setGroups')->willReturnSelf();
         $faq->method('isFaqAccessibleForUser')->willReturn(true);
-        $faq->expects($this->once())->method('isActive')->with(1, 'en', 'faq')->willReturn(false);
+        $faq->expects($this->once())->method('isActive')->with(1, 'en')->willReturn(false);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
         $comments->expects($this->never())->method('create');
 
         $stopWords = $this->createStub(StopWords::class);
@@ -572,7 +513,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->expects($this->never())->method('isActive');
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(false);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(false);
         $comments->expects($this->never())->method('create');
 
         $stopWords = $this->createStub(StopWords::class);
@@ -614,11 +555,11 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->method('setUser')->willReturnSelf();
         $faq->method('setGroups')->willReturnSelf();
         $faq->method('isFaqAccessibleForUser')->willReturn(true);
-        $faq->expects($this->once())->method('isActive')->with(1, 'en', 'faq')->willReturn(true);
+        $faq->expects($this->once())->method('isActive')->with(1, 'en')->willReturn(true);
         $faq->expects($this->once())->method('getFaq')->with(1);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
         $comments
             ->expects($this->once())
             ->method('create')
@@ -687,11 +628,11 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->method('setUser')->willReturnSelf();
         $faq->method('setGroups')->willReturnSelf();
         $faq->method('isFaqAccessibleForUser')->willReturn(true);
-        $faq->expects($this->once())->method('isActive')->with(1, 'en', 'faq')->willReturn(true);
+        $faq->expects($this->once())->method('isActive')->with(1, 'en')->willReturn(true);
         $faq->expects($this->never())->method('getFaq');
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
         $comments->expects($this->once())->method('create')->willReturn(false);
 
         $stopWords = $this->createStub(StopWords::class);
@@ -732,11 +673,11 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $faq->method('setUser')->willReturnSelf();
         $faq->method('setGroups')->willReturnSelf();
         $faq->method('isFaqAccessibleForUser')->willReturn(true);
-        $faq->expects($this->once())->method('isActive')->with(1, 'en', 'faq')->willReturn(true);
+        $faq->expects($this->once())->method('isActive')->with(1, 'en')->willReturn(true);
         $faq->expects($this->once())->method('getFaq')->with(1);
 
         $comments = $this->createMock(Comments::class);
-        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en', 'faq')->willReturn(true);
+        $comments->expects($this->once())->method('isCommentAllowed')->with(1, 'en')->willReturn(true);
         $comments
             ->expects($this->once())
             ->method('create')

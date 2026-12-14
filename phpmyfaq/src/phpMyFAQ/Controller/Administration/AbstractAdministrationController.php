@@ -231,7 +231,6 @@ abstract class AbstractAdministrationController extends AbstractController
             'ad_menu_glossary',
             'glossary',
         );
-        $secLevelEntries['content'] .= $adminHelper->addMenuEntry('addnews+editnews+delnews', 'msgNews', 'news');
         $secLevelEntries['content'] .= $adminHelper->addMenuEntry('addpage+editpage+delpage', 'ad_menu_pages', 'pages');
 
         $secLevelEntries['statistics'] = $adminHelper->addMenuEntry(
@@ -439,9 +438,6 @@ abstract class AbstractAdministrationController extends AbstractController
             case 'admin.faq-template.add':
             case 'admin.faq-template.edit':
             case 'admin.glossary':
-            case 'admin.news':
-            case 'admin.news.add':
-            case 'admin.news.edit':
             case 'admin.pages':
             case 'admin.page.add':
             case 'admin.page.edit':
