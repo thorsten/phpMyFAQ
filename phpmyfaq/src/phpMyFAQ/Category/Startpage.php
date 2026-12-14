@@ -120,13 +120,15 @@ readonly class Startpage
 
         while ($row = $this->configuration->getDb()->fetchArray($result)) {
             $url = sprintf('%sindex.php?action=show&cat=%d', $this->configuration->getDefaultUrl(), $row['id']);
+            // Names are stored entity-encoded, the Twig template escapes them on output
+            $name = html_entity_decode((string) $row['name'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
             $link = new Link($url, $this->configuration);
-            $link->setTitle($row['name']);
+            $link->setTitle($name);
             $image = '' === $row['image'] ? '' : 'content/user/images/' . $row['image'];
 
             $category = [
                 'url' => $link->toString(),
-                'name' => $row['name'],
+                'name' => $name,
                 'description' => $row['description'],
                 'image' => $image,
             ];

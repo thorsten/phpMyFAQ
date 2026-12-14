@@ -174,6 +174,84 @@ class StartpageTest extends TestCase
         $this->assertStringContainsString('action=show&cat=1', $result[0]['url']);
     }
 
+    public function testGetCategoriesDecodesStoredHtmlEntitiesInName(): void
+    {
+        Database::setTablePrefix('test_');
+
+        $this->startpage->setUser(1)->setGroups([1])->setLanguage('fr');
+
+        $this->configurationMock->expects($this->once())->method('getDefaultUrl')->willReturn('https://test.com/');
+
+        $this->databaseMock->expects($this->once())->method('escape')->with('fr')->willReturn('fr');
+
+        $this->databaseMock->expects($this->once())->method('query')->willReturn('query_result');
+
+        // Category names are stored entity-encoded, the template escapes them again on output
+        $categoryData = [
+            'id' => 3,
+            'lang' => 'fr',
+            'parent_id' => 0,
+            'name' => 'Bourse d&#39;étude &amp; &#34;aides&#34; &lt;b&gt;',
+            'description' => 'Description Test',
+            'user_id' => 1,
+            'group_id' => 1,
+            'active' => 1,
+            'image' => '',
+            'show_home' => 1,
+            'position' => 3,
+        ];
+
+        $this->databaseMock
+            ->expects($this->exactly(2))
+            ->method('fetchArray')
+            ->willReturnOnConsecutiveCalls($categoryData, false);
+
+        $result = $this->startpage->getCategories();
+
+        $this->assertCount(1, $result);
+        $this->assertSame('Bourse d\'étude & "aides" <b>', $result[0]['name']);
+    }
+
+    public function testGetCategoriesBuildsUrlSlugFromDecodedName(): void
+    {
+        Database::setTablePrefix('test_');
+
+        $this->startpage->setUser(1)->setGroups([1])->setLanguage('en');
+
+        // A relative default URL makes the link a system link, so the SEO slug gets built
+        $this->configurationMock->expects($this->once())->method('getDefaultUrl')->willReturn('/');
+
+        $this->databaseMock->expects($this->once())->method('escape')->with('en')->willReturn('en');
+
+        $this->databaseMock->expects($this->once())->method('query')->willReturn('query_result');
+
+        $categoryData = [
+            'id' => 4,
+            'lang' => 'en',
+            'parent_id' => 0,
+            'name' => 'Tips &amp; &#34;Tricks&#34;',
+            'description' => 'Description Test',
+            'user_id' => 1,
+            'group_id' => 1,
+            'active' => 1,
+            'image' => '',
+            'show_home' => 1,
+            'position' => 4,
+        ];
+
+        $this->databaseMock
+            ->expects($this->exactly(2))
+            ->method('fetchArray')
+            ->willReturnOnConsecutiveCalls($categoryData, false);
+
+        $result = $this->startpage->getCategories();
+
+        $this->assertCount(1, $result);
+        $this->assertSame('/category/4/tips-&-tricks.html', $result[0]['url']);
+        $this->assertStringNotContainsString('amp', $result[0]['url']);
+        $this->assertStringNotContainsString('#34', $result[0]['url']);
+    }
+
     public function testGetCategoriesWithEmptyImage(): void
     {
         Database::setTablePrefix('test_');
