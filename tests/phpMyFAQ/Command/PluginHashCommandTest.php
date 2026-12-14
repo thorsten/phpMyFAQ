@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Command;
 
 use phpMyFAQ\Plugin\PluginFileHashes;
+use phpMyFAQ\Plugin\PluginException;
 use phpMyFAQ\Plugin\PluginManifest;
 use phpMyFAQ\Plugin\SealedPluginFixtures;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -229,5 +230,116 @@ final class PluginHashCommandTest extends TestCase
         self::assertStringContainsString('symbolic link', $tester->getDisplay());
         self::assertFileExists($temporary);
         self::assertSame($before, file_get_contents($directory . '/plugin.json'));
+    }
+
+    public function testATemporaryFileThatCannotBeRemovedFailsTheRunAndChangesNothing(): void
+    {
+        $this->skipAsRoot();
+        $directory = $this->writeSealedPlugin('Sample');
+        $before = (string) file_get_contents($directory . '/plugin.json');
+        file_put_contents($directory . '/.plugin.json.0123456789abcdef.tmp', '{}');
+        chmod($directory, 0o555);
+
+        try {
+            $tester = new CommandTester(new PluginHashCommand());
+            $exitCode = $tester->execute(['directory' => $directory]);
+        } finally {
+            chmod($directory, 0o755);
+        }
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('is left from an earlier run and cannot be removed', preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertSame($before, (string) file_get_contents($directory . '/plugin.json'));
+    }
+
+    public function testADirectoryThatCannotBeWrittenFailsWithoutChangingTheManifest(): void
+    {
+        $this->skipAsRoot();
+        $directory = $this->writeSealedPlugin('Sample');
+        $before = (string) file_get_contents($directory . '/plugin.json');
+        chmod($directory, 0o555);
+
+        try {
+            $tester = new CommandTester(new PluginHashCommand());
+            $exitCode = $tester->execute(['directory' => $directory]);
+        } finally {
+            chmod($directory, 0o755);
+        }
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('could not be written', preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertSame($before, (string) file_get_contents($directory . '/plugin.json'));
+    }
+
+    /** The write is the last step: a failed rename leaves no temporary file behind. */
+    public function testAReplacementThatCannotBeRenamedIntoPlaceLeavesNoTemporaryFile(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        mkdir($directory . '/target');
+        file_put_contents($directory . '/target/inside', 'x');
+
+        try {
+            $this->callPrivate('replace', $directory . '/target', "{}\n");
+            self::fail('A PluginException was expected.');
+        } catch (PluginException $pluginException) {
+            self::assertStringContainsString('could not be written', $pluginException->getMessage());
+        }
+
+        self::assertSame([], glob($directory . '/.plugin.json.*.tmp'));
+    }
+
+    /**
+     * A manifest that is changed after the walk is read once more: it is never followed through a
+     * link and never accepted when it is too big or no object.
+     */
+    public function testTheManifestIsReadOnlyAsAPlainSmallJsonObject(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample');
+        $manifest = $directory . '/plugin.json';
+        $original = (string) file_get_contents($manifest);
+
+        self::assertSame($original, $this->callPrivate('read', $manifest));
+
+        file_put_contents($directory . '/real.json', $original);
+        unlink($manifest);
+        symlink($directory . '/real.json', $manifest);
+        self::assertStringContainsString('is a symbolic link', $this->messageOf('read', $manifest));
+        unlink($manifest);
+
+        file_put_contents($manifest, '[1, 2]');
+        self::assertStringContainsString('has to contain a JSON object', $this->messageOf('read', $manifest));
+
+        file_put_contents($manifest, str_repeat(' ', PluginManifest::MAX_FILE_BYTES + 1));
+        self::assertStringContainsString('holds more than', $this->messageOf('read', $manifest));
+    }
+
+    private function skipAsRoot(): void
+    {
+        if (posix_geteuid() === 0) {
+            $this->markTestSkipped('root changes every directory.');
+        }
+    }
+
+    private function callPrivate(string $method, mixed ...$arguments): mixed
+    {
+        // The command runs under a handler that swallows warnings: a failing call returns false
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return new \ReflectionMethod(PluginHashCommand::class, $method)->invoke(new PluginHashCommand(), ...$arguments);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    private function messageOf(string $method, mixed ...$arguments): string
+    {
+        try {
+            $this->callPrivate($method, ...$arguments);
+        } catch (PluginException $pluginException) {
+            return $pluginException->getMessage();
+        }
+
+        self::fail('A PluginException was expected.');
     }
 }

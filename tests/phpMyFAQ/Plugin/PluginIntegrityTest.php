@@ -568,4 +568,54 @@ final class PluginIntegrityTest extends TestCase
     {
         return new PluginIntegrity()->verify(PluginManifest::fromFile($directory . '/plugin.json'));
     }
+
+    public function testAManifestThatCannotBeReadIsReportedAsUnavailableAndNeverThrows(): void
+    {
+        $manifest = new \ReflectionClass(PluginManifest::class)->newInstanceWithoutConstructor();
+
+        $result = new PluginIntegrity()->verify($manifest);
+
+        self::assertFalse($result->passed());
+        self::assertStringContainsString('The plugin directory cannot be read completely', $result->describe());
+        self::assertTrue($result->onlyFilesUnavailable());
+    }
+
+    /**
+     * Between the walk and the check a file can disappear. That is a file that cannot be read, never
+     * tampering and never an exception.
+     */
+    public function testAnEntryThatVanishedAfterTheWalkIsUnavailable(): void
+    {
+        $violation = $this->callPrivate('entryViolation', 'Gone.php', new \SplFileInfo($this->pluginRoot . '/Gone.php'));
+
+        self::assertInstanceOf(IntegrityViolation::class, $violation);
+        self::assertSame(IntegrityViolationKind::Unavailable, $violation->kind);
+        self::assertSame('The entry "Gone.php" cannot be read.', $violation->description);
+    }
+
+    public function testAFileThatVanishedBeforeItWasHashedIsUnavailableAndAWrongHashIsTampering(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+
+        $vanished = $this->callPrivate('hashViolation', 'Gone.php', $directory . '/Gone.php', 'sha256:' . str_repeat('a', 64), 1000);
+        $changed = $this->callPrivate('hashViolation', 'Helper.php', $directory . '/Helper.php', 'sha256:' . str_repeat('a', 64), 1000);
+        $intact = $this->callPrivate('hashViolation', 'Helper.php', $directory . '/Helper.php', 'sha256:' . hash('sha256', '<?php'), 1000);
+
+        self::assertInstanceOf(IntegrityViolation::class, $vanished);
+        self::assertSame(IntegrityViolationKind::Unavailable, $vanished->kind);
+        self::assertInstanceOf(IntegrityViolation::class, $changed);
+        self::assertSame(IntegrityViolationKind::Tampered, $changed->kind);
+        self::assertNull($intact);
+    }
+
+    private function callPrivate(string $method, mixed ...$arguments): mixed
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return new \ReflectionMethod(PluginIntegrity::class, $method)->invoke(new PluginIntegrity(), ...$arguments);
+        } finally {
+            restore_error_handler();
+        }
+    }
 }

@@ -173,4 +173,22 @@ final class PluginPresenceCheckTest extends TestCase
         $this->assertFalse($result->passed());
         $this->assertFalse($result->onlyFilesUnavailable());
     }
+
+    /**
+     * A file that resolves outside the directory the check started from is tampering, whatever
+     * moved it there while the check ran.
+     */
+    public function testAFileThatResolvesOutsideTheCheckedDirectoryIsTampering(): void
+    {
+        $violation = new \ReflectionMethod(PluginPresenceCheck::class, 'fileViolation')->invoke(
+            new PluginPresenceCheck(),
+            (string) realpath($this->root . '/outside'),
+            $this->root . '/ReadingTime/plugin.json',
+            'plugin.json',
+        );
+
+        $this->assertInstanceOf(IntegrityViolation::class, $violation);
+        $this->assertSame(IntegrityViolationKind::Tampered, $violation->kind);
+        $this->assertSame('plugin.json lies outside the plugin directory', $violation->description);
+    }
 }

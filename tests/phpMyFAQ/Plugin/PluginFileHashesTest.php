@@ -245,4 +245,95 @@ final class PluginFileHashesTest extends TestCase
         self::assertInstanceOf(ExcludedFile::class, $refused);
         self::assertSame(IntegrityViolationKind::Unavailable, $refused->kind);
     }
+
+    // ---- the races and failures that no real file system produces on demand ----------------------
+
+    private function scripted(array $script): string
+    {
+        ScriptedStreamWrapper::register();
+        ScriptedStreamWrapper::script($script);
+
+        return ScriptedStreamWrapper::PROTOCOL . '://file';
+    }
+
+    protected function tearDown(): void
+    {
+        if (in_array(ScriptedStreamWrapper::PROTOCOL, stream_get_wrappers(), true)) {
+            ScriptedStreamWrapper::unregister();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testAFileThatHoldsMoreThanItsSizeWasReportedIsRefusedWhenHashed(): void
+    {
+        $file = $this->scripted(['statSize' => 4, 'statInode' => 7, 'openedInode' => 7, 'contents' => 'abcdefghij', 'failOpen' => false]);
+
+        $refused = PluginFileHashes::ofPlainFile($file, 4);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+        self::assertStringContainsString('holds more than the 4 bytes left of the limit', $refused->reason);
+    }
+
+    public function testAFileThatHoldsMoreThanItsSizeWasReportedIsRefusedWhenRead(): void
+    {
+        $file = $this->scripted(['statSize' => 4, 'statInode' => 7, 'openedInode' => 7, 'contents' => 'abcdefghij', 'failOpen' => false]);
+
+        $refused = PluginFileHashes::readPlainFile($file, 4);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+    }
+
+    public function testAFileThatIsWithinItsSizeIsHashedAndReadThroughTheSameHandle(): void
+    {
+        $file = $this->scripted(['statSize' => 3, 'statInode' => 7, 'openedInode' => 7, 'contents' => 'abc', 'failOpen' => false]);
+
+        self::assertSame('sha256:' . hash('sha256', 'abc'), PluginFileHashes::ofPlainFile($file, 10));
+        self::assertSame('abc', PluginFileHashes::readPlainFile($file, 10));
+    }
+
+    public function testAFileThatIsNotTheOneThatWasCheckedIsRefusedAsReplaced(): void
+    {
+        $file = $this->scripted(['statSize' => 3, 'statInode' => 7, 'openedInode' => 8, 'contents' => 'abc', 'failOpen' => false]);
+
+        $refused = PluginFileHashes::ofPlainFile($file, 10);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Tampered, $refused->kind);
+        self::assertStringContainsString('was replaced while it was hashed', $refused->reason);
+    }
+
+    public function testAnExceptionWhileOpeningTheFileIsOnlyUnavailable(): void
+    {
+        $file = $this->scripted(['statSize' => 3, 'statInode' => 7, 'openedInode' => 7, 'contents' => 'abc', 'failOpen' => true]);
+
+        $refused = PluginFileHashes::ofPlainFile($file, 10);
+
+        self::assertInstanceOf(ExcludedFile::class, $refused);
+        self::assertSame(IntegrityViolationKind::Unavailable, $refused->kind);
+        self::assertStringContainsString('cannot be read: the scripted open failed', $refused->reason);
+    }
+
+    public function testADirectoryThatCannotBeOpenedAfterItWasFoundEndsAsAPluginException(): void
+    {
+        if (posix_geteuid() === 0) {
+            $this->markTestSkipped('root opens every directory.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample', ['a.txt' => 'abc']);
+        chmod($directory, 0o300);
+
+        try {
+            PluginFileHashes::compute($directory);
+            self::fail('A PluginException was expected.');
+        } catch (PluginException $pluginException) {
+            self::assertStringContainsString('cannot be read', $pluginException->getMessage());
+            self::assertStringContainsString($directory, $pluginException->getMessage());
+            self::assertNotNull($pluginException->getPrevious());
+        } finally {
+            chmod($directory, 0o755);
+        }
+    }
 }

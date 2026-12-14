@@ -109,4 +109,59 @@ final class PluginDirectoryTest extends TestCase
         $this->assertStringContainsString('cannot be checked', $problem);
         $this->assertDirectoryExists($this->pluginRoot . '/closed/plugins/FaqTools');
     }
+
+    public function testTheManifestOfAnInstalledDirectoryIsReturned(): void
+    {
+        $manifest = $this->writePlugin('FaqTools');
+
+        $found = $this->directory()->manifest('FaqTools');
+
+        $this->assertInstanceOf(PluginManifest::class, $found);
+        $this->assertSame('FaqTools', $found->name);
+        $this->assertSame($manifest->version, $found->version);
+    }
+
+    public function testTheManifestOfAnInvalidNameIsNeverLookedUp(): void
+    {
+        $this->assertSame('"../x" is not a valid plugin name.', $this->directory()->manifest('../x'));
+    }
+
+    public function testAMissingManifestIsReportedAsText(): void
+    {
+        $problem = $this->directory()->manifest('FaqTools');
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('plugin.json', $problem);
+    }
+
+    public function testARootWhoseParentsAreMissingToo(): void
+    {
+        $this->assertNull(new PluginDirectory($this->pluginRoot . '/a/b/c', new Filesystem())->remove('FaqTools'));
+    }
+
+    public function testASymbolicLinkIsNotFollowedAndLeftForTheAdministrator(): void
+    {
+        mkdir($this->pluginRoot . '/elsewhere');
+        file_put_contents($this->pluginRoot . '/elsewhere/keep.txt', 'x');
+        symlink($this->pluginRoot . '/elsewhere', $this->pluginRoot . '/FaqTools');
+
+        $problem = $this->directory()->remove('FaqTools');
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('is a symbolic link and was not followed', $problem);
+        $this->assertFileExists($this->pluginRoot . '/elsewhere/keep.txt');
+        $this->assertTrue(is_link($this->pluginRoot . '/FaqTools'));
+    }
+
+    public function testADirectoryThatCannotBeDeletedIsReportedWithTheReason(): void
+    {
+        mkdir($this->pluginRoot . '/FaqTools');
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')->willThrowException(new \Symfony\Component\Filesystem\Exception\IOException('Permission denied.'));
+
+        $problem = new PluginDirectory($this->pluginRoot, $filesystem)->remove('FaqTools');
+
+        $this->assertIsString($problem);
+        $this->assertStringContainsString('could not be removed: Permission denied. Remove it by hand.', $problem);
+    }
 }

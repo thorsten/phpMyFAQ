@@ -110,4 +110,130 @@ final class IncludablePluginFileTest extends TestCase
         self::assertSame('sha256:' . hash('sha256', '<?php // aaaa'), $before);
         self::assertSame('sha256:' . hash('sha256', '<?php // bbbb'), IncludablePluginFile::currentHash($file));
     }
+
+    public function testAnUnreadableManifestEndsAsUnavailableAndDoesNotThrow(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        // An uninitialised manifest throws when the unlisted file is compared with the listed ones
+        $manifest = new \ReflectionClass(PluginManifest::class)->newInstanceWithoutConstructor();
+
+        $resolved = IncludablePluginFile::resolve($manifest, (string) realpath($directory), 'Helper.php');
+        $located = IncludablePluginFile::locate($manifest, (string) realpath($directory), 'Helper.php');
+
+        foreach ([$resolved, $located] as $excluded) {
+            self::assertInstanceOf(ExcludedFile::class, $excluded);
+            self::assertSame(IntegrityViolationKind::Unavailable, $excluded->kind);
+            self::assertStringContainsString('cannot be checked', $excluded->reason);
+        }
+    }
+
+    public function testLocateReturnsTheRealPathAndTheListedHashWithoutHashingTheFile(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php // aaaa']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        file_put_contents($directory . '/Helper.php', '<?php // changed');
+
+        $located = IncludablePluginFile::locate($manifest, (string) realpath($directory), 'Helper.php');
+
+        self::assertSame(
+            [realpath($directory . '/Helper.php'), 'sha256:' . hash('sha256', '<?php // aaaa')],
+            $located,
+        );
+    }
+
+    public function testAListedFileThatBecameADirectoryIsNotAPlainFile(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        unlink($directory . '/Helper.php');
+        mkdir($directory . '/Helper.php');
+
+        $excluded = $this->resolve($manifest, 'Helper.php');
+
+        self::assertInstanceOf(ExcludedFile::class, $excluded);
+        self::assertSame(IntegrityViolationKind::Unavailable, $excluded->kind);
+        self::assertStringContainsString('is not a regular file', $excluded->reason);
+    }
+
+    public function testAListedFileThatWasRemovedIsMissing(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        unlink($directory . '/Helper.php');
+
+        $excluded = $this->resolve($manifest, 'Helper.php');
+
+        self::assertInstanceOf(ExcludedFile::class, $excluded);
+        self::assertStringContainsString('is missing', $excluded->reason);
+    }
+
+    public function testAListedFileThatBecameASymbolicLinkIsTampering(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        rename($directory . '/Helper.php', $directory . '/Real.txt');
+        symlink($directory . '/Real.txt', $directory . '/Helper.php');
+
+        $excluded = $this->resolve($manifest, 'Helper.php');
+
+        self::assertInstanceOf(ExcludedFile::class, $excluded);
+        self::assertTrue($excluded->isViolation());
+        self::assertStringContainsString('symbolic link', $excluded->reason);
+    }
+
+    public function testADirectoryGivenAsASymbolicLinkIsNotTheRealPluginDirectory(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        $link = $this->pluginRoot . '/SampleLink';
+        symlink($directory, $link);
+
+        $excluded = IncludablePluginFile::resolve($manifest, $link, 'Helper.php');
+
+        self::assertInstanceOf(ExcludedFile::class, $excluded);
+        self::assertSame(IntegrityViolationKind::Tampered, $excluded->kind);
+        self::assertStringContainsString('lies outside the plugin directory', $excluded->reason);
+    }
+
+    public function testAListedFileThatCannotBeReadIsUnavailable(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('root reads every file.');
+        }
+
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php']);
+        $manifest = PluginManifest::fromFile($directory . '/plugin.json');
+        chmod($directory . '/Helper.php', 0);
+
+        try {
+            $excluded = $this->resolve($manifest, 'Helper.php');
+        } finally {
+            chmod($directory . '/Helper.php', 0o644);
+        }
+
+        self::assertInstanceOf(ExcludedFile::class, $excluded);
+        self::assertSame(IntegrityViolationKind::Unavailable, $excluded->kind);
+        self::assertStringContainsString('cannot be read', $excluded->reason);
+    }
+
+    public function testTheCurrentHashOfAFileThatDoesNotExistIsEmpty(): void
+    {
+        self::assertSame('', IncludablePluginFile::currentHash($this->pluginRoot . '/missing.php'));
+    }
+
+    public function testTheHashOfAnUnchangedFileIsRememberedOnceItIsOlderThanTwoSeconds(): void
+    {
+        $directory = $this->writeSealedPlugin('Sample', ['Helper.php' => '<?php // aaaa']);
+        $file = (string) realpath($directory . '/Helper.php');
+        // stat() has whole seconds: a younger file is deliberately not remembered
+        sleep(3);
+
+        $first = IncludablePluginFile::currentHash($file);
+        $second = IncludablePluginFile::currentHash($file);
+
+        $remembered = new \ReflectionProperty(IncludablePluginFile::class, 'hashes')->getValue();
+        self::assertSame('sha256:' . hash('sha256', '<?php // aaaa'), $first);
+        self::assertSame($first, $second);
+        self::assertSame($first, $remembered[$file][1]);
+    }
 }
