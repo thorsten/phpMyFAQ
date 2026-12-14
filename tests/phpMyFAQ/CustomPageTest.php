@@ -547,4 +547,15 @@ class CustomPageTest extends TestCase
         $this->assertSame('https://example.org', $row['link']);
         $this->assertTrue($row['allow_comments']);
     }
+
+    public function testTheTitlesOfNewsComeFromTheRepositoryInTheCurrentLanguage(): void
+    {
+        $this->mockRepository
+            ->expects($this->once())
+            ->method('getNewsTitles')
+            ->with('en')
+            ->willReturn([4 => 'Release notes']);
+
+        $this->assertSame([4 => 'Release notes'], $this->customPage->getTitlesOfNews());
+    }
 }

@@ -12,7 +12,8 @@
     <div class="alert alert-info">
       <strong>{{ ad_page_original_language }}:</strong> {{ originalLanguage | getFromLanguageCode }} |
       <strong>{{ ad_page_title }}:</strong> {{ originalTitle }} |
-      <strong>{{ ad_page_slug }}:</strong> <code>{{ originalSlug }}</code>
+      <strong>{{ ad_page_slug }}:</strong> <code>{{ originalSlug }}</code> |
+      <strong>{{ ad_page_type }}:</strong> {{ originalTypeLabel }}
     </div>
     {% if existingLanguages|length > 1 %}
     <div class="alert alert-secondary">

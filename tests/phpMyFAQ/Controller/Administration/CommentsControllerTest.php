@@ -9,11 +9,11 @@ use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\CommentType;
 use phpMyFAQ\Language;
-use phpMyFAQ\News;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
@@ -105,9 +105,9 @@ final class CommentsControllerTest extends TestCase
     public function testIndexRendersFaqCommentsAndPagination(): void
     {
         $comments = $this->createCommentsMock();
-        $news = $this->createNewsMock();
+        $pages = $this->createPagesMock();
 
-        $controller = new CommentsController($comments, $news);
+        $controller = new CommentsController($comments, $pages);
         $controller->setContainer($this->createControllerContainer());
 
         $response = $controller->index(Request::create('https://localhost/admin/comments'));
@@ -127,9 +127,9 @@ final class CommentsControllerTest extends TestCase
     public function testIndexSecondPageShowsRemainingFaqComments(): void
     {
         $comments = $this->createCommentsMock();
-        $news = $this->createNewsMock();
+        $pages = $this->createPagesMock();
 
-        $controller = new CommentsController($comments, $news);
+        $controller = new CommentsController($comments, $pages);
         $controller->setContainer($this->createControllerContainer());
 
         $response = $controller->index(Request::create('https://localhost/admin/comments?page=2'));
@@ -142,20 +142,21 @@ final class CommentsControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testIndexRendersNewsCommentsAndHeaders(): void
+    public function testIndexRendersPageCommentsAndTitles(): void
     {
         $comments = $this->createCommentsMock();
-        $news = $this->createNewsMock();
+        $pages = $this->createPagesMock();
 
-        $controller = new CommentsController($comments, $news);
+        $controller = new CommentsController($comments, $pages);
         $controller->setContainer($this->createControllerContainer());
 
         $response = $controller->index(Request::create('https://localhost/admin/comments?page=invalid'));
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertStringContainsString('pmf-button-delete-news-comments', (string) $response->getContent());
+        self::assertStringContainsString('pmf-button-delete-page-comments', (string) $response->getContent());
         self::assertStringContainsString('Release Notes', (string) $response->getContent());
         self::assertStringContainsString('Product Update', (string) $response->getContent());
+        self::assertStringContainsString('./page/edit/1', (string) $response->getContent());
         self::assertStringContainsString('News User 1', (string) $response->getContent());
         self::assertStringContainsString('News User 2', (string) $response->getContent());
     }
@@ -163,34 +164,19 @@ final class CommentsControllerTest extends TestCase
     /**
      * @throws \Exception
      */
-    public function testIndexRendersWhenNewsHeaderIsMissing(): void
+    public function testIndexRendersWhenThePageTitleIsMissing(): void
     {
         $comments = $this->createCommentsMock();
-        $news = $this->createMock(News::class);
-        $news->method('getHeader')->willReturn([
-            1 => [
-                'id' => 1,
-                'lang' => 'en',
-                'header' => null,
-                'date' => '2025-02-01T08:30:00+00:00',
-                'active' => true,
-            ],
-            2 => [
-                'id' => 2,
-                'lang' => 'en',
-                'header' => 'Product Update',
-                'date' => '2025-02-02T09:30:00+00:00',
-                'active' => true,
-            ],
-        ]);
+        $pages = $this->createMock(CustomPage::class);
+        $pages->method('getTitlesOfNews')->willReturn([2 => 'Product Update']);
 
-        $controller = new CommentsController($comments, $news);
+        $controller = new CommentsController($comments, $pages);
         $controller->setContainer($this->createControllerContainer());
 
         $response = $controller->index(Request::create('https://localhost/admin/comments'));
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertStringContainsString('pmf-button-delete-news-comments', (string) $response->getContent());
+        self::assertStringContainsString('pmf-button-delete-page-comments', (string) $response->getContent());
         self::assertStringContainsString('Product Update', (string) $response->getContent());
     }
 
@@ -232,34 +218,19 @@ final class CommentsControllerTest extends TestCase
 
         $comments = $this->createMock(Comments::class);
         $comments->method('getAllComments')->willReturnCallback(static fn(string $type = CommentType::FAQ) => $type
-            === CommentType::NEWS
+            === CommentType::PAGE
                 ? $newsComments
                 : $faqComments);
 
         return $comments;
     }
 
-    private function createNewsMock(): News
+    private function createPagesMock(): CustomPage
     {
-        $news = $this->createMock(News::class);
-        $news->method('getHeader')->willReturn([
-            1 => [
-                'id' => 1,
-                'lang' => 'en',
-                'header' => 'Release Notes',
-                'date' => '2025-02-01T08:30:00+00:00',
-                'active' => true,
-            ],
-            2 => [
-                'id' => 2,
-                'lang' => 'en',
-                'header' => 'Product Update',
-                'date' => '2025-02-02T09:30:00+00:00',
-                'active' => true,
-            ],
-        ]);
+        $pages = $this->createMock(CustomPage::class);
+        $pages->method('getTitlesOfNews')->willReturn([1 => 'Release Notes', 2 => 'Product Update']);
 
-        return $news;
+        return $pages;
     }
 
     private function createControllerContainer(): ContainerInterface

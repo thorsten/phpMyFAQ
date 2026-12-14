@@ -96,11 +96,51 @@ const validateSlug = async (slug: string, lang: string, csrfToken: string, exclu
 };
 
 /**
+ * Shows the fields of a news page only while the page type is news.
+ */
+export const toggleNewsFields = (): void => {
+  const typeSelect = document.getElementById('pageType') as HTMLSelectElement | null;
+  const newsFields = document.getElementById('pmf-news-fields') as HTMLFieldSetElement | null;
+  if (!typeSelect || !newsFields) {
+    return;
+  }
+
+  const apply = (): void => {
+    const isNews = typeSelect.value === 'news';
+    newsFields.classList.toggle('d-none', !isNews);
+    newsFields.disabled = !isNews;
+  };
+
+  typeSelect.addEventListener('change', apply);
+  apply();
+};
+
+/**
+ * Reads the page type and the news fields of the form; a form without them yields the defaults.
+ */
+export const readNewsFields = (): Record<string, unknown> => {
+  const value = (id: string): string =>
+    (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+
+  return {
+    pageType: value('pageType') || 'page',
+    published: value('published'),
+    expires: value('expires'),
+    link: value('link'),
+    linkTitle: value('linkTitle'),
+    linkTarget: value('linkTarget') || 'self',
+    allowComments: (document.getElementById('allowComments') as HTMLInputElement | null)?.checked ?? false,
+  };
+};
+
+/**
  * Handle add page form
  */
 export const handleAddPage = (): void => {
   const form = document.getElementById('pmf-add-page-form') as HTMLFormElement | null;
   if (!form) return;
+
+  toggleNewsFields();
 
   // Initialize WYSIWYG editor for content field
   renderPageEditor();
@@ -172,6 +212,7 @@ export const handleAddPage = (): void => {
         seoDescription: (document.getElementById('seoDescription') as HTMLTextAreaElement).value,
         seoRobots: (document.getElementById('seoRobots') as HTMLSelectElement).value,
         csrfToken: csrfToken,
+        ...readNewsFields(),
       };
 
       const response = await addPage(data);
@@ -313,6 +354,7 @@ export const handleTranslatePage = (): void => {
         seoDescription: (document.getElementById('seoDescription') as HTMLTextAreaElement).value,
         seoRobots: (document.getElementById('seoRobots') as HTMLSelectElement).value,
         csrfToken: csrfToken,
+        ...readNewsFields(),
       };
 
       const response = await addPage(data);
@@ -334,6 +376,8 @@ export const handleTranslatePage = (): void => {
 export const handleEditPage = (): void => {
   const form = document.getElementById('pmf-edit-page-form') as HTMLFormElement | null;
   if (!form) return;
+
+  toggleNewsFields();
 
   // Initialize WYSIWYG editor for the content field
   renderPageEditor();
@@ -392,6 +436,7 @@ export const handleEditPage = (): void => {
         seoDescription: (document.getElementById('seoDescription') as HTMLTextAreaElement).value,
         seoRobots: (document.getElementById('seoRobots') as HTMLSelectElement).value,
         csrfToken: csrfToken,
+        ...readNewsFields(),
       };
 
       const response = await updatePage(data);
@@ -411,6 +456,14 @@ export const handleEditPage = (): void => {
  * Handle pages list (delete and activate)
  */
 export const handlePages = (): void => {
+  // Filter the list by page type
+  const typeFilter = document.getElementById('pmf-page-type-filter') as HTMLSelectElement | null;
+  typeFilter?.addEventListener('change', () => {
+    window.location.assign(
+      typeFilter.value === '' ? './pages' : `./pages?type=${encodeURIComponent(typeFilter.value)}`
+    );
+  });
+
   // Delete page functionality
   const deleteButtons = document.querySelectorAll<HTMLButtonElement>('#deletePage');
   if (deleteButtons.length > 0) {

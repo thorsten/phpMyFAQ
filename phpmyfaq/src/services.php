@@ -1452,7 +1452,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminCommentsController::class, AdminCommentsController::class)->args([
         service('phpmyfaq.comments'),
-        service('phpmyfaq.news'),
+        service('phpmyfaq.custom-page'),
     ]);
     $services->set(AdminDashboardController::class, AdminDashboardController::class)->args([
         service('phpmyfaq.admin.session'),

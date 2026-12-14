@@ -179,11 +179,11 @@ describe('handleDeleteComments', () => {
     });
   });
 
-  describe('News comment deletion', () => {
-    const setupNewsDom = () => {
+  describe('Page comment deletion', () => {
+    const setupPageDom = () => {
       document.body.innerHTML = `
         <div id="returnMessage"></div>
-        <form id="pmf-comments-selected-news">
+        <form id="pmf-comments-selected-page">
           <table>
             <tbody>
               <tr>
@@ -192,7 +192,7 @@ describe('handleDeleteComments', () => {
                     <input type="checkbox" name="news_comments[]" value="10" checked />
                   </label>
                 </td>
-                <td>News Comment 1</td>
+                <td>Page Comment 1</td>
               </tr>
               <tr>
                 <td>
@@ -200,17 +200,17 @@ describe('handleDeleteComments', () => {
                     <input type="checkbox" name="news_comments[]" value="20" checked />
                   </label>
                 </td>
-                <td>News Comment 2</td>
+                <td>Page Comment 2</td>
               </tr>
             </tbody>
           </table>
         </form>
-        <button id="pmf-button-delete-news-comments">Delete News Comments</button>
+        <button id="pmf-button-delete-page-comments">Delete Page Comments</button>
       `;
     };
 
     it('should remove checked rows on successful deletion', async () => {
-      setupNewsDom();
+      setupPageDom();
 
       mockFetch.mockResolvedValue({
         ok: true,
@@ -219,7 +219,7 @@ describe('handleDeleteComments', () => {
 
       handleDeleteComments();
 
-      const button = document.getElementById('pmf-button-delete-news-comments') as HTMLButtonElement;
+      const button = document.getElementById('pmf-button-delete-page-comments') as HTMLButtonElement;
       button.click();
 
       await flushPromises();
@@ -232,8 +232,8 @@ describe('handleDeleteComments', () => {
       expect(remainingRows.length).toBe(0);
     });
 
-    it('should call fetch with type "news" in the body', async () => {
-      setupNewsDom();
+    it('should call fetch with type "page" in the body', async () => {
+      setupPageDom();
 
       mockFetch.mockResolvedValue({
         ok: true,
@@ -242,7 +242,7 @@ describe('handleDeleteComments', () => {
 
       handleDeleteComments();
 
-      const button = document.getElementById('pmf-button-delete-news-comments') as HTMLButtonElement;
+      const button = document.getElementById('pmf-button-delete-page-comments') as HTMLButtonElement;
       button.click();
 
       await flushPromises();
@@ -251,21 +251,21 @@ describe('handleDeleteComments', () => {
 
       const [, options] = mockFetch.mock.calls[0];
       const body = JSON.parse(options.body);
-      expect(body.type).toBe('news');
+      expect(body.type).toBe('page');
       expect(body.data).toBeDefined();
     });
 
     it('should show alert on error response from server', async () => {
-      setupNewsDom();
+      setupPageDom();
 
       mockFetch.mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ success: false, error: 'News deletion failed' }),
+        json: () => Promise.resolve({ success: false, error: 'Page deletion failed' }),
       });
 
       handleDeleteComments();
 
-      const button = document.getElementById('pmf-button-delete-news-comments') as HTMLButtonElement;
+      const button = document.getElementById('pmf-button-delete-page-comments') as HTMLButtonElement;
       button.click();
 
       await flushPromises();
@@ -273,17 +273,17 @@ describe('handleDeleteComments', () => {
       const responseMessage = document.getElementById('returnMessage') as HTMLElement;
       const alertDiv = responseMessage.querySelector('.alert.alert-danger') as HTMLElement;
       expect(alertDiv).not.toBeNull();
-      expect(alertDiv.innerText).toBe('News deletion failed');
+      expect(alertDiv.innerText).toBe('Page deletion failed');
     });
 
     it('should show alert on network error', async () => {
-      setupNewsDom();
+      setupPageDom();
 
       mockFetch.mockRejectedValue(new Error('Network failure'));
 
       handleDeleteComments();
 
-      const button = document.getElementById('pmf-button-delete-news-comments') as HTMLButtonElement;
+      const button = document.getElementById('pmf-button-delete-page-comments') as HTMLButtonElement;
       button.click();
 
       await flushPromises();
@@ -353,10 +353,10 @@ describe('handleDeleteComments', () => {
     it('should include correct Accept and Content-Type headers', async () => {
       document.body.innerHTML = `
         <div id="returnMessage"></div>
-        <form id="pmf-comments-selected-news">
+        <form id="pmf-comments-selected-page">
           <input type="checkbox" name="news_comments[]" value="1" checked />
         </form>
-        <button id="pmf-button-delete-news-comments">Delete</button>
+        <button id="pmf-button-delete-page-comments">Delete</button>
       `;
 
       mockFetch.mockResolvedValue({
@@ -366,7 +366,7 @@ describe('handleDeleteComments', () => {
 
       handleDeleteComments();
 
-      const button = document.getElementById('pmf-button-delete-news-comments') as HTMLButtonElement;
+      const button = document.getElementById('pmf-button-delete-page-comments') as HTMLButtonElement;
       button.click();
 
       await flushPromises();

@@ -12,7 +12,9 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\CustomPage\ExternalLink;
 use phpMyFAQ\Entity\CustomPageEntity;
+use phpMyFAQ\Enums\PageType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
@@ -103,11 +105,11 @@ final class PageControllerTest extends TestCase
     public function testIndexRendersPaginatedPages(): void
     {
         $customPage = $this->createMock(CustomPage::class);
-        $customPage->expects($this->once())->method('countAllLanguages')->with(false)->willReturn(1);
+        $customPage->expects($this->once())->method('countAllLanguages')->with(false, null)->willReturn(1);
         $customPage
             ->expects($this->once())
             ->method('getAllLanguagesPaginated')
-            ->with(false, 25, 0, 'id', 'DESC')
+            ->with(false, 25, 0, 'id', 'DESC', null)
             ->willReturn([[
                 'id' => 7,
                 'lang' => 'en',
@@ -247,6 +249,126 @@ final class PageControllerTest extends TestCase
         self::assertStringContainsString('unit-test-page', (string) $response->getContent());
         self::assertStringContainsString('meta title', (string) $response->getContent());
         self::assertStringContainsString('Author Name', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexPassesTheTypeFilterToTheQueriesAndThePagination(): void
+    {
+        $customPage = $this->createMock(CustomPage::class);
+        $customPage->expects($this->once())->method('countAllLanguages')->with(false, PageType::News)->willReturn(30);
+        $customPage
+            ->expects($this->once())
+            ->method('getAllLanguagesPaginated')
+            ->with(false, 25, 0, 'id', 'DESC', PageType::News)
+            ->willReturn([[
+                'id' => 7,
+                'lang' => 'en',
+                'page_title' => 'Unit Test News',
+                'slug' => 'unit-test-news',
+                'created' => '2026-01-15 10:00:00',
+                'active' => 'y',
+                'page_type' => 'news',
+            ]]);
+
+        $controller = new PageController($customPage);
+        $controller->setContainer($this->createControllerContainer());
+
+        $response = $controller->index(Request::create('https://example.com/admin/pages?type=news'));
+        $content = (string) $response->getContent();
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('id="pmf-page-type-filter"', $content);
+        self::assertMatchesRegularExpression('/<option value="news"\s+selected/', $content);
+        self::assertStringContainsString('type=news', $content);
+        self::assertStringContainsString('badge', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexIgnoresAnUnknownTypeFilter(): void
+    {
+        $customPage = $this->createMock(CustomPage::class);
+        $customPage->expects($this->once())->method('countAllLanguages')->with(false, null)->willReturn(0);
+        $customPage
+            ->expects($this->once())
+            ->method('getAllLanguagesPaginated')
+            ->with(false, 25, 0, 'id', 'DESC', null)
+            ->willReturn([]);
+
+        $controller = new PageController($customPage);
+        $controller->setContainer($this->createControllerContainer());
+
+        $response = $controller->index(Request::create('https://example.com/admin/pages?type=blog'));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAddRendersTheNewsFieldsHiddenAndDisabled(): void
+    {
+        $controller = new PageController($this->createStub(CustomPage::class));
+        $controller->setContainer($this->createControllerContainer());
+
+        $content = (string) $controller->add(new Request())->getContent();
+
+        self::assertStringContainsString('id="pageType"', $content);
+        self::assertMatchesRegularExpression('/<fieldset id="pmf-news-fields" class="d-none" disabled>/', $content);
+        self::assertStringContainsString('type="datetime-local"', $content);
+        self::assertStringContainsString(Translation::get('ad_news_link_window'), $content);
+        self::assertStringContainsString(Translation::get('ad_news_link_parent'), $content);
+        self::assertStringContainsString('aria-describedby="expires-help"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testEditRendersTheStoredNewsFields(): void
+    {
+        $page = $this->createPageEntity()
+            ->setPageType(PageType::News)
+            ->setPublished(new DateTime('2026-03-01 08:30:00'))
+            ->setExpires(new DateTime('2026-04-02 09:45:00'))
+            ->setExternalLink(ExternalLink::fromStrings('https://example.org/more', 'Read more', 'blank'))
+            ->setAllowComments(true);
+        $customPage = $this->createMock(CustomPage::class);
+        $customPage->expects($this->once())->method('getById')->with(7)->willReturn($page);
+
+        $controller = new PageController($customPage);
+        $controller->setContainer($this->createControllerContainer());
+
+        $content = (string) $controller->edit(new Request([], [], ['pageId' => '7']))->getContent();
+
+        self::assertMatchesRegularExpression('/<option value="news"\s+selected/', $content);
+        self::assertStringContainsString('value="2026-03-01T08:30"', $content);
+        self::assertStringContainsString('value="2026-04-02T09:45"', $content);
+        self::assertStringContainsString('value="https://example.org/more"', $content);
+        self::assertStringContainsString('value="Read more"', $content);
+        self::assertMatchesRegularExpression('/<option value="blank"\s+selected/', $content);
+        self::assertMatchesRegularExpression('/id="allowComments"[^>]*\schecked/', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTranslateShowsTheTypeOfThePageAsText(): void
+    {
+        $page = $this->createPageEntity()->setPageType(PageType::News);
+        $customPage = $this->createMock(CustomPage::class);
+        $customPage->expects($this->once())->method('getById')->with(7)->willReturn($page);
+        $customPage->expects($this->once())->method('getExistingLanguages')->with(7)->willReturn(['en']);
+
+        $controller = new PageController($customPage);
+        $controller->setContainer($this->createControllerContainer());
+
+        $content = (string) $controller->translate(new Request([], [], ['pageId' => '7']))->getContent();
+
+        self::assertStringContainsString(Translation::get('ad_page_type_news'), $content);
+        self::assertStringNotContainsString('id="pageType"', $content);
     }
 
     /**

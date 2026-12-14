@@ -89,6 +89,13 @@ interface CustomPageRepositoryInterface
 
     public function countVisibleNews(string $language, string $now): int;
 
+    /**
+     * Titles of all news pages of a language, keyed by page ID.
+     *
+     * @return array<int, string>
+     */
+    public function getNewsTitles(string $language): array;
+
     public function getByLegacyNewsId(int $newsId, string $language): ?stdClass;
 
     /**
