@@ -22,6 +22,7 @@ namespace phpMyFAQ\Setup\Migration\Versions;
 use phpMyFAQ\Setup\Installation\DatabaseSchema;
 use phpMyFAQ\Setup\Installation\DefaultDataSeeder;
 use phpMyFAQ\Setup\Migration\AbstractMigration;
+use phpMyFAQ\Setup\Migration\Operations\AttachmentReencryptionOperation;
 use phpMyFAQ\Setup\Migration\Operations\OperationRecorder;
 use phpMyFAQ\Setup\Migration\QueryBuilder\Dialect\PostgresDialect;
 use phpMyFAQ\Setup\Migration\QueryBuilder\DialectFactory;
@@ -37,6 +38,10 @@ use phpMyFAQ\Setup\Migration\QueryBuilder\DialectFactory;
  * and the security.loginWithEmailAddress key that installations first set up on 3.1 never got.
  * On PostgreSQL and SQLite an installation with a table prefix gets its indexes under names
  * that carry the prefix, because these databases share index names between tables.
+ *
+ * Encrypted attachments were stored with an IV derived from the encryption key, which gave
+ * identical file chunks identical ciphertext. New attachments get a random IV per chunk; the
+ * existing files are encrypted again the same way.
  * Every step checks the live state first, so the migration stays safe to re-run.
  */
 readonly class Migration420RC3 extends AbstractMigration
@@ -96,8 +101,9 @@ readonly class Migration420RC3 extends AbstractMigration
             'Add the random security.webAuthnDecoySecret configuration, enforce the unique indexes '
             . 'fresh installations created as plain ones, add the admin log hash index, repair the '
             . 'single-line robots.txt default, add the missing security.loginWithEmailAddress '
-            . 'configuration, and name the indexes of prefixed PostgreSQL and SQLite installations '
-            . 'after their table prefix'
+            . 'configuration, name the indexes of prefixed PostgreSQL and SQLite installations '
+            . 'after their table prefix, and encrypt attachments stored with a key-derived IV again '
+            . 'with a random IV per chunk'
         );
     }
 
@@ -118,6 +124,8 @@ readonly class Migration420RC3 extends AbstractMigration
 
         $this->repairSingleLineRobotsText($recorder);
         $this->addLoginWithEmailAddressConfig($recorder);
+
+        $recorder->addOperation(new AttachmentReencryptionOperation($this->configuration));
     }
 
     /**

@@ -9,6 +9,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\AccessControlTestTrait;
@@ -520,6 +521,95 @@ final class ImageControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testUploadStripsAStyleElementFromAnSvg(): void
+    {
+        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0o755, true);
+        }
+
+        $controller = new ImageController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pmf-test-svg-');
+        self::assertNotFalse($tmpFile);
+        file_put_contents(
+            $tmpFile,
+            '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(//evil.example/x.css);</style>'
+            . '<rect width="1" height="1"/></svg>',
+        );
+        $file = new UploadedFile($tmpFile, 'styled.svg', 'image/svg+xml', null, true);
+
+        $request = new Request(['csrf' => $token]);
+        $request->files->set('files', [$file]);
+
+        $response = $controller->upload($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $uploadedFiles = glob($uploadDir . '*_styled.svg');
+        $storedContent = $uploadedFiles === [] ? '' : (string) file_get_contents($uploadedFiles[0]);
+        foreach ($uploadedFiles as $uploadedFile) {
+            @unlink($uploadedFile);
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(1, $payload['data']['files']);
+        self::assertStringNotContainsString('style', $storedContent);
+        self::assertStringNotContainsString('evil.example', $storedContent);
+        self::assertStringContainsString('<rect', $storedContent);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUploadStripsAnExternalImageReferenceFromAnSvg(): void
+    {
+        $uploadDir = PMF_CONTENT_DIR . '/user/images/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0o755, true);
+        }
+
+        $controller = new ImageController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pmf-test-svg-');
+        self::assertNotFalse($tmpFile);
+        file_put_contents(
+            $tmpFile,
+            '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.example/x.png"/>'
+            . '<rect width="1" height="1"/></svg>',
+        );
+        $file = new UploadedFile($tmpFile, 'external.svg', 'image/svg+xml', null, true);
+
+        $request = new Request(['csrf' => $token]);
+        $request->files->set('files', [$file]);
+
+        $response = $controller->upload($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $uploadedFiles = glob($uploadDir . '*_external.svg');
+        $storedContent = $uploadedFiles === [] ? '' : (string) file_get_contents($uploadedFiles[0]);
+        foreach ($uploadedFiles as $uploadedFile) {
+            @unlink($uploadedFile);
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(1, $payload['data']['files']);
+        self::assertStringNotContainsString('evil.example', $storedContent);
+        self::assertStringContainsString('<rect', $storedContent);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testUploadDeletesAnSvgThatCannotBeSanitized(): void
     {
         $uploadDir = PMF_CONTENT_DIR . '/user/images/';
@@ -587,5 +677,57 @@ final class ImageControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertSame([], $payload['data']['files']);
         self::assertEmpty(glob($uploadDir . '*_malformed.svg'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUploadOfAClientInstanceLandsInItsOwnDirectory(): void
+    {
+        $contentDir = sys_get_temp_dir() . '/pmf-image-upload-multisite-' . bin2hex(random_bytes(6));
+        $clientDir = $contentDir . '/user/images/multisite/a.faq.test';
+        self::assertTrue(mkdir($contentDir . '/user/images', 0o755, true));
+
+        $controller = new ImageController(new ImageDirectory($contentDir, '/srv/www/phpmyfaq/multisite/a.faq.test'));
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pmf-test-img-');
+        self::assertNotFalse($tmpFile);
+        $img = imagecreatetruecolor(1, 1);
+        imagepng($img, $tmpFile);
+        unset($img);
+
+        $request = new Request(['csrf' => $token], [], [], [], [
+            'files' => [new UploadedFile($tmpFile, 'client.png', 'image/png', null, true)],
+        ]);
+
+        try {
+            $response = $controller->upload($request);
+            $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            $clientFiles = glob($clientDir . '/*_client.png');
+            $sharedFiles = glob($contentDir . '/user/images/*_client.png');
+        } finally {
+            array_map(unlink(...), glob($clientDir . '/*') ?: []);
+            @rmdir($clientDir);
+            @rmdir(dirname($clientDir));
+            @rmdir($contentDir . '/user/images');
+            @rmdir($contentDir . '/user');
+            @rmdir($contentDir);
+        }
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertCount(1, $clientFiles);
+        self::assertSame([], $sharedFiles);
+        self::assertMatchesRegularExpression(
+            '#^'
+            . preg_quote($this->configuration->getDefaultUrl(), '#')
+            . 'content/user/images/multisite/a\.faq\.test/\d+_client\.png$#',
+            $payload['data']['files'][0],
+        );
+        self::assertSame('content/user/images/multisite/a.faq.test/', $payload['data']['sources'][0]['path']);
     }
 }

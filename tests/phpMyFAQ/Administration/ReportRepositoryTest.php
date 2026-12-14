@@ -7,6 +7,10 @@ namespace phpMyFAQ\Administration;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\ReadScope;
+use phpMyFAQ\Faq\StatusScope;
+use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesNamespace('phpMyFAQ')]
 final class ReportRepositoryTest extends TestCase
 {
-    private string $databaseFile;
+    use TestDatabaseTrait;
 
     private Sqlite3 $dbHandle;
 
@@ -23,35 +27,55 @@ final class ReportRepositoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->databaseFile = tempnam(sys_get_temp_dir(), 'phpmyfaq-report-repository-');
-        copy(PMF_TEST_DIR . '/test.db', $this->databaseFile);
+        $configuration = $this->createTestConfiguration();
+        $database = $configuration->getDb();
+        self::assertInstanceOf(Sqlite3::class, $database);
+        $this->dbHandle = $database;
 
-        $this->dbHandle = new Sqlite3();
-        $this->dbHandle->connect($this->databaseFile, '', '');
-
-        $this->repository = new ReportRepository(new Configuration($this->dbHandle));
+        $this->repository = new ReportRepository($configuration);
     }
 
-    protected function tearDown(): void
+    /**
+     * Every FAQ, as a requester without any restriction sees them.
+     *
+     * @return array<int, \stdClass>
+     */
+    private function fetchAll(): array
     {
-        if (file_exists($this->databaseFile)) {
-            @unlink($this->databaseFile);
-        }
+        return $this->repository->fetchAllReportData(
+            new QueryHelper(-1, [-1], ReadScope::unrestricted()),
+            StatusScope::any(),
+        );
     }
 
-    private function insertFaq(int $id, string $lang, string $question, string $author, int $sticky = 0): void
-    {
+    private function insertFaq(
+        int $id,
+        string $lang,
+        string $question,
+        string $author,
+        int $sticky = 0,
+        string $status = 'published',
+        int $userId = -1,
+    ): void {
         $this->dbHandle->query(sprintf(
             "INSERT INTO %sfaqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, "
-            . "comment, updated, date_start, date_end, notes) VALUES (%d, '%s', %d, 0, 'published', %d, '', '%s', 'content', '%s', "
+            . "comment, updated, date_start, date_end, notes) VALUES (%d, '%s', %d, 0, '%s', %d, '', '%s', 'content', '%s', "
             . "'author@example.org', 'y', '20250101120000', '00000000000000', '99991231235959', '')",
             Database::getTablePrefix(),
             $id,
             $lang,
             1000 + $id,
+            $status,
             $sticky,
             $this->dbHandle->escape($question),
             $this->dbHandle->escape($author),
+        ));
+        // Every stored FAQ carries its record ACL; -1 opens it to all users.
+        $this->dbHandle->query(sprintf(
+            'INSERT OR IGNORE INTO %sfaqdata_user (record_id, user_id) VALUES (%d, %d)',
+            Database::getTablePrefix(),
+            $id,
+            $userId,
         ));
     }
 
@@ -94,7 +118,7 @@ final class ReportRepositoryTest extends TestCase
 
     public function testReturnsEmptyArrayWithoutFaqs(): void
     {
-        $this->assertSame([], $this->repository->fetchAllReportData());
+        $this->assertSame([], $this->fetchAll());
     }
 
     public function testReturnsOneRowPerFaqOrderedById(): void
@@ -102,7 +126,7 @@ final class ReportRepositoryTest extends TestCase
         $this->insertFaq(2, 'en', 'Second', 'Bob');
         $this->insertFaq(1, 'en', 'First', 'Alice', sticky: 1);
 
-        $rows = $this->repository->fetchAllReportData();
+        $rows = $this->fetchAll();
 
         $this->assertCount(2, $rows);
         $this->assertSame([1, 2], array_map(static fn(\stdClass $row): int => (int) $row->id, $rows));
@@ -121,7 +145,7 @@ final class ReportRepositoryTest extends TestCase
         $this->relate(11, 1, 'en');
         $this->insertVisits(1, 'en', 17);
 
-        $rows = $this->repository->fetchAllReportData();
+        $rows = $this->fetchAll();
 
         $this->assertCount(1, $rows);
         $this->assertSame(11, (int) $rows[0]->category_id);
@@ -134,7 +158,7 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(1, 'en', 'Orphan', 'Alice');
 
-        $row = $this->repository->fetchAllReportData()[0];
+        $row = $this->fetchAll()[0];
 
         $this->assertNull($row->category_id);
         $this->assertNull($row->category_name);
@@ -150,7 +174,7 @@ final class ReportRepositoryTest extends TestCase
         $this->relate(10, 1, 'en');
         $this->relate(11, 1, 'en');
 
-        $rows = $this->repository->fetchAllReportData();
+        $rows = $this->fetchAll();
 
         $this->assertCount(2, $rows);
         $this->assertEqualsCanonicalizing(['A', 'B'], array_column($rows, 'category_name'));
@@ -183,7 +207,7 @@ final class ReportRepositoryTest extends TestCase
             ));
         }
 
-        $rows = $this->repository->fetchAllReportData();
+        $rows = $this->fetchAll();
 
         $lastAuthors = [];
         foreach ($rows as $row) {
@@ -191,5 +215,32 @@ final class ReportRepositoryTest extends TestCase
         }
 
         $this->assertSame([7 => 'Last Editor', 8 => null], $lastAuthors);
+    }
+
+    public function testOmitsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->insertFaq(1, 'en', 'Public', 'Alice');
+        $this->insertFaq(2, 'en', 'Restricted', 'Alice', userId: 4);
+
+        $rows = $this->repository->fetchAllReportData(
+            new QueryHelper(8, [-1], ReadScope::unrestricted()),
+            StatusScope::any(),
+        );
+
+        $this->assertSame(['Public'], array_column($rows, 'question'));
+    }
+
+    public function testOmitsUnpublishedFaqsWhenOnlyPublishedOnesMayBeDisclosed(): void
+    {
+        $this->insertFaq(1, 'en', 'Published', 'Alice');
+        $this->insertFaq(2, 'en', 'In review', 'Alice', status: 'review');
+
+        $rows = $this->repository->fetchAllReportData(
+            new QueryHelper(-1, [-1], ReadScope::unrestricted()),
+            StatusScope::publishedOnly(),
+        );
+
+        $this->assertSame(['Published'], array_column($rows, 'question'));
+        $this->assertCount(2, $this->fetchAll());
     }
 }

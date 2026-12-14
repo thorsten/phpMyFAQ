@@ -136,6 +136,7 @@ class MigrationRegistryTest extends TestCase
         $this->assertArrayHasKey('4.2.0-RC.1', $pending);
         $this->assertArrayHasKey('4.2.0-RC.2', $pending);
         $this->assertArrayHasKey('4.2.0-RC.3', $pending);
+        $this->assertArrayHasKey('4.2.0-RC.4', $pending);
         $this->assertArrayHasKey('4.3.0-dev', $pending);
 
         // Should not include versions before or equal to 4.0.0

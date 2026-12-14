@@ -332,10 +332,6 @@ class BasicPermission implements PermissionInterface
      */
     public function getScopeForRight(int $userId, mixed $right): RightScope
     {
-        if (!$this->hasPermission($userId, $right)) {
-            return RightScope::none();
-        }
-
         // Superadmins hold every right implicitly, without a faquser_right row.
         $currentUser = new CurrentUser($this->configuration);
         $currentUser->getUserById($userId);
@@ -343,9 +339,17 @@ class BasicPermission implements PermissionInterface
             return RightScope::unrestricted();
         }
 
+        // The grant is read directly rather than through hasPermission(), which does not load
+        // blocked accounts: a blocked account still holds its rights, and an empty scope for it
+        // would let every scope comparison against that account pass.
+        $rightId = $this->resolveRightId($right);
+        if (!$this->checkUserRight($userId, $rightId)) {
+            return RightScope::none();
+        }
+
         return RightScope::ofGrants(RightGrant::fromRestrictions(
             [],
-            $this->languageRepository->getUserLanguageRestrictions($userId, $this->resolveRightId($right)),
+            $this->languageRepository->getUserLanguageRestrictions($userId, $rightId),
         ));
     }
 

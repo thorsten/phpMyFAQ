@@ -250,6 +250,100 @@ final class BearerCredentialAuthenticationTest extends TestCase
     }
 
     /**
+     * User ids are handed out as MAX(user_id) + 1, so the id of a deleted account is taken over
+     * by the next account created. The key of the deleted account must not come back with it.
+     */
+    public function testAnApiKeyOfADeletedOwnerDoesNotPassToTheAccountReusingItsId(): void
+    {
+        $ownerId = $this->createAccount('departed-editor');
+        $this->storeApiKey($ownerId, ['question.write']);
+        $this->deleteAccount($ownerId);
+        self::assertSame($ownerId, $this->createAccount('new-hire'));
+
+        $this->expectBearerRejection();
+
+        $this->callWithAccessControl(
+            $this->createController(),
+            'create',
+            $this->createListenerContainer(),
+            $this->questionRequest('Bearer ' . self::API_KEY),
+        );
+    }
+
+    /**
+     * Keys orphaned by a deletion before the keys were removed with their owner are still in
+     * the table when the id is handed out again.
+     */
+    public function testAnOrphanedApiKeyDoesNotPassToTheAccountCreatedWithItsUserId(): void
+    {
+        $ownerId = $this->createAccount('departed-editor');
+        $this->deleteAccount($ownerId);
+        $this->storeApiKey($ownerId, ['question.write']);
+        self::assertSame($ownerId, $this->createAccount('new-hire'));
+
+        $this->expectBearerRejection();
+
+        $this->callWithAccessControl(
+            $this->createController(),
+            'create',
+            $this->createListenerContainer(),
+            $this->questionRequest('Bearer ' . self::API_KEY),
+        );
+    }
+
+    public function testAnOAuth2AccessTokenOfADeletedUserDoesNotPassToTheAccountReusingItsId(): void
+    {
+        $this->enableOAuth2();
+        $userId = $this->createAccount('departed-editor');
+        $token = $this->issueAccessToken('token-1', (string) $userId, ['question.write']);
+        $this->deleteAccount($userId);
+        self::assertSame($userId, $this->createAccount('new-hire'));
+
+        $this->expectBearerRejection();
+
+        $this->callWithAccessControl(
+            $this->createController(),
+            'create',
+            $this->createListenerContainer(),
+            $this->questionRequest('Bearer ' . $token),
+        );
+    }
+
+    public function testDeletingAnAccountRemovesItsOAuth2RefreshTokensAndAuthCodes(): void
+    {
+        $userId = $this->createAccount('departed-editor');
+        $this->issueAccessToken('token-1', (string) $userId, ['question.write']);
+        $this->issueAccessToken('token-2', (string) self::ADMIN_ID, ['question.write']);
+        $db = $this->configuration->getDb();
+        foreach (['token-1', 'token-2'] as $accessToken) {
+            $db->query(sprintf(
+                'INSERT INTO faqoauth_refresh_tokens (identifier, access_token_identifier, revoked, expires_at, created)'
+                . " VALUES ('refresh-%s', '%s', 0, '2099-01-01 00:00:00', %s)",
+                $accessToken,
+                $accessToken,
+                $db->now(),
+            ));
+        }
+
+        foreach ([$userId, self::ADMIN_ID] as $codeOwner) {
+            $db->query(sprintf(
+                'INSERT INTO faqoauth_auth_codes (identifier, client_id, user_id, redirect_uri, scopes, revoked, expires_at, created)'
+                . " VALUES ('code-%d', '%s', '%d', '', '[]', 0, '2099-01-01 00:00:00', %s)",
+                $codeOwner,
+                self::OAUTH_CLIENT,
+                $codeOwner,
+                $db->now(),
+            ));
+        }
+
+        $this->deleteAccount($userId);
+
+        self::assertSame(['refresh-token-2'], $this->identifiersIn('faqoauth_refresh_tokens'));
+        self::assertSame(['code-' . self::ADMIN_ID], $this->identifiersIn('faqoauth_auth_codes'));
+        self::assertSame(['token-2'], $this->identifiersIn('faqoauth_access_tokens'));
+    }
+
+    /**
      * The scope only says what the key may be used for. What its owner may do is still decided
      * by the owner's permissions at the time of the request.
      */
@@ -621,6 +715,24 @@ final class BearerCredentialAuthenticationTest extends TestCase
         $user->setStatus('active');
 
         return $user->getUserId();
+    }
+
+    private function deleteAccount(int $userId): void
+    {
+        $user = new User($this->configuration);
+        self::assertTrue($user->getUserById($userId));
+        self::assertTrue($user->deleteUser());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function identifiersIn(string $table): array
+    {
+        $db = $this->configuration->getDb();
+        $rows = $db->fetchAll($db->query(sprintf('SELECT identifier FROM %s ORDER BY identifier', $table)));
+
+        return array_map(static fn(object $row): string => (string) $row->identifier, $rows);
     }
 
     private function enableOAuth2(): void

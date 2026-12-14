@@ -21,6 +21,8 @@ namespace phpMyFAQ\Administration;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Faq\QueryHelper;
+use phpMyFAQ\Faq\StatusScope;
 
 readonly class ReportRepository
 {
@@ -30,12 +32,18 @@ readonly class ReportRepository
     }
 
     /**
-     * Fetches all FAQ data with related information for reporting.
+     * Fetches the FAQ data with related information for reporting.
+     *
+     * A report discloses titles, authors and visit counts, so it is limited to the FAQs the
+     * requester may read: their record ACL, their read scope and the editorial status they
+     * are allowed to see.
      *
      * @return array<int, \stdClass>
      */
-    public function fetchAllReportData(): array
+    public function fetchAllReportData(QueryHelper $requester, StatusScope $statusScope): array
     {
+        $hasGroupSupport = $this->configuration->get(item: 'security.permLevel') !== 'basic';
+
         $query = sprintf(
             '
             SELECT
@@ -72,6 +80,8 @@ readonly class ReportRepository
                 %sfaqcategories as c
             ON
                 (c.id = fcr.category_id AND c.lang = fcr.record_lang)
+            WHERE
+                1 = 1 %s %s %s
             ORDER BY
                 fd.id ASC, fd.lang ASC, fc.id ASC',
             Database::getTablePrefix(),
@@ -80,6 +90,9 @@ readonly class ReportRepository
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
+            $statusScope->toSqlFragment('fd'),
+            $requester->queryPermissionExistsAll($hasGroupSupport),
+            $requester->queryReadScope('fd', 'fcr'),
         );
 
         $result = $this->configuration->getDb()->query($query);

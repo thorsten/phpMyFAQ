@@ -35,24 +35,68 @@ class EncryptedFile extends AbstractFile
     private const string CHUNK_DELIMITER = 'ฒૐᥤ';
 
     /**
+     * First bytes of a file whose chunks each carry their own random IV. Files without it were
+     * written by phpMyFAQ 4.1.9 to 4.2.0-RC.3 with an IV derived from the key.
+     */
+    private const string FORMAT_MARKER = 'PMFENC02';
+
+    private const int IV_LENGTH = 16;
+
+    /**
      * AES instance.
      */
     protected AES $aes;
 
-    public function __construct(string $filepath, string $mode, string $key)
-    {
+    /**
+     * Whether the chunks of the open file carry their own IV; null until the file is first read or written.
+     */
+    private ?bool $chunksCarryIv = null;
+
+    public function __construct(
+        string $filepath,
+        string $mode,
+        private readonly string $key,
+    ) {
         $this->aes = new AES('cbc');
         $this->aes->setKey($key);
-        $this->aes->setIV(substr(hash('sha256', $key, binary: true), offset: 0, length: 16));
 
         parent::__construct($filepath, $mode);
     }
 
+    /**
+     * Whether the file was written by phpMyFAQ 4.1.9 to 4.2.0-RC.3, which encrypted identical
+     * chunks to identical ciphertext. An empty file has no chunks and is not one of them.
+     */
+    public static function isStoredWithKeyDerivedIv(string $filepath): bool
+    {
+        $storedMarker = self::readMarker($filepath);
+
+        return $storedMarker !== '' && $storedMarker !== self::FORMAT_MARKER;
+    }
+
+    public function setMode($mode): bool
+    {
+        // Reopening may truncate the file, so its format has to be determined again.
+        $this->chunksCarryIv = null;
+
+        return parent::setMode($mode);
+    }
+
     public function putChunk(string $chunk): int|false
     {
-        $content = $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER;
+        $this->chunksCarryIv ??= $this->startOrContinueWriting();
 
-        return fwrite($this->handle, $content);
+        if (!$this->chunksCarryIv) {
+            // Appending to a file in the former format: a mixed file could not be read back.
+            $this->aes->setIV($this->keyDerivedIv());
+
+            return fwrite($this->handle, $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER);
+        }
+
+        $iv = random_bytes(self::IV_LENGTH);
+        $this->aes->setIV($iv);
+
+        return fwrite($this->handle, $iv . $this->aes->encrypt($chunk) . self::CHUNK_DELIMITER);
     }
 
     /**
@@ -85,6 +129,8 @@ class EncryptedFile extends AbstractFile
 
     public function getChunk(): string
     {
+        $this->chunksCarryIv ??= $this->startReading();
+
         $readEnd = false;
         $chunk = '';
         $chunkDelimLen = strlen(self::CHUNK_DELIMITER);
@@ -96,6 +142,57 @@ class EncryptedFile extends AbstractFile
 
         $chunk = substr($chunk, offset: 0, length: -$chunkDelimLen);
 
-        return $chunk === '' || $chunk === '0' ? '' : $this->aes->decrypt($chunk);
+        if ($chunk === '' || $chunk === '0') {
+            return '';
+        }
+
+        if (!$this->chunksCarryIv) {
+            $this->aes->setIV($this->keyDerivedIv());
+
+            return $this->aes->decrypt($chunk);
+        }
+
+        $this->aes->setIV(substr($chunk, offset: 0, length: self::IV_LENGTH));
+
+        return $this->aes->decrypt(substr($chunk, offset: self::IV_LENGTH));
+    }
+
+    /**
+     * Writes the format marker into an empty file; a file that already has content keeps its format.
+     */
+    private function startOrContinueWriting(): bool
+    {
+        $storedMarker = self::readMarker($this->path);
+        if ($storedMarker !== '') {
+            return $storedMarker === self::FORMAT_MARKER;
+        }
+
+        fwrite($this->handle, self::FORMAT_MARKER);
+
+        return true;
+    }
+
+    /**
+     * Moves the read position behind the format marker, if the file has one.
+     */
+    private function startReading(): bool
+    {
+        if (self::readMarker($this->path) !== self::FORMAT_MARKER) {
+            return false;
+        }
+
+        fseek($this->handle, strlen(self::FORMAT_MARKER));
+
+        return true;
+    }
+
+    private static function readMarker(string $filepath): string
+    {
+        return (string) file_get_contents($filepath, length: strlen(self::FORMAT_MARKER));
+    }
+
+    private function keyDerivedIv(): string
+    {
+        return substr(hash('sha256', $this->key, binary: true), offset: 0, length: self::IV_LENGTH);
     }
 }

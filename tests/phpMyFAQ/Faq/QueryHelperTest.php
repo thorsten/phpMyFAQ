@@ -170,11 +170,15 @@ class QueryHelperTest extends TestCase
                 fd.lang = fcr.record_lang
             AND fd.id = fv.id
             AND
-                fd.lang = fv.lang AND (fcr.category_id = 1) AND fd.lang = 'en' AND fd.status = 'published'
+                fd.lang = fv.lang AND (fcr.category_id = 1) AND fd.lang = 'en' AND fd.status = 'published'"
+            . " AND fd.date_start <= '<now>' AND fd.date_end >= '<now>'"
+            . ' AND EXISTS (SELECT 1 FROM faqdata_user pfdu WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))'
+            . "
 ORDER BY fcr.category_id, fd.id";
 
         // Perform the assertion
-        $this->assertSame($expectedQuery, $result);
+        // The publication window compares against the current time.
+        $this->assertSame($expectedQuery, preg_replace("/'\\d{14}'/", "'<now>'", $result));
     }
 
     public function testGetCategoryIdWhereSequenceRecursesIntoChildren(): void
@@ -255,52 +259,6 @@ ORDER BY fcr.category_id, fd.id";
         );
     }
 
-    public function testQueryPermissionExistsAnyWithoutGroupSupport(): void
-    {
-        $queryHelper = new QueryHelper(42, [1, 2, 3], ReadScope::unrestricted());
-
-        $this->assertSame(
-            'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1, 42))',
-            $queryHelper->queryPermissionExistsAny(),
-        );
-    }
-
-    public function testQueryPermissionExistsAnyForGuestWithoutGroupSupport(): void
-    {
-        $queryHelper = new QueryHelper(-1, [1, 2, 3]);
-
-        $this->assertSame(
-            'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))',
-            $queryHelper->queryPermissionExistsAny(),
-        );
-    }
-
-    public function testQueryPermissionExistsAnyWithGroupSupportAllowsUserOrGroupMatch(): void
-    {
-        $queryHelper = new QueryHelper(42, [1, 2, 3], ReadScope::unrestricted());
-
-        $this->assertSame(
-            'AND (EXISTS (SELECT 1 FROM faqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id = 42) '
-            . 'OR EXISTS (SELECT 1 FROM faqdata_group pfdg '
-            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (1, 2, 3)))',
-            $queryHelper->queryPermissionExistsAny(true),
-        );
-    }
-
-    public function testQueryPermissionExistsAnyForGuestWithGroupSupportRequiresGroupMatch(): void
-    {
-        $queryHelper = new QueryHelper(-1, [7]);
-
-        $this->assertSame(
-            'AND EXISTS (SELECT 1 FROM faqdata_group pfdg '
-            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (7))',
-            $queryHelper->queryPermissionExistsAny(true),
-        );
-    }
-
     public function testQueryPermissionExistsAllNormalizesGroupIds(): void
     {
         $queryHelper = new QueryHelper(-1, ['1) OR 1=1 -- ', '2']);
@@ -340,5 +298,80 @@ ORDER BY fcr.category_id, fd.id";
 
         $this->assertStringContainsString("fd.status = 'published'", $query);
         $this->assertStringEndsWith("ORDER BY fcr.category_id, fd.id", $query);
+    }
+
+    /**
+     * Seeds one published FAQ in category 1 together with its record ACL.
+     */
+    private function seedFaq(
+        int $faqId,
+        int $userId,
+        int $groupId = -1,
+        string $dateStart = '00000000000000',
+        string $dateEnd = '99991231235959',
+    ): void {
+        $database = Configuration::getConfigurationInstance()->getDb();
+        $database->query(sprintf(
+            'INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, thema, content, author, email,'
+            . " updated, date_start, date_end) VALUES (%d, 'en', %d, 0, 'published', 0, 'Question %d', 'body',"
+            . " 'Author', 'author@example.org', '20260101120000', '%s', '%s')",
+            $faqId,
+            1000 + $faqId,
+            $faqId,
+            $dateStart,
+            $dateEnd,
+        ));
+        $database->query(sprintf("INSERT INTO faqvisits (id, lang, visits, last_visit) VALUES (%d, 'en', 1, 1)", $faqId));
+        $database->query(sprintf(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (1, 'en', %d, 'en')",
+            $faqId,
+        ));
+        $database->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)', $faqId, $userId));
+        $database->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, %d)', $faqId, $groupId));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function exportedFaqIds(QueryHelper $queryHelper): array
+    {
+        $database = Configuration::getConfigurationInstance()->getDb();
+        $result = $database->query($queryHelper->getQuery(QueryHelper::FAQ_QUERY_TYPE_EXPORT_JSON, 0, true, '', ''));
+
+        $ids = [];
+        while (($row = $database->fetchObject($result)) instanceof \stdClass) {
+            $ids[] = (int) $row->id;
+        }
+
+        return $ids;
+    }
+
+    public function testExportQueryOmitsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->seedFaq(1, userId: -1);
+        $this->seedFaq(2, userId: 4);
+
+        $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(-1, [-1])));
+        $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(8, [-1], ReadScope::unrestricted())));
+        $this->assertSame([1, 2], $this->exportedFaqIds(new QueryHelper(4, [-1], ReadScope::unrestricted())));
+    }
+
+    public function testExportQueryOmitsFaqsRestrictedToAnotherGroupWithGroupSupport(): void
+    {
+        Configuration::getConfigurationInstance()->set('security.permLevel', 'medium');
+        $this->seedFaq(1, userId: -1);
+        $this->seedFaq(2, userId: -1, groupId: 7);
+
+        $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(8, [-1, 201], ReadScope::unrestricted())));
+        $this->assertSame([1, 2], $this->exportedFaqIds(new QueryHelper(8, [-1, 7], ReadScope::unrestricted())));
+    }
+
+    public function testExportQueryOmitsPublishedFaqsOutsideTheirPublicationWindow(): void
+    {
+        $this->seedFaq(1, userId: -1);
+        $this->seedFaq(2, userId: -1, dateStart: '99990101000000');
+        $this->seedFaq(3, userId: -1, dateEnd: '20000101000000');
+
+        $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(-1, [-1])));
     }
 }

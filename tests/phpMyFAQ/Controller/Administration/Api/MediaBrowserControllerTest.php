@@ -9,6 +9,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\AccessControlTestTrait;
@@ -39,6 +40,7 @@ final class MediaBrowserControllerTest extends TestCase
     private string $databasePath;
     private string $createdMediaFile = '';
     private ?Configuration $previousConfiguration = null;
+    private string $multisiteContentDir = '';
 
     /**
      * @throws Exception
@@ -89,6 +91,10 @@ final class MediaBrowserControllerTest extends TestCase
 
         if ($this->createdMediaFile !== '' && is_file($this->createdMediaFile)) {
             unlink($this->createdMediaFile);
+        }
+
+        if ($this->multisiteContentDir !== '') {
+            $this->removeDirectory($this->multisiteContentDir);
         }
 
         $this->dbHandle->close();
@@ -316,5 +322,187 @@ final class MediaBrowserControllerTest extends TestCase
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame('Invalid file path', $payload['error']);
         self::assertDirectoryExists(PMF_CONTENT_DIR . '/user');
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testClientInstanceDoesNotListImagesOfOtherInstances(): void
+    {
+        $this->createMultisiteImage(null, 'master.jpg');
+        $this->createMultisiteImage('b.faq.test', 'client-b.jpg');
+        $this->createMultisiteImage('a.faq.test', 'client-a.jpg');
+
+        $response = $this->createMultisiteController('a.faq.test')->index($this->createBrowseRequest());
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame(['client-a.jpg'], array_column($payload['data']['sources'][0]['files'], 'file'));
+        self::assertSame('content/user/images/multisite/a.faq.test/', $payload['data']['sources'][0]['path']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testMasterInstanceDoesNotListImagesOfClientInstances(): void
+    {
+        $this->createMultisiteImage(null, 'master.jpg');
+        $this->createMultisiteImage('a.faq.test', 'client-a.jpg');
+
+        $response = $this->createMultisiteController(null)->index($this->createBrowseRequest());
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame(['master.jpg'], array_column($payload['data']['sources'][0]['files'], 'file'));
+        self::assertSame('content/user/images/', $payload['data']['sources'][0]['path']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testClientInstanceWithoutUploadsListsNoFiles(): void
+    {
+        $this->createMultisiteImage(null, 'master.jpg');
+
+        $response = $this->createMultisiteController('a.faq.test')->index($this->createBrowseRequest());
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([], $payload['data']['sources'][0]['files']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testClientInstanceCannotRemoveImagesOfOtherInstances(): void
+    {
+        $masterFile = $this->createMultisiteImage(null, 'shared-name.jpg');
+        $otherClientFile = $this->createMultisiteImage('b.faq.test', 'shared-name.jpg');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = $this->storeValidCsrfToken($session);
+
+        $response = $this->createMultisiteController('a.faq.test', $session)->index(new Request(
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            json_encode([
+                'action' => 'fileRemove',
+                'name' => 'shared-name.jpg',
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR),
+        ));
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertFileExists($masterFile);
+        self::assertFileExists($otherClientFile);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testClientInstanceRemovesItsOwnImage(): void
+    {
+        $masterFile = $this->createMultisiteImage(null, 'shared-name.jpg');
+        $ownFile = $this->createMultisiteImage('a.faq.test', 'shared-name.jpg');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = $this->storeValidCsrfToken($session);
+
+        $response = $this->createMultisiteController('a.faq.test', $session)->index(new Request(
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            json_encode([
+                'action' => 'fileRemove',
+                'name' => 'shared-name.jpg',
+                'csrfToken' => $csrfToken,
+            ], JSON_THROW_ON_ERROR),
+        ));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertFileDoesNotExist($ownFile);
+        self::assertFileExists($masterFile);
+    }
+
+    private function createBrowseRequest(): Request
+    {
+        return new Request([], [], [], [], [], [], json_encode(['action' => 'browse'], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Builds a controller for the master instance (null) or the given client instance of a
+     * throw-away multisite content directory.
+     */
+    private function createMultisiteController(?string $clientHostname, ?Session $session = null): MediaBrowserController
+    {
+        $controller = new MediaBrowserController(new ImageDirectory(
+            $this->multisiteContentDir(),
+            $clientHostname === null ? null : '/srv/www/phpmyfaq/multisite/' . $clientHostname,
+        ));
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        return $controller;
+    }
+
+    private function createMultisiteImage(?string $clientHostname, string $fileName): string
+    {
+        $directory = $this->multisiteContentDir() . '/user/images';
+        if ($clientHostname !== null) {
+            $directory .= '/multisite/' . $clientHostname;
+        }
+
+        if (!is_dir($directory)) {
+            self::assertTrue(mkdir($directory, 0o755, true));
+        }
+
+        $file = $directory . '/' . $fileName;
+        self::assertNotFalse(file_put_contents($file, 'fake-image'));
+
+        return $file;
+    }
+
+    private function multisiteContentDir(): string
+    {
+        if ($this->multisiteContentDir === '') {
+            $this->multisiteContentDir = sys_get_temp_dir() . '/pmf-media-browser-multisite-' . bin2hex(random_bytes(6));
+            self::assertTrue(mkdir($this->multisiteContentDir . '/user/images', 0o755, true));
+        }
+
+        return $this->multisiteContentDir;
+    }
+
+    private function storeValidCsrfToken(Session $session): string
+    {
+        Token::resetInstanceForTests();
+        $csrfToken = md5(base64_encode(random_bytes(32)));
+        $tokenPage = 'pmf-csrf-token';
+        $storedToken = new \ReflectionClass(Token::class)->newInstanceWithoutConstructor();
+        $storedToken->setPage($tokenPage);
+        $storedToken->setExpiry(time() + 3600);
+        $storedToken->setSessionToken($csrfToken);
+        $storedToken->setCookieToken('');
+        $session->set(sprintf('%s.%s', Token::PMF_SESSION_NAME, $tokenPage), $storedToken);
+
+        return $csrfToken;
+    }
+
+    private function removeDirectory(string $directory): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($iterator as $entry) {
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+
+        rmdir($directory);
     }
 }

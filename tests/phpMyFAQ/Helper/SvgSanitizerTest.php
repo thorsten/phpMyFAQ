@@ -2456,4 +2456,241 @@ class SvgSanitizerTest extends TestCase
         $this->assertStringContainsString('<circle r="1"/>', $sanitizedContent);
         $this->assertTrue($this->sanitizer->isSafe($filePath));
     }
+
+    /**
+     * A <style> element loads external resources (@import, @font-face, url()) when the image is
+     * opened as a document, and its CSS can be written in more ways than patterns can follow.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function styleElementProvider(): array
+    {
+        return [
+            'import' => ['<style>@import url(//evil.example/x.css);</style>'],
+            'cdata' => ['<style><![CDATA[@import url(//evil.example/x.css);]]></style>'],
+            'entity encoded' => ['<style>&#64;import url(//evil.example/x.css);</style>'],
+            'css escaped' => ['<style>@\69mport url(//evil.example/x.css);</style>'],
+            'font-face' => ['<style>@font-face{font-family:x;src:url(//evil.example/x.woff2)}</style>'],
+            'url background' => ['<style>svg{background-image:url(//evil.example/x.png)}</style>'],
+            'namespace prefix' => ['<s:style xmlns:s="http://www.w3.org/2000/svg">@import "//evil.example/x.css";</s:style>'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('styleElementProvider')]
+    public function testIsSafeReturnsFalseForStyleElement(string $styleElement): void
+    {
+        $filePath = $this->testDir . '/style_element.svg';
+        file_put_contents($filePath, $this->svgContaining($styleElement));
+
+        $this->assertFalse($this->sanitizer->isSafe($filePath));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('styleElementProvider')]
+    public function testDetectIssuesReportsStyleElement(string $styleElement): void
+    {
+        $issues = $this->sanitizer->detectIssues($this->svgContaining($styleElement));
+
+        $this->assertContains('Dangerous element found: style', $issues);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('styleElementProvider')]
+    public function testSanitizeRemovesStyleElement(string $styleElement): void
+    {
+        $filePath = $this->testDir . '/sanitize_style_element.svg';
+        file_put_contents($filePath, $this->svgContaining($styleElement));
+
+        $this->assertTrue($this->sanitizer->sanitize($filePath));
+
+        $sanitizedContent = (string) file_get_contents($filePath);
+        $this->assertStringNotContainsString('style', $sanitizedContent);
+        $this->assertStringNotContainsString('evil.example', $sanitizedContent);
+        $this->assertStringContainsString('<rect', $sanitizedContent);
+        $this->assertTrue($this->sanitizer->isSafe($filePath));
+    }
+
+    private function svgContaining(string $styleElement): string
+    {
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
+            . $styleElement
+            . '<rect width="1" height="1"/></svg>'
+        );
+    }
+
+    /**
+     * The sanitizer only keeps elements it knows to be static; everything else is stripped,
+     * whether or not anybody has thought of it as dangerous yet.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function elementNotAllowedProvider(): array
+    {
+        return [
+            'unknown element' => ['<blink>text</blink>', 'blink'],
+            'audio' => ['<audio src="#a"/>', 'audio'],
+            'video' => ['<video/>', 'video'],
+            'discard' => ['<discard begin="1s"/>', 'discard'],
+            'animateColor' => ['<animateColor attributeName="fill" to="red"/>', 'animateColor'],
+            'mathml' => ['<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>', 'math'],
+            'xhtml image' => ['<h:img xmlns:h="http://www.w3.org/1999/xhtml" alt="x"/>', 'img'],
+            'wrong case' => ['<RECT width="2" height="2"/>', 'RECT'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('elementNotAllowedProvider')]
+    public function testDetectIssuesReportsElementNotAllowed(string $element, string $name): void
+    {
+        $issues = $this->sanitizer->detectIssues($this->svgContaining($element));
+
+        $this->assertContains('Element not allowed: ' . $name, $issues);
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('elementNotAllowedProvider')]
+    public function testSanitizeRemovesElementNotAllowed(string $element, string $name): void
+    {
+        $filePath = $this->testDir . '/sanitize_element_not_allowed.svg';
+        file_put_contents($filePath, $this->svgContaining($element));
+
+        $this->assertFalse($this->sanitizer->isSafe($filePath));
+        $this->assertTrue($this->sanitizer->sanitize($filePath));
+
+        $sanitizedContent = (string) file_get_contents($filePath);
+        $this->assertStringNotContainsString($name, $sanitizedContent);
+        $this->assertStringContainsString('<rect', $sanitizedContent);
+        $this->assertTrue($this->sanitizer->isSafe($filePath));
+    }
+
+    public function testSanitizeRejectsADocumentWhoseRootIsNotAnSvgElement(): void
+    {
+        $filePath = $this->testDir . '/foreign_root.svg';
+        file_put_contents($filePath, '<x><svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg></x>');
+
+        $this->assertFalse($this->sanitizer->isSafe($filePath));
+        $this->assertFalse($this->sanitizer->sanitize($filePath));
+    }
+
+    public function testStaticSvgWithLocalReferencesIsSafeAndSurvivesSanitizing(): void
+    {
+        $svg = <<<SVG
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10">
+                <title>Chart</title>
+                <desc>A static chart</desc>
+                <defs>
+                    <linearGradient id="base"><stop offset="0" stop-color="#fff"/></linearGradient>
+                    <linearGradient id="g" xlink:href="#base"/>
+                    <radialGradient id="r" href="#base"/>
+                    <filter id="f"><feGaussianBlur stdDeviation="1"/></filter>
+                    <clipPath id="c"><circle cx="5" cy="5" r="4"/></clipPath>
+                    <mask id="m"><ellipse cx="5" cy="5" rx="4" ry="3"/></mask>
+                    <pattern id="p" width="2" height="2"><line x1="0" y1="0" x2="2" y2="2"/></pattern>
+                    <marker id="k"><polygon points="0,0 1,1 0,1"/></marker>
+                    <symbol id="s"><polyline points="0,0 1,1"/></symbol>
+                </defs>
+                <g fill="url(#g)" filter="url(#f)" clip-path="url(#c)" mask="url( '#m' )">
+                    <rect width="10" height="10" style="fill: url(#p); stroke: url(&quot;#r&quot;)"/>
+                    <path d="M0 0L10 10" marker-end="url(#k)"/>
+                    <text x="1" y="1"><tspan>Label</tspan></text>
+                </g>
+            </svg>
+            SVG;
+
+        $filePath = $this->testDir . '/static.svg';
+        file_put_contents($filePath, $svg);
+
+        $this->assertSame([], $this->sanitizer->detectIssues($svg));
+        $this->assertTrue($this->sanitizer->isSafe($filePath));
+        $this->assertTrue($this->sanitizer->sanitize($filePath));
+
+        $sanitizedContent = (string) file_get_contents($filePath);
+        foreach ([
+            '<title>',
+            '<desc>',
+            '<linearGradient id="g" xlink:href="#base"',
+            '<radialGradient id="r" href="#base"',
+            '<feGaussianBlur',
+            '<clipPath',
+            '<mask',
+            '<pattern',
+            '<marker',
+            '<symbol',
+            'fill="url(#g)"',
+            'filter="url(#f)"',
+            'clip-path="url(#c)"',
+            'mask="url( \'#m\' )"',
+            'style="fill: url(#p); stroke: url(&quot;#r&quot;)"',
+            'marker-end="url(#k)"',
+            '<tspan>Label</tspan>',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $sanitizedContent);
+        }
+    }
+
+    /**
+     * Anything but a reference into the image itself makes the browser of whoever opens the
+     * image send a request: to a foreign server, which learns who opened it, or to the FAQ
+     * itself with the cookies of that user.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function externalReferenceProvider(): array
+    {
+        return [
+            'image href' => ['<image href="https://evil.example/x.png" width="1" height="1"/>'],
+            'image xlink:href' => [
+                '<image xmlns:x="http://www.w3.org/1999/xlink" x:href="https://evil.example/x.png"/>',
+            ],
+            'protocol-relative href' => ['<image href="//evil.example/x.png"/>'],
+            'same-origin href' => ['<image href="/evil.example/admin/api/x"/>'],
+            'href with leading whitespace' => ['<image href="  https://evil.example/x.png"/>'],
+            'feImage href' => ['<filter id="f"><feImage href="https://evil.example/x.png"/></filter>'],
+            'link to a local file' => ['<a href="file:///evil.example/x"><rect width="2" height="2"/></a>'],
+            'link to a same-origin path' => ['<a href="/evil.example/admin/x"><rect width="2" height="2"/></a>'],
+            'link ping' => ['<a href="#x" ping="https://evil.example/"><rect width="2" height="2"/></a>'],
+            'xml:base' => ['<g xml:base="https://evil.example/"><rect width="2" height="2" fill="url(#g)"/></g>'],
+            'style url' => ['<circle r="1" style="fill:url(//evil.example/x.svg#p)"/>'],
+            'style quoted url' => ['<circle r="1" style="background: url( \'https://evil.example/x.png\' )"/>'],
+            'style local and external url' => ['<circle r="1" style="fill:url(#g);cursor:url(//evil.example/c.cur),auto"/>'],
+            'style css escape' => ['<circle r="1" style="background:u\72l(//evil.example/x.png)"/>'],
+            'style image-set' => ['<circle r="1" style="background:image-set(\'//evil.example/x.png\' 1x)"/>'],
+            'style webkit image-set' => [
+                '<circle r="1" style="background:-webkit-image-set(\'//evil.example/x.png\' 1x)"/>',
+            ],
+            'style entity encoded url' => ['<circle r="1" style="fill:&#117;rl(//evil.example/x.svg#p)"/>'],
+            'fill' => ['<circle r="1" fill="url(https://evil.example/x.svg#p)"/>'],
+            'fill css escape' => ['<circle r="1" fill="u\72l(//evil.example/x.svg#p)"/>'],
+            'filter' => ['<circle r="1" filter="url(//evil.example/f.svg#f)"/>'],
+            'mask' => ['<circle r="1" mask="url(//evil.example/m.svg#m)"/>'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('externalReferenceProvider')]
+    public function testIsSafeReturnsFalseForExternalReference(string $element): void
+    {
+        $filePath = $this->testDir . '/external_reference.svg';
+        file_put_contents($filePath, $this->svgContaining($element));
+
+        $this->assertFalse($this->sanitizer->isSafe($filePath));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('externalReferenceProvider')]
+    public function testDetectIssuesReportsExternalReference(string $element): void
+    {
+        $issues = $this->sanitizer->detectIssues($this->svgContaining($element));
+
+        $this->assertNotSame([], preg_grep('/^Dangerous attribute found: /', $issues));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('externalReferenceProvider')]
+    public function testSanitizeRemovesExternalReference(string $element): void
+    {
+        $filePath = $this->testDir . '/sanitize_external_reference.svg';
+        file_put_contents($filePath, $this->svgContaining($element));
+
+        $this->assertTrue($this->sanitizer->sanitize($filePath));
+
+        $sanitizedContent = (string) file_get_contents($filePath);
+        $this->assertStringNotContainsString('evil.example', $sanitizedContent);
+        $this->assertStringContainsString('<rect', $sanitizedContent);
+        $this->assertTrue($this->sanitizer->isSafe($filePath));
+    }
 }

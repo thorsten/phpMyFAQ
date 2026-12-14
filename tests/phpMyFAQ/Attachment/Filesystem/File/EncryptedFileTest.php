@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Attachment\Filesystem\File;
 
+use phpMyFAQ\Attachment\LegacyEncryptedFileTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,8 @@ use ReflectionClass;
 #[UsesClass(VanillaFile::class)]
 final class EncryptedFileTest extends TestCase
 {
+    use LegacyEncryptedFileTrait;
+
     private string $tempDir;
 
     protected function setUp(): void
@@ -183,5 +186,92 @@ final class EncryptedFileTest extends TestCase
         }
 
         self::assertSame($plaintext, $decrypted);
+    }
+
+    /**
+     * Stores one attachment the way File::save() does and returns the raw stored bytes.
+     */
+    private function storeEncrypted(string $name, string $key, string $plaintext): string
+    {
+        $path = $this->tempDir . '/' . $name;
+
+        $file = new EncryptedFile($path, 'wb', $key);
+        foreach (str_split($plaintext, 512) as $chunk) {
+            $file->putChunk($chunk);
+        }
+
+        unset($file);
+
+        return (string) file_get_contents($path);
+    }
+
+    private function readDecrypted(string $name, string $key): string
+    {
+        $reader = new EncryptedFile($this->tempDir . '/' . $name, 'rb', $key);
+        $decrypted = '';
+        while (!$reader->eof()) {
+            $decrypted .= $reader->getChunk();
+        }
+
+        return $decrypted;
+    }
+
+    public function testTheSameContentStoredTwiceUnderOneKeyYieldsDifferentCiphertext(): void
+    {
+        $key = str_repeat('K', 32);
+        $plaintext = str_repeat('A', 512);
+
+        $first = $this->storeEncrypted('first.bin', $key, $plaintext);
+        $second = $this->storeEncrypted('second.bin', $key, $plaintext);
+
+        self::assertNotSame($first, $second);
+        self::assertSame($plaintext, $this->readDecrypted('first.bin', $key));
+        self::assertSame($plaintext, $this->readDecrypted('second.bin', $key));
+    }
+
+    public function testIdenticalChunksOfOneFileYieldDifferentCiphertextRecords(): void
+    {
+        $key = str_repeat('K', 32);
+        $delimiter = (string) new ReflectionClass(EncryptedFile::class)->getConstant('CHUNK_DELIMITER');
+
+        $stored = $this->storeEncrypted('repeated.bin', $key, str_repeat('A', 1024));
+        $records = array_values(array_filter(explode($delimiter, $stored), static fn(string $r): bool => $r !== ''));
+
+        self::assertCount(2, $records);
+        self::assertNotSame(substr($records[0], -528), substr($records[1], -528));
+        self::assertSame(str_repeat('A', 1024), $this->readDecrypted('repeated.bin', $key));
+    }
+
+    public function testAFileStoredWithTheFormerKeyDerivedIvIsStillDecrypted(): void
+    {
+        $key = str_repeat('L', 32);
+        $legacy = self::encryptWithKeyDerivedIv($key, str_repeat('A', 512) . 'tail');
+        file_put_contents($this->tempDir . '/legacy.bin', $legacy);
+
+        self::assertSame(str_repeat('A', 512) . 'tail', $this->readDecrypted('legacy.bin', $key));
+    }
+
+    public function testChunksAppendedToAStoredFileAreDecryptedWithTheRest(): void
+    {
+        $key = str_repeat('P', 16);
+        $this->storeEncrypted('appended.bin', $key, 'first part, ');
+
+        $file = new EncryptedFile($this->tempDir . '/appended.bin', 'ab', $key);
+        $file->putChunk('second part');
+        unset($file);
+
+        self::assertSame('first part, second part', $this->readDecrypted('appended.bin', $key));
+    }
+
+    public function testOnlyAFileWrittenWithTheFormerKeyDerivedIvIsReportedAsSuch(): void
+    {
+        $key = str_repeat('L', 32);
+        file_put_contents($this->tempDir . '/legacy.bin', self::encryptWithKeyDerivedIv($key, 'content'));
+        file_put_contents($this->tempDir . '/empty.bin', '');
+        $this->storeEncrypted('current.bin', $key, 'content');
+
+        self::assertTrue(EncryptedFile::isStoredWithKeyDerivedIv($this->tempDir . '/legacy.bin'));
+        self::assertFalse(EncryptedFile::isStoredWithKeyDerivedIv($this->tempDir . '/current.bin'));
+        self::assertFalse(EncryptedFile::isStoredWithKeyDerivedIv($this->tempDir . '/empty.bin'));
     }
 }

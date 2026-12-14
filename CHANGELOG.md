@@ -25,7 +25,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - removed the per-session visitor tracking, visits are only counted per day (Thorsten)
 - migrated codebase using PHP 8.5 language features (Thorsten)
 
-### phpMyFAQ v4.2.0-RC.3 - 2026-12-13
+### phpMyFAQ v4.2.0-RC.4 - unreleased
 
 - changed PHP requirement to PHP 8.4 or later (Thorsten)
 - added experimental FrankenPHP worker mode in the Docker images (Thorsten)
@@ -90,7 +90,9 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 
 ### phpMyFAQ v4.1.14 - unreleased
 
-- fixed setup reporting "already installed" on fresh installations (Thorsten)
+- updated third party dependencies (Thorsten)
+- fixed security vulnerabilities (Thorsten)
+- multisite: client instances now store uploaded images and videos in their own directory (Thorsten)
 - fixed bugs (Thorsten)
 
 ### phpMyFAQ v4.1.13 - 2026-12-13

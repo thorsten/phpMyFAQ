@@ -907,6 +907,78 @@ class FaqRepositoryTest extends TestCase
         $this->assertSame(1, $this->configuration->getDb()->numRows($result));
     }
 
+    /**
+     * Seeds a FAQ restricted to user 42 whose group restriction is left at "all groups" (-1),
+     * which is what the editor stores when only "restricted users" is set.
+     */
+    private function seedUserRestrictedFaq(int $id, int $solutionId, int $categoryId): void
+    {
+        $this->seedFaqRecord(
+            id: $id,
+            solutionId: $solutionId,
+            question: 'User restricted',
+            categoryId: $categoryId,
+            userId: 42,
+        );
+        $this->seedGroupPermissions($id, [-1]);
+    }
+
+    public function testFetchAvailableFaqsByCategoryIdHidesUserRestrictedFaqWithGroupSupport(): void
+    {
+        $this->seedUserRestrictedFaq(5080, 7610, 102);
+
+        $this->assertSame(
+            [],
+            $this->faqRepository->fetchAvailableFaqsByCategoryId(102, 'fd', 'id', 'ASC', -1, [-1], true),
+        );
+        $this->assertSame(
+            [],
+            $this->faqRepository->fetchAvailableFaqsByCategoryId(102, 'fd', 'id', 'ASC', 7, [-1, 10], true),
+        );
+        $this->assertCount(
+            1,
+            $this->faqRepository->fetchAvailableFaqsByCategoryId(102, 'fd', 'id', 'ASC', 42, [-1], true),
+        );
+    }
+
+    public function testQueryRenderableFaqsByCategoryIdHidesUserRestrictedFaqWithGroupSupport(): void
+    {
+        $this->seedUserRestrictedFaq(5081, 7611, 103);
+        $database = $this->configuration->getDb();
+        $order = 'ORDER BY fd.id ASC';
+
+        $anonymous = $this->faqRepository->queryRenderableFaqsByCategoryId(103, $order, -1, [-1], true);
+        $otherUser = $this->faqRepository->queryRenderableFaqsByCategoryId(103, $order, 7, [-1, 10], true);
+        $grantedUser = $this->faqRepository->queryRenderableFaqsByCategoryId(103, $order, 42, [-1], true);
+
+        $this->assertSame(0, $database->numRows($anonymous));
+        $this->assertSame(0, $database->numRows($otherUser));
+        $this->assertSame(1, $database->numRows($grantedUser));
+    }
+
+    public function testCountRenderableFaqsByCategoryIdSkipsUserRestrictedFaqWithGroupSupport(): void
+    {
+        $this->seedUserRestrictedFaq(5082, 7612, 104);
+
+        $this->assertSame(0, $this->faqRepository->countRenderableFaqsByCategoryId(104, -1, [-1], true));
+        $this->assertSame(0, $this->faqRepository->countRenderableFaqsByCategoryId(104, 7, [-1, 10], true));
+        $this->assertSame(1, $this->faqRepository->countRenderableFaqsByCategoryId(104, 42, [-1], true));
+    }
+
+    public function testQueryRenderableFaqsByIdsHidesUserRestrictedFaqWithGroupSupport(): void
+    {
+        $this->seedUserRestrictedFaq(5083, 7613, 105);
+        $database = $this->configuration->getDb();
+
+        $anonymous = $this->faqRepository->queryRenderableFaqsByIds('5083', 'fd.id', 'ASC', -1, [-1], true);
+        $otherUser = $this->faqRepository->queryRenderableFaqsByIds('5083', 'fd.id', 'ASC', 7, [-1, 10], true);
+        $grantedUser = $this->faqRepository->queryRenderableFaqsByIds('5083', 'fd.id', 'ASC', 42, [-1], true);
+
+        $this->assertSame(0, $database->numRows($anonymous));
+        $this->assertSame(0, $database->numRows($otherUser));
+        $this->assertSame(1, $database->numRows($grantedUser));
+    }
+
     private function makeFaqEntity(int $id, int $solutionId, string $question): FaqEntity
     {
         return new FaqEntity()

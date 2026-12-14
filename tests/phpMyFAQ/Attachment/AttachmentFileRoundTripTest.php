@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Attachment;
 
+use phpMyFAQ\Attachment\Filesystem\File\EncryptedFile;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\TestDatabaseTrait;
@@ -24,6 +25,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[UsesNamespace('phpMyFAQ')]
 final class AttachmentFileRoundTripTest extends TestCase
 {
+    use LegacyEncryptedFileTrait;
     use TestDatabaseTrait;
 
     private const string KEY_32 = '0123456789abcdef0123456789abcdef';
@@ -33,6 +35,12 @@ final class AttachmentFileRoundTripTest extends TestCase
     private string $storageRoot;
 
     private string $sourceFile;
+
+    /**
+     * Unique per test: the file name is part of the virtual hash that names the directory of an
+     * encrypted attachment below the shared temp dir, so a fixed name makes parallel tests collide.
+     */
+    private string $secretFilename;
 
     /** @var array<string, mixed> */
     private array $previousFactoryState = [];
@@ -65,6 +73,7 @@ final class AttachmentFileRoundTripTest extends TestCase
         self::assertNotFalse($sourceFile);
         file_put_contents($sourceFile, 'attachment payload');
         $this->sourceFile = $sourceFile;
+        $this->secretFilename = 'secret-' . bin2hex(random_bytes(6)) . '.txt';
     }
 
     protected function tearDown(): void
@@ -152,7 +161,7 @@ final class AttachmentFileRoundTripTest extends TestCase
         $attachment->setRecordId(1);
         $attachment->setRecordLang('en');
 
-        $this->assertTrue($attachment->save($this->sourceFile, 'secret.txt'));
+        $this->assertTrue($attachment->save($this->sourceFile, $this->secretFilename));
         $attachmentId = $attachment->getId();
         $this->assertTrue($attachment->isEncrypted());
 
@@ -337,5 +346,70 @@ final class AttachmentFileRoundTripTest extends TestCase
 
         new Filesystem()->remove($this->storedFiles());
         $this->assertFalse($attachment->isStorageOk());
+    }
+
+    /**
+     * Stores an encrypted attachment and replaces its file with one in the format phpMyFAQ
+     * 4.1.9 to 4.2.0-RC.3 wrote. Returns the attachment and the path of its file.
+     *
+     * @return array{0: File, 1: string}
+     */
+    private function storeAttachmentWithKeyDerivedIv(string $storedPlaintext = 'attachment payload'): array
+    {
+        AttachmentFactory::init(self::KEY_32, true);
+
+        $attachment = AttachmentFactory::create();
+        $attachment->setRecordId(1);
+        $attachment->setRecordLang('en');
+        $this->assertTrue($attachment->save($this->sourceFile, $this->secretFilename));
+
+        $filePath = (string) new ReflectionMethod(File::class, 'buildFilePath')->invoke($attachment);
+        $this->encryptedDirectory = dirname($filePath, 3);
+        file_put_contents($filePath, self::encryptWithKeyDerivedIv(self::KEY_32, $storedPlaintext));
+
+        return [AttachmentFactory::create($attachment->getId()), $filePath];
+    }
+
+    public function testAnAttachmentStoredWithTheKeyDerivedIvIsReencryptedOnce(): void
+    {
+        [$attachment, $filePath] = $this->storeAttachmentWithKeyDerivedIv();
+        $this->assertTrue(EncryptedFile::isStoredWithKeyDerivedIv($filePath));
+
+        $this->assertTrue($attachment->renewEncryption());
+
+        $this->assertFalse(EncryptedFile::isStoredWithKeyDerivedIv($filePath));
+        $this->assertSame('attachment payload', AttachmentFactory::create($attachment->getId())->get());
+        $this->assertSame([basename($filePath)], array_values(array_diff(scandir(dirname($filePath)), ['.', '..'])));
+
+        $this->assertFalse($attachment->renewEncryption(), 'A file with random IVs is left alone.');
+    }
+
+    public function testAFileThatDoesNotDecryptToTheUploadedContentIsNotReencrypted(): void
+    {
+        [$attachment, $filePath] = $this->storeAttachmentWithKeyDerivedIv('not what was uploaded');
+        $stored = file_get_contents($filePath);
+
+        try {
+            $attachment->renewEncryption();
+            $this->fail('Expected an AttachmentException.');
+        } catch (AttachmentException $attachmentException) {
+            $this->assertStringContainsString($this->secretFilename, $attachmentException->getMessage());
+        }
+
+        $this->assertSame($stored, file_get_contents($filePath));
+        $this->assertSame([basename($filePath)], array_values(array_diff(scandir(dirname($filePath)), ['.', '..'])));
+    }
+
+    public function testAPlainAttachmentHasNoEncryptionToRenew(): void
+    {
+        AttachmentFactory::init('', false);
+
+        $attachment = AttachmentFactory::create();
+        $attachment->setRecordId(1);
+        $attachment->setRecordLang('en');
+        $this->assertTrue($attachment->save($this->sourceFile, 'manual.txt'));
+
+        $this->assertFalse($attachment->renewEncryption());
+        $this->assertSame('attachment payload', $attachment->get());
     }
 }

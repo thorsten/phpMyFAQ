@@ -396,7 +396,7 @@ class Faq
         $faqIds = $this->sanitizeFaqIds($faqIds);
 
         foreach ($faqIds as $faqId) {
-            if (!$this->userCanEditFaq($faqId, $currentUserId, $currentGroups)) {
+            if (!$this->isPermittedByRecordAcl($faqId, $currentUserId, $currentGroups)) {
                 return false;
             }
         }
@@ -430,9 +430,12 @@ class Faq
     }
 
     /**
+     * Whether the record ACL (faqdata_user, and faqdata_group with group support) admits the
+     * user to the FAQ. An FAQ that does not exist admits nobody.
+     *
      * @param int[] $currentGroups
      */
-    private function userCanEditFaq(int $faqId, int $currentUserId, array $currentGroups): bool
+    public function isPermittedByRecordAcl(int $faqId, int $currentUserId, array $currentGroups): bool
     {
         $query = $this->configuration->get(item: 'security.permLevel') !== 'basic'
             ? $this->buildGroupAwareFaqAccessQuery($faqId, $currentUserId, $currentGroups)

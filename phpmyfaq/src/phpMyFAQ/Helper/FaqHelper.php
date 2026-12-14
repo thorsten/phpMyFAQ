@@ -34,6 +34,7 @@ use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Utils;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
+use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\UrlAttributeSanitizer;
 
 /**
  * Class FaqHelper
@@ -133,8 +134,21 @@ class FaqHelper extends AbstractHelper
             $allowedHosts[] = $defaultHost;
         }
         $forceHttpsUrls = filter_var($this->configuration->get(item: 'security.useSslOnly'), FILTER_VALIDATE_BOOLEAN);
+        // The default URL sanitizer is replaced by one that additionally keeps
+        // Base64-encoded raster images on <img> elements; "data" stays out of the
+        // allowed schemes, so it remains blocked for iframes, links and other media.
+        $sanitizerConfig = new HtmlSanitizerConfig();
+        foreach ($sanitizerConfig->getAttributeSanitizers() as $attributeSanitizer) {
+            if (!$attributeSanitizer instanceof UrlAttributeSanitizer) {
+                continue;
+            }
+
+            $sanitizerConfig = $sanitizerConfig->withoutAttributeSanitizer($attributeSanitizer);
+        }
+
         $htmlSanitizer = new HtmlSanitizer(
-            new HtmlSanitizerConfig()
+            $sanitizerConfig
+                ->withAttributeSanitizer(new MediaUrlAttributeSanitizer())
                 ->withMaxInputLength($contentLength + 1)
                 ->allowSafeElements()
                 ->allowRelativeLinks()

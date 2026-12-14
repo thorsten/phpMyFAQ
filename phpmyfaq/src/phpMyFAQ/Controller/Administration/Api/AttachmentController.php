@@ -19,25 +19,32 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Attachment\ActiveContentDenyList;
 use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Attachment\Filename;
 use phpMyFAQ\Attachment\Filesystem\File\FileException;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Faq\FaqRepository;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Security\Attribute\ChecksObject;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Security\Attribute\MayCheckObject;
 use phpMyFAQ\Security\ObjectAccess\AttachmentAction;
+use phpMyFAQ\Security\ObjectAccess\FaqAction;
 use phpMyFAQ\Security\ObjectAccess\StoredFaqInLanguage;
 use phpMyFAQ\Translation;
+use phpMyFAQ\User\CurrentUser;
 use Symfony\Component\HttpFoundation\File\Exception\FileNotFoundException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 final class AttachmentController extends AbstractAdministrationApiController
@@ -48,6 +55,7 @@ final class AttachmentController extends AbstractAdministrationApiController
     #[Route(path: 'content/attachments', name: 'admin.api.content.attachments', methods: ['DELETE'])]
     #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
     #[ChecksObject(AttachmentAction::Delete)]
+    #[MayCheckObject(FaqAction::Edit)]
     public function delete(Request $request): JsonResponse
     {
         $deleteData = $this->getJsonObject($request);
@@ -63,10 +71,9 @@ final class AttachmentController extends AbstractAdministrationApiController
 
             $attId = (int) $attId;
             $attachment = AttachmentFactory::create($attId);
-            $this->denyUnlessGranted(
-                AttachmentAction::Delete,
-                new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang()),
-            );
+            $faqOfAttachment = new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang());
+            $this->denyUnlessGranted(AttachmentAction::Delete, $faqOfAttachment);
+            $this->denyUnlessRecordAclAdmitsUserOrUserMayEdit($faqOfAttachment);
 
             if ($attachment->delete()) {
                 $this->adminLog->log($this->currentUser, AdminLogType::ATTACHMENT_DELETE->value . ':' . $attId);
@@ -87,6 +94,7 @@ final class AttachmentController extends AbstractAdministrationApiController
     #[Route(path: 'content/attachments/refresh', name: 'admin.api.content.attachments.refresh', methods: ['POST'])]
     #[IsGranted(PermissionType::ATTACHMENT_DELETE)]
     #[ChecksObject(AttachmentAction::Delete)]
+    #[MayCheckObject(FaqAction::Edit)]
     public function refresh(Request $request): JsonResponse
     {
         $dataToCheck = $this->getJsonObject($request);
@@ -102,10 +110,9 @@ final class AttachmentController extends AbstractAdministrationApiController
 
             $attId = (int) $attId;
             $attachment = AttachmentFactory::create($attId);
-            $this->denyUnlessGranted(
-                AttachmentAction::Delete,
-                new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang()),
-            );
+            $faqOfAttachment = new StoredFaqInLanguage($attachment->getRecordId(), $attachment->getRecordLang());
+            $this->denyUnlessGranted(AttachmentAction::Delete, $faqOfAttachment);
+            $this->denyUnlessRecordAclAdmitsUserOrUserMayEdit($faqOfAttachment);
 
             $result = [
                 'success' => Translation::get(key: 'msgAdminAttachmentRefreshed'),
@@ -132,6 +139,7 @@ final class AttachmentController extends AbstractAdministrationApiController
     #[Route(path: 'content/attachments/upload', name: 'admin.api.content.attachments.upload', methods: ['POST'])]
     #[IsGranted(PermissionType::ATTACHMENT_ADD)]
     #[ChecksObject(AttachmentAction::Add)]
+    #[MayCheckObject(FaqAction::Edit)]
     public function upload(Request $request): JsonResponse
     {
         $csrfToken = (string) Filter::filterVar(
@@ -190,7 +198,9 @@ final class AttachmentController extends AbstractAdministrationApiController
         $recordId = (int) $recordId;
         $recordLang = Filter::filterVar($request->request->get('record_lang'), FILTER_SANITIZE_SPECIAL_CHARS, '');
 
-        $this->denyUnlessGranted(AttachmentAction::Add, new StoredFaqInLanguage($recordId, $recordLang));
+        $faqOfAttachment = new StoredFaqInLanguage($recordId, $recordLang);
+        $this->denyUnlessGranted(AttachmentAction::Add, $faqOfAttachment);
+        $this->denyUnlessRecordAclAdmitsUserOrUserMayEdit($faqOfAttachment);
 
         $uploadedFiles = [];
         $customFileNames = $request->request->all('customFileNames');
@@ -231,5 +241,29 @@ final class AttachmentController extends AbstractAdministrationApiController
         }
 
         return $this->json($uploadedFiles, Response::HTTP_OK);
+    }
+
+    /**
+     * The attachment right alone must not let anyone touch the files of an FAQ the record ACL
+     * hides from them. The record ACL says who may read an FAQ; whoever may edit it may handle
+     * its attachments regardless.
+     *
+     * An FAQ that does not exist has no record ACL to honour: the editor uploads attachments
+     * for a new FAQ before it is saved, and attachments of a deleted FAQ must stay removable.
+     *
+     * @throws UnauthorizedHttpException|ForbiddenException
+     */
+    private function denyUnlessRecordAclAdmitsUserOrUserMayEdit(StoredFaqInLanguage $faq): void
+    {
+        if (!new FaqRepository($this->configuration)->exists($faq->id)) {
+            return;
+        }
+
+        [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        if (new AdminFaq($this->configuration)->isPermittedByRecordAcl($faq->id, $currentUserId, $currentGroups)) {
+            return;
+        }
+
+        $this->denyUnlessGranted(FaqAction::Edit, $faq);
     }
 }

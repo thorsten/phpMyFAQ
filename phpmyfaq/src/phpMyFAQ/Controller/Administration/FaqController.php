@@ -582,6 +582,30 @@ final class FaqController extends AbstractAdministrationController
     }
 
     /**
+     * Whether the current user may read the given open question to answer it. A publicly visible
+     * question is open to everyone who may add FAQs; one still waiting for moderation
+     * (is_visible = 'N') only to the users of the open questions queue, which requires
+     * QUESTION_DELETE.
+     *
+     * @param array<string, int|string> $openQuestion the stored question, [] if there is none
+     */
+    private function userMayAnswerOpenQuestion(array $openQuestion): bool
+    {
+        if ($openQuestion === []) {
+            return false;
+        }
+
+        if (($openQuestion['is_visible'] ?? 'N') === 'Y') {
+            return true;
+        }
+
+        return $this->currentUser->perm->hasPermission(
+            $this->currentUser->getUserId(),
+            PermissionType::QUESTION_DELETE->value,
+        );
+    }
+
+    /**
      * @throws Exception
      * @throws LoaderError
      * @throws \Exception
@@ -606,6 +630,12 @@ final class FaqController extends AbstractAdministrationController
         $this->adminLog->log($this->currentUser, AdminLogType::FAQ_ANSWER_ADD->value . ':' . $questionId);
 
         $questionData = $this->question->get($questionId);
+
+        // A question waiting for moderation is answered the same way as one that does not
+        // exist, so its id cannot be probed.
+        if (!$this->userMayAnswerOpenQuestion($questionData)) {
+            return new Response('', Response::HTTP_NOT_FOUND);
+        }
 
         $faqData = [
             'id' => 0,

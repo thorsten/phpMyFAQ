@@ -565,12 +565,119 @@ final class FaqControllerTest extends TestCase
         $request->attributes->set('questionId', '1');
         $request->attributes->set('faqLanguage', 'en');
 
-        $controller = $this->createControllerWithPreparedFaqRecord();
+        $controller = $this->createControllerForAnswer($this->openQuestionRow('Y'));
         $controller->setContainer($this->createAuthenticatedContainer());
         $response = $controller->answer($request);
 
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
+     * An id no question is stored under used to render an empty editor that still carried the id.
+     *
+     * @throws \Exception
+     */
+    public function testAnswerReturnsNotFoundForAQuestionThatDoesNotExist(): void
+    {
+        $controller = $this->createControllerForAnswer([]);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $response = $controller->answer(new Request([], [], ['questionId' => '4711', 'faqLanguage' => 'en']));
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame('', (string) $response->getContent());
+    }
+
+    /**
+     * A question still waiting for moderation (is_visible = 'N') is shown to nobody but the users
+     * of the open questions queue, which requires QUESTION_DELETE. FAQ_ADD alone must not read it
+     * by guessing its id, and the answer must not tell a hidden question from a missing one.
+     *
+     * @throws \Exception
+     */
+    public function testAnswerHidesAQuestionWaitingForModerationFromUsersWithoutQuestionRight(): void
+    {
+        $controller = $this->createControllerForAnswer($this->openQuestionRow('N'));
+        $controller->setContainer($this->createAuthenticatedContainer(grantedRights: [PermissionType::FAQ_ADD]));
+
+        $response = $controller->answer(new Request([], [], ['questionId' => '7', 'faqLanguage' => 'en']));
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame('', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAnswerShowsAQuestionWaitingForModerationToUsersOfTheOpenQuestionsQueue(): void
+    {
+        $controller = $this->createControllerForAnswer($this->openQuestionRow('N'));
+        $controller->setContainer($this->createAuthenticatedContainer(grantedRights: [
+            PermissionType::FAQ_ADD,
+            PermissionType::QUESTION_DELETE,
+        ]));
+
+        $response = $controller->answer(new Request([], [], ['questionId' => '7', 'faqLanguage' => 'en']));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('How do I reset my password?', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAnswerShowsAPubliclyVisibleQuestionWithFaqAddRightOnly(): void
+    {
+        $controller = $this->createControllerForAnswer($this->openQuestionRow('Y'));
+        $controller->setContainer($this->createAuthenticatedContainer(grantedRights: [PermissionType::FAQ_ADD]));
+
+        $response = $controller->answer(new Request([], [], ['questionId' => '7', 'faqLanguage' => 'en']));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertStringContainsString('How do I reset my password?', (string) $response->getContent());
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function openQuestionRow(string $isVisible): array
+    {
+        return [
+            'id' => 7,
+            'lang' => 'en',
+            'username' => 'Jane Doe',
+            'email' => 'jane@example.com',
+            'category_id' => 1,
+            'question' => 'How do I reset my password?',
+            'created' => '20260101120000',
+            'is_visible' => $isVisible,
+        ];
+    }
+
+    /**
+     * @param array<string, int|string> $openQuestion the stored open question, [] for none
+     */
+    private function createControllerForAnswer(array $openQuestion): FaqController
+    {
+        $faq = $this->createStub(Faq::class);
+        $faq->method('getNextSolutionId')->willReturn(1001);
+
+        $question = $this->createStub(Question::class);
+        $question->method('get')->willReturn($openQuestion);
+
+        return new FaqController(
+            $this->createStub(Comments::class),
+            $faq,
+            $this->createStub(Tags::class),
+            $this->createStub(Seo::class),
+            $this->createStub(CategoryHelper::class),
+            $this->createStub(UserHelper::class),
+            new FaqPermission($this->configuration),
+            $this->createStub(Changelog::class),
+            $question,
+            new FaqTemplateRepository($this->configuration),
+        );
     }
 
     /**

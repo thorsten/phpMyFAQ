@@ -22,7 +22,9 @@ namespace phpMyFAQ\Controller\Frontend;
 use Exception;
 use phpMyFAQ\Captcha\CaptchaInterface;
 use phpMyFAQ\Captcha\Helper\CaptchaHelperInterface;
+use phpMyFAQ\Filter;
 use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,15 +47,10 @@ final class ContactController extends AbstractFrontController
     #[PublicAccess]
     public function index(Request $request): Response
     {
-        $contactText = nl2br((string) $this->configuration->get('main.contactInformation'));
-        if ($this->configuration->get('layout.contactInformationHTML')) {
-            $contactText = html_entity_decode((string) $this->configuration->get('main.contactInformation'));
-        }
-
         return $this->render('contact.twig', [
             ...$this->getHeader($request),
             'title' => sprintf('%s - %s', Translation::getString(key: 'msgContact'), $this->configuration->getTitle()),
-            'msgContactOwnText' => $contactText,
+            'msgContactOwnText' => $this->getContactInformation(),
             'privacyURL' => $this->getPrivacyLinkUrl(),
             'lang' => $this->configuration->getLanguage()->getLanguage(),
             'defaultContentMail' => $this->currentUser->getUserId() > 0 ? $this->currentUser->getUserData('email') : '',
@@ -68,5 +65,22 @@ final class ContactController extends AbstractFrontController
                 $this->currentUser->isLoggedIn(),
             ),
         ]);
+    }
+
+    /**
+     * Returns the contact information for the unescaped template output. The value is stored
+     * entity-encoded and any delegated administrator with the CONFIGURATION_EDIT right can set it,
+     * so HTML mode must sanitize the decoded markup instead of trusting it (stored XSS), and text
+     * mode must encode values stored raw by releases whose write-side escape never ran.
+     */
+    private function getContactInformation(): string
+    {
+        $contactInformation = (string) $this->configuration->get('main.contactInformation');
+
+        if ($this->configuration->get('layout.contactInformationHTML')) {
+            return Filter::removeAttributes(html_entity_decode($contactInformation));
+        }
+
+        return nl2br(Strings::htmlspecialchars($contactInformation, ENT_QUOTES));
     }
 }

@@ -540,4 +540,17 @@ class Migration420RC3Test extends TestCase
 
         return (string) ($row['sql'] ?? '');
     }
+
+    public function testGetDescriptionNamesTheAttachmentReencryption(): void
+    {
+        $this->assertStringContainsString('encrypt attachments', $this->migration->getDescription());
+    }
+
+    public function testUpRecordsTheAttachmentReencryption(): void
+    {
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $this->assertCount(1, $recorder->getOperationsByType('attachment_reencryption'));
+    }
 }

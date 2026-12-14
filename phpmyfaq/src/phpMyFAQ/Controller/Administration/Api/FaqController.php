@@ -270,7 +270,7 @@ final class FaqController extends AbstractAdministrationApiController
             // recipient and any address.
             $openQuestionId = (int) Filter::filterVar($data->openQuestionId ?? null, FILTER_VALIDATE_INT);
             $openQuestion = $openQuestionId > 0 ? $this->question->get($openQuestionId) : [];
-            if ($openQuestion !== []) {
+            if ($this->userMayAnswerOpenQuestion($openQuestion)) {
                 try {
                     $this->questionHistory->add(new QuestionHistoryEntity(
                         questionId: $openQuestionId,
@@ -1191,6 +1191,48 @@ final class FaqController extends AbstractAdministrationApiController
     }
 
     /**
+     * Ensures the edit right of the user covers at least one translation of the FAQ.
+     *
+     * The record permissions and the sticky order belong to the FAQ, not to one translation, so
+     * the endpoints handling them know no language. An editor of any translation works with them
+     * on the edit page; an editor of none must not reach them through the global right alone.
+     * An FAQ that does not exist has no translation to verify against, so only a user whose
+     * right is unrestricted may proceed.
+     *
+     * @throws ForbiddenException
+     */
+    private function userMayEditFaqInAnyLanguage(int $faqId): void
+    {
+        $scope = $this->currentUser->perm->getScopeForRight(
+            $this->currentUser->getUserId(),
+            PermissionType::FAQ_EDIT->value,
+        );
+
+        if ($scope->isUnrestricted()) {
+            return;
+        }
+
+        $categoryRelation = new Relation(
+            $this->configuration,
+            new Category($this->configuration, [], withPermission: false),
+        );
+
+        // Language::isLanguageAvailable() reads the id 0 as "every FAQ".
+        $languages = $faqId > 0 ? $this->configuration->getLanguage()->isLanguageAvailable($faqId) : [];
+        foreach ($languages as $language) {
+            if ($scope->allows(array_keys($categoryRelation->getCategories($faqId, $language)), $language)) {
+                return;
+            }
+        }
+
+        throw new ForbiddenException(message: sprintf(
+            'User has no "%s" permission for FAQ %d.',
+            PermissionType::FAQ_EDIT->name,
+            $faqId,
+        ));
+    }
+
+    /**
      * @throws Exception
      */
     #[Route(path: 'faq/import', name: 'admin.api.faq.import', methods: ['POST'])]
@@ -1436,5 +1478,28 @@ final class FaqController extends AbstractAdministrationApiController
         }
 
         return array_values(array_unique(array_map(intval(...), $userIds)));
+    }
+
+    /**
+     * Whether the current user may answer the given open question. A publicly visible question is
+     * open to everyone who may add FAQs; one still waiting for moderation (is_visible = 'N') only
+     * to the users of the open questions queue, which requires QUESTION_DELETE.
+     *
+     * @param array<string, int|string> $openQuestion the stored question, [] if there is none
+     */
+    private function userMayAnswerOpenQuestion(array $openQuestion): bool
+    {
+        if ($openQuestion === []) {
+            return false;
+        }
+
+        if (($openQuestion['is_visible'] ?? 'N') === 'Y') {
+            return true;
+        }
+
+        return $this->currentUser->perm->hasPermission(
+            $this->currentUser->getUserId(),
+            PermissionType::QUESTION_DELETE->value,
+        );
     }
 }

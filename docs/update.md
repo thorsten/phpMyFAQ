@@ -242,7 +242,10 @@ applies to command-line processes only. Web requests use a 2-second connect time
 and dropping the index in the administration are not limited by `SEARCH_REQUEST_TIMEOUT`.
 
 **Uploads.** SVG uploads have to be well-formed XML and are stored re-serialised without comments and processing
-instructions. The PHP DOM extension is required.
+instructions. Only static SVG elements are kept: `<style>`, `<script>`, `<use>`, animation and every unknown element
+are removed from an upload. Attributes may only refer into the image itself (`href="#id"`, `url(#id)`); references to
+other files or servers are removed, except for `http(s)` links on `<a>`. Move the rules of a `<style>` block to
+presentation attributes and embed linked images before uploading. The PHP DOM extension is required.
 
 **Attachments and backups.** Attachments stored before 4.2 are read from their former location. Backups contain the
 tables added in 4.2, except the job queue and the OAuth2 token tables.
@@ -273,6 +276,11 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
   database.
 - FrankenPHP worker mode is not supported with multisite; the worker answers HTTP 503 while `phpmyfaq/multisite/` contains
   instance directories.
+- Multisite: every client instance stores the images and videos uploaded in the editor in its own directory,
+  `content/user/images/multisite/<client hostname>/`, and the media browser only lists and deletes the files of the
+  current instance. Files that clients uploaded before the update stay in `content/user/images/` and keep working in
+  existing content, but only the master instance lists them. Move them into the directory of their client and adjust
+  the image URLs if a client has to manage them again.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
 ## Modifying templates for phpMyFAQ 4.3

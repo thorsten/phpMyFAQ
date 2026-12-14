@@ -3,32 +3,37 @@
 namespace phpMyFAQ\Service\McpServer;
 
 use Exception;
-use Monolog\Logger;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\Permission;
+use phpMyFAQ\Language;
 use phpMyFAQ\Search;
+use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use stdClass;
+use Symfony\Component\HttpFoundation\Session\Session;
 
 #[AllowMockObjectsWithoutExpectations]
 class FaqSearchToolTest extends TestCase
 {
-    private Configuration $configMock;
+    use TestDatabaseTrait;
+
+    private Configuration $configuration;
     private Search $searchMock;
     private Faq $faqMock;
     private FaqSearchTool $tool;
 
     protected function setUp(): void
     {
-        $this->configMock = $this->createMock(Configuration::class);
-        $this->configMock->method('getDefaultUrl')->willReturn('https://example.com/');
-        $this->configMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $this->configuration = $this->createTestConfiguration();
+        $this->configuration->setLanguage(new Language($this->configuration, $this->createStub(Session::class)));
+        Language::$language = 'en';
 
         $this->searchMock = $this->createMock(Search::class);
         $this->faqMock = $this->createMock(Faq::class);
 
-        $this->tool = new FaqSearchTool($this->configMock, $this->searchMock, $this->faqMock);
+        $this->tool = new FaqSearchTool($this->configuration, $this->searchMock, $this->faqMock);
     }
 
     public function testImplementsMcpToolExecutorInterface(): void
@@ -126,6 +131,7 @@ class FaqSearchToolTest extends TestCase
         $searchResult->category_id = 5;
         $searchResult->score = 0.95;
 
+        $this->allowAnonymousAccess($searchResult->id);
         $this->searchMock->method('search')->willReturn([$searchResult]);
 
         $result = $this->tool->execute(['query' => 'install']);
@@ -141,7 +147,7 @@ class FaqSearchToolTest extends TestCase
         $this->assertSame('Run the installer.', $faq['answer']);
         $this->assertSame(5, $faq['category_id']);
         $this->assertSame(0.95, $faq['relevance_score']);
-        $this->assertSame('https://example.com/content/42/en', $faq['url']);
+        $this->assertSame($this->configuration->getDefaultUrl() . 'content/42/en', $faq['url']);
     }
 
     public function testExecuteReportsNoAccessibleEntriesWhenTheLimitLeavesNoResults(): void
@@ -150,6 +156,7 @@ class FaqSearchToolTest extends TestCase
         $searchResult->id = 42;
         $searchResult->lang = 'en';
 
+        $this->allowAnonymousAccess($searchResult->id);
         $this->searchMock->method('search')->willReturn([$searchResult]);
 
         $result = $this->tool->execute(['query' => 'install', 'limit' => 0]);
@@ -185,6 +192,7 @@ class FaqSearchToolTest extends TestCase
             $obj->category_id = 1;
             $obj->score = 1.0 - ($i * 0.1);
             $results[] = $obj;
+            $this->allowAnonymousAccess($i);
         }
 
         $this->searchMock->method('search')->willReturn($results);
@@ -226,6 +234,7 @@ class FaqSearchToolTest extends TestCase
         $searchResult->category_id = null;
         $searchResult->score = null;
 
+        $this->allowAnonymousAccess($searchResult->id);
         $this->searchMock->method('search')->willReturn([$searchResult]);
 
         $result = $this->tool->execute(['query' => 'test']);
@@ -251,6 +260,7 @@ class FaqSearchToolTest extends TestCase
             $obj->category_id = 1;
             $obj->score = 0.5;
             $results[] = $obj;
+            $this->allowAnonymousAccess($i);
         }
 
         $this->searchMock->method('search')->willReturn($results);
@@ -283,5 +293,53 @@ class FaqSearchToolTest extends TestCase
         $this->assertArrayHasKey('mimeType', $result);
         $this->assertSame('text', $result['type']);
         $this->assertSame('application/json', $result['mimeType']);
+    }
+
+    public function testExecuteHidesFaqsRestrictedToOtherUsers(): void
+    {
+        $public = new stdClass();
+        $public->id = 1;
+        $public->lang = 'en';
+        $public->question = 'Public question';
+        $public->answer = 'Public answer';
+        $public->category_id = 1;
+
+        $restricted = new stdClass();
+        $restricted->id = 2;
+        $restricted->lang = 'en';
+        $restricted->question = 'Restricted question';
+        $restricted->answer = 'RESTRICTED-ANSWER';
+        $restricted->category_id = 1;
+
+        $this->allowAnonymousAccess(1);
+        new Permission($this->configuration)->add(Permission::USER, 2, [1]);
+        $this->searchMock->method('search')->willReturn([$public, $restricted]);
+
+        $result = $this->tool->execute(['query' => 'question']);
+
+        $decoded = json_decode($result['content'], true);
+        $this->assertSame(1, $decoded['total_found']);
+        $this->assertSame(1, $decoded['results'][0]['id']);
+        $this->assertStringNotContainsString('RESTRICTED-ANSWER', $result['content']);
+    }
+
+    public function testExecuteHidesFaqsWithoutAnyPermissionRecord(): void
+    {
+        $searchResult = new stdClass();
+        $searchResult->id = 3;
+        $searchResult->lang = 'en';
+        $searchResult->question = 'Orphaned question';
+        $searchResult->answer = 'Orphaned answer';
+
+        $this->searchMock->method('search')->willReturn([$searchResult]);
+
+        $result = $this->tool->execute(['query' => 'question']);
+
+        $this->assertSame('No accessible FAQ entries found for the given query.', $result['content']);
+    }
+
+    private function allowAnonymousAccess(int $faqId): void
+    {
+        new Permission($this->configuration)->add(Permission::USER, $faqId, [-1]);
     }
 }

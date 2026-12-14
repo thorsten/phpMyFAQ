@@ -122,7 +122,8 @@ abstract class AbstractApiController extends AbstractController implements ActsF
     /**
      * The active account a valid API key or OAuth2 access token with the scope belongs to.
      * A credential outlives neither its owner nor the owner's activation: blocked and deleted
-     * accounts are not loaded.
+     * accounts are not loaded, and User removes the credentials with the account, so a reused
+     * user id does not inherit them.
      */
     private function bearerCredentialOwner(Request $request, ApiKeyScope $scope): ?CurrentUser
     {

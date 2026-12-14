@@ -2209,6 +2209,10 @@ final class FaqControllerTest extends TestCase
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
 
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
+
         $adminFaq = $this->createMock(FaqAdministration::class);
         $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([5, 3, 1], 42, [-1])->willReturn(true);
 
@@ -2240,6 +2244,10 @@ final class FaqControllerTest extends TestCase
         $session = new Session(new MockArraySessionStorage());
         $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
         $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        foreach ([5, 3, 1] as $faqId) {
+            $this->seedFaqRecord(faqId: $faqId);
+        }
 
         $adminFaq = $this->createMock(FaqAdministration::class);
         $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([5, 3, 1], 42, [-1])->willReturn(false);
@@ -3167,6 +3175,135 @@ final class FaqControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testListPermissionsReturnsForbiddenWhenFaqIsInRestrictedCategory(): void
+    {
+        $this->seedFaqRecord(categoryId: 666);
+        $this->seedSharedFaqRows(1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 666 in language "en".');
+        $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenWhenFaqIsInRestrictedLanguage(): void
+    {
+        $this->seedFaqRecord(language: 'fr');
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for language "fr".');
+        $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenForMissingFaqWhenUserIsRestricted(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for FAQ 4711.');
+        $controller->listPermissions(new Request([], [], ['faqId' => 4711]));
+    }
+
+    /**
+     * The permissions belong to the record and apply to every translation of it, so the editor
+     * of one translation does not read them while another translation lies outside the scope.
+     *
+     * @throws \Exception
+     */
+    public function testListPermissionsReturnsForbiddenWhenOnlyOneTranslationIsInScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 666, language: 'fr');
+        $this->seedFaqRecord(categoryId: 1, language: 'en');
+        $this->seedSharedFaqRows(1);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne());
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('User has no "FAQ_EDIT" permission for category 666');
+        $controller->listPermissions(new Request([], [], ['faqId' => 1]));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveOrderOfStickyFaqsReturnsForbiddenWhenAFaqIsInRestrictedCategory(): void
+    {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1);
+        $this->seedFaqRecord(categoryId: 666, faqId: 2);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->never())->method('setStickyFaqOrder');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [2, 1],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        try {
+            $controller->saveOrderOfStickyFaqs($request);
+            self::fail('Expected a ForbiddenException for the FAQ outside the edit scope.');
+        } catch (ForbiddenException $exception) {
+            self::assertSame(
+                'User has no "FAQ_EDIT" permission for category 666 in language "en".',
+                $exception->getMessage(),
+            );
+        } finally {
+            $this->removeCsrfCookie('order-stickyfaqs');
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveOrderOfStickyFaqsReturnsSuccessWhenEveryFaqIsInScope(): void
+    {
+        $this->seedFaqRecord(categoryId: 1, faqId: 1);
+        $this->seedFaqRecord(categoryId: 1, faqId: 2);
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('order-stickyfaqs');
+        $this->setCsrfCookie('order-stickyfaqs', $csrfToken);
+
+        $adminFaq = $this->createMock(FaqAdministration::class);
+        $adminFaq->expects($this->once())->method('setStickyFaqOrder')->with([2, 1], 42, [-1])->willReturn(true);
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $csrfToken,
+            'faqIds' => [2, 1],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithAdminFaq($adminFaq);
+        $controller->setContainer($this->createAuthenticatedContainerRestrictedToCategoryOne($session));
+
+        $response = $controller->saveOrderOfStickyFaqs($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->removeCsrfCookie('order-stickyfaqs');
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testListByCategoryReturnsForbiddenForRestrictedCategory(): void
     {
         $controller = $this->createController();
@@ -3889,7 +4026,7 @@ final class FaqControllerTest extends TestCase
      *
      * @return array<string, int|string>
      */
-    private function openQuestionRow(int $questionId): array
+    private function openQuestionRow(int $questionId, string $isVisible = 'Y'): array
     {
         return [
             'id' => $questionId,
@@ -3899,7 +4036,7 @@ final class FaqControllerTest extends TestCase
             'category_id' => 1,
             'question' => 'An open question',
             'created' => '20260101120000',
-            'is_visible' => 'Y',
+            'is_visible' => $isVisible,
         ];
     }
 
@@ -3973,6 +4110,91 @@ final class FaqControllerTest extends TestCase
                 'openQuestionId' => 999,
                 'notifyEmail' => 'victim@example.org',
                 'notifyUser' => 'Victim',
+            ],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createControllerWithDependencies(
+            faq: $faq,
+            notification: $notification,
+            question: $question,
+            questionHistory: $questionHistory,
+        );
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->create($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->removeCsrfCookie('pmf-csrf-token');
+    }
+
+    /**
+     * A question still waiting for moderation (is_visible = 'N') belongs to the open questions
+     * queue, which requires QUESTION_DELETE. A user holding FAQ_ADD only must neither close it
+     * nor have its author notified by sending its id along with a new FAQ.
+     *
+     * @throws \Exception
+     */
+    public function testCreateNeitherClosesNorNotifiesForAHiddenOpenQuestionWithoutQuestionRight(): void
+    {
+        self::assertTrue($this->configuration->set('security.permLevel', 'basic'));
+        self::assertTrue($this->configuration->set('records.enableDeleteQuestion', true));
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('pmf-csrf-token');
+        $this->setCsrfCookie('pmf-csrf-token', $csrfToken);
+
+        $faqEntity = new \phpMyFAQ\Entity\FaqEntity()
+            ->setId(656)
+            ->setLanguage('en')
+            ->setSolutionId(1656)
+            ->setStatus(FaqStatus::Published)
+            ->setSticky(false)
+            ->setQuestion('Answered FAQ')
+            ->setAnswer('Answered answer')
+            ->setKeywords('answered')
+            ->setAuthor('Author')
+            ->setEmail('author@example.com')
+            ->setComment(true)
+            ->setCreatedDate(new \DateTime())
+            ->setNotes('');
+
+        $faq = $this->createMock(Faq::class);
+        $faq->expects($this->once())->method('create')->willReturn($faqEntity);
+
+        $question = $this->createMock(Question::class);
+        $question->expects($this->once())->method('get')->with(56)->willReturn($this->openQuestionRow(56, 'N'));
+        $question->expects($this->never())->method('delete');
+        $question->expects($this->never())->method('updateQuestionAnswer');
+
+        $questionHistory = $this->createMock(QuestionHistoryRepository::class);
+        $questionHistory->expects($this->never())->method('add');
+
+        $notification = $this->createMock(Notification::class);
+        $notification->expects($this->never())->method('sendOpenQuestionAnswered');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'data' => [
+                'pmf-csrf-token' => $csrfToken,
+                'question' => 'Answered FAQ',
+                'categories[]' => 1,
+                'lang' => 'en',
+                'tags' => '',
+                'status' => 'published',
+                'sticky' => 'no',
+                'answer' => 'Answered answer',
+                'keywords' => 'answered',
+                'author' => 'Author',
+                'email' => 'author@example.com',
+                'comment' => 'y',
+                'userpermission' => 'restricted',
+                'restricted_users' => [],
+                'grouppermission' => 'restricted',
+                'restricted_groups' => [],
+                'changed' => 'Initial import',
+                'notes' => '',
+                'serpTitle' => '',
+                'serpDescription' => '',
+                'openQuestionId' => 56,
             ],
         ], JSON_THROW_ON_ERROR));
 

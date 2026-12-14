@@ -7,16 +7,22 @@ use Mcp\Server\Transport\InMemoryTransport;
 use Monolog\Logger;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
+use phpMyFAQ\Faq\Permission;
+use phpMyFAQ\Language;
 use phpMyFAQ\Search;
+use phpMyFAQ\TestDatabaseTrait;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\HttpFoundation\Session\Session;
 
 #[AllowMockObjectsWithoutExpectations]
 class McpSdkRuntimeTest extends TestCase
 {
+    use TestDatabaseTrait;
+
     public function testGetServerInfoReturnsInjectedPayload(): void
     {
         $runtime = new McpSdkRuntime(
@@ -197,8 +203,14 @@ class McpSdkRuntimeTest extends TestCase
             ],
         ]);
 
+        // The tool reviews its hits against the stored FAQ permissions, so it needs a real database.
+        $configuration = $this->createTestConfiguration();
+        $configuration->setLanguage(new Language($configuration, $this->createStub(Session::class)));
+        Language::$language = 'en';
+        new Permission($configuration)->add(Permission::USER, 42, [-1]);
+
         $runtime = new McpSdkRuntime(
-            new FaqSearchTool($this->createConfigurationMock(), $search, $this->createMock(Faq::class)),
+            new FaqSearchTool($configuration, $search, $this->createMock(Faq::class)),
             ['name' => 'phpMyFAQ MCP Server', 'version' => '0.1.0-dev', 'description' => 'phpMyFAQ'],
         );
         $server = new ReflectionMethod($runtime, 'buildServer')->invoke($runtime);

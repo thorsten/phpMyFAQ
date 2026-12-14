@@ -417,6 +417,10 @@ class User
             $this->userId = $this->configuration->getDb()->nextId(Database::getTablePrefix() . 'faquser', 'user_id');
         }
 
+        // User ids are reused, so credentials left behind by a former account with this id
+        // must not pass to the new one.
+        $this->revokeApiCredentials();
+
         // create a user entry
         $insert = sprintf(
             "INSERT INTO %sfaquser (user_id, login, session_timestamp, member_since) VALUES (%d, '%s', %d, '%s')",
@@ -654,6 +658,8 @@ class User
             return false;
         }
 
+        $this->revokeApiCredentials();
+
         $data = $this->userData()->delete($this->getUserId());
         if (!$data) {
             $this->errors[] = self::ERROR_USER_CANNOT_DELETE_USERDATA;
@@ -682,6 +688,28 @@ class User
         new UserEvents($this->configuration)->deleted($deleted, $this->userId, $this->login);
 
         return $deleted;
+    }
+
+    /**
+     * Removes the personal API keys, OAuth2 access and refresh tokens, and OAuth2 authorization
+     * codes of this account. A credential names its owner by user id only, and user ids are
+     * reused: one that survives its account would authenticate as the next account with that id.
+     */
+    private function revokeApiCredentials(): void
+    {
+        $db = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+
+        $db->query(sprintf('DELETE FROM %sfaqapi_keys WHERE user_id = %d', $prefix, $this->userId));
+        $db->query(sprintf(
+            "DELETE FROM %sfaqoauth_refresh_tokens WHERE access_token_identifier IN
+                (SELECT identifier FROM %sfaqoauth_access_tokens WHERE user_id = '%d')",
+            $prefix,
+            $prefix,
+            $this->userId,
+        ));
+        $db->query(sprintf("DELETE FROM %sfaqoauth_access_tokens WHERE user_id = '%d'", $prefix, $this->userId));
+        $db->query(sprintf("DELETE FROM %sfaqoauth_auth_codes WHERE user_id = '%d'", $prefix, $this->userId));
     }
 
     /**

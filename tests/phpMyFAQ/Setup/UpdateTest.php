@@ -655,7 +655,7 @@ class UpdateTest extends TestCase
         $this->assertTrue($update->applyUpdates());
 
         $applied = $tracker->getAppliedVersions();
-        foreach (['4.1.3', '4.1.8', '4.1.9', '4.1.11', '4.2.0-RC.3', '4.3.0-dev'] as $version) {
+        foreach (['4.1.3', '4.1.8', '4.1.9', '4.1.11', '4.2.0-RC.3', '4.2.0-RC.4', '4.3.0-dev'] as $version) {
             $this->assertContains($version, $applied);
         }
 
