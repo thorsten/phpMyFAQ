@@ -77,12 +77,12 @@
     "twig/twig": "~3.31.1"
   },
   "require-dev": {
-    "brianium/paratest": "~7.30.0",
+    "brianium/paratest": "~7.31.0",
     "carthage-software/mago": "~1.65.1",
     "doctrine/instantiator": "~2.2.0",
     "mikey179/vfsstream": "~1.6.12",
     "phpdocumentor/reflection-docblock": "~6.0.3",
-    "phpunit/phpunit": "~13.4.0",
+    "phpunit/phpunit": "~13.5.1",
     "rector/rector": "~2.9.2",
     "symfony/browser-kit": "~8.2.0",
     "symfony/css-selector": "~8.2.0",
