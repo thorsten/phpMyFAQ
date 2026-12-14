@@ -157,7 +157,9 @@ use phpMyFAQ\Controller\Frontend\CustomPageController as FrontendCustomPageContr
 use phpMyFAQ\Controller\Frontend\FaqController as FrontendFaqController;
 use phpMyFAQ\Controller\Frontend\GlossaryController as FrontendGlossaryController;
 use phpMyFAQ\Controller\Frontend\KeycloakAuthenticationController as FrontendKeycloakAuthenticationController;
+use phpMyFAQ\Controller\Frontend\NewsArchiveController as FrontendNewsArchiveController;
 use phpMyFAQ\Controller\Frontend\NewsController as FrontendNewsController;
+use phpMyFAQ\Controller\Frontend\NewsRedirectController as FrontendNewsRedirectController;
 use phpMyFAQ\Controller\Frontend\OAuthDiscoveryController as FrontendOAuthDiscoveryController;
 use phpMyFAQ\Controller\Frontend\OidcAuthenticationController as FrontendOidcAuthenticationController;
 use phpMyFAQ\Controller\Frontend\OverviewController as FrontendOverviewController;
@@ -1358,6 +1360,10 @@ return static function (ContainerConfigurator $container): void {
     $services->set(FrontendCustomPageController::class, FrontendCustomPageController::class)->args([
         service('phpmyfaq.custom-page'),
         service('phpmyfaq.helper.faq'),
+        service('phpmyfaq.captcha'),
+        service('phpmyfaq.date'),
+        service('phpmyfaq.mail'),
+        service('phpmyfaq.services.gravatar'),
     ]);
     $services->set(FrontendFaqController::class, FrontendFaqController::class)->args([
         service('phpmyfaq.captcha'),
@@ -1377,6 +1383,12 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.date'),
         service('phpmyfaq.mail'),
         service('phpmyfaq.services.gravatar'),
+    ]);
+    $services->set(FrontendNewsArchiveController::class, FrontendNewsArchiveController::class)->args([
+        service('phpmyfaq.custom-page.news-list'),
+    ]);
+    $services->set(FrontendNewsRedirectController::class, FrontendNewsRedirectController::class)->args([
+        service('phpmyfaq.custom-page'),
     ]);
     $services->set(FrontendOverviewController::class, FrontendOverviewController::class)->args([
         service('phpmyfaq.helper.faq'),
@@ -1401,6 +1413,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.language.plurals'),
         service('phpmyfaq.faq'),
         service('phpmyfaq.tags'),
+        service('phpmyfaq.custom-page.news-list'),
     ]);
     $services->set(FrontendUserController::class, FrontendUserController::class)->args([
         service('phpmyfaq.captcha'),

@@ -1,0 +1,26 @@
+{% extends 'index.twig' %}
+
+{% block content %}
+<section class="pmf-surface pmf-news mb-4">
+  <h1 class="h2 pmf-news-title mb-4 border-bottom pb-3"><i class="bi bi-newspaper" aria-hidden="true"></i> {{ msgNewsHeader }}</h1>
+  {% if newsList is empty %}
+    <p>{{ msgNewsArchiveEmpty }}</p>
+  {% else %}
+    <ol class="pmf-news-list">
+      {% for news in newsList %}
+        <li class="pmf-news-item">
+          <time class="pmf-news-date">{{ news.date }}</time>
+          <a class="news-entries pmf-news-link" href="{{ news.url }}">{{ news.header }}</a>
+          <p class="pmf-news-excerpt">{{ news.content }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  {% if pagination %}
+    <div class="pagination justify-content-center">
+      <div>{{ pagination | raw }}</div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

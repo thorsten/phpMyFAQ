@@ -81,6 +81,7 @@ phpMyFAQ\Controller\Frontend\ImprintController::index
 phpMyFAQ\Controller\Frontend\KeycloakAuthenticationController::authorize
 phpMyFAQ\Controller\Frontend\KeycloakAuthenticationController::callback
 phpMyFAQ\Controller\Frontend\KeycloakAuthenticationController::logout
+phpMyFAQ\Controller\Frontend\NewsArchiveController::index
 phpMyFAQ\Controller\Frontend\NewsController::index
 phpMyFAQ\Controller\Frontend\OAuthDiscoveryController::index
 phpMyFAQ\Controller\Frontend\OidcAuthenticationController::authorize

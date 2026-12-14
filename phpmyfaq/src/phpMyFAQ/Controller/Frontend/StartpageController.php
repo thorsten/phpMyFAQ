@@ -22,12 +22,12 @@ namespace phpMyFAQ\Controller\Frontend;
 use phpMyFAQ\Category;
 use phpMyFAQ\Category\Startpage;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage\NewsList;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Statistics;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Language\Plurals;
-use phpMyFAQ\News;
 use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Tags;
 use phpMyFAQ\Translation;
@@ -44,6 +44,7 @@ final class StartpageController extends AbstractFrontController
         private readonly Plurals $plurals,
         private readonly Faq $faq,
         private readonly Tags $tags,
+        private readonly NewsList $newsList,
     ) {
         parent::__construct();
     }
@@ -58,8 +59,6 @@ final class StartpageController extends AbstractFrontController
     #[PublicAccess]
     public function index(Request $request): Response
     {
-        $news = new News($this->configuration);
-
         [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
         $faqStatistics = new Statistics($this->configuration);
@@ -106,7 +105,8 @@ final class StartpageController extends AbstractFrontController
             'trendingRecordsList' => $faqStatistics->getTrending(),
             'errorMsgTrendingFaqs' => Translation::get(key: 'msgErrorNoRecords'),
             'msgNewsHeader' => Translation::get(key: 'newsArchive'),
-            'newsList' => $news->getAll(),
+            'newsList' => $this->newsList->latest(),
+            'msgNewsArchiveLink' => Translation::get(key: 'msgNewsArchiveLink'),
             'writeNumberOfArticles' => $this->plurals->get(
                 'plmsgHomeArticlesOnline',
                 $faqStatistics->totalFaqs($this->configuration->getLanguage()->getLanguage()),

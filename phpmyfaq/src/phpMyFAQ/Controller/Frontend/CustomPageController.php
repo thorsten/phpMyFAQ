@@ -19,14 +19,28 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend;
 
+use DateTime;
+use phpMyFAQ\Captcha\CaptchaInterface;
+use phpMyFAQ\Captcha\Helper\CaptchaHelper;
+use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
+use phpMyFAQ\Date;
+use phpMyFAQ\Entity\CommentType;
+use phpMyFAQ\Entity\CustomPageEntity;
 use phpMyFAQ\Entity\SeoEntity;
+use phpMyFAQ\Enums\PageType;
+use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\SeoType;
 use phpMyFAQ\Helper\FaqHelper;
+use phpMyFAQ\Mail;
 use phpMyFAQ\Security\Attribute\PublicAccess;
 use phpMyFAQ\Seo;
+use phpMyFAQ\Service\Gravatar;
+use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\Translation;
+use phpMyFAQ\Utils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -37,6 +51,10 @@ final class CustomPageController extends AbstractFrontController
     public function __construct(
         private readonly CustomPage $customPage,
         private readonly FaqHelper $faqHelper,
+        private readonly CaptchaInterface $captcha,
+        private readonly Date $date,
+        private readonly Mail $mail,
+        private readonly Gravatar $gravatar,
     ) {
         parent::__construct();
     }
@@ -67,8 +85,8 @@ final class CustomPageController extends AbstractFrontController
         // Get page by slug
         $pageEntity = $this->customPage->getBySlug($slug, $language);
 
-        // If not found or not active, show 404
-        if ($pageEntity === null || !$pageEntity->isActive()) {
+        // Not found, inactive or expired: only users who may edit pages get to see it
+        if ($pageEntity === null || !$pageEntity->isVisibleAt(new DateTime()) && !$this->mayPreviewHiddenPages()) {
             return $this->render(
                 '404.twig',
                 [
@@ -112,6 +130,117 @@ final class CustomPageController extends AbstractFrontController
             'pageUpdated' => $pageEntity->getUpdated()?->format('Y-m-d H:i:s'),
             'metaTitle' => $metaTitle,
             'metaDescription' => $metaDescription,
+            'canEditPage' => $this->mayPreviewHiddenPages(),
+            'editUrl' => sprintf('./admin/page/edit/%d', $pageEntity->getId()),
+            ...$this->getNewsVariables($pageEntity),
         ]);
+    }
+
+    /**
+     * Template variables that only a page of type news has: date, external link and comments.
+     *
+     * @return array<string, mixed>
+     * @throws \Exception
+     */
+    private function getNewsVariables(CustomPageEntity $pageEntity): array
+    {
+        if ($pageEntity->getPageType() !== PageType::News) {
+            return ['isNews' => false, 'externalLink' => null, 'allowComments' => false];
+        }
+
+        $variables = [
+            'isNews' => true,
+            'publishedDate' => $this->date->format($pageEntity->getPublicationDate()->format('YmdHis')),
+            'publishedAt' => $pageEntity->getPublicationDate()->format('Y-m-d H:i:s'),
+            'externalLink' => $pageEntity->getExternalLink(),
+            'allowComments' => false,
+        ];
+
+        $mayComment =
+            $pageEntity->allowsComments()
+            && ($this->currentUser->isLoggedIn() || $this->configuration->get('records.allowCommentsForGuests'));
+        if (!$mayComment) {
+            return $variables;
+        }
+
+        $comments = new Comments($this->configuration)->getCommentsData($pageEntity->getId(), CommentType::PAGE);
+
+        return [
+            ...$variables,
+            'allowComments' => true,
+            'pageId' => $pageEntity->getId(),
+            'pageLang' => $pageEntity->getLanguage(),
+            'comments' => $this->prepareCommentsData($comments),
+            'msgWriteComment' => Translation::get(key: 'newsWriteComment'),
+            'msgCommentHeader' => Translation::get(key: 'msgCommentHeader'),
+            'msgNewContentName' => Translation::get(key: 'msgNewContentName'),
+            'msgNewContentMail' => Translation::get(key: 'msgNewContentMail'),
+            'defaultContentMail' => $this->currentUser->getUserId() > 0 ? $this->currentUser->getUserData('email') : '',
+            'defaultContentName' => $this->currentUser->getUserId() > 0
+                ? $this->currentUser->getUserData('display_name')
+                : '',
+            'msgYourComment' => Translation::get(key: 'msgYourComment'),
+            'csrfInput' => Token::getInstance($this->session)->getTokenInput('add-comment'),
+            'msgCancel' => Translation::get(key: 'ad_gen_cancel'),
+            'msgNewContentSubmit' => Translation::get(key: 'msgNewContentSubmit'),
+            'captchaFieldset' => CaptchaHelper::getInstance($this->configuration)->renderCaptcha(
+                $this->captcha,
+                'writecomment',
+                Translation::getString(key: 'msgCaptcha'),
+                $this->currentUser->isLoggedIn(),
+            ),
+            'msgShowMore' => Translation::get(key: 'msgShowMore'),
+        ];
+    }
+
+    /**
+     * Prepares comment data for the Twig macro. The same method exists in NewsController until that
+     * controller is removed.
+     *
+     * @param \phpMyFAQ\Entity\Comment[] $comments
+     * @throws \Exception
+     * @return array<string, array<array-key, mixed>>
+     */
+    private function prepareCommentsData(array $comments): array
+    {
+        $preparedComments = [];
+        $gravatarImages = [];
+        $safeEmails = [];
+        $formattedDates = [];
+
+        foreach ($comments as $comment) {
+            $commentId = $comment->getId();
+            $preparedComments[] = [
+                'id' => $commentId,
+                'email' => $comment->getEmail(),
+                'username' => Strings::htmlentities($comment->getUsername()),
+                'date' => $comment->getDate(),
+                'comment' => Utils::parseUrl($comment->getComment()),
+            ];
+
+            $gravatarImages[$commentId] = $this->gravatar->getImage($comment->getEmail(), ['class' => 'img-thumbnail']);
+            $safeEmails[$commentId] = $this->mail->safeEmail($comment->getEmail());
+            $formattedDates[$commentId] = $this->date->format($comment->getDate());
+        }
+
+        return [
+            'comments' => $preparedComments,
+            'gravatarImages' => $gravatarImages,
+            'safeEmails' => $safeEmails,
+            'formattedDates' => $formattedDates,
+        ];
+    }
+
+    /**
+     * Whether this user may see a page that is inactive or expired. This is no route right: the route is public.
+     *
+     * @throws Exception
+     */
+    private function mayPreviewHiddenPages(): bool
+    {
+        return $this->currentUser->perm->hasPermission(
+            $this->currentUser->getUserId(),
+            PermissionType::PAGE_EDIT->value,
+        );
     }
 }
