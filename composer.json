@@ -42,7 +42,7 @@
     "ext-zip": "*",
     "2tvenom/cborencode": "~1.0.2",
     "aws/aws-sdk-php": "~3.411.0",
-    "elasticsearch/elasticsearch": "~8.19.0",
+    "elasticsearch/elasticsearch": "~9.6.0",
     "endroid/qr-code": "~6.3.0",
     "firebase/php-jwt": "~7.2.0",
     "guzzlehttp/guzzle": "~7.16.0",
