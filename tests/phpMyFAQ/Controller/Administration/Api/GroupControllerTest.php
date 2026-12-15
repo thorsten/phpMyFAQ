@@ -3680,4 +3680,42 @@ final class GroupControllerTest extends TestCase
             json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
         );
     }
+
+    /**
+     * The supported-language lookup folds the case of the submitted code, so "en" and "EN" both
+     * pass the filter and reach the table as two rows for one language.
+     *
+     * @throws \Exception
+     */
+    public function testSaveLanguageRestrictionsStoresACaseVariantLanguageOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $this->seedGroupFixtures();
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('save-language-restrictions');
+        $this->setCsrfCookie('save-language-restrictions', $csrfToken);
+
+        $controller = new GroupController();
+        $controller->setContainer($this->createSuperAdminContainer($session));
+
+        $response = $controller->saveLanguageRestrictions(new Request(content: json_encode([
+            'groupId' => self::TEST_GROUP_ID,
+            'rightId' => 1,
+            'languages' => ['en', 'EN'],
+            'csrfToken' => $csrfToken,
+        ], JSON_THROW_ON_ERROR)));
+        $this->removeCsrfCookie('save-language-restrictions');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $listResponse = $controller->listLanguageRestrictions(
+            new Request([], [], ['groupId' => self::TEST_GROUP_ID]),
+        );
+
+        self::assertSame(
+            ['1' => ['en']],
+            json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
 }
