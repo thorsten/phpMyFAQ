@@ -950,6 +950,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminApiInstanceController::class, AdminApiInstanceController::class)->args([
         service('phpmyfaq.instance'),
+        service('phpmyfaq.system'),
     ]);
     $services->set(AdminApiLdapController::class, AdminApiLdapController::class);
     $services->set(AdminApiOpenSearchController::class, AdminApiOpenSearchController::class)->args([
@@ -1153,6 +1154,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(AdminInstanceController::class, AdminInstanceController::class)->args([
         service('phpmyfaq.instance'),
         service('phpmyfaq.instance.client'),
+        service('phpmyfaq.system'),
     ]);
     $services->set(AdminNewsController::class, AdminNewsController::class)->args([
         service('phpmyfaq.news'),

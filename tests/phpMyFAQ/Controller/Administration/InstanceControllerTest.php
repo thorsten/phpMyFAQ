@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -18,6 +19,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -117,7 +119,11 @@ final class InstanceControllerTest extends TestCase
             ]);
         $instance->expects($this->once())->method('getInstanceConfig')->with(7)->willReturn(['isMaster' => 'false']);
 
-        $controller = new InstanceController($instance, new TestInstanceClient($this->configuration));
+        $controller = new InstanceController(
+            $instance,
+            new TestInstanceClient($this->configuration),
+            $this->createSystemStub(),
+        );
         $controller->setContainer($this->createControllerContainer());
 
         $response = $controller->edit(new Request([], [], ['id' => '7']));
@@ -150,11 +156,11 @@ final class InstanceControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $token = $this->createValidCsrfToken($session, 'update-instance');
 
-        $controller = new InstanceController($instance, $client);
+        $controller = new InstanceController($instance, $client, $this->createSystemStub());
         $controller->setContainer($container);
 
         $response = $controller->update(
-            new Request([], [
+            new Request(server: ['HTTP_HOST' => 'example.com'], request: [
                 'pmf-csrf-token' => $token,
                 'id' => '1',
                 'url' => 'https://new.example.com',
@@ -196,11 +202,11 @@ final class InstanceControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $token = $this->createValidCsrfToken($session, 'update-instance');
 
-        $controller = new InstanceController($instance, $client);
+        $controller = new InstanceController($instance, $client, $this->createSystemStub());
         $controller->setContainer($container);
 
         $response = $controller->update(
-            new Request([], [
+            new Request(server: ['HTTP_HOST' => 'example.com'], request: [
                 'pmf-csrf-token' => $token,
                 'id' => '1',
                 'url' => 'https://stable.example.com',
@@ -222,6 +228,7 @@ final class InstanceControllerTest extends TestCase
         $controller = new InstanceController(
             $this->createStub(Instance::class),
             new TestInstanceClient($this->configuration),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createControllerContainer());
 
@@ -249,11 +256,11 @@ final class InstanceControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $token = $this->createValidCsrfToken($session, 'update-instance');
 
-        $controller = new InstanceController($instance, $client);
+        $controller = new InstanceController($instance, $client, $this->createSystemStub());
         $controller->setContainer($container);
 
         $response = $controller->update(
-            new Request([], [
+            new Request(server: ['HTTP_HOST' => 'example.com'], request: [
                 'pmf-csrf-token' => $token,
                 'id' => '1',
                 'url' => 'not a url',
@@ -288,11 +295,11 @@ final class InstanceControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $token = $this->createValidCsrfToken($session, 'update-instance');
 
-        $controller = new InstanceController($instance, $client);
+        $controller = new InstanceController($instance, $client, $this->createSystemStub());
         $controller->setContainer($container);
 
         $response = $controller->update(
-            new Request([], [
+            new Request(server: ['HTTP_HOST' => 'example.com'], request: [
                 'pmf-csrf-token' => $token,
                 'id' => '1',
                 'url' => 'https://new.example.com',
@@ -306,6 +313,150 @@ final class InstanceControllerTest extends TestCase
         self::assertStringContainsString('alert-success', (string) $response->getContent());
         self::assertSame([['', 'https://new.example.com']], TestInstanceClient::$moveClientFolderCalls);
         self::assertSame([''], TestInstanceClient::$deleteClientFolderCalls);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexIsForbiddenOnATenantInstance(): void
+    {
+        $controller = $this->createTenantController();
+
+        $this->expectException(ForbiddenException::class);
+        $controller->index(new Request());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testEditIsForbiddenOnATenantInstance(): void
+    {
+        $controller = $this->createTenantController();
+
+        $this->expectException(ForbiddenException::class);
+        $controller->edit(new Request([], [], ['id' => '7']));
+    }
+
+    /**
+     * A tenant admin must not point an instance row at the hostname of another instance.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateIsForbiddenOnATenantInstance(): void
+    {
+        TestInstanceClient::$updateCalls = 0;
+        $controller = $this->createTenantController();
+
+        try {
+            $controller->update(new Request(server: ['HTTP_HOST' => 'a.example.com'], request: [
+                'pmf-csrf-token' => 'irrelevant',
+                'id' => '2',
+                'url' => 'https://b.example.com',
+                'instance' => 'poc',
+                'comment' => 'poc',
+            ]));
+            self::fail('A tenant instance must not update instances.');
+        } catch (ForbiddenException) {
+            self::assertSame(0, TestInstanceClient::$updateCalls);
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRejectsAHostnameOutsideTheMasterHost(): void
+    {
+        $response = $this->updateInstanceUrl('https://tenant.other.test');
+
+        self::assertStringContainsString('Invalid instance URL.', (string) $response->getContent());
+        self::assertSame(0, TestInstanceClient::$updateCalls);
+        self::assertSame([], TestInstanceClient::$moveClientFolderCalls);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRejectsTheMasterHostItself(): void
+    {
+        $response = $this->updateInstanceUrl('https://example.com');
+
+        self::assertStringContainsString('Invalid instance URL.', (string) $response->getContent());
+        self::assertSame(0, TestInstanceClient::$updateCalls);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateRejectsAHostnameThatAlreadyHasAClientFolder(): void
+    {
+        $clientFolder = PMF_ROOT_DIR . '/multisite/taken-by-test.example.com';
+        self::assertDirectoryDoesNotExist($clientFolder);
+        self::assertTrue(mkdir($clientFolder, 0777, true));
+
+        try {
+            $response = $this->updateInstanceUrl('https://taken-by-test.example.com');
+        } finally {
+            rmdir($clientFolder);
+        }
+
+        self::assertStringContainsString('Invalid instance URL.', (string) $response->getContent());
+        self::assertSame(0, TestInstanceClient::$updateCalls);
+        self::assertSame([], TestInstanceClient::$moveClientFolderCalls);
+    }
+
+    /**
+     * Sends an update for instance 1 (https://old.example.com) from the master host example.com.
+     *
+     * @throws \Exception
+     */
+    private function updateInstanceUrl(string $url): Response
+    {
+        $instance = $this->createStub(Instance::class);
+        $instance->method('getAll')->willReturn([$this->createSite(1, 'https://old.example.com', 'demo', 'Demo')]);
+        $instance->method('getInstanceConfig')->willReturn(['isMaster' => false]);
+        $instance->method('getConfig')->willReturn(false);
+
+        $client = new TestInstanceClient($this->configuration);
+        TestInstanceClient::$moveClientFolderCalls = [];
+        TestInstanceClient::$deleteClientFolderCalls = [];
+        TestInstanceClient::$updateCalls = 0;
+        $client->currentInstance = (object) ['url' => 'https://old.example.com'];
+
+        $container = $this->createControllerContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-instance');
+
+        $controller = new InstanceController($instance, $client, $this->createSystemStub());
+        $controller->setContainer($container);
+
+        return $controller->update(new Request(server: ['HTTP_HOST' => 'example.com'], request: [
+            'pmf-csrf-token' => $token,
+            'id' => '1',
+            'url' => $url,
+            'instance' => 'demo',
+            'comment' => 'Demo',
+        ]));
+    }
+
+    private function createSystemStub(bool $isMasterInstance = true): System
+    {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
+        return $system;
+    }
+
+    private function createTenantController(): InstanceController
+    {
+        $controller = new InstanceController(
+            $this->createStub(Instance::class),
+            new TestInstanceClient($this->configuration),
+            $this->createSystemStub(isMasterInstance: false),
+        );
+        $controller->setContainer($this->createControllerContainer());
+
+        return $controller;
     }
 
     /**
