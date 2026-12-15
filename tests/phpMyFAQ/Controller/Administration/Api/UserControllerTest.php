@@ -4431,4 +4431,42 @@ final class UserControllerTest extends TestCase
             json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
         );
     }
+
+    /**
+     * The supported-language lookup folds the case of the submitted code, so "en" and "EN" both
+     * pass the filter and reach the table as two rows for one language.
+     *
+     * @throws \Exception
+     */
+    public function testSaveUserLanguageRestrictionsStoresACaseVariantLanguageOnce(): void
+    {
+        $this->seedCurrentUserSession();
+        $managedUserId = $this->seedManagedUser();
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'update-user-language-restrictions');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrfToken' => $token,
+            'userId' => $managedUserId,
+            'rightId' => 1,
+            'languages' => ['en', 'EN'],
+        ], JSON_THROW_ON_ERROR));
+
+        $controller = $this->createController();
+        $controller->setContainer($container);
+
+        $response = $controller->saveUserLanguageRestrictions($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $listResponse = $controller->listUserLanguageRestrictions(new Request([], [], ['userId' => $managedUserId]));
+
+        self::assertSame(
+            ['1' => ['en']],
+            json_decode((string) $listResponse->getContent(), true, 512, JSON_THROW_ON_ERROR),
+        );
+    }
 }

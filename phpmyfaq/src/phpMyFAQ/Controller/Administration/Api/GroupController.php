@@ -397,10 +397,14 @@ final class GroupController extends AbstractAdministrationApiController
             return $this->json(['error' => 'languages must be an array.'], Response::HTTP_BAD_REQUEST);
         }
 
-        // A language listed twice would hit the primary key of the restriction table and roll the
-        // replace back, leaving the restriction unsaved.
+        // The supported-language lookup folds the case of the code, so "en" and "EN" both pass the
+        // filter and are two distinct rows for one language. That hits the primary key of the
+        // restriction table and rolls the replace back, leaving the restriction unsaved. Lower case
+        // is also the form the stored code has to be in: the permission check compares it strictly
+        // against the request language, and the admin list builds its checkboxes from the lower
+        // case keys of the supported codes.
         $languages = array_values(array_unique(array_filter(
-            array_map(strval(...), $rawLanguages),
+            array_map(static fn(mixed $language): string => strtolower((string) $language), $rawLanguages),
             Language::isASupportedLanguage(...),
         )));
 
