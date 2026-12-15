@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -15,6 +16,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -98,9 +100,78 @@ final class InstanceControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createController(): InstanceController
+    private function createSystemStub(bool $isMasterInstance = true): System
     {
-        return new InstanceController($this->createStub(Instance::class));
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
+        return $system;
+    }
+
+    private function createController(bool $isMasterInstance = true): InstanceController
+    {
+        return new InstanceController($this->createStub(Instance::class), $this->createSystemStub($isMasterInstance));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAddIsForbiddenOnATenantInstance(): void
+    {
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'add-instance');
+
+        $controller = $this->createController(isMasterInstance: false);
+        $controller->setContainer($container);
+
+        $this->expectException(ForbiddenException::class);
+        $controller->add(new Request(server: ['HTTP_HOST' => 'localhost'], content: json_encode([
+            'csrf' => $token,
+            'url' => 'tenant',
+            'instance' => 'Unit Test Instance',
+            'comment' => 'Unit Test Comment',
+            'email' => 'admin@example.com',
+            'admin' => 'admin',
+            'password' => 'password',
+        ], JSON_THROW_ON_ERROR)));
+    }
+
+    /**
+     * A tenant admin must not delete the configuration folder of another instance.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteIsForbiddenOnATenantInstance(): void
+    {
+        $instanceId = $this->insertInstance('https://other-tenant.localhost', 'Other tenant', 'Victim');
+        $clientFolder = PMF_ROOT_DIR . '/multisite/other-tenant.localhost';
+        self::assertDirectoryDoesNotExist($clientFolder);
+        self::assertTrue(mkdir($clientFolder, 0777, true));
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'delete-instance');
+
+        $controller = $this->createController(isMasterInstance: false);
+        $controller->setContainer($container);
+
+        try {
+            $controller->delete(
+                new Request(content: json_encode([
+                    'csrf' => $token,
+                    'instanceId' => $instanceId,
+                ], JSON_THROW_ON_ERROR)),
+            );
+            self::fail('A tenant instance must not delete instances.');
+        } catch (ForbiddenException) {
+            self::assertDirectoryExists($clientFolder);
+            self::assertNotNull($this->fetchInstanceById($instanceId));
+        } finally {
+            $this->removeDirectory($clientFolder);
+        }
     }
 
     /**
@@ -404,6 +475,54 @@ final class InstanceControllerTest extends TestCase
     }
 
     /**
+     * The instance row belongs to the master tables: when provisioning fails after the table
+     * prefix was switched to the tenant, the row must still be removed with the master prefix.
+     *
+     * @throws \Exception
+     */
+    public function testAddRemovesTheInstanceWithTheMasterPrefixWhenProvisioningFailsLate(): void
+    {
+        $this->prepareDatabaseForTenantProvisioning();
+        // Creating the tenant admin fails once the tenant tables exist: its default read right is a duplicate.
+        self::assertNotFalse($this->dbHandle->query(
+            "INSERT INTO faquser_right (user_id, right_id) SELECT 1, right_id FROM faqright WHERE name = 'view_faqs'",
+        ));
+
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'add-instance');
+
+        $tenantPrefix = 'tenant' . substr(md5((string) microtime(true)), 0, 6);
+        [$request, , $tenantDir] = $this->createTenantRequest($token, $tenantPrefix);
+
+        $prefixOnDelete = null;
+        $instance = $this->createMock(Instance::class);
+        $instance->method('create')->willReturn(23);
+        $instance
+            ->expects($this->once())
+            ->method('delete')
+            ->with(23)
+            ->willReturnCallback(static function () use (&$prefixOnDelete): bool {
+                $prefixOnDelete = Database::getTablePrefix();
+
+                return true;
+            });
+
+        $controller = new InstanceController($instance, $this->createSystemStub());
+        $controller->setContainer($container);
+
+        try {
+            $response = $controller->add($request);
+        } finally {
+            $this->removeDirectory($tenantDir);
+        }
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame('', $prefixOnDelete);
+    }
+
+    /**
      * @return array{Request, string, string}
      * @throws \Exception
      */
@@ -442,7 +561,7 @@ final class InstanceControllerTest extends TestCase
         $instance->expects($this->once())->method('create')->willReturn(23);
         $instance->expects($this->never())->method('delete');
 
-        $controller = new InstanceController($instance);
+        $controller = new InstanceController($instance, $this->createSystemStub());
         $controller->setContainer($container);
 
         try {
@@ -489,7 +608,7 @@ final class InstanceControllerTest extends TestCase
         $instance->expects($this->once())->method('create')->willReturn(0);
         $instance->expects($this->never())->method('delete');
 
-        $controller = new InstanceController($instance);
+        $controller = new InstanceController($instance, $this->createSystemStub());
         $controller->setContainer($container);
 
         try {
@@ -524,7 +643,7 @@ final class InstanceControllerTest extends TestCase
         $instance->expects($this->once())->method('create')->willReturn(17);
         $instance->expects($this->once())->method('delete')->with(17);
 
-        $controller = new InstanceController($instance);
+        $controller = new InstanceController($instance, $this->createSystemStub());
         $controller->setContainer($container);
 
         // mkdir() warns about the existing path; PHPUnit would otherwise fail the test on it.

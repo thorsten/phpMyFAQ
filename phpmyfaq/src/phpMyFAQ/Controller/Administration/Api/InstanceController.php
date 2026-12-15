@@ -21,6 +21,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Configuration\DatabaseConfiguration;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Entity\InstanceEntity;
@@ -32,6 +33,7 @@ use phpMyFAQ\Instance\Client;
 use phpMyFAQ\Instance\Setup;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -43,6 +45,7 @@ final class InstanceController extends AbstractController
 {
     public function __construct(
         private readonly Instance $instance,
+        private readonly System $system,
     ) {
         parent::__construct();
     }
@@ -55,6 +58,8 @@ final class InstanceController extends AbstractController
     #[IsGranted(PermissionType::INSTANCE_ADD)]
     public function add(Request $request): JsonResponse
     {
+        $this->ensureMasterInstance();
+
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('add-instance', (string) ($data->csrf ?? ''))) {
@@ -145,6 +150,8 @@ final class InstanceController extends AbstractController
                 // Add an anonymous user account
                 $clientSetup->createAnonymousUser($this->configuration);
             } catch (\Throwable $e) {
+                // The instance row lives in the master tables, not in the tables of the failed tenant.
+                Database::setTablePrefix($databaseConfiguration->getPrefix());
                 $this->instance->delete($instanceId);
                 $faqInstanceClient->deleteClientFolder('https://' . $hostname);
 
@@ -173,6 +180,8 @@ final class InstanceController extends AbstractController
     #[IsGranted(PermissionType::INSTANCE_DELETE)]
     public function delete(Request $request): JsonResponse
     {
+        $this->ensureMasterInstance();
+
         $data = $this->getJsonObject($request);
 
         if (!Token::getInstance($this->session)->verifyToken('delete-instance', (string) ($data->csrf ?? ''))) {
@@ -201,5 +210,18 @@ final class InstanceController extends AbstractController
         }
 
         return $this->json(['error' => $instanceId], Response::HTTP_BAD_REQUEST);
+    }
+
+    /**
+     * Instances are managed on the master instance only: a tenant administrator holds every
+     * right inside its tenant but must never create, repoint, or delete other tenants.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        if (!$this->system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'Instances can only be managed on the master instance.');
+        }
     }
 }

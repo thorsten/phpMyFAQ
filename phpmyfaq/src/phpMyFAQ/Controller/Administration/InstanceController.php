@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration;
 
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\InstanceEntity;
 use phpMyFAQ\Enums\PermissionType;
@@ -28,6 +29,7 @@ use phpMyFAQ\Instance;
 use phpMyFAQ\Instance\Client;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +42,7 @@ final class InstanceController extends AbstractAdministrationController
     public function __construct(
         private readonly Instance $instance,
         private readonly Client $instanceClient,
+        private readonly System $system,
     ) {
         parent::__construct();
     }
@@ -53,6 +56,8 @@ final class InstanceController extends AbstractAdministrationController
     #[IsGranted(PermissionType::INSTANCE_ADD)]
     public function index(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         return $this->render('@admin/configuration/instances.twig', [
             ...$this->getHeader($request),
             ...$this->getFooter(),
@@ -69,6 +74,8 @@ final class InstanceController extends AbstractAdministrationController
     #[IsGranted(PermissionType::INSTANCE_EDIT)]
     public function edit(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         $instanceId = (int) Filter::filterVar($request->attributes->get('id'), FILTER_VALIDATE_INT);
 
         $instanceData = $this->instance->getById($instanceId);
@@ -98,6 +105,8 @@ final class InstanceController extends AbstractAdministrationController
     #[IsGranted(PermissionType::INSTANCE_EDIT)]
     public function update(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         $csrfToken = Filter::filterVar($request->request->get('pmf-csrf-token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken('update-instance', $csrfToken)) {
             throw new UnauthorizedHttpException('Invalid CSRF token');
@@ -147,6 +156,15 @@ final class InstanceController extends AbstractAdministrationController
             $moveInstance = true;
         }
 
+        if ($moveInstance && !$this->isFreeClientHostname($instanceEntity->getUrl(), $request->getHost())) {
+            return $this->render('@admin/configuration/instances.twig', [
+                'updateError' => 'Invalid instance URL.',
+                ...$this->getHeader($request),
+                ...$this->getFooter(),
+                ...$this->getBaseTemplateVars(),
+            ]);
+        }
+
         $result = [];
         if ($moveInstance && !$currentClient->isValidClientUrl((string) $originalData->url)) {
             $this->configuration->getLogger()->error('Instance URL is null during update', [
@@ -183,6 +201,33 @@ final class InstanceController extends AbstractAdministrationController
             ...$this->getFooter(),
             ...$this->getBaseTemplateVars(),
         ]);
+    }
+
+    /**
+     * Instances are managed on the master instance only: a tenant administrator holds every
+     * right inside its tenant but must never create, repoint, or delete other tenants.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        if (!$this->system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'Instances can only be managed on the master instance.');
+        }
+    }
+
+    /**
+     * A client may only move to an unused "<label>.<master host>" hostname, the form new instances
+     * are created with. Anything else would let the move take over the folder of another instance.
+     */
+    private function isFreeClientHostname(string $clientUrl, string $masterHost): bool
+    {
+        $clientHost = (string) parse_url($clientUrl, PHP_URL_HOST);
+        if ($masterHost === '' || !str_ends_with($clientHost, '.' . $masterHost)) {
+            return false;
+        }
+
+        return !file_exists((string) PMF_ROOT_DIR . '/multisite/' . $clientHost);
     }
 
     /**

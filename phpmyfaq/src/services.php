@@ -1240,6 +1240,7 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminApiInstanceController::class, AdminApiInstanceController::class)->args([
         service('phpmyfaq.instance'),
+        service('phpmyfaq.system'),
     ]);
     $services->set('phpmyfaq.queue.job-driver', JobDriver::class)->args([
         service('phpmyfaq.queue.transport.database'),
@@ -1478,6 +1479,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(AdminInstanceController::class, AdminInstanceController::class)->args([
         service('phpmyfaq.instance'),
         service('phpmyfaq.instance.client'),
+        service('phpmyfaq.system'),
     ]);
     $services->set(AdminOpenQuestionsController::class, AdminOpenQuestionsController::class)->args([
         service('phpmyfaq.question'),
