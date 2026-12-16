@@ -6,9 +6,12 @@ use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -79,5 +82,31 @@ class UpdateControllerTest extends TestCase
 
         $this->expectException(ForbiddenException::class);
         $controller->index(new Request());
+    }
+
+    /**
+     * The in-admin updater replaces the files shared by all multisite instances, a client instance is
+     * sent to the standalone updater that only updates its own database.
+     */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testIndexRedirectsClientInstanceToStandaloneUpdater(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/client.example.org');
+
+        $perm = $this->createMock(PermissionInterface::class);
+        $perm->method('hasPermission')->willReturn(true);
+
+        $actingUser = $this->createMock(CurrentUser::class);
+        $actingUser->perm = $perm;
+        $actingUser->method('isLoggedIn')->willReturn(true);
+        $actingUser->method('getUserId')->willReturn(5);
+
+        $controller = $this->buildController(new Session(new MockArraySessionStorage()), $actingUser);
+
+        $response = $controller->index(new Request());
+
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('../update/', $response->getTargetUrl());
     }
 }

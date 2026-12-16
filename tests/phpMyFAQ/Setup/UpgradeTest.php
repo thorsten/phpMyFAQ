@@ -11,6 +11,7 @@ use phpMyFAQ\System;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -50,7 +51,7 @@ class UpgradeTest extends TestCase
             ->with('GET', $this->isString())
             ->willReturn($response);
 
-        $path = $this->upgrade->downloadPackage('3.1.15');
+        $path = $this->upgrade->downloadPackage('99.0.0');
 
         $this->assertIsString($path);
         $this->assertFileExists($path);
@@ -70,7 +71,7 @@ class UpgradeTest extends TestCase
         $this->expectException(Exception::class);
         $this->expectExceptionMessage('Cannot download package (HTTP Status: 404).');
 
-        $this->upgrade->downloadPackage('1.2.3');
+        $this->upgrade->downloadPackage('99.0.0');
     }
 
     /**
@@ -305,5 +306,67 @@ class UpgradeTest extends TestCase
         } finally {
             unlink($packagePath);
         }
+    }
+
+    public function testDownloadPackageRefusesVersionOlderThanInstalledVersion(): void
+    {
+        $this->httpClientMock->expects($this->never())->method('request');
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('a downgrade is not supported');
+        $this->upgrade->downloadPackage('4.0.16');
+    }
+
+    public function testIsMasterInstanceWithoutMultisiteConfigurationFolder(): void
+    {
+        $this->assertTrue($this->upgrade->isMasterInstance());
+    }
+
+    private function createClientInstanceUpgrade(): Upgrade
+    {
+        $dbHandle = new Sqlite3();
+        $dbHandle->connect(PMF_TEST_DIR . '/test.db', '', '');
+
+        $upgrade = new Upgrade(
+            new System(),
+            new Configuration($dbHandle),
+            $this->httpClientMock,
+            PMF_ROOT_DIR . '/multisite/client.example.org',
+        );
+        $upgrade->setUpgradeDirectory(PMF_CONTENT_DIR . '/upgrades');
+
+        return $upgrade;
+    }
+
+    /**
+     * All multisite instances run from the same document root: a client instance must never replace it.
+     */
+    #[DataProvider('packageActionProvider')]
+    public function testClientInstanceCannotRunPackageActions(callable $action): void
+    {
+        $this->httpClientMock->expects($this->never())->method('request');
+
+        $upgrade = $this->createClientInstanceUpgrade();
+        $this->assertFalse($upgrade->isMasterInstance());
+
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('The online update is only available on the master instance.');
+        $action($upgrade);
+    }
+
+    /**
+     * @return array<string, array{callable}>
+     */
+    public static function packageActionProvider(): array
+    {
+        $noop = static function (): void {};
+
+        return [
+            'download' => [static fn(Upgrade $upgrade) => $upgrade->downloadPackage('99.0.0')],
+            'extract' => [static fn(Upgrade $upgrade) => $upgrade->extractPackage('/tmp/package.zip', $noop)],
+            'backup' => [static fn(Upgrade $upgrade) => $upgrade->createTemporaryBackup('backup.zip', $noop)],
+            'install' => [static fn(Upgrade $upgrade) => $upgrade->installPackage($noop)],
+            'cleanup' => [static fn(Upgrade $upgrade) => $upgrade->cleanUp()],
+        ];
     }
 }

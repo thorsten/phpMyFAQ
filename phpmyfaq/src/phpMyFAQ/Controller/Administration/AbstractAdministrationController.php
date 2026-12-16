@@ -25,6 +25,7 @@ use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Helper\LanguageHelper;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Service\Gravatar;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
@@ -222,7 +223,11 @@ abstract class AbstractAdministrationController extends AbstractController
             'ad_menu_stopwordsconfig',
             'stopwords',
         );
-        if ($this->configuration->get(item: 'upgrade.onlineUpdateEnabled')) {
+        // The online update is only available on the master instance of a multisite installation
+        if (
+            $this->configuration->get(item: 'upgrade.onlineUpdateEnabled')
+            && in_array(ImageDirectoryResolver::currentInstanceConfigDir(), [null, ''], strict: true)
+        ) {
             $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
                 PermissionType::CONFIGURATION_EDIT->value,
                 'msgAdminHeaderUpdate',

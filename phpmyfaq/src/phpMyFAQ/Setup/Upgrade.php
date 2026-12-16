@@ -26,6 +26,7 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\DownloadHostType;
 use phpMyFAQ\Enums\ReleaseType;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\System;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -53,12 +54,21 @@ class Upgrade extends AbstractSetup
 
     private HttpClientInterface $httpClient;
 
+    private ?string $instanceConfigDir;
+
+    /**
+     * @param string|null $instanceConfigDir Multisite configuration folder of the instance, null for the master.
+     *                                       Defaults to the folder of the current instance.
+     */
     public function __construct(
         protected System $system,
         private readonly Configuration $configuration,
         ?HttpClientInterface $httpClient = null,
+        ?string $instanceConfigDir = null,
     ) {
         parent::__construct($this->system);
+
+        $this->instanceConfigDir = $instanceConfigDir ?? ImageDirectoryResolver::currentInstanceConfigDir();
 
         $this->isNightly =
             $this->configuration->get(item: 'upgrade.releaseEnvironment') === ReleaseType::NIGHTLY->value;
@@ -146,6 +156,17 @@ class Upgrade extends AbstractSetup
      */
     public function downloadPackage(string $version): string
     {
+        $this->ensureMasterInstance();
+
+        // Stable releases carry a version number: never replace the installation with an older release
+        if (!$this->isNightly && version_compare($version, System::getVersion(), operator: '<')) {
+            throw new Exception(message: sprintf(
+                'Version %s is older than the installed version %s, a downgrade is not supported.',
+                $version,
+                System::getVersion(),
+            ));
+        }
+
         $url = $this->getDownloadHost() . $this->getPath() . $this->getFilename($version);
 
         $attempts = 3;
@@ -226,6 +247,8 @@ class Upgrade extends AbstractSetup
      */
     public function extractPackage(string $path, callable $progressCallback): bool
     {
+        $this->ensureMasterInstance();
+
         $zipArchive = new ZipArchive();
 
         if (!is_file($path)) {
@@ -292,6 +315,8 @@ class Upgrade extends AbstractSetup
      */
     public function createTemporaryBackup(string $backupName, callable $progressCallback): bool
     {
+        $this->ensureMasterInstance();
+
         $outputZipFile = $this->upgradeDirectory . DIRECTORY_SEPARATOR . $backupName;
 
         if (file_exists($outputZipFile)) {
@@ -349,6 +374,8 @@ class Upgrade extends AbstractSetup
      */
     public function installPackage(callable $progressCallback): bool
     {
+        $this->ensureMasterInstance();
+
         // realpath() is required because getRealPath() below returns resolved
         // paths: with a symlinked installation the configured prefix would
         // never match and every file would be copied to a wrong destination.
@@ -442,9 +469,13 @@ class Upgrade extends AbstractSetup
 
     /**
      * Method to clean up the upgrade directory
+     *
+     * @throws Exception
      */
     public function cleanUp(): bool
     {
+        $this->ensureMasterInstance();
+
         $directoryToDelete = $this->upgradeDirectory . '/new/phpmyfaq/';
 
         $files = new RecursiveIteratorIterator(
@@ -507,6 +538,26 @@ class Upgrade extends AbstractSetup
     public function setInstallationDirectory(string $installationDirectory): void
     {
         $this->installationDirectory = $installationDirectory;
+    }
+
+    /**
+     * All instances of a multisite installation run from the same document root, so replacing the
+     * installed files changes the code of the master and of every client instance. The online update
+     * is therefore only available on the master instance.
+     */
+    public function isMasterInstance(): bool
+    {
+        return $this->instanceConfigDir === null || $this->instanceConfigDir === '';
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function ensureMasterInstance(): void
+    {
+        if (!$this->isMasterInstance()) {
+            throw new Exception(message: 'The online update is only available on the master instance.');
+        }
     }
 
     public function isNightly(): bool

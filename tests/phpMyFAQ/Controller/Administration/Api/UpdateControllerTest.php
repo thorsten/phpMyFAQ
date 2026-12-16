@@ -13,6 +13,8 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionProperty;
@@ -405,5 +407,46 @@ class UpdateControllerTest extends TestCase
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['message' => 'Cleanup successful.'], json_decode($response->getContent(), true));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function packageActionProvider(): array
+    {
+        return [
+            'download' => ['downloadPackage'],
+            'extract' => ['extractPackage'],
+            'backup' => ['createTemporaryBackup'],
+            'install' => ['installPackage'],
+            'cleanup' => ['cleanUp'],
+        ];
+    }
+
+    /**
+     * All multisite instances run from the same document root: the admin of a client instance must not be
+     * able to replace the code of the master and of every other instance, even with a valid CSRF token.
+     */
+    #[DataProvider('packageActionProvider')]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testPackageActionIsForbiddenOnClientInstance(string $action): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/client.example.org');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrf = $this->primeCsrf($session, 'update-package');
+
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->expects($this->never())->method($this->anything());
+
+        $controller = $this->buildController($this->userWithConfigurationEdit(), $session, null, null, $upgrade);
+
+        $request = $this->jsonRequest(['csrf' => $csrf]);
+        $request->attributes->set('versionNumber', '4.0.16');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('The online update is only available on the master instance.');
+        $controller->{$action}($request);
     }
 }

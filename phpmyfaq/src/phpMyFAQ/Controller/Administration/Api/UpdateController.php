@@ -22,9 +22,11 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use DateTime;
 use DateTimeInterface;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\System;
 use phpMyFAQ\Translation;
@@ -147,6 +149,7 @@ final class UpdateController extends AbstractController
     public function downloadPackage(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -183,6 +186,7 @@ final class UpdateController extends AbstractController
     public function extractPackage(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -215,6 +219,7 @@ final class UpdateController extends AbstractController
     public function createTemporaryBackup(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -245,6 +250,7 @@ final class UpdateController extends AbstractController
     public function installPackage(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -305,6 +311,7 @@ final class UpdateController extends AbstractController
     public function cleanUp(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -314,6 +321,21 @@ final class UpdateController extends AbstractController
         $upgrade->cleanUp();
 
         return $this->json(['message' => 'Cleanup successful.'], Response::HTTP_OK);
+    }
+
+    /**
+     * The package actions replace the installed files. All instances of a multisite installation run from
+     * the same document root, so only the master instance may download, extract, back up or install a
+     * package. A client instance still updates its own database tables with update-database.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        $instanceConfigDir = ImageDirectoryResolver::currentInstanceConfigDir();
+        if ($instanceConfigDir !== null && $instanceConfigDir !== '') {
+            throw new ForbiddenException(message: 'The online update is only available on the master instance.');
+        }
     }
 
     /**

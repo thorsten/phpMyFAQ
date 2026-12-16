@@ -12,6 +12,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - fixed security vulnerabilities (Thorsten)
 - multisite: client instances now store uploaded images and videos in their own directory (Thorsten)
 - multisite: client instances now store category images in their own directory (Thorsten)
+- multisite: the online update is now only available on the master instance (Thorsten)
 - fixed bugs (Thorsten)
 
 ### phpMyFAQ v4.1.13 - 2026-12-13

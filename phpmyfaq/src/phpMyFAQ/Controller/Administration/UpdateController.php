@@ -22,7 +22,9 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\ReleaseType;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Session\Token;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -39,6 +41,13 @@ final class UpdateController extends AbstractAdministrationController
     public function index(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+
+        // The online update replaces the files all multisite instances run from, so it is only available on
+        // the master instance. A client instance only updates its own database with the standalone updater.
+        $instanceConfigDir = ImageDirectoryResolver::currentInstanceConfigDir();
+        if ($instanceConfigDir !== null && $instanceConfigDir !== '') {
+            return new RedirectResponse(url: '../update/');
+        }
 
         $session = $this->container->get(id: 'session');
 
