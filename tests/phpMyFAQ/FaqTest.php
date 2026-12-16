@@ -49,6 +49,10 @@ class FaqTest extends TestCase
         $this->configuration->setLanguage($language);
 
         $this->faq = new Faq($this->configuration);
+
+        // The default category of the fixtures is open to all users and groups
+        $dbHandle->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (1, -1)');
+        $dbHandle->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (1, -1)');
     }
 
     /**
@@ -66,6 +70,10 @@ class FaqTest extends TestCase
         }
 
         $this->createdFaqs = [];
+
+        $db = $this->configuration->getDb();
+        $db->query('DELETE FROM faqcategory_user WHERE category_id = 1 AND user_id = -1');
+        $db->query('DELETE FROM faqcategory_group WHERE category_id = 1 AND group_id = -1');
     }
 
     public function testSetGroups(): void
@@ -300,7 +308,8 @@ class FaqTest extends TestCase
 
         $this->assertSame([], $faq->getIdFromSolutionId(168));
 
-        $faq->setGroups([7]);
+        // Every requester is a member of group -1, see MediumPermissionRepository::getUserGroups()
+        $faq->setGroups([-1, 7]);
 
         $record = $faq->getIdFromSolutionId(168);
 
@@ -757,6 +766,192 @@ class FaqTest extends TestCase
         $this->assertContains($visible->getId(), $unrestricted);
         $this->assertContains($scheduled->getId(), $unrestricted);
         $this->assertContains($expired->getId(), $unrestricted);
+    }
+
+    /**
+     * The permissions of the category override the permissions of the FAQ itself: a FAQ that is open to
+     * everybody must not be readable through any record read path if its only category is restricted.
+     */
+    public function testRecordReadPathsHideFaqOfGroupRestrictedCategory(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911]);
+        $this->restrictCategory(9911, userId: -1, groupId: 7);
+        $faqId = $faqEntity->getId();
+
+        try {
+            $requesters = [
+                'anonymous' => [-1, [-1], false],
+                'non-member' => [23, [-1, 5], false],
+                'member' => [23, [-1, 7], true],
+            ];
+
+            foreach ($requesters as $name => [$userId, $groups, $expected]) {
+                $this->assertSame($expected, $this->readPaths($userId, $groups, $faqId, 9911), $name);
+            }
+        } finally {
+            $this->cleanUpCategoryFixture([9911], $faqEntity);
+        }
+    }
+
+    public function testRecordReadPathsHideFaqOfUserRestrictedCategory(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911]);
+        $this->restrictCategory(9911, userId: 42, groupId: -1);
+        $faqId = $faqEntity->getId();
+
+        try {
+            $this->assertFalse($this->readPaths(-1, [-1], $faqId, 9911), 'anonymous');
+            $this->assertFalse($this->readPaths(23, [-1], $faqId, 9911), 'other user');
+            $this->assertTrue($this->readPaths(42, [-1], $faqId, 9911), 'permitted user');
+        } finally {
+            $this->cleanUpCategoryFixture([9911], $faqEntity);
+        }
+    }
+
+    /**
+     * A FAQ listed in a restricted and in a public category stays readable through the public one, but
+     * must not be returned in the context of the restricted category.
+     */
+    public function testFaqInRestrictedAndPublicCategoryIsOnlyReadableThroughPublicCategory(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911, 9912]);
+        $this->restrictCategory(9911, userId: -1, groupId: 7);
+        $this->restrictCategory(9912, userId: -1, groupId: -1);
+        $faqId = $faqEntity->getId();
+
+        try {
+            $faq = $this->createMediumFaq(-1, [-1]);
+
+            $faq->getFaq($faqId);
+            $this->assertTrue($faq->isFaqRecordVisible());
+            $this->assertTrue($faq->isFaqAccessibleForUser($faqId, 'en'));
+            $this->assertNotSame([], $faq->getFaqByIdAndCategoryId($faqId, 9912));
+            $this->assertSame([], $faq->getFaqByIdAndCategoryId($faqId, 9911));
+            $this->assertSame([], $faq->getAllAvailableFaqsByCategoryId(9911));
+
+            $faq->getAllFaqs(FAQ_SORTING_TYPE_CATID_FAQID, ['fd.id' => (string) $faqId], onlyPublished: true);
+            $this->assertSame([9912], array_map(intval(...), array_column($faq->faqRecords, 'category_id')));
+        } finally {
+            $this->cleanUpCategoryFixture([9911, 9912], $faqEntity);
+        }
+    }
+
+    /**
+     * Runs every record read path and returns whether the FAQ was readable. Fails if the paths disagree.
+     *
+     * @param int[] $groups
+     */
+    private function readPaths(int $userId, array $groups, int $faqId, int $categoryId): bool
+    {
+        $faq = $this->createMediumFaq($userId, $groups);
+        $ids = static fn(array $records): array => array_map(intval(...), array_column($records, 'id'));
+
+        $faq->getFaq($faqId);
+        $results = ['getFaq' => $faq->isFaqRecordVisible()];
+
+        $faq->faqRecord = [];
+        $faq->getFaqBySolutionId(990011);
+        $results['getFaqBySolutionId'] = $faq->isFaqRecordVisible();
+
+        $results['getIdFromSolutionId'] = $faq->getIdFromSolutionId(990011) !== [];
+        $results['isFaqAccessibleForUser'] = $faq->isFaqAccessibleForUser($faqId, 'en');
+        $results['getFaqByIdAndCategoryId'] = $faq->getFaqByIdAndCategoryId($faqId, $categoryId) !== [];
+        $results['getFaqsByIds'] = in_array($faqId, array_column($faq->getFaqsByIds([$faqId]), 'record_id'), true);
+        $results['getAllAvailableFaqsByCategoryId'] = in_array(
+            $faqId,
+            array_map(intval(...), array_column($faq->getAllAvailableFaqsByCategoryId($categoryId), 'record_id')),
+            true,
+        );
+        $results['renderFaqsByCategoryId'] = str_contains($faq->renderFaqsByCategoryId($categoryId), '<ul');
+        $results['renderFaqsByFaqIds'] = $faq->renderFaqsByFaqIds([$faqId]) !== [];
+        $results['getStickyFaqsData'] = in_array($faqId, $ids($faq->getStickyFaqsData()), true);
+
+        $faq->getAllFaqs(
+            FAQ_SORTING_TYPE_CATID_FAQID,
+            ['lang' => 'en', 'fcr.category_id' => 'IS NOT NULL'],
+            onlyPublished: true,
+        );
+        $results['getAllFaqs'] = in_array($faqId, $ids($faq->faqRecords), true);
+
+        $distinct = array_unique($results);
+        $this->assertCount(1, $distinct, 'Read paths disagree: ' . json_encode($results));
+
+        return reset($distinct);
+    }
+
+    /**
+     * @param int[] $groups
+     */
+    private function createMediumFaq(int $userId, array $groups): Faq
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $this->configuration->set('main.referenceURL', 'https://example.com/');
+        $configuration = new Configuration($this->configuration->getDb());
+        $configuration->set('security.permLevel', 'medium');
+        $configuration->setLanguage($this->configuration->getLanguage());
+
+        return (new Faq($configuration))
+            ->setUser($userId)
+            ->setGroups($groups);
+    }
+
+    /**
+     * Creates an active sticky FAQ that is open to all users and groups and lists it in the given categories.
+     *
+     * @param int[] $categoryIds
+     */
+    private function createFaqInCategories(array $categoryIds): FaqEntity
+    {
+        $faqEntity = $this->getFaqEntity();
+        $faqEntity->setSolutionId(990011);
+        $faqEntity = $this->createTrackedFaq($faqEntity);
+        $this->grantPublicAccess($faqEntity);
+        $this->grantGroupAccess($faqEntity, -1);
+
+        foreach ($categoryIds as $categoryId) {
+            $this->addCategoryRelation($faqEntity, $categoryId);
+        }
+
+        $db = $this->configuration->getDb();
+        $db->query(sprintf('DELETE FROM faqvisits WHERE id = %d', $faqEntity->getId()));
+        $db->query(sprintf(
+            "INSERT INTO faqvisits (id, lang, visits, last_visit) VALUES (%d, 'en', 1, %d)",
+            $faqEntity->getId(),
+            time(),
+        ));
+
+        return $faqEntity;
+    }
+
+    private function restrictCategory(int $categoryId, int $userId, int $groupId): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(sprintf(
+            'INSERT INTO faqcategory_user (category_id, user_id) VALUES (%d, %d)',
+            $categoryId,
+            $userId,
+        ));
+        $db->query(sprintf(
+            'INSERT INTO faqcategory_group (category_id, group_id) VALUES (%d, %d)',
+            $categoryId,
+            $groupId,
+        ));
+    }
+
+    /**
+     * @param int[] $categoryIds
+     */
+    private function cleanUpCategoryFixture(array $categoryIds, FaqEntity $faqEntity): void
+    {
+        $db = $this->configuration->getDb();
+        $categoryList = implode(', ', $categoryIds);
+        $db->query(sprintf('DELETE FROM faqcategory_user WHERE category_id IN (%s)', $categoryList));
+        $db->query(sprintf('DELETE FROM faqcategory_group WHERE category_id IN (%s)', $categoryList));
+        $db->query(sprintf('DELETE FROM faqcategoryrelations WHERE category_id IN (%s)', $categoryList));
+        $db->query(sprintf('DELETE FROM faqvisits WHERE id = %d', $faqEntity->getId()));
+        $db->query(sprintf('DELETE FROM faqdata_user WHERE record_id = %d', $faqEntity->getId()));
+        $db->query(sprintf('DELETE FROM faqdata_group WHERE record_id = %d', $faqEntity->getId()));
+        $this->configuration->set('security.permLevel', 'basic');
     }
 
     private function createFaqForExport(int $categoryId, int $userId): FaqEntity

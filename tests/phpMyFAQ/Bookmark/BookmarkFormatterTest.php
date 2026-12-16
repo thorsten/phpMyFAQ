@@ -71,6 +71,14 @@ class BookmarkFormatterTest extends TestCase
         $this->configuration
             ->getDb()
             ->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (' . self::TEST_FAQ_ID . ', -1)');
+        $this->configuration
+            ->getDb()
+            ->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (' . self::TEST_CATEGORY_ID . ', -1)');
+        $this->configuration
+            ->getDb()
+            ->query(
+                'INSERT INTO faqcategory_group (category_id, group_id) VALUES (' . self::TEST_CATEGORY_ID . ', -1)',
+            );
 
         $this->formatter = new BookmarkFormatter($this->configuration, $this->currentUser);
     }
@@ -92,6 +100,12 @@ class BookmarkFormatterTest extends TestCase
         $this->configuration
             ->getDb()
             ->query('DELETE FROM faqdata_user WHERE record_id = ' . self::TEST_FAQ_ID . ' AND user_id = -1');
+        $this->configuration
+            ->getDb()
+            ->query('DELETE FROM faqcategory_user WHERE category_id = ' . self::TEST_CATEGORY_ID);
+        $this->configuration
+            ->getDb()
+            ->query('DELETE FROM faqcategory_group WHERE category_id = ' . self::TEST_CATEGORY_ID);
         $this->configuration
             ->getDb()
             ->query('DELETE FROM faqdata WHERE id = ' . self::TEST_FAQ_ID . " AND lang = 'en'");

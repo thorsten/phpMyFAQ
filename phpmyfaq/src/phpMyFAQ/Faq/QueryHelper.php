@@ -156,6 +156,81 @@ readonly class QueryHelper
     }
 
     /**
+     * Returns the SQL condition that restricts FAQs to those listed in a category the requester may read.
+     * The permissions of the category override the permissions of the FAQ itself, so every read path that
+     * uses queryPermission() has to apply this condition as well.
+     *
+     * With a relation alias, the condition is bound to the faqcategoryrelations row of the query: only the
+     * rows of readable categories are kept. Without a relation alias, the FAQ is readable when at least one
+     * of the categories it is listed in is readable. In both cases, a FAQ that is not listed in any category
+     * has no category permissions that could apply and is only subject to queryPermission().
+     *
+     * The semantics match queryPermissionExists(): the user restriction of the category has to be "all users"
+     * (-1) or the requester AND, with group support, its group restriction has to match one of the requester's
+     * groups.
+     *
+     * @param string|null $relationAlias Alias of the faqcategoryrelations table in the query, null if the
+     *                                   query does not join it
+     * @param string      $faqAlias      Alias of the faqdata table in the query
+     */
+    public function queryCategoryPermission(
+        bool $hasGroupSupport = false,
+        ?string $relationAlias = 'fcr',
+        string $faqAlias = 'fd',
+    ): string {
+        $prefix = Database::getTablePrefix();
+
+        if (null !== $relationAlias) {
+            return sprintf(
+                'AND (%s.category_id IS NULL OR (%s))',
+                $relationAlias,
+                $this->categoryPermissionConditions($hasGroupSupport, $relationAlias),
+            );
+        }
+
+        $relations = sprintf(
+            'SELECT 1 FROM %sfaqcategoryrelations pcr WHERE pcr.record_id = %s.id AND pcr.record_lang = %s.lang',
+            $prefix,
+            $faqAlias,
+            $faqAlias,
+        );
+
+        return sprintf(
+            'AND (NOT EXISTS (%s) OR EXISTS (%s AND %s))',
+            $relations,
+            $relations,
+            $this->categoryPermissionConditions($hasGroupSupport, relationAlias: 'pcr'),
+        );
+    }
+
+    private function categoryPermissionConditions(bool $hasGroupSupport, string $relationAlias): string
+    {
+        $prefix = Database::getTablePrefix();
+
+        $conditions = [
+            sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqcategory_user fcu WHERE fcu.category_id = %s.category_id'
+                . ' AND fcu.user_id IN (%s))',
+                $prefix,
+                $relationAlias,
+                -1 === $this->user ? '-1' : sprintf('-1, %d', $this->user),
+            ),
+        ];
+
+        if ($hasGroupSupport) {
+            $conditions[] = sprintf(
+                'EXISTS (SELECT 1 FROM %sfaqcategory_group fcg WHERE fcg.category_id = %s.category_id'
+                . ' AND fcg.group_id IN (%s))',
+                $prefix,
+                $relationAlias,
+                $this->normalizeIdList($this->groups),
+            );
+        }
+
+        return implode(' AND ', $conditions);
+    }
+
+    /**
      * Build the SQL query for retrieving FAQ records according to the constraints provided.
      *
      * The result is limited to the FAQs the requester may read and that are inside their publication

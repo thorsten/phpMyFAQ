@@ -210,7 +210,8 @@ class Faq
             $now,
             $categoryId,
             $this->getEscapedCurrentLanguage(),
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
             $currentTable,
             $orderColumn,
             $sortDirection,
@@ -351,7 +352,8 @@ class Faq
             $now,
             $categoryId,
             $this->getEscapedCurrentLanguage(),
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
             $order,
         );
 
@@ -541,7 +543,8 @@ class Faq
             $now,
             $records,
             $this->getEscapedCurrentLanguage(),
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
             $orderExpression,
             $sortDirection,
         );
@@ -753,7 +756,11 @@ class Faq
             $faqId,
             isset($faqRevisionId) ? 'AND revision_id = ' . $faqRevisionId : '',
             $this->escapeSqlValue($faqLanguage),
-            $isAdmin ? 'AND 1=1' : $queryHelper->queryPermission($this->groupSupport),
+            $isAdmin
+                ? 'AND 1=1'
+                : $queryHelper->queryPermission($this->groupSupport)
+                . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport, relationAlias: null),
         );
 
         return $this->configuration->getDb()->query($query);
@@ -820,7 +827,8 @@ class Faq
             $onlyActive
                 ? sprintf("AND fd.active = 'yes' AND fd.date_start <= '%s' AND fd.date_end >= '%s'", $now, $now)
                 : '',
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -912,7 +920,8 @@ class Faq
             $language,
             $now,
             $now,
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport, relationAlias: null),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1031,7 +1040,8 @@ class Faq
             $onlyActive
                 ? sprintf("AND fd.active = 'yes' AND fd.date_start <= '%s' AND fd.date_end >= '%s'", $now, $now)
                 : '',
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1419,7 +1429,8 @@ class Faq
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $solutionId,
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport, relationAlias: null),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1504,7 +1515,8 @@ class Faq
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $solutionId,
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1637,7 +1649,8 @@ class Faq
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $where,
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
             $groupBy,
             $orderBy,
         );
@@ -1851,7 +1864,8 @@ class Faq
             Database::getTablePrefix(),
             $this->getEscapedCurrentLanguage(),
             QueryHelper::queryPublished(),
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
