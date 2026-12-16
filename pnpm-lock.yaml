@@ -285,8 +285,8 @@ importers:
         specifier: 3.2.2
         version: 3.2.2(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4))
       vite-plugin-minify:
-        specifier: 3.0.0
-        version: 3.0.0(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4))
+        specifier: 4.0.0
+        version: 4.0.0(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4))
       vite-plugin-static-copy:
         specifier: 4.1.1
         version: 4.1.1(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4))
@@ -1551,10 +1551,6 @@ packages:
     resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
     engines: {node: '>=0.12'}
 
-  entities@8.1.0:
-    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}
-    engines: {node: '>=20.19.0'}
-
   entities@9.0.0:
     resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
     engines: {node: '>=20.19.0'}
@@ -1725,20 +1721,20 @@ packages:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
     engines: {node: ^22.13.0 || >=24.0.0}
 
-  html-minifier-next@6.2.11:
-    resolution: {integrity: sha512-UvwXZq/9wJkfgHySATC8oEAHftjURGKJ00xAzTW2s6bITnEyjhiWWP+XNXwoJkloWYB/L3Ao0xC67/8Zuvc0qA==}
-    deprecated: Continued as html-minifier; see https://meiert.com/blog/html-minifier-next-to-html-minifier/
+  html-minifier-terser@6.1.0:
+    resolution: {integrity: sha512-YXxSlJBZTP7RS3tWnQw74ooKa6L9b9i9QYXY21eUEvhZ3u9XLfv6OnFsQq6RxkhHygsaUMvYsZRV5rU/OVNZxw==}
+    engines: {node: '>=12'}
+    hasBin: true
+
+  html-minifier@5.5.3:
+    resolution: {integrity: sha512-HCnxcoAiGX7gNEaaZoqoc0uiPPfbv6moWEQxUq1XN5oeiEk4b1+oieMfxEtjPBkaLb/KVjhfxIYDH9b02KY22Q==}
+    engines: {node: '>=22.13'}
     hasBin: true
     peerDependencies:
       '@swc/core': ^1.15.7
     peerDependenciesMeta:
       '@swc/core':
         optional: true
-
-  html-minifier-terser@6.1.0:
-    resolution: {integrity: sha512-YXxSlJBZTP7RS3tWnQw74ooKa6L9b9i9QYXY21eUEvhZ3u9XLfv6OnFsQq6RxkhHygsaUMvYsZRV5rU/OVNZxw==}
-    engines: {node: '>=12'}
-    hasBin: true
 
   html-tags@5.1.0:
     resolution: {integrity: sha512-n6l5uca7/y5joxZ3LUePhzmBFUJ+U2YWzhMa8XUTecSeSlQiZdF5XAd/Q3/WUl0VsXgUwWi8I7CNIwdI5WN1SQ==}
@@ -2426,8 +2422,9 @@ packages:
     peerDependencies:
       vite: '>=2.0.0'
 
-  vite-plugin-minify@3.0.0:
-    resolution: {integrity: sha512-3nrmXC7jr6YxFhh9QH96E8O94dhfIaPPUNc6Njr/aueZOKcyqgcIcw0a/kK2e1/iJJPvTSw+TqgyjUxcarhamQ==}
+  vite-plugin-minify@4.0.0:
+    resolution: {integrity: sha512-Lelnn2jxHhwb+GTkro+2bcSAtLBA8ceY5/g7Wh5FL/4XRvOWNW63yO4sIxr7hKu/2fDYYRpVX3RrsxY8yhBm6Q==}
+    engines: {node: '>= 22.13.0'}
     peerDependencies:
       vite: '>=5'
 
@@ -3591,8 +3588,6 @@ snapshots:
 
   entities@4.5.0: {}
 
-  entities@8.1.0: {}
-
   entities@9.0.0: {}
 
   env-paths@2.2.1: {}
@@ -3740,14 +3735,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  html-minifier-next@6.2.11:
-    dependencies:
-      commander: 15.1.0
-      entities: 8.1.0
-      lightningcss: 1.33.0
-      svgo: 4.1.0
-      terser: 5.51.4
-
   html-minifier-terser@6.1.0:
     dependencies:
       camel-case: 4.1.2
@@ -3756,6 +3743,15 @@ snapshots:
       he: 1.2.0
       param-case: 3.0.4
       relateurl: 0.2.7
+      terser: 5.51.4
+
+  html-minifier@5.5.3:
+    dependencies:
+      acorn: 8.19.0
+      commander: 15.1.0
+      entities: 9.0.0
+      lightningcss: 1.33.0
+      svgo: 4.1.0
       terser: 5.51.4
 
   html-tags@5.1.0: {}
@@ -4455,9 +4451,9 @@ snapshots:
       pathe: 0.2.0
       vite: 8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)
 
-  vite-plugin-minify@3.0.0(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)):
+  vite-plugin-minify@4.0.0(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)):
     dependencies:
-      html-minifier-next: 6.2.11
+      html-minifier: 5.5.3
       vite: 8.4.2(@types/node@26.6.11)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)
     transitivePeerDependencies:
       - '@swc/core'
