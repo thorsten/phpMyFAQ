@@ -121,6 +121,7 @@ use phpMyFAQ\Controller\Administration\StatisticsSearchController as AdminStatis
 use phpMyFAQ\Controller\Administration\StickyFaqsController as AdminStickyFaqsController;
 use phpMyFAQ\Controller\Administration\SystemInformationController as AdminSystemInformationController;
 use phpMyFAQ\Controller\Administration\TagController as AdminTagController;
+use phpMyFAQ\Controller\Administration\UpdateController as AdminUpdateController;
 use phpMyFAQ\Controller\Administration\UserController as AdminUserController;
 use phpMyFAQ\Controller\Api\CategoryController as ApiCategoryController;
 use phpMyFAQ\Controller\Api\CommentController as ApiCommentController;
@@ -1300,6 +1301,7 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.admin.api'),
         service('phpmyfaq.setup.update'),
         service('phpmyfaq.setup.environment_configurator'),
+        service('phpmyfaq.system'),
     ]);
     $services->set(AdminApiUserController::class, AdminApiUserController::class)->args([
         service('phpmyfaq.user.current_user'),
@@ -1518,6 +1520,9 @@ return static function (ContainerConfigurator $container): void {
     ]);
     $services->set(AdminTagController::class, AdminTagController::class)->args([
         service('phpmyfaq.tags'),
+    ]);
+    $services->set(AdminUpdateController::class, AdminUpdateController::class)->args([
+        service('phpmyfaq.system'),
     ]);
     $services->set(AdminUserController::class, AdminUserController::class)->args([
         service('phpmyfaq.user'),

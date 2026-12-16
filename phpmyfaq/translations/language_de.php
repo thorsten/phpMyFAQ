@@ -2001,6 +2001,7 @@ $PMF_LANG['msgImportRowNoCategoryPermission'] = 'Zeile %d: keine Berechtigung "%
 $PMF_LANG['msgImportRowNoLanguagePermission'] = 'Zeile %d: keine Berechtigung "%s" für Sprache "%s".';
 $PMF_LANG['msgInvalidConfigurationUrl'] = 'Der Wert von "%s" ist keine gültige oder erlaubte URL.';
 $PMF_LANG['msgInvalidVersionNumber'] = 'Die angeforderte Versionsnummer ist ungültig.';
+$PMF_LANG['msgDowngradeNotAllowed'] = 'Version %1$s ist älter als die installierte Version %2$s. Das Online-Update installiert keine älteren Versionen.';
 $PMF_LANG['msgLoading'] = 'Wird geladen';
 $PMF_LANG['msgLoginOrDivider'] = 'oder';
 $PMF_LANG['msgNoQuestionHistory'] = 'Für diese Frage ist kein Verlauf vorhanden.';

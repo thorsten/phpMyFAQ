@@ -19,11 +19,13 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration;
 
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Enums\ReleaseType;
 use phpMyFAQ\Security\Attribute\IsGranted;
 use phpMyFAQ\Session\Token;
+use phpMyFAQ\System;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -31,6 +33,12 @@ use Twig\Error\LoaderError;
 
 final class UpdateController extends AbstractAdministrationController
 {
+    public function __construct(
+        private readonly System $system,
+    ) {
+        parent::__construct();
+    }
+
     /**
      * @throws LoaderError
      * @throws Exception
@@ -40,6 +48,11 @@ final class UpdateController extends AbstractAdministrationController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function index(Request $request): Response
     {
+        // The online update replaces the code every instance of a multisite installation runs from.
+        if (!$this->system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'The online update is only available on the master instance.');
+        }
+
         $isOnNightlies = $this->configuration->get(item: 'upgrade.releaseEnvironment') === ReleaseType::NIGHTLY->value;
 
         return $this->render('@admin/configuration/upgrade.twig', [

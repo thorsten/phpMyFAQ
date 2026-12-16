@@ -23,6 +23,7 @@ use DateTime;
 use DateTimeInterface;
 use phpMyFAQ\Administration\RemoteApiClient;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
@@ -31,6 +32,7 @@ use phpMyFAQ\Session\Token;
 use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\Upgrade;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -53,6 +55,7 @@ final class UpdateController extends AbstractController
         private readonly RemoteApiClient $adminApi,
         private readonly Update $update,
         private readonly EnvironmentConfigurator $configurator,
+        private readonly System $system,
     ) {
         parent::__construct();
     }
@@ -158,6 +161,8 @@ final class UpdateController extends AbstractController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function downloadPackage(Request $request): JsonResponse
     {
+        $this->ensureMasterInstance();
+
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -172,6 +177,17 @@ final class UpdateController extends AbstractController
         if (preg_match(self::VERSION_NUMBER_PATTERN, $versionNumber) !== 1) {
             return $this->json([
                 'error' => Translation::get(key: 'msgInvalidVersionNumber'),
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // A nightly is always the build of the day; the version in the path does not name it.
+        if (!$this->upgrade->isNightly() && version_compare($versionNumber, System::getVersion(), operator: '<')) {
+            return $this->json([
+                'error' => sprintf(
+                    Translation::getString(key: 'msgDowngradeNotAllowed'),
+                    $versionNumber,
+                    System::getVersion(),
+                ),
             ], Response::HTTP_BAD_REQUEST);
         }
 
@@ -200,6 +216,8 @@ final class UpdateController extends AbstractController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function extractPackage(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -231,6 +249,8 @@ final class UpdateController extends AbstractController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function createTemporaryBackup(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -260,6 +280,8 @@ final class UpdateController extends AbstractController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function installPackage(Request $request): Response
     {
+        $this->ensureMasterInstance();
+
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -322,6 +344,8 @@ final class UpdateController extends AbstractController
     #[IsGranted(PermissionType::CONFIGURATION_EDIT)]
     public function cleanUp(Request $request): JsonResponse
     {
+        $this->ensureMasterInstance();
+
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
         }
@@ -329,6 +353,21 @@ final class UpdateController extends AbstractController
         $this->upgrade->cleanUp();
 
         return $this->json(['message' => 'Cleanup successful.'], Response::HTTP_OK);
+    }
+
+    /**
+     * The package steps replace the code in the document root, which every instance of a multisite
+     * installation runs from: a tenant administrator holds every right inside its tenant but must
+     * never choose the release the master and the other tenants run. A tenant brings its own tables
+     * up to date with update-database after the master installed the package.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        if (!$this->system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'The online update is only available on the master instance.');
+        }
     }
 
     /**

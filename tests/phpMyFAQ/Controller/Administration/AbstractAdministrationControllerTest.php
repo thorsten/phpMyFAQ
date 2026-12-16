@@ -25,6 +25,7 @@ use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
 use phpMyFAQ\User\CurrentUser;
@@ -541,6 +542,9 @@ final class AbstractAdministrationControllerTest extends TestCase
                 return '[' . $route . ']';
             });
 
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn(true);
+
         $container = $this->createStub(ContainerInterface::class);
         $container->method('has')->willReturnCallback(static fn(string $id): bool => (
             $id === 'kernel' && $kernel !== null
@@ -553,6 +557,7 @@ final class AbstractAdministrationControllerTest extends TestCase
                 $session,
                 $adminLog,
                 $adminHelper,
+                $system,
                 $ldapActive,
             ): mixed {
                 return match ($id) {
@@ -612,6 +617,7 @@ final class AbstractAdministrationControllerTest extends TestCase
                     'session' => $session,
                     'phpmyfaq.admin.admin-log' => $adminLog,
                     'phpmyfaq.admin.helper' => $adminHelper,
+                    'phpmyfaq.system' => $system,
                     'kernel' => $kernel,
                     default => null,
                 };

@@ -318,6 +318,10 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
 - Multisite: category images are stored in the same per-client directory. A category image a client uploaded before
   the update stays in `content/user/images/` and is still shown, but the client no longer overwrites or deletes it:
   a new upload goes into the directory of the client.
+- Multisite: the online update is only available on the master instance, because it replaces the code all
+  instances share. A client instance no longer shows "Online update" and answers `403` on the package steps; after
+  the master installed a release, a client updates its own database at `/update`.
+- The online update refuses a release that is older than the installed one.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
 ## Modifying templates for phpMyFAQ 4.3

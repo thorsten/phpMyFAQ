@@ -19,6 +19,7 @@ use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\Upgrade;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -108,6 +109,14 @@ final class UpdateControllerTest extends TestCase
         parent::tearDown();
     }
 
+    private function createSystemStub(bool $isMasterInstance = true): System
+    {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
+        return $system;
+    }
+
     private function createController(): UpdateController
     {
         return new UpdateController(
@@ -115,6 +124,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
     }
 
@@ -123,8 +133,9 @@ final class UpdateControllerTest extends TestCase
         RemoteApiClient $adminApi,
         Update $update,
         EnvironmentConfigurator $configurator,
+        ?System $system = null,
     ): UpdateController {
-        return new UpdateController($upgrade, $adminApi, $update, $configurator);
+        return new UpdateController($upgrade, $adminApi, $update, $configurator, $system ?? $this->createSystemStub());
     }
 
     private function createAuthenticatedContainer(): ContainerInterface
@@ -361,6 +372,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -384,6 +396,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -414,6 +427,7 @@ final class UpdateControllerTest extends TestCase
             $adminApi,
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -437,6 +451,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -496,6 +511,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -524,6 +540,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -553,6 +570,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -576,6 +594,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -606,6 +625,7 @@ final class UpdateControllerTest extends TestCase
             $adminApi,
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -636,6 +656,7 @@ final class UpdateControllerTest extends TestCase
             $adminApi,
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -659,6 +680,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -667,7 +689,7 @@ final class UpdateControllerTest extends TestCase
         $csrf = $this->createValidUpdatePackageToken($session);
 
         $response = $controller->downloadPackage(
-            new Request([], [], ['versionNumber' => '4.1.0'], [], [], [], json_encode([
+            new Request([], [], ['versionNumber' => '99.0.0'], [], [], [], json_encode([
                 'csrf' => $csrf,
             ], JSON_THROW_ON_ERROR)),
         );
@@ -692,6 +714,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -700,7 +723,7 @@ final class UpdateControllerTest extends TestCase
         $csrf = $this->createValidUpdatePackageToken($session);
 
         $response = $controller->downloadPackage(
-            new Request([], [], ['versionNumber' => '4.1.0'], [], [], [], json_encode([
+            new Request([], [], ['versionNumber' => '99.0.0'], [], [], [], json_encode([
                 'csrf' => $csrf,
             ], JSON_THROW_ON_ERROR)),
         );
@@ -730,6 +753,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -763,6 +787,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -795,6 +820,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -828,6 +854,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -857,6 +884,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -909,12 +937,14 @@ final class UpdateControllerTest extends TestCase
     private function createAuthorizedController(
         Upgrade $upgrade,
         ?EnvironmentConfigurator $configurator = null,
+        bool $isMasterInstance = true,
     ): array {
         $controller = $this->createControllerWithDependencies(
             $upgrade,
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $configurator ?? $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub($isMasterInstance),
         );
         $container = $this->createAuthenticatedContainer();
         $controller->setContainer($container);
@@ -938,6 +968,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -962,6 +993,7 @@ final class UpdateControllerTest extends TestCase
             $adminApi,
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -985,6 +1017,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $this->createStub(Update::class),
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -1231,6 +1264,7 @@ final class UpdateControllerTest extends TestCase
             $this->createStub(RemoteApiClient::class),
             $update,
             $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(),
         );
         $controller->setContainer($this->createAuthenticatedContainer());
 
@@ -1309,5 +1343,112 @@ final class UpdateControllerTest extends TestCase
         $response = $controller->updateDatabase($request);
 
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function packageStepProvider(): array
+    {
+        return [
+            'download-package' => ['downloadPackage', 'downloadPackage'],
+            'extract-package' => ['extractPackage', 'extractPackage'],
+            'create-temporary-backup' => ['createTemporaryBackup', 'createTemporaryBackup'],
+            'install-package' => ['installPackage', 'installPackage'],
+            'cleanup' => ['cleanUp', 'cleanUp'],
+        ];
+    }
+
+    /**
+     * The package steps write to the document root every instance of a multisite installation runs from.
+     *
+     * @throws \Exception
+     */
+    #[DataProvider('packageStepProvider')]
+    public function testPackageStepIsForbiddenOnATenantInstance(string $action, string $upgradeMethod): void
+    {
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->expects($this->never())->method($upgradeMethod);
+        [$controller, $csrf] = $this->createAuthorizedController($upgrade, isMasterInstance: false);
+
+        $request = $this->createTokenRequest($csrf);
+        $request->attributes->set('versionNumber', '99.0.0');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('The online update is only available on the master instance.');
+        $controller->{$action}($request);
+    }
+
+    /**
+     * A tenant keeps its own tables in step with the code the master installed.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateDatabaseIsAllowedOnATenantInstance(): void
+    {
+        $update = $this->createMock(Update::class);
+        $update->expects($this->once())->method('applyUpdates')->willReturn(true);
+
+        $controller = $this->createControllerWithDependencies(
+            $this->createStub(Upgrade::class),
+            $this->createStub(RemoteApiClient::class),
+            $update,
+            $this->createStub(EnvironmentConfigurator::class),
+            $this->createSystemStub(isMasterInstance: false),
+        );
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+
+        $response = $controller->updateDatabase($this->createTokenRequest($this->createValidUpdatePackageToken(
+            $session,
+        )));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDownloadPackageRefusesAReleaseOlderThanTheInstalledOne(): void
+    {
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->method('isNightly')->willReturn(false);
+        $upgrade->expects($this->never())->method('downloadPackage');
+        [$controller, $csrf] = $this->createAuthorizedController($upgrade);
+
+        $request = $this->createTokenRequest($csrf);
+        $request->attributes->set('versionNumber', '4.0.16');
+        $response = $controller->downloadPackage($request);
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(
+            sprintf(Translation::getString('msgDowngradeNotAllowed'), '4.0.16', System::getVersion()),
+            $payload['error'],
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDownloadPackageAcceptsTheInstalledRelease(): void
+    {
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->method('isNightly')->willReturn(false);
+        $upgrade
+            ->expects($this->once())
+            ->method('downloadPackage')
+            ->with(System::getVersion())
+            ->willReturn('/tmp/phpmyfaq.zip');
+        $upgrade->method('verifyPackage')->willReturn(true);
+        [$controller, $csrf] = $this->createAuthorizedController($upgrade);
+
+        $request = $this->createTokenRequest($csrf);
+        $request->attributes->set('versionNumber', System::getVersion());
+        $response = $controller->downloadPackage($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 }

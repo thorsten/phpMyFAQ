@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -14,6 +15,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -105,7 +107,7 @@ final class UpdateControllerTest extends TestCase
         $this->configuration->set('upgrade.dateLastChecked', '2026-03-08 09:00:00');
         $this->configuration->set('main.currentVersion', '4.2.0-alpha');
 
-        $controller = new UpdateController();
+        $controller = new UpdateController($this->createSystemStub());
         $controller->setContainer($this->createControllerContainer());
 
         $request = Request::create('https://localhost/admin/update');
@@ -119,7 +121,10 @@ final class UpdateControllerTest extends TestCase
         self::assertStringContainsString('4.2.0-alpha', (string) $response->getContent());
     }
 
-    private function createControllerContainer(): ContainerInterface
+    private function createControllerContainer(
+        ?AdminMenuBuilder $adminHelper = null,
+        ?System $system = null,
+    ): ContainerInterface
     {
         $permission = $this->createMock(PermissionInterface::class);
         $permission->method('hasPermission')->willReturn(true);
@@ -138,25 +143,101 @@ final class UpdateControllerTest extends TestCase
 
         $session = new Session(new MockArraySessionStorage());
         $adminLog = $this->createStub(AdminLog::class);
-        $adminHelper = $this->createStub(AdminMenuBuilder::class);
+        if (!$adminHelper instanceof AdminMenuBuilder) {
+            $adminHelper = $this->createStub(AdminMenuBuilder::class);
         $adminHelper->method('canAccessContent')->willReturn(true);
         $adminHelper->method('addMenuEntry')->willReturn('');
         $adminHelper->method('setUser')->willReturnSelf();
+        }
 
         $container = $this->createStub(ContainerInterface::class);
         $container
             ->method('get')
-            ->willReturnCallback(function (string $id) use ($currentUser, $session, $adminLog, $adminHelper) {
+            ->willReturnCallback(function (string $id) use ($currentUser, $session, $adminLog, $adminHelper, $system) {
                 return match ($id) {
                     'phpmyfaq.configuration' => $this->configuration,
                     'phpmyfaq.user.current_user' => $currentUser,
                     'session' => $session,
                     'phpmyfaq.admin.admin-log' => $adminLog,
                     'phpmyfaq.admin.helper' => $adminHelper,
+                    'phpmyfaq.system' => $system,
                     default => null,
                 };
             });
 
         return $container;
+    }
+
+    private function createSystemStub(bool $isMasterInstance = true): System
+    {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
+        return $system;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexIsForbiddenOnATenantInstance(): void
+    {
+        $controller = new UpdateController($this->createSystemStub(isMasterInstance: false));
+        $controller->setContainer($this->createControllerContainer());
+
+        $request = Request::create('https://localhost/admin/update');
+        $request->attributes->set('_route', 'admin.update');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('The online update is only available on the master instance.');
+        $controller->index($request);
+    }
+
+    /**
+     * @return list<string> the pages the menu links to
+     * @throws \Exception
+     */
+    private function menuPages(bool $isMasterInstance): array
+    {
+        $this->configuration->set('upgrade.onlineUpdateEnabled', 'true');
+
+        $pages = [];
+        $adminHelper = $this->createStub(AdminMenuBuilder::class);
+        $adminHelper->method('canAccessContent')->willReturn(true);
+        $adminHelper->method('setUser')->willReturnSelf();
+        $adminHelper
+            ->method('addMenuEntry')
+            ->willReturnCallback(static function (string $restrictions, string $caption, ?string $page) use (
+                &$pages,
+            ): string {
+                $pages[] = (string) $page;
+                return '';
+            });
+
+        // The page itself is open here: only the menu, built from the container, sees the instance.
+        $system = $this->createSystemStub($isMasterInstance);
+        $controller = new UpdateController($this->createSystemStub());
+        $controller->setContainer($this->createControllerContainer($adminHelper, $system));
+
+        $request = Request::create('https://localhost/admin/update');
+        $request->attributes->set('_route', 'admin.update');
+        $controller->index($request);
+
+        return $pages;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testMenuOffersTheOnlineUpdateOnTheMasterInstance(): void
+    {
+        self::assertContains('update', $this->menuPages(isMasterInstance: true));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testMenuHidesTheOnlineUpdateOnATenantInstance(): void
+    {
+        self::assertNotContains('update', $this->menuPages(isMasterInstance: false));
     }
 }

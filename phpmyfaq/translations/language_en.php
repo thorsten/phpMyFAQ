@@ -2144,6 +2144,7 @@ $PMF_LANG['msgPushInvalidEndpoint'] = 'The push subscription endpoint must be a 
 $PMF_LANG['msgApiKeyUnknownScope'] = 'Unknown API key scope: %s';
 $PMF_LANG['msgApiKeyScopeNotHeld'] = 'You do not hold the permission required for the API key scope: %s';
 $PMF_LANG['msgInvalidVersionNumber'] = 'The requested version number is not valid.';
+$PMF_LANG['msgDowngradeNotAllowed'] = 'Version %1$s is older than the installed version %2$s. The online update does not install older releases.';
 $PMF_LANG['msgInvalidConfigurationUrl'] = 'The value of "%s" is not a valid or allowed URL.';
 $PMF_LANG['msgAttachmentTypeNotAllowed'] = 'Files of this type (%s) cannot be uploaded as attachments.';
 $LANG_CONF['upgrade.allowUnverifiedNightly'] = [
