@@ -582,6 +582,87 @@ final class CategoryControllerTest extends TestCase
         self::assertSame('Parent Category', $this->fetchCategoryName(1, 'en'));
     }
 
+    /**
+     * Image::delete() removes the stored file name. A submitted "existing_image" must therefore
+     * never be stored: it only says whether the stored image is kept or reset.
+     */
+    public function testUpdateKeepsTheStoredImageInsteadOfTheSubmittedFileName(): void
+    {
+        $this->insertTestCategory();
+        $this->configuration->getDb()->query("UPDATE faqcategories SET image = 'category-1-en.png' WHERE id = 1");
+
+        $this->updateTestCategoryWithExistingImage('1700000000_master-photo.png');
+
+        self::assertSame('category-1-en.png', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    public function testUpdateDoesNotStoreASubmittedFileNameForACategoryWithoutImage(): void
+    {
+        $this->insertTestCategory();
+
+        $this->updateTestCategoryWithExistingImage('1700000000_master-photo.png');
+
+        self::assertSame('', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    public function testUpdateResetsTheStoredImage(): void
+    {
+        $this->insertTestCategory();
+        $this->configuration->getDb()->query("UPDATE faqcategories SET image = 'category-1-en.png' WHERE id = 1");
+
+        $this->updateTestCategoryWithExistingImage('');
+
+        self::assertSame('', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    private function updateTestCategoryWithExistingImage(string $existingImage): void
+    {
+        $context = $this->createAuthenticatedContext();
+
+        $controller = new CategoryController(
+            new AdminCategory($this->configuration),
+            $this->createStub(Order::class),
+            $this->createStub(CategoryPermission::class),
+            $this->createStub(Image::class),
+            $this->createStub(Seo::class),
+            $this->createStub(UserHelper::class),
+        );
+        $controller->setContainer($context['container']);
+
+        $response = $controller->update(new Request([], [
+            'pmf-csrf-token' => $this->createCsrfToken($context['session'], 'update-category'),
+            'id' => '1',
+            'parent_id' => '0',
+            'catlang' => 'en',
+            'name' => 'Parent Category',
+            'description' => 'Parent Description',
+            'user_id' => '42',
+            'group_id' => '-1',
+            'active' => '1',
+            'show_home' => '1',
+            'existing_image' => $existingImage,
+            'userpermission' => 'all',
+            'grouppermission' => 'all',
+            'serpTitle' => '',
+            'serpDescription' => '',
+        ]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    private function fetchCategoryImage(int $categoryId, string $language): ?string
+    {
+        $database = $this->configuration->getDb();
+        $result = $database->query(sprintf(
+            "SELECT image FROM faqcategories WHERE id = %d AND lang = '%s'",
+            $categoryId,
+            $database->escape($language),
+        ));
+        $row = $database->fetchObject($result);
+
+        return $row === false || $row === null ? null : (string) $row->image;
+    }
+
     private function fetchCategoryName(int $categoryId, string $language): ?string
     {
         $database = $this->configuration->getDb();

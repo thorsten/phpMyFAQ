@@ -4,6 +4,7 @@ namespace phpMyFAQ\Category;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Instance\ImageDirectory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -335,6 +336,83 @@ class ImageTest extends TestCase
 
         $this->assertTrue($result);
         $this->assertFalse(file_exists($testFile));
+    }
+
+    public function testUploadOfAClientInstanceGoesIntoItsOwnDirectory(): void
+    {
+        $client = $this->clientImageDirectory();
+
+        $uploadedFileMock = $this->createMock(UploadedFile::class);
+        $uploadedFileMock->method('isValid')->willReturn(true);
+        $uploadedFileMock->method('getSize')->willReturn(1024);
+        $uploadedFileMock->method('getClientMimeType')->willReturn('image/png');
+        $uploadedFileMock
+            ->expects($this->once())
+            ->method('move')
+            ->with($client->path, 'category-1-en.png')
+            ->willReturnSelf();
+
+        $this->configurationMock->method('get')->willReturn(2048);
+
+        $image = new Image($this->configurationMock, $client);
+        $image->setUploadedFile($uploadedFileMock);
+        $image->setFileName('category-1-en.png');
+
+        try {
+            $this->assertTrue($image->upload());
+            $this->assertDirectoryExists($client->path);
+        } finally {
+            $this->removeClientImageDirectory($client);
+        }
+    }
+
+    /**
+     * Category ids restart at 1 in every instance and all instances share one content
+     * directory: a client instance must not be able to delete the files of the master.
+     */
+    public function testDeleteOfAClientInstanceLeavesTheFilesOfTheSharedDirectoryAlone(): void
+    {
+        $client = $this->clientImageDirectory();
+        mkdir($client->path, 0o755, recursive: true);
+
+        $masterFile = $client->rootPath . '/category-test-master.png';
+        $clientFile = $client->path . '/category-test-master.png';
+        file_put_contents($masterFile, 'master');
+        file_put_contents($clientFile, 'client');
+
+        $image = new Image($this->configurationMock, $client);
+        $image->setFileName('category-test-master.png');
+
+        try {
+            $this->assertTrue($image->delete());
+            $this->assertFileDoesNotExist($clientFile);
+            $this->assertFileExists($masterFile);
+
+            // Nothing is left in the directory of the client: the file of the master stays.
+            $this->assertTrue($image->delete());
+            $this->assertFileExists($masterFile);
+        } finally {
+            unlink($masterFile);
+            $this->removeClientImageDirectory($client);
+        }
+    }
+
+    private function clientImageDirectory(): ImageDirectory
+    {
+        return new ImageDirectory(PMF_CONTENT_DIR, '/srv/www/phpmyfaq/multisite/category-test-' . uniqid() . '.faq.test');
+    }
+
+    private function removeClientImageDirectory(ImageDirectory $client): void
+    {
+        if (is_dir($client->path)) {
+            rmdir($client->path);
+        }
+
+        // Other tests may use the directory of the clients at the same time: only remove it when empty.
+        $clientsDirectory = dirname($client->path);
+        if (is_dir($clientsDirectory) && count((array) scandir($clientsDirectory)) === 2) {
+            @rmdir($clientsDirectory);
+        }
     }
 
     public function testDeleteNonExistingFile(): void

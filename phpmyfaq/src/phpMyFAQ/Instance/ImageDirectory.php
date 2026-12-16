@@ -68,6 +68,21 @@ final readonly class ImageDirectory
         $this->urlPath = self::URL_PATH . self::CLIENTS_DIRECTORY . '/' . $namespace . '/';
     }
 
+    /**
+     * Returns the path of an image of this instance relative to the base URL.
+     *
+     * Images a client instance stored before it got its own directory are still in the shared
+     * directory, so a file missing in the directory of the client is served from there.
+     */
+    public function urlPathOf(string $fileName): string
+    {
+        if ($this->path === $this->rootPath || is_file($this->path . '/' . $fileName)) {
+            return $this->urlPath . $fileName;
+        }
+
+        return self::URL_PATH . $fileName;
+    }
+
     public static function ofCurrentInstance(): self
     {
         return new self(

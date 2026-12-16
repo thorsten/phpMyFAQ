@@ -634,20 +634,22 @@ final class CategoryController extends AbstractAdministrationController
         // CATEGORY_EDIT right is restricted to one language could edit any other translation.
         $this->userHasPermissionForCategoriesInLanguage(PermissionType::CATEGORY_EDIT, [$categoryId], $categoryLang);
 
-        $existingImage = Filter::filterVar(
-            $request->request->get(key: 'existing_image'),
-            FILTER_SANITIZE_SPECIAL_CHARS,
-        );
-
         $uploadedFile = $request->files->get(key: 'image') ?? [];
         if ($uploadedFile instanceof UploadedFile) {
             $this->categoryImage->setUploadedFile($uploadedFile);
         }
 
-        // Strip any path components: the category image is always a bare file
-        // name inside the upload directory. This prevents traversal sequences
-        // (e.g. "../") from being stored and later passed to Image::delete().
-        $existingImage = is_null($existingImage) ? '' : basename($existingImage);
+        // The request only says whether the stored image is kept ("existing_image" is filled) or
+        // reset (it is empty). Its value is never stored: Image::delete() removes the stored file
+        // name, so a submitted name could point at any other file of the image directory.
+        $existingImage = '';
+        if ('' !== trim((string) $request->request->get(key: 'existing_image', default: ''))) {
+            $existingImage = (string) new Category($this->configuration, [], withPermission: false)
+                ->setLanguage($categoryLang)
+                ->getCategoryData($categoryId)
+                ->getImage();
+        }
+
         $hasUploadedImage = $uploadedFile instanceof UploadedFile;
         $image = $hasUploadedImage ? $this->categoryImage->getFileName($categoryId, $categoryLang) : $existingImage;
 

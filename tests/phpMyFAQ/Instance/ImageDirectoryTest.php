@@ -54,6 +54,43 @@ final class ImageDirectoryTest extends TestCase
         self::assertSame($client->rootPath, new ImageDirectory(self::CONTENT_DIR)->rootPath);
     }
 
+    public function testMasterInstanceServesItsImagesFromTheSharedDirectory(): void
+    {
+        self::assertSame(
+            'content/user/images/category-1-en.png',
+            new ImageDirectory(self::CONTENT_DIR)->urlPathOf('category-1-en.png'),
+        );
+    }
+
+    public function testClientInstanceServesAnImageFromItsOwnDirectory(): void
+    {
+        $contentDir = sys_get_temp_dir() . '/pmf-image-directory-' . uniqid();
+        $client = new ImageDirectory($contentDir, '/srv/www/phpmyfaq/multisite/a.faq.test');
+        mkdir($client->path, 0o755, recursive: true);
+        file_put_contents($client->path . '/category-1-en.png', 'image');
+
+        try {
+            self::assertSame(
+                'content/user/images/multisite/a.faq.test/category-1-en.png',
+                $client->urlPathOf('category-1-en.png'),
+            );
+        } finally {
+            unlink($client->path . '/category-1-en.png');
+            rmdir($client->path);
+            rmdir($client->rootPath . '/multisite');
+            rmdir($client->rootPath);
+            rmdir($contentDir . '/user');
+            rmdir($contentDir);
+        }
+    }
+
+    public function testClientInstanceServesAnImageStoredBeforeTheUpdateFromTheSharedDirectory(): void
+    {
+        $client = new ImageDirectory(self::CONTENT_DIR, '/srv/www/phpmyfaq/multisite/a.faq.test');
+
+        self::assertSame('content/user/images/category-1-en.png', $client->urlPathOf('category-1-en.png'));
+    }
+
     public function testOfCurrentInstanceResolvesBelowTheContentDirectory(): void
     {
         self::assertSame(PMF_CONTENT_DIR . '/user/images', ImageDirectory::ofCurrentInstance()->rootPath);
