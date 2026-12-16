@@ -23,6 +23,7 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Category\Language\CategoryLanguageService;
 use phpMyFAQ\Category\Relation;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Language\LanguageCodes;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
@@ -122,6 +123,7 @@ class CategoryHelper extends AbstractHelper
         array $categoryNumbers = [],
     ): array {
         $nodes = [];
+        $imageDirectory = ImageDirectory::ofCurrentInstance();
 
         foreach ($categoryTree as $categoryId => $node) {
             if ((int) $node['parent_id'] !== $parentId) {
@@ -134,7 +136,7 @@ class CategoryHelper extends AbstractHelper
             $description = trim((string) ($node['description'] ?? ''));
             $imageFile = trim((string) ($node['image'] ?? ''));
             $image = $imageFile !== ''
-                ? sprintf('%scontent/user/images/%s', $this->configuration->getDefaultUrl(), $imageFile)
+                ? $this->configuration->getDefaultUrl() . $imageDirectory->urlPathOf($imageFile)
                 : null;
 
             $nodes[] = [

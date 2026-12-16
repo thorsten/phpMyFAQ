@@ -315,6 +315,9 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
   current instance. Files that clients uploaded before the update stay in `content/user/images/` and keep working in
   existing content, but only the master instance lists them. Move them into the directory of their client and adjust
   the image URLs if a client has to manage them again.
+- Multisite: category images are stored in the same per-client directory. A category image a client uploaded before
+  the update stays in `content/user/images/` and is still shown, but the client no longer overwrites or deletes it:
+  a new upload goes into the directory of the client.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
 ## Modifying templates for phpMyFAQ 4.3

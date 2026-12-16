@@ -22,6 +22,7 @@ namespace phpMyFAQ\Category;
 use phpMyFAQ\Category\Permission\CategoryPermissionService;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 
@@ -123,6 +124,8 @@ class Startpage
 
         $result = $this->configuration->getDb()->query($query);
 
+        $imageDirectory = ImageDirectory::ofCurrentInstance();
+
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($result);
             if ($row === false || $row === null || $row === []) {
@@ -132,7 +135,7 @@ class Startpage
             // Names are stored entity-encoded, the Twig template escapes them on output
             $name = html_entity_decode((string) $row['name'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
             $link = sprintf('./category/%d/%s.html', (int) $row['id'], TitleSlugifier::slug($name));
-            $image = '' === $row['image'] ? '' : 'content/user/images/' . (string) $row['image'];
+            $image = '' === $row['image'] ? '' : $imageDirectory->urlPathOf((string) $row['image']);
 
             $category = [
                 'id' => (int) $row['id'],

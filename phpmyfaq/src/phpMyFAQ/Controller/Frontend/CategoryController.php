@@ -25,6 +25,7 @@ use phpMyFAQ\Entity\CategoryEntity;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\CategoryHelper;
+use phpMyFAQ\Instance\ImageDirectory;
 use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
@@ -338,6 +339,6 @@ class CategoryController extends AbstractFrontController
             return null;
         }
 
-        return $this->configuration->getDefaultUrl() . 'content/user/images/' . $image;
+        return $this->configuration->getDefaultUrl() . ImageDirectory::ofCurrentInstance()->urlPathOf($image);
     }
 }

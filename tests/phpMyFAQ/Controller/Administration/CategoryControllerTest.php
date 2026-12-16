@@ -633,6 +633,98 @@ final class CategoryControllerTest extends TestCase
     }
 
     /**
+     * All instances share one content directory and deleting a category unlinks its stored
+     * image: a file name from the request must never become the stored image.
+     *
+     * @throws \Exception
+     */
+    public function testUpdateIgnoresTheImageFileNameOfTheRequest(): void
+    {
+        $this->insertTestCategory();
+        $this->configuration->getDb()->query("UPDATE faqcategories SET image = 'category-1-en.png' WHERE id = 1");
+
+        $response = $this->updateTestCategoryWithExistingImage('1700000000_master-photo.png');
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame('category-1-en.png', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateDoesNotGiveACategoryWithoutImageTheFileNameOfTheRequest(): void
+    {
+        $this->insertTestCategory();
+
+        $this->updateTestCategoryWithExistingImage('1700000000_master-photo.png');
+
+        self::assertSame('', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUpdateResetsTheImageWhenTheRequestClearsIt(): void
+    {
+        $this->insertTestCategory();
+        $this->configuration->getDb()->query("UPDATE faqcategories SET image = 'category-1-en.png' WHERE id = 1");
+
+        $this->updateTestCategoryWithExistingImage('');
+
+        self::assertSame('', $this->fetchCategoryImage(1, 'en'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function updateTestCategoryWithExistingImage(string $existingImage): Response
+    {
+        $context = $this->createAuthenticatedContext();
+
+        $controller = new CategoryController(
+            new AdminCategory($this->configuration),
+            $this->createStub(Order::class),
+            $this->createStub(CategoryPermission::class),
+            $this->createStub(Image::class),
+            $this->createStub(Seo::class),
+            $this->createStub(UserHelper::class),
+        );
+        $controller->setContainer($context['container']);
+
+        return $controller->update(new Request([], [
+            'pmf-csrf-token' => $this->createCsrfToken($context['session'], 'update-category'),
+            'id' => '1',
+            'parent_id' => '0',
+            'catlang' => 'en',
+            'name' => 'Parent Category',
+            'description' => 'Parent Description',
+            'user_id' => '42',
+            'group_id' => '-1',
+            'active' => '1',
+            'show_home' => '1',
+            'existing_image' => $existingImage,
+            'userpermission' => 'all',
+            'grouppermission' => 'all',
+            'serpTitle' => '',
+            'serpDescription' => '',
+        ]));
+    }
+
+    private function fetchCategoryImage(int $categoryId, string $language): ?string
+    {
+        $result = $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                "SELECT image FROM faqcategories WHERE id = %d AND lang = '%s'",
+                $categoryId,
+                $this->configuration->getDb()->escape($language),
+            ));
+        $row = $this->configuration->getDb()->fetchArray($result);
+
+        return is_array($row) ? (string) $row['image'] : null;
+    }
+
+    /**
      * A CATEGORY_EDIT right restricted to one language must not let its holder edit the
      * translation of another language: the update targets the faqcategories row selected by
      * id *and* lang, so the submitted "catlang" decides which translation is written.

@@ -21,6 +21,7 @@ namespace phpMyFAQ\Category;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Instance\ImageDirectory;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -30,8 +31,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class Image
 {
-    private const string UPLOAD_DIR = PMF_CONTENT_DIR . '/user/images/';
-
     private bool $isUpload = false;
 
     private UploadedFile $uploadedFile;
@@ -39,13 +38,24 @@ class Image
     private string $fileName = '';
 
     /**
+     * Directory of the current instance, with a trailing slash. The file name of a category
+     * image ("category-<id>-<language>") is only unique within one instance, so a directory
+     * shared by all instances of a multisite installation would let one instance overwrite
+     * and delete the images of the others.
+     */
+    private readonly string $uploadDirectory;
+
+    /**
      * Constructor.
      *
-     * @param Configuration $configuration Configuration object
+     * @param Configuration       $configuration  Configuration object
+     * @param ImageDirectory|null $imageDirectory Image directory, the one of the current instance by default
      */
     public function __construct(
         private readonly Configuration $configuration,
+        ?ImageDirectory $imageDirectory = null,
     ) {
+        $this->uploadDirectory = ($imageDirectory ?? ImageDirectory::ofCurrentInstance())->path . '/';
     }
 
     /**
@@ -136,13 +146,17 @@ class Image
             // Ensure destination directory exists
             /* @mago-expect lint:no-error-control-operator - mkdir may race a concurrent request; the re-check handles it */
             if (
-                !is_dir(self::UPLOAD_DIR)
-                && (!@mkdir(self::UPLOAD_DIR, permissions: 0o775, recursive: true) && !is_dir(self::UPLOAD_DIR))
+                !is_dir($this->uploadDirectory)
+                && (
+                    !@mkdir($this->uploadDirectory, permissions: 0o775, recursive: true)
+                    && !is_dir($this->uploadDirectory)
+                )
             ) {
-                throw new Exception('Upload directory does not exist and could not be created: ' . self::UPLOAD_DIR);
+                throw new Exception('Upload directory does not exist and could not be created: '
+                . $this->uploadDirectory);
             }
 
-            $this->uploadedFile->move(self::UPLOAD_DIR, $this->fileName);
+            $this->uploadedFile->move(rtrim($this->uploadDirectory, characters: '/'), $this->fileName);
 
             // move() has consumed the PHP upload temp file. phpMyFAQ rebuilds
             // the request from globals in many places via
@@ -163,9 +177,10 @@ class Image
      * Deletes the current file, returns true if no file is available.
      *
      * The stored file name is treated as untrusted: only a plain file name
-     * located directly inside the upload directory may be removed. Any value
-     * containing path separators or traversal sequences (e.g. "../") is
-     * rejected to prevent deleting arbitrary files outside UPLOAD_DIR.
+     * located directly inside the upload directory of the current instance
+     * may be removed. Any value containing path separators or traversal
+     * sequences (e.g. "../") is rejected to prevent deleting arbitrary files
+     * outside that directory.
      */
     public function delete(): bool
     {
@@ -178,8 +193,8 @@ class Image
             return false;
         }
 
-        if (is_file(self::UPLOAD_DIR . $this->fileName)) {
-            return unlink(self::UPLOAD_DIR . $this->fileName);
+        if (is_file($this->uploadDirectory . $this->fileName)) {
+            return unlink($this->uploadDirectory . $this->fileName);
         }
 
         return true;

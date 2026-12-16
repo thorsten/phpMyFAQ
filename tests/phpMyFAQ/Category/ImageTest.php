@@ -4,6 +4,7 @@ namespace phpMyFAQ\Category;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Instance\ImageDirectory;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -380,5 +381,93 @@ class ImageTest extends TestCase
         $this->image->setFileName('subdir/category-test.jpg');
 
         $this->assertFalse($this->image->delete());
+    }
+
+    public function testClientInstanceUploadsIntoItsOwnDirectory(): void
+    {
+        $contentDir = $this->createContentDirectory();
+
+        $uploadedFileMock = $this->createMock(UploadedFile::class);
+        $uploadedFileMock->method('isValid')->willReturn(true);
+        $uploadedFileMock->method('getSize')->willReturn(1024);
+        $uploadedFileMock->method('getClientMimeType')->willReturn('image/png');
+        $uploadedFileMock
+            ->expects($this->once())
+            ->method('move')
+            ->with($contentDir . '/user/images/multisite/a.faq.test', 'category-1-en.png')
+            ->willReturnSelf();
+
+        $this->configurationMock->method('get')->willReturn(2048);
+
+        $image = new Image($this->configurationMock, new ImageDirectory($contentDir, '/srv/multisite/a.faq.test'));
+        $image->setUploadedFile($uploadedFileMock);
+        $image->setFileName('category-1-en.png');
+
+        try {
+            $this->assertTrue($image->upload());
+            $this->assertDirectoryExists($contentDir . '/user/images/multisite/a.faq.test');
+        } finally {
+            $this->removeDirectory($contentDir);
+        }
+    }
+
+    /**
+     * Category ids restart at 1 in every instance, and all instances share one content
+     * directory: a client must not reach the master's file of the same name.
+     */
+    public function testClientInstanceDoesNotDeleteAFileOfTheSharedDirectory(): void
+    {
+        $contentDir = $this->createContentDirectory();
+        $masterFile = $contentDir . '/user/images/category-1-en.png';
+        file_put_contents($masterFile, 'master');
+
+        $image = new Image($this->configurationMock, new ImageDirectory($contentDir, '/srv/multisite/a.faq.test'));
+        $image->setFileName('category-1-en.png');
+
+        try {
+            $this->assertTrue($image->delete());
+            $this->assertFileExists($masterFile);
+        } finally {
+            $this->removeDirectory($contentDir);
+        }
+    }
+
+    public function testClientInstanceDeletesItsOwnImage(): void
+    {
+        $contentDir = $this->createContentDirectory();
+        $clientDirectory = $contentDir . '/user/images/multisite/a.faq.test';
+        mkdir($clientDirectory, 0o755, true);
+        file_put_contents($clientDirectory . '/category-1-en.png', 'client');
+
+        $image = new Image($this->configurationMock, new ImageDirectory($contentDir, '/srv/multisite/a.faq.test'));
+        $image->setFileName('category-1-en.png');
+
+        try {
+            $this->assertTrue($image->delete());
+            $this->assertFileDoesNotExist($clientDirectory . '/category-1-en.png');
+        } finally {
+            $this->removeDirectory($contentDir);
+        }
+    }
+
+    private function createContentDirectory(): string
+    {
+        $contentDir = sys_get_temp_dir() . '/pmf-category-image-' . uniqid();
+        mkdir($contentDir . '/user/images', 0o755, true);
+
+        return $contentDir;
+    }
+
+    private function removeDirectory(string $directory): void
+    {
+        $entries = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($entries as $entry) {
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+
+        rmdir($directory);
     }
 }

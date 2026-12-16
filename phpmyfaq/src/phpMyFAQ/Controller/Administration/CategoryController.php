@@ -635,22 +635,21 @@ final class CategoryController extends AbstractAdministrationController
         // CATEGORY_EDIT right is restricted to one language could edit any other translation.
         $this->denyUnlessGranted(CategoryAction::Edit, Placement::in([$categoryId], $categoryLang));
 
-        $existingImage = Filter::filterVar(
-            $request->request->get(key: 'existing_image'),
-            FILTER_SANITIZE_SPECIAL_CHARS,
-        );
-
         $uploadedFile = $request->files->get(key: 'image') ?? [];
         if ($uploadedFile instanceof UploadedFile) {
             $this->categoryImage->setUploadedFile($uploadedFile);
         }
 
-        // Strip any path components: the category image is always a bare file
-        // name inside the upload directory. This prevents traversal sequences
-        // (e.g. "../") from being stored and later passed to Image::delete().
-        $existingImage = is_null($existingImage) ? '' : basename($existingImage);
+        // The request only says whether the image is kept ("existing_image" is filled) or reset
+        // (it is empty). Its value is never stored: deleting the category unlinks the stored
+        // file name, so a client-supplied one would let the user delete a file they do not own.
+        $keepsImage = '' !== trim((string) $request->request->get(key: 'existing_image'));
         $hasUploadedImage = $uploadedFile instanceof UploadedFile;
-        $image = $hasUploadedImage ? $this->categoryImage->getFileName($categoryId, $categoryLang) : $existingImage;
+        $image = match (true) {
+            $hasUploadedImage => $this->categoryImage->getFileName($categoryId, $categoryLang),
+            $keepsImage => $this->storedImage($categoryId, $categoryLang),
+            default => '',
+        };
 
         $categoryEntity = new CategoryEntity();
         $categoryEntity
@@ -851,6 +850,17 @@ final class CategoryController extends AbstractAdministrationController
             ...$this->getBaseTemplateVars(),
             ...$templateVars,
         ]);
+    }
+
+    /**
+     * The image file name stored for one translation of a category, empty when there is none.
+     */
+    private function storedImage(int $categoryId, string $language): string
+    {
+        $category = new Category($this->configuration, [], withPermission: false);
+        $category->setLanguage($language);
+
+        return (string) $category->getCategoryData($categoryId)->getImage();
     }
 
     /**
