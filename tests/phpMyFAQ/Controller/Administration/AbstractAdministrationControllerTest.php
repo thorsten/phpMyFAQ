@@ -16,6 +16,7 @@ use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Plugin\PluginManager;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TwigWrapper;
 use phpMyFAQ\User\CurrentUser;
@@ -172,6 +173,22 @@ final class AbstractAdministrationControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testHeaderOmitsTheOnlineUpdateEntryOnATenantInstance(): void
+    {
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(configurationValues: [
+            'upgrade.onlineUpdateEnabled' => true,
+        ], isMasterInstance: false));
+
+        $header = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.group']));
+
+        self::assertStringNotContainsString('[update]', $header['secondLevelEntries']['config']);
+        self::assertStringContainsString('[plugins]', $header['secondLevelEntries']['config']);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testHeaderForcesTheConfiguredLayoutMode(): void
     {
         $controller = new AbstractAdministrationControllerTestStub();
@@ -323,7 +340,10 @@ final class AbstractAdministrationControllerTest extends TestCase
         ?AdminLog $adminLog = null,
         array $configurationValues = [],
         bool $ldapActive = false,
+        bool $isMasterInstance = true,
     ): ContainerInterface {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
         $this->overrideConfigurationValues($configurationValues);
 
         $pluginManager = $this->createStub(PluginManager::class);
@@ -368,8 +388,10 @@ final class AbstractAdministrationControllerTest extends TestCase
                 $adminLog,
                 $adminHelper,
                 $ldapActive,
+                $system,
             ): mixed {
                 return match ($id) {
+                    'phpmyfaq.system' => $system,
                     'phpmyfaq.configuration' => new class($this->configuration, $ldapActive) extends Configuration {
                         public function __construct(
                             private readonly Configuration $inner,

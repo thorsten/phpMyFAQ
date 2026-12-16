@@ -18,6 +18,7 @@ use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\Upgrade;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -42,6 +43,7 @@ final class UpdateControllerTest extends TestCase
     private Sqlite3 $dbHandle;
     private string $databasePath;
     private ?Configuration $previousConfiguration = null;
+    private bool $isMasterInstance = true;
 
     /**
      * @throws Exception
@@ -104,6 +106,14 @@ final class UpdateControllerTest extends TestCase
         parent::tearDown();
     }
 
+    private function createSystemStub(): System
+    {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($this->isMasterInstance);
+
+        return $system;
+    }
+
     private function createController(): UpdateController
     {
         return new UpdateController(
@@ -150,6 +160,7 @@ final class UpdateControllerTest extends TestCase
                     'phpmyfaq.configuration' => $this->configuration,
                     'phpmyfaq.user.current_user' => $currentUser,
                     'session' => $session,
+                    'phpmyfaq.system' => $this->createSystemStub(),
                     default => null,
                 };
             });
@@ -177,6 +188,7 @@ final class UpdateControllerTest extends TestCase
                     'phpmyfaq.configuration' => $this->configuration,
                     'phpmyfaq.user.current_user' => $currentUser,
                     'session' => $session,
+                    'phpmyfaq.system' => $this->createSystemStub(),
                     default => null,
                 };
             });
@@ -596,7 +608,7 @@ final class UpdateControllerTest extends TestCase
         $csrf = $this->createValidUpdatePackageToken($session);
 
         $response = $controller->downloadPackage(
-            new Request([], [], ['versionNumber' => '4.1.0'], [], [], [], json_encode([
+            new Request([], [], ['versionNumber' => System::getVersion()], [], [], [], json_encode([
                 'csrf' => $csrf,
             ], JSON_THROW_ON_ERROR)),
         );
@@ -629,7 +641,7 @@ final class UpdateControllerTest extends TestCase
         $csrf = $this->createValidUpdatePackageToken($session);
 
         $response = $controller->downloadPackage(
-            new Request([], [], ['versionNumber' => '4.1.0'], [], [], [], json_encode([
+            new Request([], [], ['versionNumber' => System::getVersion()], [], [], [], json_encode([
                 'csrf' => $csrf,
             ], JSON_THROW_ON_ERROR)),
         );
@@ -1238,5 +1250,95 @@ final class UpdateControllerTest extends TestCase
         $response = $controller->updateDatabase($request);
 
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
+    /**
+     * Every instance of a multisite installation runs from the same document root, so the online
+     * updater replaces the code of the master and of all other tenants.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function updaterEndpointProvider(): iterable
+    {
+        yield 'health-check' => ['healthCheck'];
+        yield 'versions' => ['versions'];
+        yield 'update-check' => ['updateCheck'];
+        yield 'download-package' => ['downloadPackage'];
+        yield 'extract-package' => ['extractPackage'];
+        yield 'create-temporary-backup' => ['createTemporaryBackup'];
+        yield 'install-package' => ['installPackage'];
+        yield 'update-database' => ['updateDatabase'];
+        yield 'cleanup' => ['cleanUp'];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('updaterEndpointProvider')]
+    public function testUpdaterEndpointIsForbiddenOnATenantInstance(string $action): void
+    {
+        $this->isMasterInstance = false;
+
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->expects(self::never())->method('downloadPackage');
+        $upgrade->expects(self::never())->method('extractPackage');
+        $upgrade->expects(self::never())->method('createTemporaryBackup');
+        $upgrade->expects(self::never())->method('installPackage');
+        $upgrade->expects(self::never())->method('cleanUp');
+        $update = $this->createMock(Update::class);
+        $update->expects(self::never())->method('applyUpdates');
+
+        $controller = $this->createControllerWithDependencies(
+            $upgrade,
+            $this->createStub(RemoteApiClient::class),
+            $update,
+            $this->createStub(EnvironmentConfigurator::class),
+        );
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $csrf = $this->createValidUpdatePackageToken($session);
+
+        $request = new Request([], [], ['versionNumber' => System::getVersion()], [], [], [], json_encode([
+            'csrf' => $csrf,
+        ], JSON_THROW_ON_ERROR));
+
+        $this->expectException(ForbiddenException::class);
+        $controller->{$action}($request);
+    }
+
+    /**
+     * An old release still passes the checksum verification, so the updater itself must refuse it.
+     *
+     * @throws \Exception
+     */
+    public function testDownloadPackageRejectsVersionsOlderThanTheInstalledOne(): void
+    {
+        $upgrade = $this->createMock(Upgrade::class);
+        $upgrade->method('isNightly')->willReturn(false);
+        $upgrade->expects(self::never())->method('downloadPackage');
+
+        $controller = $this->createControllerWithDependencies(
+            $upgrade,
+            $this->createStub(RemoteApiClient::class),
+            $this->createStub(Update::class),
+            $this->createStub(EnvironmentConfigurator::class),
+        );
+        $container = $this->createAuthenticatedContainer();
+        $controller->setContainer($container);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $csrf = $this->createValidUpdatePackageToken($session);
+
+        $response = $controller->downloadPackage(
+            new Request([], [], ['versionNumber' => '4.0.16'], [], [], [], json_encode([
+                'csrf' => $csrf,
+            ], JSON_THROW_ON_ERROR)),
+        );
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(Translation::get('msgInstalledNewerThanAvailable'), $payload['error']);
     }
 }

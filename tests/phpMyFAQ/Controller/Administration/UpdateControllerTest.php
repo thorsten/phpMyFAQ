@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -14,6 +15,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -119,8 +121,28 @@ final class UpdateControllerTest extends TestCase
         self::assertStringContainsString('4.2.0-alpha', (string) $response->getContent());
     }
 
-    private function createControllerContainer(): ContainerInterface
+    /**
+     * The update page hands out the CSRF token of the updater, which replaces the code of every instance.
+     *
+     * @throws \Exception
+     */
+    public function testIndexIsForbiddenOnATenantInstance(): void
     {
+        $controller = new UpdateController();
+        $controller->setContainer($this->createControllerContainer(isMasterInstance: false));
+
+        $request = Request::create('https://localhost/admin/update');
+        $request->attributes->set('_route', 'admin.update');
+
+        $this->expectException(ForbiddenException::class);
+        $controller->index($request);
+    }
+
+    private function createControllerContainer(bool $isMasterInstance = true): ContainerInterface
+    {
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
         $permission = $this->createMock(PermissionInterface::class);
         $permission->method('hasPermission')->willReturn(true);
 
@@ -146,13 +168,14 @@ final class UpdateControllerTest extends TestCase
         $container = $this->createStub(ContainerInterface::class);
         $container
             ->method('get')
-            ->willReturnCallback(function (string $id) use ($currentUser, $session, $adminLog, $adminHelper) {
+            ->willReturnCallback(function (string $id) use ($currentUser, $session, $adminLog, $adminHelper, $system) {
                 return match ($id) {
                     'phpmyfaq.configuration' => $this->configuration,
                     'phpmyfaq.user.current_user' => $currentUser,
                     'session' => $session,
                     'phpmyfaq.admin.admin-log' => $adminLog,
                     'phpmyfaq.admin.helper' => $adminHelper,
+                    'phpmyfaq.system' => $system,
                     default => null,
                 };
             });

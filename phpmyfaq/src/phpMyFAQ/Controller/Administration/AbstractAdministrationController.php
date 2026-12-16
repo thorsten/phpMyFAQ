@@ -282,7 +282,10 @@ abstract class AbstractAdministrationController extends AbstractController
             'ad_menu_stopwordsconfig',
             'stopwords',
         );
-        if ($this->configuration->get(item: 'upgrade.onlineUpdateEnabled')) {
+        // The online update replaces the code shared by all instances, so only the master instance offers it
+        $system = $this->container->get(id: 'phpmyfaq.system');
+        $isMasterInstance = $system instanceof System && $system->isMasterInstance();
+        if ($isMasterInstance && $this->configuration->get(item: 'upgrade.onlineUpdateEnabled')) {
             $secLevelEntries['config'] .= $adminHelper->addMenuEntry(
                 PermissionType::CONFIGURATION_EDIT->value,
                 'msgAdminHeaderUpdate',

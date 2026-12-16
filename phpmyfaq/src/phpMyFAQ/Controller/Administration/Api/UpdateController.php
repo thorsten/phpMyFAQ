@@ -23,6 +23,7 @@ use DateTime;
 use DateTimeInterface;
 use phpMyFAQ\Administration\RemoteApiClient;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
@@ -30,6 +31,7 @@ use phpMyFAQ\Session\Token;
 use phpMyFAQ\Setup\EnvironmentConfigurator;
 use phpMyFAQ\Setup\Update;
 use phpMyFAQ\Setup\Upgrade;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -63,6 +65,7 @@ final class UpdateController extends AbstractController
     public function healthCheck(): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         $dateTime = new DateTime();
         $dateLastChecked = $dateTime->format(DateTimeInterface::ATOM);
@@ -92,6 +95,7 @@ final class UpdateController extends AbstractController
     public function versions(): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         try {
             $versions = HttpClient::create(['timeout' => 30])->request('GET', 'https://api.phpmyfaq.de/versions');
@@ -110,6 +114,7 @@ final class UpdateController extends AbstractController
     public function updateCheck(): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         $dateTime = new DateTime();
         $dateLastChecked = $dateTime->format(DateTimeInterface::ATOM);
@@ -160,6 +165,7 @@ final class UpdateController extends AbstractController
     public function downloadPackage(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -175,6 +181,13 @@ final class UpdateController extends AbstractController
         if (preg_match(self::VERSION_NUMBER_PATTERN, $versionNumber) !== 1) {
             return $this->json([
                 'error' => Translation::get(key: 'msgInvalidVersionNumber'),
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // An old release still passes the checksum verification, but brings back its published vulnerabilities
+        if (!$this->upgrade->isNightly() && version_compare($versionNumber, System::getVersion(), operator: '<')) {
+            return $this->json([
+                'error' => Translation::get(key: 'msgInstalledNewerThanAvailable'),
             ], Response::HTTP_BAD_REQUEST);
         }
 
@@ -203,6 +216,7 @@ final class UpdateController extends AbstractController
     public function extractPackage(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -235,6 +249,7 @@ final class UpdateController extends AbstractController
     public function createTemporaryBackup(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -265,6 +280,7 @@ final class UpdateController extends AbstractController
     public function installPackage(Request $request): Response
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -296,6 +312,7 @@ final class UpdateController extends AbstractController
     public function updateDatabase(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request) && !$this->isLegacyUpdateDatabaseRequest($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -326,6 +343,7 @@ final class UpdateController extends AbstractController
     public function cleanUp(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::CONFIGURATION_EDIT);
+        $this->ensureMasterInstance();
 
         if (!$this->isValidUpdatePackageToken($request)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
@@ -334,6 +352,20 @@ final class UpdateController extends AbstractController
         $this->upgrade->cleanUp();
 
         return $this->json(['message' => 'Cleanup successful.'], Response::HTTP_OK);
+    }
+
+    /**
+     * Every instance of a multisite installation runs from the same document root. The online updater
+     * replaces that code, so a tenant administrator must never run it: only the master instance updates.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        $system = $this->container->get(id: 'phpmyfaq.system');
+        if (!$system instanceof System || !$system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'The online update is only available on the master instance.');
+        }
     }
 
     /**
