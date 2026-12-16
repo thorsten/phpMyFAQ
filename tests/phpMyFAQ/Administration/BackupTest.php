@@ -753,4 +753,22 @@ class BackupTest extends TestCase
             unlink($zipFile);
         }
     }
+
+    /**
+     * The content folder is shared by all multisite instances, a client instance must not be able to
+     * archive the master configuration and the files of the other instances.
+     */
+    public function testCreateContentFolderBackupIsRefusedOnClientInstance(): void
+    {
+        $filesBefore = glob(sys_get_temp_dir() . '/pmf_content_backup_*') ?: [];
+
+        try {
+            $this->backup->createContentFolderBackup(PMF_ROOT_DIR . '/multisite/client.example.org');
+            $this->fail('The content backup must be refused on a client instance.');
+        } catch (\Exception $exception) {
+            $this->assertSame('The content backup is only available on the master instance.', $exception->getMessage());
+        }
+
+        $this->assertSame($filesBefore, glob(sys_get_temp_dir() . '/pmf_content_backup_*') ?: []);
+    }
 }

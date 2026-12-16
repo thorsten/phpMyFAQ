@@ -29,6 +29,7 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Enums\BackupType;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use phpMyFAQ\Strings;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -213,10 +214,21 @@ readonly class Backup
      * Creates a ZipArchive of the content-folder in a temporary, non-web-accessible location.
      * The caller is responsible for removing the returned file.
      *
+     * The content folder is shared by all instances of a multisite installation: it holds the master's
+     * configuration files (database credentials) and the files of every other instance. The archive is
+     * therefore only available on the master instance.
+     *
+     * @param string|null $instanceConfigDir Multisite configuration folder of the instance, null for the master.
+     *                                       Defaults to the folder of the current instance.
      * @throws \Exception
      */
-    public function createContentFolderBackup(): string
+    public function createContentFolderBackup(?string $instanceConfigDir = null): string
     {
+        $instanceConfigDir ??= ImageDirectoryResolver::currentInstanceConfigDir();
+        if ($instanceConfigDir !== null && $instanceConfigDir !== '') {
+            throw new Exception(message: 'The content backup is only available on the master instance.');
+        }
+
         $zipFile = tempnam(directory: sys_get_temp_dir(), prefix: 'pmf_content_backup_');
         if ($zipFile === false) {
             throw new Exception(message: 'Error while creating temporary file for ZipArchive');

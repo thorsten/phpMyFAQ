@@ -27,6 +27,7 @@ use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use SodiumException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -80,12 +81,14 @@ final class BackupController extends AbstractController
         description: 'If the backup type is wrong or an internal error occurred',
         content: new OA\MediaType(mediaType: 'application/octet-stream', schema: new OA\Schema(type: 'string')),
     )]
+    #[OA\Response(response: 403, description: 'If the "content" backup is requested on a multisite client instance.')]
     #[OA\Response(
         response: 401,
         description: 'If the user is not authenticated and/or does not have sufficient permissions.',
     )]
     public function download(Request $request): Response
     {
+        $this->hasValidToken();
         $this->userHasPermission(PermissionType::BACKUP);
 
         $type = Filter::filterVar($request->attributes->get(key: 'type'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -102,6 +105,17 @@ final class BackupController extends AbstractController
                 break;
             default:
                 return new Response(content: 'Invalid backup type.', status: Response::HTTP_BAD_REQUEST);
+        }
+
+        // The content folder is shared by all multisite instances, so only the master may archive it
+        if (
+            $backupType === BackupType::BACKUP_TYPE_CONTENT
+            && ImageDirectoryResolver::currentInstanceConfigDir() !== null
+        ) {
+            return new Response(
+                content: 'The content backup is only available on the master instance.',
+                status: Response::HTTP_FORBIDDEN,
+            );
         }
 
         $databaseHelper = new DatabaseHelper($this->configuration);
