@@ -20,6 +20,8 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Category;
+use phpMyFAQ\Category\CategoryRepository;
+use phpMyFAQ\Category\Image as CategoryImage;
 use phpMyFAQ\Category\Language\CategoryLanguageService;
 use phpMyFAQ\Category\Permission as CategoryPermission;
 use phpMyFAQ\Core\Exception;
@@ -583,10 +585,15 @@ final class CategoryController extends AbstractAdministrationController
             $categoryImage->setUploadedFile($uploadedFile);
         }
 
-        // Strip any path components: the category image is always a bare file
-        // name inside the upload directory. This prevents traversal sequences
-        // (e.g. "../") from being stored and later passed to Image::delete().
-        $existingImage = is_null($existingImage) ? '' : basename((string) $existingImage);
+        // The submitted name only tells whether the image is kept or reset; the
+        // name itself always comes from the stored category, so a category
+        // cannot be pointed at a file it does not own.
+        $existingImage = CategoryImage::keptFileName(
+            is_null($existingImage) ? null : (string) $existingImage,
+            (new CategoryRepository($this->configuration))
+                ->findByIdAndLanguage($categoryId, (string) $categoryLang)
+                ?->getImage(),
+        );
         $hasUploadedImage = $uploadedFile instanceof UploadedFile;
         $image = $hasUploadedImage ? $categoryImage->getFileName($categoryId, $categoryLang) : $existingImage;
 

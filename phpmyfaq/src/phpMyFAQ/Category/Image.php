@@ -21,17 +21,22 @@ namespace phpMyFAQ\Category;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Instance\ImageDirectoryResolver;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * Class CategoryImage
  *
+ * All instances of a multisite installation share one content directory and
+ * category IDs restart at 1 in every instance. Category images are therefore
+ * written to and deleted from the image directory of the current instance
+ * only, so a client instance cannot overwrite or delete the images of the
+ * master instance or of other clients.
+ *
  * @package phpMyFAQ\Category
  */
 class Image
 {
-    private const string UPLOAD_DIR = PMF_CONTENT_DIR . '/user/images/';
-
     private bool $isUpload = false;
 
     private UploadedFile $uploadedFile;
@@ -90,6 +95,55 @@ class Image
     }
 
     /**
+     * Returns the file name to keep for a category that gets no new upload.
+     *
+     * The submitted name is only a signal: a non-empty value keeps the image
+     * already stored for the category, an empty value resets it. The submitted
+     * name itself is never stored, otherwise a category could be pointed at a
+     * file it does not own and remove it via delete().
+     */
+    public static function keptFileName(?string $submittedFileName, ?string $storedFileName): string
+    {
+        if (null === $submittedFileName || '' === $submittedFileName) {
+            return '';
+        }
+
+        return basename((string) $storedFileName);
+    }
+
+    /**
+     * Returns the path of a category image relative to the base URL of the current instance.
+     *
+     * Images a client instance stored before it got its own image directory
+     * stay in the shared directory and are still served from there.
+     */
+    public static function urlPath(string $fileName): string
+    {
+        $fileName = basename($fileName);
+        $instanceConfigDir = ImageDirectoryResolver::currentInstanceConfigDir();
+
+        if (
+            null !== $instanceConfigDir
+            && !is_file(ImageDirectoryResolver::directory(PMF_CONTENT_DIR, $instanceConfigDir) . '/' . $fileName)
+            && is_file(ImageDirectoryResolver::directory(PMF_CONTENT_DIR) . '/' . $fileName)
+        ) {
+            return ImageDirectoryResolver::urlPath() . $fileName;
+        }
+
+        return ImageDirectoryResolver::urlPath($instanceConfigDir) . $fileName;
+    }
+
+    /**
+     * Returns the absolute image directory of the current instance, with a trailing slash.
+     */
+    private function uploadDir(): string
+    {
+        return (
+            ImageDirectoryResolver::directory(PMF_CONTENT_DIR, ImageDirectoryResolver::currentInstanceConfigDir()) . '/'
+        );
+    }
+
+    /**
      * Returns the image file extension from a given MIME type.
      */
     private function getFileExtension(string $mimeType): string
@@ -134,14 +188,14 @@ class Image
             }
 
             // Ensure destination directory exists
-            if (!is_dir(self::UPLOAD_DIR)) {
-                if (!@mkdir(self::UPLOAD_DIR, 0o775, true) && !is_dir(self::UPLOAD_DIR)) {
-                    throw new Exception('Upload directory does not exist and could not be created: '
-                    . self::UPLOAD_DIR);
+            $uploadDir = $this->uploadDir();
+            if (!is_dir($uploadDir)) {
+                if (!@mkdir($uploadDir, 0o775, true) && !is_dir($uploadDir)) {
+                    throw new Exception('Upload directory does not exist and could not be created: ' . $uploadDir);
                 }
             }
 
-            $this->uploadedFile->move(self::UPLOAD_DIR, $this->fileName);
+            $this->uploadedFile->move($uploadDir, $this->fileName);
 
             // move() has consumed the PHP upload temp file. phpMyFAQ rebuilds
             // the request from globals in many places via
@@ -162,9 +216,10 @@ class Image
      * Deletes the current file, returns true if no file is available.
      *
      * The stored file name is treated as untrusted: only a plain file name
-     * located directly inside the upload directory may be removed. Any value
-     * containing path separators or traversal sequences (e.g. "../") is
-     * rejected to prevent deleting arbitrary files outside UPLOAD_DIR.
+     * located directly inside the image directory of the current instance
+     * may be removed. Any value containing path separators or traversal
+     * sequences (e.g. "../") is rejected to prevent deleting arbitrary files
+     * outside that directory.
      */
     public function delete(): bool
     {
@@ -177,8 +232,9 @@ class Image
             return false;
         }
 
-        if (is_file(self::UPLOAD_DIR . $this->fileName)) {
-            return unlink(self::UPLOAD_DIR . $this->fileName);
+        $file = $this->uploadDir() . $this->fileName;
+        if (is_file($file)) {
+            return unlink($file);
         }
 
         return true;

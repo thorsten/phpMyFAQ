@@ -16,6 +16,7 @@
  */
 
 use phpMyFAQ\Category;
+use phpMyFAQ\Category\Image as CategoryImage;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Language\Plurals;
@@ -116,7 +117,7 @@ if (!is_null($selectedCategoryId)) {
     }
 
     if (!is_null($categoryData->getImage()) && strlen((string) $categoryData->getImage()) > 0) {
-        $categoryImage = $faqConfig->getDefaultUrl() . 'content/user/images/' . $categoryData->getImage();
+        $categoryImage = $faqConfig->getDefaultUrl() . CategoryImage::urlPath((string) $categoryData->getImage());
     }
 
     $categoryHeader = Translation::get(key: 'msgEntriesIn') . $categoryData->getName();

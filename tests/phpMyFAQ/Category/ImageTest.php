@@ -5,6 +5,8 @@ namespace phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -14,6 +16,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 #[AllowMockObjectsWithoutExpectations]
 class ImageTest extends TestCase
 {
+    private const string CLIENT = 'client.faq.test';
+
     private Image $image;
     private Configuration $configurationMock;
 
@@ -336,5 +340,115 @@ class ImageTest extends TestCase
         $this->image->setFileName('subdir/category-test.jpg');
 
         $this->assertFalse($this->image->delete());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testClientInstanceUploadsIntoOwnImageDirectory(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/' . self::CLIENT);
+
+        $uploadedFileMock = $this->createMock(UploadedFile::class);
+        $uploadedFileMock->method('isValid')->willReturn(true);
+        $uploadedFileMock->method('getSize')->willReturn(1024);
+        $uploadedFileMock->method('getClientMimeType')->willReturn('image/png');
+        $uploadedFileMock
+            ->expects($this->once())
+            ->method('move')
+            ->with(PMF_CONTENT_DIR . '/user/images/multisite/' . self::CLIENT . '/', 'category-1-en.png')
+            ->willReturnSelf();
+
+        $this->configurationMock->method('get')->willReturn(2048);
+
+        $this->image->setUploadedFile($uploadedFileMock);
+        $this->image->setFileName('category-1-en.png');
+
+        $this->assertTrue($this->image->upload());
+
+        @rmdir(PMF_CONTENT_DIR . '/user/images/multisite/' . self::CLIENT);
+        @rmdir(PMF_CONTENT_DIR . '/user/images/multisite');
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testClientInstanceCannotDeleteFilesOfTheSharedImageDirectory(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/' . self::CLIENT);
+
+        $masterFile = PMF_CONTENT_DIR . '/user/images/category-test-master.png';
+        file_put_contents($masterFile, 'master');
+
+        $this->image->setFileName('category-test-master.png');
+
+        $this->assertTrue($this->image->delete());
+        $this->assertFileExists($masterFile);
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testClientInstanceDeletesItsOwnImage(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/' . self::CLIENT);
+
+        $clientDir = PMF_CONTENT_DIR . '/user/images/multisite/' . self::CLIENT;
+        mkdir($clientDir, 0o775, true);
+        file_put_contents($clientDir . '/category-test-client.png', 'client');
+
+        $this->image->setFileName('category-test-client.png');
+
+        $this->assertTrue($this->image->delete());
+        $this->assertFileDoesNotExist($clientDir . '/category-test-client.png');
+
+        rmdir($clientDir);
+        @rmdir(dirname($clientDir));
+    }
+
+    public function testUrlPathOfMasterInstance(): void
+    {
+        $this->assertSame('content/user/images/category-1-en.png', Image::urlPath('category-1-en.png'));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testUrlPathOfClientInstance(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/' . self::CLIENT);
+
+        $this->assertSame(
+            'content/user/images/multisite/' . self::CLIENT . '/category-test-none.png',
+            Image::urlPath('category-test-none.png'),
+        );
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testUrlPathOfClientInstanceFallsBackToImageStoredBeforeTheSeparation(): void
+    {
+        define('PMF_MULTI_INSTANCE_CONFIG_DIR', PMF_ROOT_DIR . '/multisite/' . self::CLIENT);
+
+        file_put_contents(PMF_CONTENT_DIR . '/user/images/category-test-legacy.png', 'legacy');
+
+        $this->assertSame('content/user/images/category-test-legacy.png', Image::urlPath('category-test-legacy.png'));
+    }
+
+    public function testUrlPathStripsPathComponents(): void
+    {
+        $this->assertSame('content/user/images/database.php', Image::urlPath('../../core/config/database.php'));
+    }
+
+    public function testKeptFileNameIgnoresTheSubmittedName(): void
+    {
+        $this->assertSame('category-2-en.png', Image::keptFileName('1797418857_master-photo.png', 'category-2-en.png'));
+    }
+
+    public function testKeptFileNameIsEmptyWhenCategoryHasNoImage(): void
+    {
+        $this->assertSame('', Image::keptFileName('1797418857_master-photo.png', null));
+    }
+
+    public function testKeptFileNameIsEmptyOnReset(): void
+    {
+        $this->assertSame('', Image::keptFileName('', 'category-2-en.png'));
+        $this->assertSame('', Image::keptFileName(null, 'category-2-en.png'));
     }
 }

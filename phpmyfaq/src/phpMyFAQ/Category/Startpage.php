@@ -124,7 +124,7 @@ readonly class Startpage
             $name = html_entity_decode((string) $row['name'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
             $link = new Link($url, $this->configuration);
             $link->setTitle($name);
-            $image = '' === $row['image'] ? '' : 'content/user/images/' . $row['image'];
+            $image = '' === $row['image'] ? '' : Image::urlPath((string) $row['image']);
 
             $category = [
                 'url' => $link->toString(),
