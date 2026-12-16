@@ -234,6 +234,42 @@ class StartpageTest extends TestCase
         $this->assertSame('Bourse d\'étude & "aides" <b>', $result[0]['name']);
     }
 
+    public function testGetCategoriesDecodesStoredHtmlEntitiesInDescription(): void
+    {
+        Database::setTablePrefix('test_');
+
+        $this->startpage->setUser(1)->setGroups([1])->setLanguage('fr');
+
+        $this->databaseMock->expects($this->once())->method('escape')->with('fr')->willReturn('fr');
+
+        $this->databaseMock->expects($this->once())->method('query')->willReturn('query_result');
+
+        // The description is stored the same way as the name and sits next to it in the tile
+        $categoryData = [
+            'id' => 5,
+            'lang' => 'fr',
+            'parent_id' => 0,
+            'name' => 'Bourse d&apos;étude',
+            'description' => 'Toutes les bourses d&apos;étude &amp; &quot;aides&#34;',
+            'user_id' => 1,
+            'group_id' => 1,
+            'active' => 1,
+            'image' => '',
+            'show_home' => 1,
+            'position' => 5,
+        ];
+
+        $this->databaseMock
+            ->expects($this->exactly(2))
+            ->method('fetchArray')
+            ->willReturnOnConsecutiveCalls($categoryData, false);
+
+        $result = $this->startpage->getCategories();
+
+        $this->assertCount(1, $result);
+        $this->assertSame('Toutes les bourses d\'étude & "aides"', $result[0]['description']);
+    }
+
     public function testGetCategoriesBuildsUrlSlugFromDecodedName(): void
     {
         Database::setTablePrefix('test_');

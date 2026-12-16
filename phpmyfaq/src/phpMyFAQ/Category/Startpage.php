@@ -129,8 +129,9 @@ class Startpage
                 break;
             }
 
-            // Names are stored entity-encoded, the Twig template escapes them on output
+            // Names and descriptions are stored entity-encoded, the Twig template escapes them on output
             $name = html_entity_decode((string) $row['name'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+            $description = html_entity_decode((string) $row['description'], ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
             $link = sprintf('./category/%d/%s.html', (int) $row['id'], TitleSlugifier::slug($name));
             $image = '' === $row['image'] ? '' : 'content/user/images/' . (string) $row['image'];
 
@@ -138,7 +139,7 @@ class Startpage
                 'id' => (int) $row['id'],
                 'url' => $link,
                 'name' => $name,
-                'description' => $row['description'],
+                'description' => $description,
                 'image' => $image,
             ];
 
