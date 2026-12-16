@@ -316,6 +316,51 @@ class CategoryHelperTest extends TestCase
         $this->assertSame([], $child['children']);
     }
 
+    public function testBuildCategoryNodesDecodesStoredHtmlEntitiesInNameAndUrl(): void
+    {
+        $categoryHelper = $this->categoryNodeHelper();
+
+        // Filter::filterSanitizeString() stores the quotes as &apos; and &quot; and leaves the rest
+        // alone, older rows carry the numeric forms, and the Twig template escapes whatever it gets
+        $categoryTree = [
+            1 => [
+                'id' => 1,
+                'parent_id' => 0,
+                'name' => 'Bourse d&apos;étude &amp; &quot;aides&#34;',
+                'description' => '',
+                'image' => '',
+            ],
+        ];
+
+        $nodes = $categoryHelper->buildCategoryNodes($categoryTree, 0, [1 => 1], [1 => ['faqs' => 1]]);
+
+        $this->assertCount(1, $nodes);
+        $this->assertSame('Bourse d\'étude & "aides"', $nodes[0]['name']);
+        $this->assertSame('http://localhost/category/1/bourse-d_etude-&-aides.html', $nodes[0]['url']);
+        $this->assertStringNotContainsString('amp', $nodes[0]['url']);
+        $this->assertStringNotContainsString('#34', $nodes[0]['url']);
+    }
+
+    public function testBuildCategoryNodesDecodesStoredHtmlEntitiesInDescription(): void
+    {
+        $categoryHelper = $this->categoryNodeHelper();
+
+        $categoryTree = [
+            1 => [
+                'id' => 1,
+                'parent_id' => 0,
+                'name' => 'Bourses',
+                'description' => 'Toutes les bourses d&apos;étude &amp; &quot;aides&#34;',
+                'image' => '',
+            ],
+        ];
+
+        $nodes = $categoryHelper->buildCategoryNodes($categoryTree, 0, [1 => 1], [1 => ['faqs' => 1]]);
+
+        $this->assertCount(1, $nodes);
+        $this->assertSame('Toutes les bourses d\'étude & "aides"', $nodes[0]['description']);
+    }
+
     public function testGetCategoryTreeDataBuildsTheNestedNodesForTheOrderedCategories(): void
     {
         $this->mockCategory->method('getGroups')->willReturn([-1]);
@@ -386,5 +431,16 @@ class CategoryHelperTest extends TestCase
         $result = $this->categoryHelper->getCategoryTreeData();
 
         $this->assertSame([], $result);
+    }
+
+    private function categoryNodeHelper(): CategoryHelper
+    {
+        $categoryHelper = new CategoryHelper();
+        $reflection = new ReflectionClass($categoryHelper);
+        $reflection->getProperty('configuration')->setValue($categoryHelper, $this->mockConfiguration);
+        $reflection->getProperty('plurals')->setValue($categoryHelper, new Plurals());
+        $this->mockConfiguration->method('getDefaultUrl')->willReturn('http://localhost/');
+
+        return $categoryHelper;
     }
 }

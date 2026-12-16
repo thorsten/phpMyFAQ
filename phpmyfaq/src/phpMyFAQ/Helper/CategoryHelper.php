@@ -133,7 +133,9 @@ class CategoryHelper extends AbstractHelper
             $faqCount = (int) ($aggregatedNumbers[$node['id']] ?? 0);
             $hasFaqs = (int) ($categoryNumbers[$categoryId]['faqs'] ?? 0) > 0;
 
-            $description = trim((string) ($node['description'] ?? ''));
+            // Names and descriptions are stored entity-encoded, the Twig template escapes them on output
+            $name = $this->decoded((string) ($node['name'] ?? ''));
+            $description = trim($this->decoded((string) ($node['description'] ?? '')));
             $imageFile = trim((string) ($node['image'] ?? ''));
             $image = $imageFile !== ''
                 ? $this->configuration->getDefaultUrl() . $imageDirectory->urlPathOf($imageFile)
@@ -141,19 +143,19 @@ class CategoryHelper extends AbstractHelper
 
             $nodes[] = [
                 'id' => (int) $node['id'],
-                'name' => (string) ($node['name'] ?? ''),
+                'name' => $name,
                 'description' => $description === '' ? null : $description,
                 'url' => sprintf(
                     '%scategory/%d/%s.html',
                     $this->configuration->getDefaultUrl(),
                     (int) $node['id'],
-                    TitleSlugifier::slug((string) ($node['name'] ?? '')),
+                    TitleSlugifier::slug($name),
                 ),
                 'image' => $image,
                 'faqCount' => $faqCount,
                 'faqCountLabel' => $this->plurals()->get(key: 'plmsgEntries', number: $faqCount),
                 'hasFaqs' => $hasFaqs,
-                'avatarColor' => sprintf('hsl(%d, 55%%, 45%%)', abs(crc32((string) $node['name'])) % 360),
+                'avatarColor' => sprintf('hsl(%d, 55%%, 45%%)', abs(crc32($name)) % 360),
                 'children' => $this->buildCategoryNodes(
                     $categoryTree,
                     (int) $node['id'],
@@ -164,6 +166,15 @@ class CategoryHelper extends AbstractHelper
         }
 
         return $nodes;
+    }
+
+    /**
+     * The category form stores its values entity-encoded (FILTER_SANITIZE_SPECIAL_CHARS), and Twig escapes
+     * every value again: decoded once here, a stored value reaches the HTML with exactly one layer of escaping.
+     */
+    private function decoded(string $stored): string
+    {
+        return html_entity_decode($stored, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
     }
 
     /**
