@@ -6,12 +6,14 @@ namespace phpMyFAQ\Controller\Api;
 
 use Exception;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -91,8 +93,10 @@ class BackupControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createAuthenticatedContainer(bool $withApiToken = true): ContainerInterface
-    {
+    private function createAuthenticatedContainer(
+        bool $withApiToken = true,
+        bool $isMasterInstance = true,
+    ): ContainerInterface {
         $this->configuration->getAll();
         $configProperty = new \ReflectionProperty(Configuration::class, 'config');
         $config = $configProperty->getValue($this->configuration);
@@ -120,11 +124,15 @@ class BackupControllerTest extends TestCase
 
         $session = new Session(new MockArraySessionStorage());
 
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
+
         $container = $this->createStub(ContainerInterface::class);
         $container
             ->method('get')
-            ->willReturnCallback(function (string $id) use ($currentUser, $session) {
+            ->willReturnCallback(function (string $id) use ($currentUser, $session, $system) {
                 return match ($id) {
+                    'phpmyfaq.system' => $system,
                     'phpmyfaq.configuration' => $this->configuration,
                     'phpmyfaq.user.current_user' => $currentUser,
                     'session' => $session,
@@ -283,5 +291,36 @@ class BackupControllerTest extends TestCase
 
         // The archive is only removed once the response has been sent, which never happens here.
         unlink($backupFilePath);
+    }
+
+    /**
+     * PMF_CONTENT_DIR is shared by every instance of a multisite installation: the archive
+     * would hand a tenant administrator the master's database credentials and the
+     * attachments of all other tenants.
+     */
+    public function testDownloadRefusesTheContentBackupOnAClientInstance(): void
+    {
+        $request = new Request();
+        $request->attributes->set('type', 'content');
+
+        $controller = new BackupController();
+        $controller->setContainer($this->createAuthenticatedContainer(isMasterInstance: false));
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('The content backup is only available on the master instance.');
+        $controller->download($request);
+    }
+
+    public function testDownloadStillReturnsBackupDataOnAClientInstance(): void
+    {
+        $request = new Request();
+        $request->attributes->set('type', 'data');
+
+        $controller = new BackupController();
+        $controller->setContainer($this->createAuthenticatedContainer(isMasterInstance: false));
+
+        $response = $controller->download($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 }

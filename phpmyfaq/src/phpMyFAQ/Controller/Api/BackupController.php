@@ -23,10 +23,12 @@ use Exception;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
+use phpMyFAQ\System;
 use SodiumException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -90,6 +92,10 @@ final class BackupController extends AbstractController
         response: 401,
         description: 'If the user is not authenticated and/or does not have sufficient permissions.',
     )]
+    #[OA\Response(
+        response: 403,
+        description: 'If the "content"-type is requested on a client instance of a multisite installation.',
+    )]
     #[Route(path: 'v4.0/backup/{type}', name: 'api.backup', methods: ['GET'])]
     public function download(Request $request): Response
     {
@@ -117,6 +123,8 @@ final class BackupController extends AbstractController
 
         // Create ZipArchive of the content-folder
         if ($backupType === BackupType::BACKUP_TYPE_CONTENT) {
+            $this->ensureMasterInstance();
+
             // The archive lives outside the document root and is removed once it has been streamed
             $backupFile = $backup->createContentFolderBackup();
 
@@ -158,6 +166,21 @@ final class BackupController extends AbstractController
                 content: 'An error occurred while creating the backup.',
                 status: Response::HTTP_INTERNAL_SERVER_ERROR,
             );
+        }
+    }
+
+    /**
+     * The content folder is shared by every instance of a multisite installation: it holds the
+     * master's configuration files with the database credentials and the attachments of all
+     * tenants. A tenant administrator must never download it.
+     *
+     * @throws ForbiddenException
+     */
+    private function ensureMasterInstance(): void
+    {
+        $system = $this->container->get(id: 'phpmyfaq.system');
+        if (!$system instanceof System || !$system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'The content backup is only available on the master instance.');
         }
     }
 }

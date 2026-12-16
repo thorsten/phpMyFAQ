@@ -140,6 +140,8 @@ expired FAQs are also hidden from the search, the sitemap, tags, tag search and 
 **REST API.**
 
 - `GET /api/v4.0/backup/{type}` requires the `x-pmf-token` header.
+- `GET /api/v4.0/backup/content` is only available on the master instance of a multisite installation; client
+  instances answer with `403 Forbidden`, because the content folder is shared by all instances.
 - With `api.onlyActiveFaqs` disabled, `GET /api/v4.0/faqs` lists FAQs that are not published or outside their
   publication window only for requests with a valid API credential. Anonymous requests get the visible FAQs.
   A list that a credential widened this way is sent with `Cache-Control: private, no-store`.
