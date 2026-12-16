@@ -23,12 +23,14 @@ use Exception;
 use OpenApi\Spec as OA;
 use phpMyFAQ\Administration\Backup;
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Database\DatabaseHelper;
 use phpMyFAQ\Enums\BackupType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Filter;
 use phpMyFAQ\Security\Attribute\ApiToken;
 use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\System;
 use SodiumException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -40,9 +42,13 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class BackupController extends AbstractController
 {
-    public function __construct()
+    private readonly System $system;
+
+    public function __construct(?System $system = null)
     {
         parent::__construct();
+
+        $this->system = $system ?? new System();
 
         if (!$this->isApiEnabled()) {
             throw new UnauthorizedHttpException(challenge: 'API is not enabled');
@@ -92,6 +98,10 @@ final class BackupController extends AbstractController
         response: 401,
         description: 'If the user is not authenticated and/or does not have sufficient permissions.',
     )]
+    #[OA\Response(
+        response: 403,
+        description: 'If the "content" backup is requested on a client instance of a multisite installation.',
+    )]
     #[Route(path: 'v4.0/backup/{type}', name: 'api.backup', methods: ['GET'])]
     #[ApiToken]
     #[IsGranted(PermissionType::BACKUP)]
@@ -111,6 +121,12 @@ final class BackupController extends AbstractController
                 break;
             default:
                 return new Response(content: 'Invalid backup type.', status: Response::HTTP_BAD_REQUEST);
+        }
+
+        // The content folder is shared by all instances of a multisite installation: its archive holds
+        // the master's database credentials and the files of every other tenant.
+        if ($backupType === BackupType::BACKUP_TYPE_CONTENT && !$this->system->isMasterInstance()) {
+            throw new ForbiddenException(message: 'The content backup is only available on the master instance.');
         }
 
         $databaseHelper = new DatabaseHelper($this->configuration);

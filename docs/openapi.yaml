@@ -165,6 +165,8 @@ paths:
                 type: string
         '401':
           description: 'If the user is not authenticated and/or does not have sufficient permissions.'
+        '403':
+          description: 'If the "content" backup is requested on a client instance of a multisite installation.'
   /api/v4.0/categories:
     get:
       tags:

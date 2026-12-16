@@ -15,6 +15,7 @@ use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Security\AccessControlTestTrait;
 use phpMyFAQ\Strings;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -323,5 +324,49 @@ class BackupControllerTest extends TestCase
 
         // The archive is only removed once the response has been sent, which never happens here.
         unlink($backupFilePath);
+    }
+
+    /**
+     * PMF_CONTENT_DIR is shared by every instance of a multisite installation: the archive would hand
+     * a tenant administrator the master's database credentials and the attachments of all other tenants.
+     */
+    public function testDownloadRefusesTheContentBackupOnAClientInstance(): void
+    {
+        $request = new Request();
+        $request->attributes->set('type', 'content');
+
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn(false);
+
+        $controller = new BackupController($system);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $temporaryFilesBefore = glob(sys_get_temp_dir() . '/pmf_content_backup_*');
+
+        try {
+            $controller->download($request);
+            self::fail('A client instance must not receive the content backup.');
+        } catch (ForbiddenException $forbiddenException) {
+            self::assertSame(
+                'The content backup is only available on the master instance.',
+                $forbiddenException->getMessage(),
+            );
+        }
+
+        self::assertSame($temporaryFilesBefore, glob(sys_get_temp_dir() . '/pmf_content_backup_*'));
+    }
+
+    public function testDownloadStillReturnsTheDataBackupOnAClientInstance(): void
+    {
+        $request = new Request();
+        $request->attributes->set('type', 'data');
+
+        $system = $this->createStub(System::class);
+        $system->method('isMasterInstance')->willReturn(false);
+
+        $controller = new BackupController($system);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        self::assertSame(Response::HTTP_OK, $controller->download($request)->getStatusCode());
     }
 }
