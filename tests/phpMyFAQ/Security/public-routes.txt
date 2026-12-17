@@ -57,6 +57,11 @@ phpMyFAQ\Controller\Frontend\Api\WebAuthnController::prepare
 phpMyFAQ\Controller\Frontend\Api\WebAuthnController::prepareLogin
 phpMyFAQ\Controller\Frontend\Api\WebAuthnController::register
 phpMyFAQ\Controller\Frontend\Api\WebAuthnController::revoke
+phpMyFAQ\Controller\Frontend\Api\WidgetController::bootstrap
+phpMyFAQ\Controller\Frontend\Api\WidgetController::logSearch
+phpMyFAQ\Controller\Frontend\Api\WidgetController::search
+phpMyFAQ\Controller\Frontend\Api\WidgetController::show
+phpMyFAQ\Controller\Frontend\Api\WidgetController::startList
 phpMyFAQ\Controller\Frontend\AttachmentController::index
 phpMyFAQ\Controller\Frontend\AuthenticationController::authenticate
 phpMyFAQ\Controller\Frontend\AuthenticationController::check

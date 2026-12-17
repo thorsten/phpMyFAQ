@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Widget;
 
+use Override;
 use phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\FaqRepository;
@@ -30,7 +31,7 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
 use stdClass;
 
-final readonly class WidgetContent
+final readonly class WidgetContent implements WidgetContentReader
 {
     public const int MAX_FAQS = 10;
     public const int MIN_TERM_LENGTH = 3;
@@ -58,6 +59,7 @@ final readonly class WidgetContent
      * @param list<string> $tags
      * @return list<WidgetFaq>
      */
+    #[Override]
     public function startList(array $categoryIds, array $tags, string $searchTerm): array
     {
         $faqRepository = $this->guestRepository();
@@ -99,6 +101,7 @@ final readonly class WidgetContent
      * @param list<int> $categoryIds Empty for all categories
      * @return list<WidgetFaq>
      */
+    #[Override]
     public function search(string $term, array $categoryIds): array
     {
         $faqs = $this->readable($this->searchHitIds($term));
@@ -113,6 +116,7 @@ final readonly class WidgetContent
         return array_slice($faqs, offset: 0, length: self::MAX_FAQS);
     }
 
+    #[Override]
     public function faq(int $faqId): ?WidgetFaq
     {
         return $this->readable([$faqId])[0] ?? null;
