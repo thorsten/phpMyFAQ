@@ -15,6 +15,8 @@ const widgetDirectory = path.resolve(import.meta.dirname, 'phpmyfaq/assets/src/w
 // not load this plugin, so the nested build cannot start another one.
 const widgetBuild = (): Plugin => ({
   name: 'pmf-widget-build',
+  // Vitest runs the Vite plugins too; only a real build may write widget.js.
+  apply: 'build',
   buildStart() {
     // In watch mode a change of the widget sources has to start a rebuild as well.
     fs.readdirSync(widgetDirectory)
