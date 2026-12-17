@@ -37,8 +37,10 @@ DirectoryIndex index.php
     # CORS: only the public REST API (/api/) is meant to be called cross-origin.
     # The admin API (/admin/api/) and the HTML pages must not send wildcard
     # CORS headers. The widget endpoints (/api/widget/) answer only allow-listed
-    # origins and set their own header in PHP.
-    <If "%{REQUEST_URI} =~ m#(^|/)api/# && %{REQUEST_URI} !~ m#/admin/api/# && %{REQUEST_URI} !~ m#(^|/)api/widget/#">
+    # origins and set their own header in PHP. They are excluded by the original
+    # request line (THE_REQUEST, path part only): the front-controller rewrite
+    # below turns REQUEST_URI into /api/index.php, which no longer names the widget.
+    <If "%{REQUEST_URI} =~ m#(^|/)api/# && %{REQUEST_URI} !~ m#/admin/api/# && %{THE_REQUEST} !~ m#^[^ ]+ +[^? ]*/api/widget/#">
         Header set Access-Control-Allow-Origin "*"
         Header set Access-Control-Allow-Methods "GET,PUT,POST,DELETE"
         Header set Access-Control-Allow-Headers "Content-Type, Authorization"
