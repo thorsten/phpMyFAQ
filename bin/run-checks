@@ -18,7 +18,7 @@
 #                 tests/ (except tests/e2e), scripts/, bin/
 #   JS pipeline:  *.ts, *.js, *.cjs, *.mjs, *.scss, *.json, *.yml, *.yaml,
 #                 *.html, *.twig, package.json, pnpm-lock.yaml, vite.config.ts,
-#                 tsconfig*.json, .oxlintrc.json, .oxfmtrc.json, .stylelintrc*
+#                 vite.widget.config.ts, tsconfig*.json, .oxlintrc.json, .oxfmtrc.json, .stylelintrc*
 # Everything else (Markdown, images, workflows, ...) runs no pipeline.
 
 set -u
@@ -38,7 +38,7 @@ if [ "$mode" = "--staged" ]; then
         run_php=0
     fi
 
-    if ! printf '%s\n' "$staged" | grep -qE '(\.(ts|js|cjs|mjs|scss|json|ya?ml|html|twig)$|^package\.json$|^pnpm-lock\.yaml$|^vite\.config\.ts$|^tsconfig.*\.json$|^\.oxlintrc|^\.oxfmtrc|^\.stylelintrc)'; then
+    if ! printf '%s\n' "$staged" | grep -qE '(\.(ts|js|cjs|mjs|scss|json|ya?ml|html|twig)$|^package\.json$|^pnpm-lock\.yaml$|^vite\.(widget\.)?config\.ts$|^tsconfig.*\.json$|^\.oxlintrc|^\.oxfmtrc|^\.stylelintrc)'; then
         run_js=0
     fi
 fi

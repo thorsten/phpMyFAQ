@@ -24,6 +24,7 @@ export const styles = `
   --pmf-hover: #f1f3f5;
   --pmf-focus: #0a58ca;
   all: initial;
+  display: block;
   color-scheme: light;
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -127,7 +128,6 @@ export const styles = `
 .pmf-heading { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--pmf-muted); text-transform: uppercase; }
 .pmf-list { margin: 0; padding: 0; list-style: none; }
 .pmf-list button {
-  display: block;
   width: 100%;
   padding: 0.5rem;
   border: 2px solid transparent;
