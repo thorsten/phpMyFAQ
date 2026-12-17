@@ -124,59 +124,65 @@ const hasAllowedProtocol = (value: string, protocols: readonly string[]): boolea
   }
 };
 
-const cleanAttributes = (element: Element, name: string): void => {
+const copyAttributes = (source: Element, target: Element, name: string): void => {
   const allowed = ALLOWED_ATTRIBUTES[name] ?? [];
 
-  [...element.attributes].forEach((attribute) => {
-    if (!allowed.includes(attribute.name.toLowerCase())) {
-      element.removeAttribute(attribute.name);
+  for (const attribute of Array.from(source.attributes)) {
+    const attributeName = attribute.name.toLowerCase();
+    if (!allowed.includes(attributeName)) {
+      continue;
     }
-  });
 
-  const href = element.getAttribute('href');
-  if (href !== null && !hasAllowedProtocol(href, LINK_PROTOCOLS)) {
-    element.removeAttribute('href');
+    if (attributeName === 'href' && !hasAllowedProtocol(attribute.value, LINK_PROTOCOLS)) {
+      continue;
+    }
+
+    if (attributeName === 'src' && !hasAllowedProtocol(attribute.value, MEDIA_PROTOCOLS)) {
+      continue;
+    }
+
+    target.setAttribute(attributeName, attribute.value);
   }
 
-  const src = element.getAttribute('src');
-  if (src !== null && !hasAllowedProtocol(src, MEDIA_PROTOCOLS)) {
-    element.removeAttribute('src');
-  }
-
-  if (name === 'a' && element.hasAttribute('href')) {
-    element.setAttribute('target', '_blank');
-    element.setAttribute('rel', 'noopener noreferrer');
+  if (name === 'a' && target.hasAttribute('href')) {
+    target.setAttribute('target', '_blank');
+    target.setAttribute('rel', 'noopener noreferrer');
   }
 };
 
-const clean = (parent: ParentNode): void => {
-  [...parent.childNodes].forEach((node) => {
+/**
+ * Builds the clean tree in the live document from the inert parsed one: no parsed element is
+ * adopted, so nothing but allowed attributes of allowed elements reaches the page. Nodes are
+ * moved one at a time; spreading a node list into arguments overflows the stack at some 10^4 nodes.
+ */
+const build = (source: ParentNode, target: ParentNode): void => {
+  for (const node of Array.from(source.childNodes)) {
     if (node.nodeType === Node.TEXT_NODE) {
-      return;
+      target.append(document.createTextNode(node.nodeValue ?? ''));
+      continue;
     }
 
     if (node.nodeType !== Node.ELEMENT_NODE) {
-      node.remove();
-      return;
+      continue;
     }
 
     const element = node as Element;
     const name = element.localName.toLowerCase();
 
     if (DROPPED_ELEMENTS.has(name) || element.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
-      element.remove();
-      return;
+      continue;
     }
-
-    clean(element);
 
     if (!ALLOWED_ELEMENTS.has(name)) {
-      element.replaceWith(...element.childNodes);
-      return;
+      build(element, target);
+      continue;
     }
 
-    cleanAttributes(element, name);
-  });
+    const copy = document.createElement(name);
+    copyAttributes(element, copy, name);
+    target.append(copy);
+    build(element, copy);
+  }
 };
 
 export const sanitizeAnswer = (html: string): DocumentFragment => {
@@ -185,10 +191,8 @@ export const sanitizeAnswer = (html: string): DocumentFragment => {
     return fragment;
   }
 
-  // A document made by DOMParser is inert: nothing loads and nothing runs while it is cleaned.
-  const parsed = new DOMParser().parseFromString(html, 'text/html');
-  clean(parsed.body);
-  fragment.append(...[...parsed.body.childNodes].map((node) => document.importNode(node, true)));
+  // A document made by DOMParser is inert: nothing loads and nothing runs while it is read.
+  build(new DOMParser().parseFromString(html, 'text/html').body, fragment);
 
   return fragment;
 };
