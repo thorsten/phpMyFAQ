@@ -52,16 +52,16 @@ final readonly class WidgetCorsListener
         $decision = $this->decide($request);
 
         if ($decision->verdict === OriginVerdict::NotFound) {
-            $event->setResponse(new JsonResponse([
-                'error' => 'The widget is not enabled on this phpMyFAQ installation.',
-            ], Response::HTTP_NOT_FOUND));
+            $this->refuse($event, Response::HTTP_NOT_FOUND, 'The widget is not enabled on this phpMyFAQ installation.');
             return;
         }
 
         if ($decision->verdict === OriginVerdict::Refused) {
-            $event->setResponse(new JsonResponse([
-                'error' => 'This origin is not allowed to embed the widget. Add it to the allowed origins.',
-            ], Response::HTTP_FORBIDDEN));
+            $this->refuse(
+                $event,
+                Response::HTTP_FORBIDDEN,
+                'This origin is not allowed to embed the widget. Add it to the allowed origins.',
+            );
             return;
         }
 
@@ -85,6 +85,21 @@ final readonly class WidgetCorsListener
         if ($corsOrigin !== '') {
             $response->headers->set('Access-Control-Allow-Origin', $corsOrigin);
         }
+    }
+
+    /**
+     * A refusal names the origin of the request, so the widget on the refused page can read the
+     * status and tell the site owner why it does not start. The body is a fixed text and no
+     * credentials are allowed, so the refused page learns nothing beyond the refusal.
+     */
+    private function refuse(RequestEvent $event, int $status, string $message): void
+    {
+        $origin = (string) $event->getRequest()->headers->get('Origin', '');
+        if ($origin !== '' && $origin !== '*') {
+            $event->getRequest()->attributes->set(self::CORS_ORIGIN_ATTRIBUTE, $origin);
+        }
+
+        $event->setResponse(new JsonResponse(['error' => $message], $status));
     }
 
     private function isWidgetRoute(Request $request): bool

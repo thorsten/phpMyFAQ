@@ -68,6 +68,18 @@ export class WidgetRequestError extends Error {
   }
 }
 
+/**
+ * The installation answered, but not with what the widget asked for: a proxy, a portal page or a
+ * wrong address. The status stays 0, as for any response the widget cannot use.
+ */
+export class WidgetAnswerError extends WidgetRequestError {
+  constructor() {
+    super(0);
+    this.message = 'phpMyFAQ widget: unexpected answer from the installation';
+    this.name = 'WidgetAnswerError';
+  }
+}
+
 type Shape = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Shape => typeof value === 'object' && value !== null;
@@ -132,12 +144,12 @@ export const createApi = (instanceUrl: string, language: string, fetchFn: typeof
     try {
       body = await response.json();
     } catch {
-      throw new WidgetRequestError(0);
+      throw new WidgetAnswerError();
     }
 
     // A proxy or portal can answer 200 with something else: that is no usable response.
     if (!isValid(body)) {
-      throw new WidgetRequestError(0);
+      throw new WidgetAnswerError();
     }
 
     return body;

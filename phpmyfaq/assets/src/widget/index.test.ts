@@ -155,13 +155,17 @@ describe('startWidget', () => {
     expect(host()!.style.getPropertyValue('--pmf-primary')).toBe('#198754');
   });
 
-  test.each([403, 404])('renders nothing when the bootstrap request answers %d', async (status) => {
+  test.each([
+    [403, 'the origin of this page is not in the allowed origins of the phpMyFAQ installation (403).'],
+    [404, 'the widget is disabled on the phpMyFAQ installation, or the installation runs in login-only mode (404).'],
+    [500, 'the phpMyFAQ installation answered with an error (500).'],
+  ])('renders nothing and names the cause when the bootstrap request answers %d', async (status, message) => {
     const widget = await startWidget(script(), createFetch(status) as unknown as typeof fetch);
 
     expect(widget).toBeNull();
     expect(host()).toBeNull();
     expect(console.warn).toHaveBeenCalledTimes(1);
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(String(status)));
+    expect(console.warn).toHaveBeenCalledWith(`phpMyFAQ widget: ${message}`);
   });
 
   test('renders nothing when the installation cannot be reached', async () => {
@@ -170,6 +174,20 @@ describe('startWidget', () => {
     await expect(startWidget(script(), fetchFn as unknown as typeof fetch)).resolves.toBeNull();
     expect(host()).toBeNull();
     expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      'phpMyFAQ widget: the phpMyFAQ installation could not be reached (0). Check the address in the src attribute and the Content Security Policy of this page.'
+    );
+  });
+
+  test('renders nothing when the installation answers with something else than the widget', async () => {
+    const fetchFn = vi.fn(() => Promise.resolve(respond('<html>portal</html>')));
+
+    await expect(startWidget(script(), fetchFn as unknown as typeof fetch)).resolves.toBeNull();
+    expect(host()).toBeNull();
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      'phpMyFAQ widget: unexpected answer from the phpMyFAQ installation. Check the address in the src attribute.'
+    );
   });
 
   test('returns null with a warning when there is no script or it has no src', async () => {
