@@ -192,11 +192,7 @@ final class WidgetController extends AbstractController
      */
     private function inRequestLanguage(string $requested, callable $callback): JsonResponse
     {
-        $requested = strtolower(trim($requested));
-        $language = preg_match('/^[a-z]{2}(_[a-z]{2})?$/', $requested) === 1
-        && Language::isASupportedLanguage($requested)
-            ? $requested
-            : $this->configuration->getDefaultLanguage();
+        $language = $this->supportedLanguage(strtolower(trim($requested)));
 
         $translation = Translation::getInstance();
         $previousLanguage = Language::$language;
@@ -211,6 +207,25 @@ final class WidgetController extends AbstractController
             Language::$language = $previousLanguage;
             $translation->setCurrentLanguage($previousTranslationLanguage);
         }
+    }
+
+    /**
+     * The regional language if the installation offers it ('pt_br'), then its base language
+     * ('de_de' becomes 'de'), then the default language.
+     */
+    private function supportedLanguage(string $requested): string
+    {
+        if (preg_match('/^[a-z]{2}(_[a-z]{2})?$/', $requested) !== 1) {
+            return $this->configuration->getDefaultLanguage();
+        }
+
+        foreach ([$requested, substr($requested, 0, 2)] as $candidate) {
+            if (Language::isASupportedLanguage($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $this->configuration->getDefaultLanguage();
     }
 
     /** @return array{id: int, language: string, question: string, excerpt: string, url: string} */

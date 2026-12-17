@@ -107,6 +107,29 @@ final class WidgetControllerTest extends TestCase
         }
     }
 
+    public function testARegionalLanguageIsKeptWhenSupportedAndFallsBackToItsBaseLanguage(): void
+    {
+        $controller = new WidgetController(
+            $this->createStub(WidgetContentReader::class),
+            $this->createStub(Visits::class),
+            $this->createStub(Search::class),
+        );
+
+        $expected = [
+            'pt_br' => 'pt_br',
+            'PT_BR' => 'pt_br',
+            'de_de' => 'de',
+            'xx_yy' => $this->configuration->getDefaultLanguage(),
+        ];
+        foreach ($expected as $lang => $language) {
+            $data = $this->decode($controller->bootstrap(new Request(['lang' => $lang])));
+            $this->assertSame($language, $data['language'], $lang);
+        }
+
+        $this->assertSame('en', Language::$language);
+        $this->assertSame('en', Translation::getInstance()->getCurrentLanguage());
+    }
+
     public function testTheRequestLanguageDoesNotOutliveTheRequest(): void
     {
         $controller = new WidgetController(

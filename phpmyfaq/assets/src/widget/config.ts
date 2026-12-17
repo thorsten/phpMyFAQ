@@ -34,14 +34,17 @@ const THEMES = ['auto', 'light', 'dark'] as const;
 const LANGUAGE = /^[a-z]{2}(?:[-_][a-z]{2})?$/i;
 const COLOUR = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 
-/** 'de-DE' is the language 'de'; 'pt_br' is a language of its own in phpMyFAQ. */
+/**
+ * 'pt-BR' becomes 'pt_br', the form of the installation's language codes. The installation falls
+ * back to the base language when it does not offer the regional one.
+ */
 const toLanguage = (value: string): string => {
   const language = value.trim().toLowerCase();
   if (!LANGUAGE.test(language)) {
     return '';
   }
 
-  return language.includes('-') ? language.slice(0, 2) : language;
+  return language.replace('-', '_');
 };
 
 const toList = (value: string | null): string[] => [
