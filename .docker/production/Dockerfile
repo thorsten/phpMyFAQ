@@ -44,7 +44,7 @@ RUN npm install -g pnpm@12.21.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
-COPY vite.config.ts tsconfig.json ./
+COPY vite.config.ts vite.widget.config.ts tsconfig.json ./
 COPY phpmyfaq ./phpmyfaq
 RUN pnpm build:prod \
     && find phpmyfaq/assets/public -name '*.map' -type f -delete
