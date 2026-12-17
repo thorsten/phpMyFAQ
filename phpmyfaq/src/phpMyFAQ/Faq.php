@@ -663,6 +663,22 @@ class Faq
     }
 
     /**
+     * Checks whether the FAQ is listed in the category and the current user may enter that
+     * category. A page that names the category in its URL answers 404 otherwise.
+     */
+    public function isFaqReadableInCategory(int $faqId, string $faqLanguage, int $categoryId): bool
+    {
+        return $this->faqRepository->isFaqReadableInCategory(
+            $faqId,
+            strtolower($faqLanguage),
+            $categoryId,
+            $this->user,
+            $this->groups,
+            $this->groupSupport,
+        );
+    }
+
+    /**
      * Resolves the current language, preferring the already-detected static value
      * so callers without a Language object registered in the Configuration
      * (e.g. plain API requests) still work.

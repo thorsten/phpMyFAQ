@@ -441,11 +441,14 @@ class Statistics
         $queryHelper = new QueryHelper($this->user, $this->groups, $this->readScope);
         $prefix = Database::getTablePrefix();
 
-        // The scope constraint keeps the deterministic category out of the requester's
-        // denied categories — the outer WHERE only decides whether the FAQ shows at all.
+        // The scope and the category permissions keep the deterministic category out of the
+        // categories the requester may not enter — the outer WHERE only decides whether the FAQ
+        // shows at all.
         $categoryFilter =
             ($categoryId !== 0 ? sprintf(' AND fcr.category_id = %d', $categoryId) : '')
-            . $queryHelper->queryReadScopeCategoryRelation('fcr');
+            . $queryHelper->queryReadScopeCategoryRelation('fcr')
+            . ' '
+            . $queryHelper->queryCategoryPermission($this->groupSupport);
 
         $query = sprintf(
             'SELECT %s, (SELECT MIN(fcr.category_id) FROM %sfaqcategoryrelations fcr '
@@ -467,9 +470,10 @@ class Statistics
         if ($categoryId !== 0) {
             $query .= sprintf(
                 ' AND EXISTS (SELECT 1 FROM %sfaqcategoryrelations fcr '
-                . 'WHERE fcr.record_id = fd.id AND fcr.record_lang = fd.lang AND fcr.category_id = %d)',
+                . 'WHERE fcr.record_id = fd.id AND fcr.record_lang = fd.lang AND fcr.category_id = %d %s)',
                 $prefix,
                 $categoryId,
+                $queryHelper->queryCategoryPermission($this->groupSupport),
             );
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Administration;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesNamespace('phpMyFAQ')]
 final class ReportRepositoryTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Sqlite3 $dbHandle;
@@ -102,6 +104,8 @@ final class ReportRepositoryTest extends TestCase
             $faqId,
             $lang,
         ));
+        // The category is open to everyone, so the record ACL and the status decide.
+        $this->grantCategoryAccess($this->dbHandle, $categoryId);
     }
 
     private function insertVisits(int $faqId, string $lang, int $visits): void
@@ -125,6 +129,8 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(2, 'en', 'Second', 'Bob');
         $this->insertFaq(1, 'en', 'First', 'Alice', sticky: 1);
+        $this->placeFaqInPublicCategory($this->dbHandle, 2);
+        $this->placeFaqInPublicCategory($this->dbHandle, 1);
 
         $rows = $this->fetchAll();
 
@@ -158,12 +164,39 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(1, 'en', 'Orphan', 'Alice');
 
-        $row = $this->fetchAll()[0];
+        $rows = $this->fetchAll();
+
+        $this->assertCount(1, $rows);
+        $row = $rows[0];
 
         $this->assertNull($row->category_id);
         $this->assertNull($row->category_name);
         $this->assertNull($row->visits);
         $this->assertNull($row->last_author);
+    }
+
+    /**
+     * The report names the categories of a FAQ: one the requester may not enter stays out.
+     */
+    public function testOmitsTheRowOfACategoryTheRequesterMayNotEnter(): void
+    {
+        $this->insertCategory(10, 'en', 0, 'Public');
+        $this->insertCategory(11, 'en', 0, 'Restricted');
+        $this->insertFaq(1, 'en', 'Shared', 'Alice');
+        $this->insertFaq(2, 'en', 'Restricted only', 'Alice');
+        $this->relate(10, 1, 'en');
+        $this->relate(11, 1, 'en');
+        $this->relate(11, 2, 'en');
+        $this->dbHandle->query(sprintf(
+            'UPDATE %sfaqcategory_user SET user_id = 42 WHERE category_id = 11',
+            Database::getTablePrefix(),
+        ));
+
+        $rows = $this->fetchAll();
+
+        $this->assertCount(1, $rows);
+        $this->assertSame(1, (int) $rows[0]->id);
+        $this->assertSame('Public', $rows[0]->category_name);
     }
 
     public function testFaqInSeveralCategoriesAppearsOncePerCategory(): void
@@ -184,6 +217,8 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(7, 'en', 'Changed', 'Alice');
         $this->insertFaq(8, 'en', 'Untouched', 'Alice');
+        $this->placeFaqInPublicCategory($this->dbHandle, 7);
+        $this->placeFaqInPublicCategory($this->dbHandle, 8);
 
         $prefix = Database::getTablePrefix();
         $this->dbHandle->query(sprintf(
@@ -221,6 +256,8 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(1, 'en', 'Public', 'Alice');
         $this->insertFaq(2, 'en', 'Restricted', 'Alice', userId: 4);
+        $this->placeFaqInPublicCategory($this->dbHandle, 1);
+        $this->placeFaqInPublicCategory($this->dbHandle, 2);
 
         $rows = $this->repository->fetchAllReportData(
             new QueryHelper(8, [-1], ReadScope::unrestricted()),
@@ -234,6 +271,8 @@ final class ReportRepositoryTest extends TestCase
     {
         $this->insertFaq(1, 'en', 'Published', 'Alice');
         $this->insertFaq(2, 'en', 'In review', 'Alice', status: 'review');
+        $this->placeFaqInPublicCategory($this->dbHandle, 1);
+        $this->placeFaqInPublicCategory($this->dbHandle, 2);
 
         $rows = $this->repository->fetchAllReportData(
             new QueryHelper(-1, [-1], ReadScope::unrestricted()),

@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class BookmarkTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private const int VISIBLE_FAQ_ID = 1;
     private const int HIDDEN_FAQ_ID = 2;
 
@@ -82,6 +84,7 @@ class BookmarkTest extends TestCase
         $this->configuration
             ->getDb()
             ->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $faqId));
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), $faqId);
     }
 
     public function testAddRefusesHiddenFaq(): void

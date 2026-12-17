@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Faq;
 
 use DateTime;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class FaqRepositoryTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -103,6 +105,7 @@ class FaqRepositoryTest extends TestCase
             $id,
             $userId,
         ));
+        $this->grantCategoryAccess($database, $categoryId);
     }
 
     /**
@@ -849,7 +852,7 @@ class FaqRepositoryTest extends TestCase
         $this->seedFaqRecord(id: 5073, solutionId: 7603, question: 'Multi group', categoryId: 97);
         $this->seedGroupPermissions(5073, [10, 20]);
 
-        $this->assertSame(1, $this->faqRepository->countRenderableFaqsByCategoryId(97, -1, [10, 20], true));
+        $this->assertSame(1, $this->faqRepository->countRenderableFaqsByCategoryId(97, -1, [-1, 10, 20], true));
     }
 
     public function testQueryRenderableFaqsByCategoryIdReturnsMultiGroupFaqOnce(): void
@@ -857,7 +860,7 @@ class FaqRepositoryTest extends TestCase
         $this->seedFaqRecord(id: 5074, solutionId: 7604, question: 'Multi group render', categoryId: 98);
         $this->seedGroupPermissions(5074, [10, 20]);
 
-        $result = $this->faqRepository->queryRenderableFaqsByCategoryId(98, 'ORDER BY fd.id ASC', -1, [10, 20], true);
+        $result = $this->faqRepository->queryRenderableFaqsByCategoryId(98, 'ORDER BY fd.id ASC', -1, [-1, 10, 20], true);
 
         $this->assertSame(1, $this->configuration->getDb()->numRows($result));
     }
@@ -887,7 +890,7 @@ class FaqRepositoryTest extends TestCase
         $this->seedFaqRecord(id: 5078, solutionId: 7608, question: 'Multi group fetch', categoryId: 100);
         $this->seedGroupPermissions(5078, [10, 20]);
 
-        $rows = $this->faqRepository->fetchAvailableFaqsByCategoryId(100, 'fd', 'id', 'ASC', -1, [10, 20], true);
+        $rows = $this->faqRepository->fetchAvailableFaqsByCategoryId(100, 'fd', 'id', 'ASC', -1, [-1, 10, 20], true);
 
         $this->assertCount(1, $rows);
     }
@@ -897,7 +900,7 @@ class FaqRepositoryTest extends TestCase
         $this->seedFaqRecord(id: 5079, solutionId: 7609, question: 'Multi group by id', categoryId: 101);
         $this->seedGroupPermissions(5079, [10, 20]);
 
-        $result = $this->faqRepository->queryRenderableFaqsByIds('5079', 'fd.id', 'ASC', -1, [10, 20], true);
+        $result = $this->faqRepository->queryRenderableFaqsByIds('5079', 'fd.id', 'ASC', -1, [-1, 10, 20], true);
 
         $this->assertSame(1, $this->configuration->getDb()->numRows($result));
     }

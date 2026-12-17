@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
 use phpMyFAQ\Permission\PermissionInterface;
@@ -21,6 +22,8 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[UsesNamespace('phpMyFAQ')]
 final class VotingControllerFeedbackTest extends ApiControllerTestCase
 {
+    use CategoryAccessTestTrait;
+
     private Session $session;
 
     private int $faqId;
@@ -59,6 +62,7 @@ final class VotingControllerFeedbackTest extends ApiControllerTestCase
             'INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)',
             $id,
         )));
+        $this->placeFaqInPublicCategory($db, $id);
     }
 
     private function controller(): VotingController

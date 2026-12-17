@@ -7,6 +7,7 @@ namespace phpMyFAQ\Controller\Administration\Api;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\Changelog;
 use phpMyFAQ\Administration\Faq as FaqAdministration;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
@@ -58,6 +59,7 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 final class FaqControllerTest extends TestCase
 {
     use AccessControlTestTrait;
+    use CategoryAccessTestTrait;
 
     private const string HTML_ANSWER = '<p>Logitech Harmony Fehlercode:</p><p><img src="https://localhost/content/user/images/1792833065_IMG_1350.png" width="300"></p><pre><code>&lt;?php echo 1; ?&gt;</code></pre><p><iframe width="400" height="345" src="https://www.youtube.com/embed/abc" frameborder="0" allowfullscreen></iframe></p><iframe src="https://evil.example.com/x"></iframe>';
 
@@ -2062,6 +2064,9 @@ final class FaqControllerTest extends TestCase
         $this->seedFaqRecord(categoryId: 2, faqId: 95002, question: 'OUT-OF-SCOPE-MARKER draft');
         $this->seedSharedFaqRows(95001);
         $this->seedSharedFaqRows(95002);
+        // Both categories are open to every reader, so only the edit scope can drop the second draft.
+        $this->grantCategoryAccess($this->configuration->getDb(), 1);
+        $this->grantCategoryAccess($this->configuration->getDb(), 2);
         $this->dbHandle->query("UPDATE faqdata SET content = 'The salarymarker answer' WHERE id IN (95001, 95002)");
         $this->seedStoredUserWithUnrestrictedReadRight(42);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\ContentGap\ContentGapRepository;
 use phpMyFAQ\ContentGap\ContentGapService;
@@ -30,6 +31,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 final class ContentGapControllerTest extends TestCase
 {
     use AccessControlTestTrait;
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -132,6 +134,7 @@ final class ContentGapControllerTest extends TestCase
         $db->query('DELETE FROM faqdata_group');
         $db->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
         $db->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (1, -1)');
+        $this->placeFaqInPublicCategory($db, 1);
 
         $response = $this->controller()->ratings($this->authenticatedRequest(['language' => 'en']));
         $data = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);

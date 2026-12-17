@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Service\McpServer;
 
 use Exception;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class FaqSearchToolTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -131,7 +133,7 @@ class FaqSearchToolTest extends TestCase
         $searchResult->category_id = 5;
         $searchResult->score = 0.95;
 
-        $this->allowAnonymousAccess($searchResult->id);
+        $this->allowAnonymousAccess($searchResult->id, categoryId: 5);
         $this->searchMock->method('search')->willReturn([$searchResult]);
 
         $result = $this->tool->execute(['query' => 'install']);
@@ -234,7 +236,7 @@ class FaqSearchToolTest extends TestCase
         $searchResult->category_id = null;
         $searchResult->score = null;
 
-        $this->allowAnonymousAccess($searchResult->id);
+        $this->allowAnonymousAccess($searchResult->id, 'de');
         $this->searchMock->method('search')->willReturn([$searchResult]);
 
         $result = $this->tool->execute(['query' => 'test']);
@@ -313,6 +315,7 @@ class FaqSearchToolTest extends TestCase
 
         $this->allowAnonymousAccess(1);
         new Permission($this->configuration)->add(Permission::USER, 2, [1]);
+        $this->seedFaqInPublicCategory(2);
         $this->searchMock->method('search')->willReturn([$public, $restricted]);
 
         $result = $this->tool->execute(['query' => 'question']);
@@ -338,8 +341,26 @@ class FaqSearchToolTest extends TestCase
         $this->assertSame('No accessible FAQ entries found for the given query.', $result['content']);
     }
 
-    private function allowAnonymousAccess(int $faqId): void
+    private function allowAnonymousAccess(int $faqId, string $language = 'en', int $categoryId = 1): void
     {
         new Permission($this->configuration)->add(Permission::USER, $faqId, [-1]);
+        $this->seedFaqInPublicCategory($faqId, $language, $categoryId);
+    }
+
+    /**
+     * The search hands out a hit only when its FAQ is stored and sits in a category the
+     * requester may enter.
+     */
+    private function seedFaqInPublicCategory(int $faqId, string $language = 'en', int $categoryId = 1): void
+    {
+        $database = $this->configuration->getDb();
+        $database->query(sprintf(
+            "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
+             VALUES (%d, '%s', %d, 0, 'published', 0, '', 'Question', 'Answer', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
+            $faqId,
+            $database->escape($language),
+            $faqId + 1000,
+        ));
+        $this->placeFaqInPublicCategory($database, $faqId, $language, $categoryId);
     }
 }

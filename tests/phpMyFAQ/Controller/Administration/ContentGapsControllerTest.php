@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -34,6 +35,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class ContentGapsControllerTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -165,6 +168,7 @@ final class ContentGapsControllerTest extends TestCase
         $this->dbHandle->query('DELETE FROM faqdata_group');
         $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (7, -1)');
         $this->dbHandle->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (7, -1)');
+        $this->placeFaqInPublicCategory($this->dbHandle, 7);
         $this->dbHandle->query(
             "INSERT INTO faqrating_feedback (id, faq_id, lang, reason, comment, created) "
             . "VALUES (1, 7, 'en', 'outdated', NULL, '2026-12-01 10:00:00')",
@@ -223,6 +227,7 @@ final class ContentGapsControllerTest extends TestCase
         $this->dbHandle->query('DELETE FROM faqdata_group');
         $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (7, -1)');
         $this->dbHandle->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (7, -1)');
+        $this->placeFaqInPublicCategory($this->dbHandle, 7);
     }
 
     /**

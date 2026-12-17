@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class TagsTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private Tags $tags;
     private PdoSqlite $dbHandle;
     private string $databaseFile;
@@ -248,6 +250,7 @@ class TagsTest extends TestCase
              VALUES (1, 'en', 1000, 0, 'published', 0, '', 'Question', 'Answer', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
         );
         $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->placeFaqInPublicCategory($this->dbHandle, 1);
         $this->tags->setUser(-1);
         $this->tags->setGroups([-1]);
         $this->tags->create(1, ['Alpha', 'Beta', 'Under_score']);
@@ -456,5 +459,8 @@ class TagsTest extends TestCase
             )", $id, $lang, $id, $status, $id, $id);
 
         $this->dbHandle->query($query);
+
+        // Readers only get the tags of a FAQ through a category they may enter.
+        $this->placeFaqInPublicCategory($this->dbHandle, $id, $lang);
     }
 }

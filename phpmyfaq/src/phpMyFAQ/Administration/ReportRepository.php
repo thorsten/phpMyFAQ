@@ -91,7 +91,10 @@ readonly class ReportRepository
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $statusScope->toSqlFragment('fd'),
-            $requester->queryPermissionExistsAll($hasGroupSupport),
+            // The report also lists FAQs without a category; a row never names a category the
+            // requester may not enter.
+            $requester->queryRecordPermissionExistsAll($hasGroupSupport) . ' '
+                . $requester->queryCategoryPermissionOrUncategorised($hasGroupSupport),
             $requester->queryReadScope('fd', 'fcr'),
         );
 

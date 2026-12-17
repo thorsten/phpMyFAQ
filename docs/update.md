@@ -322,6 +322,13 @@ tables added in 4.2, except the job queue and the OAuth2 token tables.
   instances share. A client instance no longer shows "Online update" and answers `403` on the package steps; after
   the master installed a release, a client updates its own database at `/update`.
 - The online update refuses a release that is older than the installed one.
+- Category permissions are enforced on every path that hands out a FAQ, not only on the category page: the FAQ page,
+  the PDF export, the REST API, the search, tags, the sitemap, the start page lists, bookmarks, comments and
+  attachments. A reader gets a FAQ only through a category that admits the reader, whatever the user and group
+  permissions of the FAQ itself say. A FAQ that sits only in categories restricted to other users or groups, or in
+  no category at all, is no longer readable for that reader; a FAQ that is also listed in a public category stays
+  readable there, but its URL under the restricted category answers `404`. Check the permissions of your categories
+  if FAQs are missing after the update.
 - The nginx example configuration has a new location that sandboxes SVG files; compare it with your configuration.
 
 ## Modifying templates for phpMyFAQ 4.3

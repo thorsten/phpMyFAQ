@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\ContentGap;
 
 use DateTimeImmutable;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Enums\RatingFeedbackReason;
 use phpMyFAQ\Faq\QueryHelper;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesNamespace('phpMyFAQ')]
 final class ContentGapServiceTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -86,6 +88,7 @@ final class ContentGapServiceTest extends TestCase
             $status,
             $id,
         ));
+        $this->placeFaqInPublicCategory($db, $id, $lang);
     }
 
     public function testZeroResultSearchesAreAggregatedPerTermAndLanguage(): void

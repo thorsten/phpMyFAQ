@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 class SearchControllerTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -260,8 +263,14 @@ class SearchControllerTest extends TestCase
 
     public function testSearchReturnsPaginatedDataForReviewedResultSet(): void
     {
+        // A hit is only handed out for a stored FAQ that is open to the requester and sits in a
+        // readable category; the FAQ ID 0 stands for no FAQ at all.
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (7, -1)');
+        $this->dbHandle->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (7, -1)');
+        $this->seedFaqInPublicCategory(7);
+
         $result = new stdClass();
-        $result->id = 0;
+        $result->id = 7;
         $result->lang = 'en';
         $result->category_id = 1;
         $result->question = 'How to test search?';
@@ -279,7 +288,7 @@ class SearchControllerTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertTrue($payload['success']);
         $this->assertCount(1, $payload['data']);
-        $this->assertStringContainsString('/faq/1/0/en/', $payload['data'][0]['link']);
+        $this->assertStringContainsString('/faq/1/7/en/', $payload['data'][0]['link']);
         $this->assertSame(1, $payload['meta']['pagination']['total']);
     }
 
@@ -290,6 +299,7 @@ class SearchControllerTest extends TestCase
             // Grant the anonymous user and group access, whichever permission level the test database uses.
             $this->dbHandle->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $id));
             $this->dbHandle->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $id));
+            $this->seedFaqInPublicCategory($id);
 
             $hit = new stdClass();
             $hit->id = $id;
@@ -325,6 +335,7 @@ class SearchControllerTest extends TestCase
         foreach ([1 => 'Charlie', 2 => 'Alice', 3 => 'Bob'] as $id => $question) {
             $this->dbHandle->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $id));
             $this->dbHandle->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $id));
+            $this->seedFaqInPublicCategory($id);
 
             $hit = new stdClass();
             $hit->id = $id;
@@ -345,5 +356,20 @@ class SearchControllerTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['Charlie', 'Bob', 'Alice'], array_column($payload['data'], 'question'));
         $this->assertSame('question', $payload['meta']['sorting']['field']);
+    }
+
+    /**
+     * The search hands out a hit only when its FAQ is stored and sits in a category the
+     * requester may enter.
+     */
+    private function seedFaqInPublicCategory(int $faqId, int $categoryId = 1): void
+    {
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
+             VALUES (%d, 'en', %d, 0, 'published', 0, '', 'Question', 'Answer', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
+            $faqId,
+            $faqId + 1000,
+        ));
+        $this->placeFaqInPublicCategory($this->dbHandle, $faqId, 'en', $categoryId);
     }
 }

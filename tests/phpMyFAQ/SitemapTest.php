@@ -35,6 +35,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Auth\PasswordHasher;
 use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\BasicPermissionRepository;
@@ -91,6 +92,7 @@ use phpMyFAQ\User\UserSession;
 #[UsesClass(PasswordHasher::class)]
 #[UsesClass(Encryption::class)]
 #[UsesClass(ReadScope::class)]
+#[UsesClass(QueryHelper::class)]
 #[UsesClass(Permission::class)]
 #[UsesClass(BasicPermission::class)]
 #[UsesClass(BasicPermissionRepository::class)]
@@ -107,6 +109,7 @@ use phpMyFAQ\User\UserSession;
 #[UsesClass(\phpMyFAQ\Permission\RightScope::class)]
 class SitemapTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private const int FAQ_ID = 9990;
@@ -371,6 +374,8 @@ class SitemapTest extends TestCase
             self::CAT_ID_2,
             self::FAQ_ID,
         ));
+        // The letter page lists a FAQ once per category the reader may enter.
+        $this->grantCategoryAccess($this->db, self::CAT_ID_2);
 
         $sitemap = $this->createSitemap();
         $faqs = $sitemap->getFaqsFromLetter('S');
@@ -456,6 +461,8 @@ class SitemapTest extends TestCase
             $categoryId,
             $faqId,
         ));
+        // Readers only get a FAQ through a category they may enter.
+        $this->grantCategoryAccess($this->db, $categoryId);
     }
 
     private function cleanupTestData(): void
@@ -471,6 +478,8 @@ class SitemapTest extends TestCase
         $this->db->query(
             "DELETE FROM faqcategoryrelations WHERE record_id IN ($idList) AND category_id IN ($catIdList)",
         );
+        $this->db->query("DELETE FROM faqcategory_user WHERE category_id IN ($catIdList)");
+        $this->db->query("DELETE FROM faqcategory_group WHERE category_id IN ($catIdList)");
 
         // This suite works on the shared fixture database, so the reader account created by
         // testSetUser() has to go too — leaving it behind would hand every later test a user
