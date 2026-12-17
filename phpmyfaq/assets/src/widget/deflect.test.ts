@@ -131,6 +131,20 @@ describe('watchField', () => {
     expect([...box().querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Question 9']);
   });
 
+  test('a response that arrives after the text changed is not shown', async () => {
+    let resolveFirst: (value: unknown) => void = () => undefined;
+    search.mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)));
+
+    await type('first term');
+    field.value = 'first term, and more';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    resolveFirst([hit(8)]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(box().hidden).toBe(true);
+  });
+
   test('watching the same field twice attaches one helper', () => {
     watchField(field, {
       api: { search } as unknown as WidgetApi,

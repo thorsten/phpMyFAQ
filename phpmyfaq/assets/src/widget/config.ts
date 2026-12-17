@@ -31,20 +31,32 @@ export interface WidgetConfig extends WidgetContext {
 
 const POSITIONS = ['bottom-right', 'bottom-left'] as const;
 const THEMES = ['auto', 'light', 'dark'] as const;
-const LANGUAGE = /^[a-z]{2}(?:[-_][a-z]{2})?$/i;
+/**
+ * A BCP 47 language tag: language, extended language, script, region, variants, extensions and
+ * a private-use part. Captures the language, the script and the region.
+ */
+const LANGUAGE =
+  /^([a-z]{2,3})(?:-[a-z]{3}){0,3}(?:-([a-z]{4}))?(?:-([a-z]{2}|\d{3}))?(?:-(?:[a-z\d]{5,8}|\d[a-z\d]{3}))*(?:-[a-wyz\d](?:-[a-z\d]{2,8})+)*(?:-x(?:-[a-z\d]{1,8})+)?$/;
 const COLOUR = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 
 /**
- * 'pt-BR' becomes 'pt_br', the form of the installation's language codes. The installation falls
- * back to the base language when it does not offer the regional one.
+ * 'pt-BR' becomes 'pt_br', the form of the installation's language codes; 'sr-Latn-RS' becomes
+ * 'sr_rs', 'sr-Latn' becomes 'sr'. The installation falls back to the base language when it does
+ * not offer the regional one. Returns null for a malformed tag and '' for a valid tag the
+ * installation cannot name (a three-letter language), which selects its default language.
  */
-const toLanguage = (value: string): string => {
-  const language = value.trim().toLowerCase();
-  if (!LANGUAGE.test(language)) {
+const toLanguage = (value: string): string | null => {
+  const match = LANGUAGE.exec(value.trim().toLowerCase().replaceAll('_', '-'));
+  if (match === null) {
+    return null;
+  }
+
+  const [, base, , region] = match;
+  if (base.length !== 2) {
     return '';
   }
 
-  return language.replace('-', '_');
+  return region !== undefined && /^[a-z]{2}$/.test(region) ? `${base}_${region}` : base;
 };
 
 const toList = (value: string | null): string[] => [
@@ -83,10 +95,10 @@ export const readConfig = (
   const language = (): string => {
     const value = attribute('language');
     if (value !== null) {
-      return toLanguage(value) || invalid('language', '');
+      return toLanguage(value) ?? invalid('language', '');
     }
 
-    return toLanguage(doc.documentElement.lang ?? '');
+    return toLanguage(doc.documentElement.lang ?? '') ?? '';
   };
 
   const categories = (): number[] => {

@@ -17,7 +17,7 @@ import { createApi, WidgetAnswerError, WidgetRequestError } from './api';
 import { readConfig, type WidgetConfig, type WidgetContext } from './config';
 import { watchField } from './deflect';
 import { createPanel } from './panel';
-import { styles } from './styles';
+import { applyStyles, styles } from './styles';
 
 export interface WidgetHandle {
   open(): void;
@@ -125,9 +125,7 @@ const mount = async (script: HTMLScriptElement | null, fetchFn: typeof fetch): P
   }
 
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = styles;
-  shadow.append(style);
+  applyStyles(shadow, styles);
 
   let launcher: HTMLButtonElement | null = null;
 

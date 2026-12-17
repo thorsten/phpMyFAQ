@@ -261,4 +261,35 @@ describe('createPanel fixes', () => {
     expect(panel.element.querySelector('.pmf-loading')).toBeNull();
     expect(items().map((item) => item.textContent)).toEqual(['Latest']);
   });
+  test('Enter on the term of an opened FAQ shows its results again', async () => {
+    make();
+    await panel.load();
+    await flush();
+    await type('hits');
+    items()[0].click();
+    await flush();
+    expect(panel.element.querySelector('.pmf-detail')).not.toBeNull();
+
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flush();
+
+    expect(panel.element.querySelector('.pmf-detail')).toBeNull();
+    expect(items().map((item) => item.textContent)).toEqual(['Hit', 'Other hit']);
+    expect(api.logSearch).toHaveBeenCalledTimes(1);
+  });
+
+  test('a search response that arrives after the input changed is not shown', async () => {
+    make();
+    await panel.load();
+    await flush();
+    let resolveFirst: (value: unknown) => void = () => undefined;
+    api.search.mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)));
+
+    await type('first');
+    typeNow('fi');
+    resolveFirst([summary(8, 'Stale')]);
+    await flush();
+
+    expect(items().map((item) => item.textContent)).not.toContain('Stale');
+  });
 });

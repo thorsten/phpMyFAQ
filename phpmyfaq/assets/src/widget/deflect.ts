@@ -14,6 +14,7 @@
  */
 
 import type { Labels, WidgetApi } from './api';
+import { applyStyles } from './styles';
 
 export interface DeflectOptions {
   api: WidgetApi;
@@ -48,15 +49,14 @@ export const watchField = (field: HTMLInputElement | HTMLTextAreaElement, option
     host.style.setProperty('--pmf-primary', options.primaryColor);
   }
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = options.styles;
   const box = document.createElement('div');
   box.className = 'pmf-suggestions';
   box.setAttribute('role', 'region');
   box.setAttribute('aria-live', 'polite');
   box.setAttribute('aria-label', labels.suggestions);
   box.hidden = true;
-  shadow.append(style, box);
+  applyStyles(shadow, options.styles);
+  shadow.append(box);
   field.insertAdjacentElement('afterend', host);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -112,6 +112,8 @@ export const watchField = (field: HTMLInputElement | HTMLTextAreaElement, option
 
   field.addEventListener('input', () => {
     clearTimeout(timer);
+    // A response still on its way belongs to the old text and must not be shown any more.
+    ++requestNumber;
     timer = setTimeout(() => void suggest(), delay);
   });
 };

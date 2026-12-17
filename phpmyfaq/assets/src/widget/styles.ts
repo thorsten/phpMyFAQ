@@ -13,6 +13,32 @@
  * @since     2026-12-17
  */
 
+/**
+ * Adds the stylesheet to a shadow root. A constructed stylesheet is not subject to the
+ * style-src directive of the host page's Content Security Policy, a <style> element is: the
+ * element is only the fallback for browsers without constructable stylesheets.
+ */
+export const applyStyles = (shadow: ShadowRoot, css: string): void => {
+  if (
+    'adoptedStyleSheets' in shadow &&
+    typeof CSSStyleSheet === 'function' &&
+    'replaceSync' in CSSStyleSheet.prototype
+  ) {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
+      return;
+    } catch {
+      // Fall through to the <style> element.
+    }
+  }
+
+  const style = document.createElement('style');
+  style.textContent = css;
+  shadow.prepend(style);
+};
+
 export const styles = `
 :host {
   --pmf-primary: #0d6efd;
@@ -72,10 +98,11 @@ export const styles = `
   box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 25%);
 }
 :host([data-position="bottom-right"]) .pmf-launcher,
-:host([data-position="bottom-right"]) .pmf-floating { right: 1rem; }
+:host([data-position="bottom-right"]) .pmf-panel.pmf-floating { right: 1rem; }
 :host([data-position="bottom-left"]) .pmf-launcher,
-:host([data-position="bottom-left"]) .pmf-floating { left: 1rem; }
-.pmf-floating {
+:host([data-position="bottom-left"]) .pmf-panel.pmf-floating { left: 1rem; }
+/* Two classes, so that it wins over the position: relative of .pmf-panel below. */
+.pmf-panel.pmf-floating {
   position: fixed;
   bottom: 5rem;
   z-index: 2147483000;
