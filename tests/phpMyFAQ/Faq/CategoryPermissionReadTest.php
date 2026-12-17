@@ -9,6 +9,9 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Language;
+use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\System;
 use phpMyFAQ\TestDatabaseTrait;
 use phpMyFAQ\Translation;
@@ -363,5 +366,47 @@ final class CategoryPermissionReadTest extends TestCase
         self::assertTrue($this->faqRepository->isFaqVisibleForUser(self::PUBLIC_FAQ, 'en', -1, [-1], true));
         self::assertTrue($this->faqRepository->isFaqVisibleForUser(self::PUBLIC_FAQ, 'en', 7, [-1], true));
         self::assertFalse($this->faqRepository->isFaqVisibleForUser(self::RESTRICTED_FAQ, 'en', 7, [-1], true));
+    }
+
+    public function testLanguageOnlyReadScopeHidesTheCategoryOfAnotherLanguage(): void
+    {
+        $this->faqRepository->setReadScope($this->languageOnlyScope('de'));
+
+        self::assertFalse($this->faqRepository->isFaqReadableInCategory(
+            self::PUBLIC_FAQ,
+            'en',
+            self::PUBLIC_CATEGORY,
+            7,
+            [-1],
+            true,
+        ));
+        self::assertNull($this->faqRepository->fetchReadableCategoryId(self::PUBLIC_FAQ, 'en', 7, [-1], true));
+    }
+
+    public function testLanguageOnlyReadScopeKeepsTheCategoryOfItsLanguage(): void
+    {
+        $this->faqRepository->setReadScope($this->languageOnlyScope('en'));
+
+        self::assertTrue($this->faqRepository->isFaqReadableInCategory(
+            self::PUBLIC_FAQ,
+            'en',
+            self::PUBLIC_CATEGORY,
+            7,
+            [-1],
+            true,
+        ));
+        self::assertSame(
+            self::PUBLIC_CATEGORY,
+            $this->faqRepository->fetchReadableCategoryId(self::PUBLIC_FAQ, 'en', 7, [-1], true),
+        );
+    }
+
+    private function languageOnlyScope(string $language): ReadScope
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('hasPermission')->willReturn(true);
+        $permission->method('getScopeForRight')->willReturn(RightScope::ofGrants(new RightGrant(languages: [$language])));
+
+        return ReadScope::forUser($permission, 7);
     }
 }

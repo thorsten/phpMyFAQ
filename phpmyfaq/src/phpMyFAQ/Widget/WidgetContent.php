@@ -127,16 +127,7 @@ final readonly class WidgetContent implements WidgetContentReader
     #[Override]
     public function search(string $term, array $categoryIds): array
     {
-        $faqs = $this->readable($this->searchHitIds($term));
-
-        if ($categoryIds !== []) {
-            $faqs = array_values(array_filter(
-                $faqs,
-                static fn(WidgetFaq $faq): bool => array_intersect($faq->categoryIds, $categoryIds) !== [],
-            ));
-        }
-
-        return array_slice($faqs, offset: 0, length: self::MAX_FAQS);
+        return $this->readable($this->searchHitIds($term), self::MAX_FAQS, $categoryIds);
     }
 
     #[Override]
@@ -152,19 +143,21 @@ final readonly class WidgetContent implements WidgetContentReader
      *
      * The candidates are checked in batches, until $limit readable FAQs are found or the
      * candidates run out, so unreadable candidates never crowd out readable ones behind them.
+     * With $categoryIds, only FAQs listed in one of these categories count.
      *
      * @param list<int> $candidateIds
+     * @param list<int> $categoryIds Empty for all categories
      * @return list<WidgetFaq>
      */
-    private function readable(array $candidateIds, int $limit = PHP_INT_MAX): array
+    private function readable(array $candidateIds, int $limit = PHP_INT_MAX, array $categoryIds = []): array
     {
         $candidateIds = array_values(array_unique(array_filter($candidateIds, static fn(int $id): bool => $id > 0)));
 
         $faqs = [];
         foreach (array_chunk($candidateIds, self::CANDIDATE_BATCH) as $batch) {
-            array_push($faqs, ...$this->readableBatch($batch));
+            array_push($faqs, ...$this->readableBatch($batch, $limit - count($faqs), $categoryIds));
             if (count($faqs) >= $limit) {
-                return array_slice($faqs, offset: 0, length: $limit);
+                return $faqs;
             }
         }
 
@@ -172,10 +165,13 @@ final readonly class WidgetContent implements WidgetContentReader
     }
 
     /**
+     * Answers are prepared only for the FAQs that are kept, at most $limit of them.
+     *
      * @param list<int> $candidateIds
+     * @param list<int> $categoryIds Empty for all categories
      * @return list<WidgetFaq>
      */
-    private function readableBatch(array $candidateIds): array
+    private function readableBatch(array $candidateIds, int $limit, array $categoryIds): array
     {
         $rows = $this->guestRepository()->fetchFaqsByIds(
             implode(',', $candidateIds),
@@ -207,7 +203,15 @@ final readonly class WidgetContent implements WidgetContentReader
 
         $faqs = [];
         foreach ($candidateIds as $faqId) {
+            if (count($faqs) >= $limit) {
+                break;
+            }
+
             if (!array_key_exists($faqId, $rowsByFaq)) {
+                continue;
+            }
+
+            if ($categoryIds !== [] && array_intersect($categoriesByFaq[$faqId], $categoryIds) === []) {
                 continue;
             }
 
@@ -229,6 +233,8 @@ final readonly class WidgetContent implements WidgetContentReader
             ENT_QUOTES | ENT_HTML5,
             encoding: 'UTF-8',
         ));
+        // The FAQ route needs a non-empty slug; a question of punctuation only would yield none.
+        $slug = TitleSlugifier::slug($question);
         $url = new Link(
             sprintf(
                 '%scontent/%d/%d/%s/%s.html',
@@ -236,7 +242,7 @@ final readonly class WidgetContent implements WidgetContentReader
                 $categoryIds[0],
                 (int) $row->id,
                 (string) $row->lang,
-                TitleSlugifier::slug($question),
+                $slug !== '' ? $slug : 'faq',
             ),
             $this->configuration,
         )->toString();

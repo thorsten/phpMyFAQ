@@ -167,6 +167,30 @@ final class WidgetContentTest extends TestCase
         $this->assertCount(WidgetContent::MAX_FAQS, $this->content(searchHits: $ids)->search('bulk', []));
     }
 
+    public function testSearchInCategoriesKeepsTenEligibleFaqsPastMatchesElsewhere(): void
+    {
+        $db = $this->configuration->getDb();
+        $ids = [];
+        for ($id = 860; $id < 872; ++$id) {
+            $this->seedFaq($id, 'Other question ' . $id, '<p>Other</p>');
+            $this->placeFaqInPublicCategory($db, $id, 'en', 2);
+            $ids[] = $id;
+        }
+
+        $eligible = [];
+        for ($id = 880; $id < 892; ++$id) {
+            $this->seedFaq($id, 'Eligible question ' . $id, '<p>Eligible</p>');
+            $this->placeFaqInPublicCategory($db, $id, 'en', self::PUBLIC_CATEGORY);
+            $ids[] = $id;
+            $eligible[] = $id;
+        }
+
+        $this->assertSame(
+            array_slice($eligible, offset: 0, length: WidgetContent::MAX_FAQS),
+            $this->ids($this->content(searchHits: $ids)->search('question', [self::PUBLIC_CATEGORY])),
+        );
+    }
+
     public function testTheStartListPutsContextFirstThenStickyThenMostVisited(): void
     {
         $content = $this->content(searchHits: [803], tagHits: ['billing' => [802]], mostVisited: [804, 803]);
@@ -280,6 +304,14 @@ final class WidgetContentTest extends TestCase
         $this->assertSame([804], $this->ids($faqs));
         $this->assertSame([self::PUBLIC_CATEGORY], $faqs[0]->categoryIds);
         $this->assertStringContainsString('/content/1/804/en/', $faqs[0]->url);
+    }
+
+    public function testAQuestionWithoutASlugStillGetsAnOpenableUrl(): void
+    {
+        $this->seedFaq(845, '???', '<p>x</p>');
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), 845, 'en', self::PUBLIC_CATEGORY);
+
+        $this->assertStringEndsWith('/content/1/845/en/faq.html', (string) $this->content()->faq(845)?->url);
     }
 
     public function testTheQuestionIsPlainTextForTheClient(): void

@@ -319,12 +319,16 @@ final class FaqRepository implements FaqRepositoryInterface
 
         $query = sprintf(
             "SELECT fcr.record_id FROM %sfaqcategoryrelations fcr
-            WHERE fcr.record_id = %d AND fcr.record_lang = '%s' AND fcr.category_id = %d %s",
+            JOIN %sfaqdata fd ON fd.id = fcr.record_id AND fd.lang = fcr.record_lang
+            WHERE fcr.record_id = %d AND fcr.record_lang = '%s' AND fcr.category_id = %d %s%s",
+            Database::getTablePrefix(),
             Database::getTablePrefix(),
             $faqId,
             $this->configuration->getDb()->escape($faqLang),
             $categoryId,
             $queryHelper->queryCategoryPermission($groupSupport),
+            // The full read scope, languages included: a language-only grant sets no category constraint.
+            $queryHelper->queryReadScope('fd', 'fcr'),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -350,12 +354,15 @@ final class FaqRepository implements FaqRepositoryInterface
 
         $query = sprintf(
             "SELECT MIN(fcr.category_id) AS category_id FROM %sfaqcategoryrelations fcr
+            JOIN %sfaqdata fd ON fd.id = fcr.record_id AND fd.lang = fcr.record_lang
             WHERE fcr.record_id = %d AND fcr.record_lang = '%s' %s%s",
+            Database::getTablePrefix(),
             Database::getTablePrefix(),
             $faqId,
             $this->configuration->getDb()->escape($faqLang),
             $queryHelper->queryCategoryPermission($groupSupport),
-            $queryHelper->queryReadScopeCategoryRelation('fcr'),
+            // The full read scope, languages included: a language-only grant sets no category constraint.
+            $queryHelper->queryReadScope('fd', 'fcr'),
         );
 
         $row = $this->configuration->getDb()->fetchObject($this->configuration->getDb()->query($query));
