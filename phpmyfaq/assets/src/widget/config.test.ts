@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { readConfig } from './config';
+
+const script = (
+  attributes: Record<string, string> = {},
+  src = 'https://faq.example.com/support/assets/public/widget.js'
+): HTMLScriptElement => {
+  const element = document.createElement('script');
+  element.src = src;
+  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+  return element;
+};
+
+describe('readConfig', () => {
+  beforeEach(() => {
+    document.documentElement.lang = '';
+  });
+
+  test('derives the instance URL from the script source', () => {
+    expect(readConfig(script()).instanceUrl).toBe('https://faq.example.com/support/');
+    expect(readConfig(script({}, 'https://faq.example.com/assets/public/widget.js?v=4.3.0')).instanceUrl).toBe(
+      'https://faq.example.com/'
+    );
+  });
+
+  test('uses the defaults without attributes', () => {
+    expect(readConfig(script())).toEqual({
+      instanceUrl: 'https://faq.example.com/support/',
+      language: '',
+      categories: [],
+      tags: [],
+      search: '',
+      position: 'bottom-right',
+      container: null,
+      theme: 'auto',
+      primaryColor: null,
+      deflect: null,
+    });
+  });
+
+  test('reads every attribute', () => {
+    const config = readConfig(
+      script({
+        'data-language': 'de',
+        'data-categories': '3, 5,5',
+        'data-tags': ' billing , returns ',
+        'data-search': ' invoice ',
+        'data-position': 'bottom-left',
+        'data-container': '#help',
+        'data-theme': 'dark',
+        'data-primary-color': '#0d6efd',
+        'data-deflect': '#message',
+      })
+    );
+
+    expect(config).toMatchObject({
+      language: 'de',
+      categories: [3, 5],
+      tags: ['billing', 'returns'],
+      search: 'invoice',
+      position: 'bottom-left',
+      container: '#help',
+      theme: 'dark',
+      primaryColor: '#0d6efd',
+      deflect: '#message',
+    });
+  });
+
+  test('reduces a regional language code to the language', () => {
+    expect(readConfig(script({ 'data-language': 'de-DE' })).language).toBe('de');
+    expect(readConfig(script({ 'data-language': 'PT_br' })).language).toBe('pt_br');
+  });
+
+  test('falls back to the language of the host page', () => {
+    document.documentElement.lang = 'fr-CA';
+    expect(readConfig(script()).language).toBe('fr');
+  });
+
+  test('ignores invalid values, warns once per attribute and uses the default', () => {
+    const warn = vi.fn();
+    const config = readConfig(
+      script({
+        'data-language': '<script>',
+        'data-categories': 'a,-1,0,2',
+        'data-position': 'top',
+        'data-theme': 'pink',
+        'data-primary-color': 'red;background:url(x)',
+      }),
+      document,
+      warn
+    );
+
+    expect(config.language).toBe('');
+    expect(config.categories).toEqual([2]);
+    expect(config.position).toBe('bottom-right');
+    expect(config.theme).toBe('auto');
+    expect(config.primaryColor).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(5);
+    expect(warn.mock.calls[0][0]).toContain('data-language');
+  });
+
+  test('accepts the common colour notations', () => {
+    ['#fff', '#0d6efd', '#0d6efdcc', 'rebeccapurple', 'rgb(13, 110, 253)', 'hsl(216 98% 52%)'].forEach((colour) => {
+      expect(readConfig(script({ 'data-primary-color': colour })).primaryColor).toBe(colour);
+    });
+  });
+});
