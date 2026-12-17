@@ -799,6 +799,33 @@ class KernelTest extends TestCase
         $this->assertCount(4, $exceptionListeners);
     }
 
+    public function testRegisterEventListenersDoesNotAddWidgetCorsListenerOutsideTheApiContext(): void
+    {
+        $configuration = $this->createMock(Configuration::class);
+
+        foreach (['public', 'admin', 'admin-api'] as $context) {
+            $container = $this->createMock(ContainerBuilder::class);
+            $container->method('has')->willReturnCallback(static fn(string $id) => $id === 'phpmyfaq.configuration');
+            $container
+                ->method('get')
+                ->willReturnCallback(static fn(string $id) => $id === 'phpmyfaq.configuration' ? $configuration : null);
+
+            $kernel = new Kernel(routingContext: $context, debug: true);
+            $reflection = new ReflectionClass(Kernel::class);
+            $reflection->getProperty('container')->setValue($kernel, $container);
+            $reflection->getProperty('routes')->setValue($kernel, new RouteCollection());
+
+            $dispatcher = new EventDispatcher();
+            $reflection->getMethod('registerEventListeners')->invoke($kernel, $dispatcher, $container, new RouteCollection());
+
+            foreach (['kernel.request', 'kernel.response'] as $eventName) {
+                foreach ($dispatcher->getListeners($eventName) as $listener) {
+                    $this->assertNotInstanceOf(WidgetCorsListener::class, $listener[0], $context . ' ' . $eventName);
+                }
+            }
+        }
+    }
+
     public function testRegisterEventListenersDoesNotAddApiRateLimiterForAdminApi(): void
     {
         $configMock = $this->createMock(Configuration::class);
