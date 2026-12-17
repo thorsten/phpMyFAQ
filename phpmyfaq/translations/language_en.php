@@ -2294,4 +2294,33 @@ $PMF_LANG['permission::plugin_activate'] = 'Activate and deactivate plugins';
 $PMF_LANG['permission::plugin_uninstall'] = 'Uninstall plugins';
 $PMF_LANG['permission::plugin_settings'] = 'Change plugin settings';
 
+// added v4.3.0-dev - 2026-12-17 by Thorsten
+$PMF_LANG['msgWidgetControlCenter'] = 'Widget';
+$LANG_CONF['widget.enabled'] = ['checkbox', 'Enable the embeddable widget'];
+$LANG_CONF['widget.allowedOrigins'] = [
+    'area',
+    'Allowed origins',
+    'One origin per line, e.g. https://shop.example.com. Only these sites can embed the widget.',
+];
+$PMF_LANG['msgWidgetInvalidOrigin'] = '"%s" is not a valid origin. Enter scheme, host and optional port only, e.g. https://shop.example.com.';
+$PMF_LANG['msgWidgetEmbedSnippet'] = 'Embed snippet';
+$PMF_LANG['msgWidgetEmbedSnippetHelp'] = 'Add this tag to every page that should show the widget.';
+$PMF_LANG['msgWidgetCopySnippet'] = 'Copy';
+$PMF_LANG['msgWidgetSnippetCopied'] = 'The snippet was copied to the clipboard.';
+$PMF_LANG['msgWidgetOpen'] = 'Help';
+$PMF_LANG['msgWidgetClose'] = 'Close help';
+$PMF_LANG['msgWidgetTitle'] = 'Help';
+$PMF_LANG['msgWidgetSearchLabel'] = 'Search the FAQ';
+$PMF_LANG['msgWidgetStartHeading'] = 'Frequently asked questions';
+$PMF_LANG['msgWidgetResultsHeading'] = 'Search results';
+$PMF_LANG['msgWidgetResultsCount'] = '%d results';
+$PMF_LANG['msgWidgetNoResults'] = 'No matching FAQs found.';
+$PMF_LANG['msgWidgetLoading'] = 'Loading …';
+$PMF_LANG['msgWidgetError'] = 'The FAQ could not be loaded.';
+$PMF_LANG['msgWidgetNotAvailable'] = 'This FAQ is not available.';
+$PMF_LANG['msgWidgetBack'] = 'Back';
+$PMF_LANG['msgWidgetOpenInFaq'] = 'Open in FAQ';
+$PMF_LANG['msgWidgetVisitFaq'] = 'Go to the FAQ';
+$PMF_LANG['msgWidgetSuggestions'] = 'These answers might help:';
+
 return $PMF_LANG;

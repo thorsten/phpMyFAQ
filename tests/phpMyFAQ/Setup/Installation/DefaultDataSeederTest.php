@@ -22,6 +22,14 @@ class DefaultDataSeederTest extends TestCase
         $this->assertGreaterThan(60, count($config));
     }
 
+    public function testTheWidgetIsSeededDisabledWithAnEmptyAllowList(): void
+    {
+        $config = $this->seeder->getMainConfig();
+
+        $this->assertSame('false', $config['widget.enabled']);
+        $this->assertSame('', $config['widget.allowedOrigins']);
+    }
+
     public function testGetMainConfigContainsRequiredKeys(): void
     {
         $config = $this->seeder->getMainConfig();

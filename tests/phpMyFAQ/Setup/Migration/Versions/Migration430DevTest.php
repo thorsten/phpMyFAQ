@@ -291,9 +291,31 @@ class Migration430DevTest extends TestCase
                 'queue.reservationTimeout' => '900',
                 'queue.scheduledBackupsToKeep' => '7',
                 'main.contentGapRetentionDays' => '180',
+                'widget.enabled' => 'false',
+                'widget.allowedOrigins' => '',
             ],
             $added,
         );
+    }
+
+    public function testUpKeepsAnExistingWidgetConfiguration(): void
+    {
+        $this->createCurrentFaqUserTable();
+        $this->createCurrentQueueTables();
+        $this->createCurrentContentGapTables();
+        $this->configuration->add('widget.enabled', 'true');
+        $this->configuration->add('widget.allowedOrigins', 'https://shop.example.com');
+
+        $recorder = new OperationRecorder($this->configuration);
+        $this->migration->up($recorder);
+
+        $added = [];
+        foreach ($recorder->getOperationsByType('config_add') as $operation) {
+            $added[] = (string) $operation->toArray()['key'];
+        }
+
+        $this->assertNotContains('widget.enabled', $added);
+        $this->assertNotContains('widget.allowedOrigins', $added);
     }
 
     public function testUpAddsContentGapSchemaToA42Installation(): void
