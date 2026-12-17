@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'vitest';
+import { sanitizeAnswer } from './sanitize';
+
+const html = (input: string): string => {
+  const host = document.createElement('div');
+  host.append(sanitizeAnswer(input));
+  return host.innerHTML;
+};
+
+describe('sanitizeAnswer', () => {
+  test('keeps formatting, lists, tables and images', () => {
+    const input =
+      '<h2>Title</h2><p>Some <strong>bold</strong> and <em>emphasised</em> text.</p>' +
+      '<ul><li>One</li></ul><table><tbody><tr><td colspan="2">Cell</td></tr></tbody></table>' +
+      '<img src="https://faq.example.com/a.png" alt="A" width="10">';
+
+    expect(html(input)).toBe(input);
+  });
+
+  test('removes scripts, styles, frames, forms and their content', () => {
+    const output = html(
+      '<p>Kept</p><script>alert(1)</script><style>p{display:none}</style>' +
+        '<iframe src="https://evil.example.com"></iframe><form><input name="a"><button>Go</button></form>' +
+        '<object data="x"></object><embed src="x"><svg><script>alert(2)</script></svg><math><mi>x</mi></math>'
+    );
+
+    expect(output).toBe('<p>Kept</p>');
+  });
+
+  test.each([
+    ['<script>alert(1)</script>'],
+    ['<style>p{display:none}</style>'],
+    ['<iframe src="https://evil.example.com"></iframe>'],
+    ['<form action="https://evil.example.com"><input name="a"></form>'],
+    ['<svg><script>alert(1)</script></svg>'],
+    ['<svg onload="alert(1)"><circle/></svg>'],
+    ['<math><mi>x</mi></math>'],
+    ['<template><img src="https://evil.example.com/x.png"></template>'],
+  ])('drops %s completely', (input) => {
+    expect(html(`<p>Kept</p>${input}`)).toBe('<p>Kept</p>');
+  });
+
+  test('drops a nested noscript mXSS payload', () => {
+    const output = html('<noscript><p title="</noscript><img src=x onerror=alert(1)>">Text</p></noscript>');
+
+    expect(output).not.toContain('onerror');
+    expect(output).not.toContain('<script');
+    expect(output).not.toContain('noscript');
+  });
+
+  test('does not run anything while parsing', () => {
+    const win = window as unknown as { pwned?: boolean };
+    win.pwned = false;
+    html('<img src=x onerror="window.pwned=true"><svg onload="window.pwned=true"></svg>');
+
+    expect(win.pwned).toBe(false);
+  });
+
+  test('unwraps unknown elements but keeps their text', () => {
+    expect(html('<article><custom-tag>Text <b>bold</b></custom-tag></article>')).toBe('Text <b>bold</b>');
+  });
+
+  test('removes event handlers, style and unknown attributes', () => {
+    expect(html('<p onclick="x()" style="position:fixed" class="c" id="i" data-x="1">Text</p>')).toBe('<p>Text</p>');
+    expect(html('<img src="https://faq.example.com/a.png" onerror="x()" alt="A">')).toBe(
+      '<img src="https://faq.example.com/a.png" alt="A">'
+    );
+  });
+
+  test('drops the onerror attribute of an image without source', () => {
+    expect(html('<img src=x onerror=alert(1)>')).not.toContain('onerror');
+  });
+
+  test('removes links and images with a scheme that is not allowed', () => {
+    expect(html('<a href="javascript:alert(1)">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href=" JaVaScRiPt:alert(1)">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href="data:text/html,<script>alert(1)</script>">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href="vbscript:x">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<img src="data:image/svg+xml,<svg onload=alert(1)>" alt="A">')).toBe('<img alt="A">');
+    expect(html('<img src="javascript:alert(1)" alt="A">')).toBe('<img alt="A">');
+  });
+
+  test('removes a javascript link hidden by whitespace or control characters', () => {
+    expect(html('<a href="java\tscript:alert(1)">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href="java&#10;script:alert(1)">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href="&#1;javascript:alert(1)">Click</a>')).toBe('<a>Click</a>');
+    expect(html('<a href="\n\t JAVASCRIPT:alert(1)">Click</a>')).toBe('<a>Click</a>');
+  });
+
+  test('opens links in a new tab without handing over the opener', () => {
+    expect(html('<a href="https://faq.example.com/x" target="_self" rel="opener">Link</a>')).toBe(
+      '<a href="https://faq.example.com/x" target="_blank" rel="noopener noreferrer">Link</a>'
+    );
+    expect(html('<a href="mailto:help@example.com">Mail</a>')).toBe(
+      '<a href="mailto:help@example.com" target="_blank" rel="noopener noreferrer">Mail</a>'
+    );
+  });
+
+  test('keeps text with special characters as text', () => {
+    expect(html('<p>1 &lt; 2 &amp; 3 &gt; 2</p>')).toBe('<p>1 &lt; 2 &amp; 3 &gt; 2</p>');
+  });
+
+  test('returns an empty fragment for an empty answer', () => {
+    expect(sanitizeAnswer('').childNodes).toHaveLength(0);
+  });
+
+  test('removes comments', () => {
+    expect(html('<p>A</p><!-- secret -->')).toBe('<p>A</p>');
+  });
+});
