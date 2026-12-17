@@ -445,7 +445,8 @@ development. The most important PNPM scripts are:
 
 | Script                                | Description                                              |
 |---------------------------------------|----------------------------------------------------------|
-| `build`, `build:watch`, `build:prod`  | Build the TypeScript and SCSS assets with Vite           |
+| `build`, `build:watch`, `build:prod`  | Build the TypeScript and SCSS assets with Vite, and the embeddable widget (`phpmyfaq/assets/public/widget.js`) |
+| `build:widget`                        | Build only the embeddable widget                         |
 | `test`, `test:watch`, `test:coverage` | Run the Vitest tests                                     |
 | `tsc`                                 | Type-check the TypeScript code                           |
 | `oxlint`                              | Lint the TypeScript code                                 |

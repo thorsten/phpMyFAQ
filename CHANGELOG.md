@@ -14,6 +14,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - added domain events for FAQs, workflow transitions, categories, open questions, comments, custom pages, users and search that plugins can subscribe to (Thorsten)
 - changed news into a page type of the custom pages with publication date, expiry date, external link and comments; the update converts all news, old news URLs redirect, the news rights are merged into the page rights and `GET /api/v4.0/news` is deprecated, see docs/update.md (Thorsten)
 - added the plugin API v2 with a `plugin.json` manifest, install, activate, deactivate, update and uninstall in the administration and on the command line, file integrity checks, plugin settings, permissions, routes, admin navigation, console commands, scheduled tasks and a plugin generator (Thorsten)
+- added an embeddable JavaScript widget that brings search and FAQs into other websites, with an allow list of origins, see docs/widget.md (Thorsten)
 - improved the remember-me login (Thorsten)
 - improved the background job queue with web cron and in-request runners, scheduled tasks and an administration page (Thorsten)
 - removed the per-session visitor tracking, visits are only counted per day (Thorsten)
