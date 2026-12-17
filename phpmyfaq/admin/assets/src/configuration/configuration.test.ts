@@ -479,6 +479,7 @@ describe('Configuration Functions', () => {
           <div class="pmf-config-item" data-config-key="mail.remoteSMTPPassword">SMTP password</div>
         </div>
         <div id="api"></div>
+        <div id="widget"></div>
         <div id="oauth2">
           <div class="pmf-config-item" data-config-key="oauth2.enable">Enable OAuth 2.0 authorization server</div>
           <div class="pmf-config-item" data-config-key="oauth2.privateKeyPath">Private key path</div>

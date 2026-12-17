@@ -40,6 +40,7 @@ use phpMyFAQ\System;
 use phpMyFAQ\Template\ThemeManager;
 use phpMyFAQ\Translation;
 use phpMyFAQ\Twig\TemplateException;
+use phpMyFAQ\Widget\AllowedOrigins;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -132,6 +133,10 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
             ],
             'themeCsrfToken' => Token::getInstance($this->session)->getTokenString('theme-manager'),
             'activeTheme' => (string) $this->configuration->get('layout.templateSet'),
+            'widgetSnippet' => sprintf(
+                '<script async src="%sassets/public/widget.js"></script>',
+                $this->configuration->getDefaultUrl(),
+            ),
         ]);
     }
 
@@ -280,6 +285,21 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
             return $this->json([
                 'error' => sprintf(Translation::getString(key: 'msgInvalidConfigurationUrl'), $invalidUrlKey),
             ], Response::HTTP_BAD_REQUEST);
+        }
+
+        // The allow list of the widget decides which sites may embed it: a line that is not an
+        // origin would silently allow nothing, so it is refused before anything is stored.
+        if (array_key_exists('widget.allowedOrigins', $configurationData)) {
+            $invalidOrigin = AllowedOrigins::firstInvalidLine(
+                is_string($configurationData['widget.allowedOrigins'])
+                    ? $configurationData['widget.allowedOrigins']
+                    : '',
+            );
+            if ($invalidOrigin !== null) {
+                return $this->json([
+                    'error' => sprintf(Translation::getString(key: 'msgWidgetInvalidOrigin'), $invalidOrigin),
+                ], Response::HTTP_BAD_REQUEST);
+            }
         }
 
         foreach ($configurationData as $key => $value) {

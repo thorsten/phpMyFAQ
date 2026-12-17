@@ -42,6 +42,7 @@ import {
   saveConfiguration,
 } from '../api';
 import { handleWebPush } from './webpush';
+import { handleWidgetSnippetCopy } from './widget-snippet';
 
 const TAB_TARGETS = [
   '#main',
@@ -53,6 +54,7 @@ const TAB_TARGETS = [
   '#layout',
   '#mail',
   '#api',
+  '#widget',
   '#oauth2',
   '#keycloak',
   '#oidc',
@@ -108,6 +110,8 @@ const applyItemFilterToPane = (pane: HTMLElement, query: string): number => {
 };
 
 export const handleConfiguration = async (): Promise<void> => {
+  handleWidgetSnippetCopy();
+
   const configTabList: HTMLElement[] = [].slice.call(
     document.querySelectorAll('#configuration-list .pmf-configuration-tabs a[data-bs-toggle="tab"]')
   );
