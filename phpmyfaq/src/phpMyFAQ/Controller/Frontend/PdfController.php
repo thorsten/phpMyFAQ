@@ -93,6 +93,12 @@ final class PdfController extends AbstractFrontController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
+        // The link names the category the FAQ is exported under: it has to list the FAQ and the
+        // requester has to be allowed to enter it.
+        if (!$this->faq->isFaqReadableInCategory($faqId, (string) $this->faq->faqRecord['lang'], $categoryId)) {
+            return new Response('', Response::HTTP_NOT_FOUND);
+        }
+
         $this->faq->faqRecord['category_id'] = $categoryId;
 
         if (!$this->configuration->get('records.disableAttachments')) {

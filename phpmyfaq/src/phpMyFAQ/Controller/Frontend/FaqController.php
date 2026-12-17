@@ -378,6 +378,12 @@ final class FaqController extends AbstractFrontController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
+        // The permissions of the category override those of the FAQ: a FAQ that is public in
+        // another category is not shown under one the requester may not enter.
+        if (!$faq->isFaqReadableInCategory($faqId, (string) $faq->faqRecord['lang'], $categoryId)) {
+            return new Response('', Response::HTTP_NOT_FOUND);
+        }
+
         // Process content
         $currentUrl = sprintf('//%s%s', $request->getHost(), $request->getRequestUri());
         $question = $faqDisplayService->processQuestion($highlight);

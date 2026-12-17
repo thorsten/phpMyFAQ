@@ -3,6 +3,7 @@
 namespace phpMyFAQ\Faq;
 
 use phpMyFAQ\Category;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -18,7 +19,12 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class QueryHelperTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
+
+    /** Opens the clause that requires a category the requester may enter. */
+    private const string CATEGORY_CLAUSE = ' AND EXISTS (SELECT 1 FROM faqcategoryrelations pfcr'
+    . ' WHERE pfcr.record_id = fd.id AND pfcr.record_lang = fd.lang AND ';
 
     private ?Configuration $previousConfiguration = null;
 
@@ -68,8 +74,11 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups, ReadScope::unrestricted());
 
-        $expectedQuery = 'AND ( fdu.user_id = 42 OR fdu.user_id = -1 )';
-        $this->assertEquals($expectedQuery, $queryHelper->queryPermission());
+        $query = $queryHelper->queryPermission();
+
+        $this->assertStringStartsWith('AND ( fdu.user_id = 42 OR fdu.user_id = -1 )' . self::CATEGORY_CLAUSE, $query);
+        $this->assertStringContainsString('pfcu.category_id = pfcr.category_id AND pfcu.user_id IN (-1, 42))', $query);
+        $this->assertStringNotContainsString('faqcategory_group', $query);
     }
 
     public function testQueryPermissionWithGroupSupport(): void
@@ -78,8 +87,18 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups, ReadScope::unrestricted());
 
-        $expectedQuery = 'AND fdg.group_id IN (1, 2, 3) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )';
-        $this->assertEquals($expectedQuery, $queryHelper->queryPermission(true));
+        $query = $queryHelper->queryPermission(true);
+
+        $this->assertStringStartsWith(
+            'AND fdg.group_id IN (1, 2, 3) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )' . self::CATEGORY_CLAUSE,
+            $query,
+        );
+        $this->assertStringContainsString('pfcu.user_id IN (-1, 42))', $query);
+        $this->assertStringEndsWith(
+            ' AND EXISTS (SELECT 1 FROM faqcategory_group pfcg'
+            . ' WHERE pfcg.category_id = pfcr.category_id AND pfcg.group_id IN (1, 2, 3)))',
+            $query,
+        );
     }
 
     /**
@@ -102,8 +121,14 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups, ReadScope::unrestricted());
 
-        $expectedQuery = 'AND fdg.group_id IN (1, 2, 3) AND fdu.user_id = -1';
-        $this->assertEquals($expectedQuery, $queryHelper->queryPermission(true));
+        $query = $queryHelper->queryPermission(true);
+
+        $this->assertStringStartsWith(
+            'AND fdg.group_id IN (1, 2, 3) AND fdu.user_id = -1' . self::CATEGORY_CLAUSE,
+            $query,
+        );
+        $this->assertStringContainsString('pfcu.user_id IN (-1))', $query);
+        $this->assertStringEndsWith('pfcg.category_id = pfcr.category_id AND pfcg.group_id IN (1, 2, 3)))', $query);
     }
 
     public function testQueryPermissionWithNegativeUserAndNoGroupSupport(): void
@@ -112,8 +137,11 @@ class QueryHelperTest extends TestCase
         $groups = [1, 2, 3];
         $queryHelper = new QueryHelper($user, $groups, ReadScope::unrestricted());
 
-        $expectedQuery = 'AND fdu.user_id = -1';
-        $this->assertEquals($expectedQuery, $queryHelper->queryPermission());
+        $query = $queryHelper->queryPermission();
+
+        $this->assertStringStartsWith('AND fdu.user_id = -1' . self::CATEGORY_CLAUSE, $query);
+        $this->assertStringContainsString('pfcu.category_id = pfcr.category_id AND pfcu.user_id IN (-1))', $query);
+        $this->assertStringNotContainsString('faqcategory_group', $query);
     }
 
     public function testGetQuery(): void
@@ -133,8 +161,8 @@ class QueryHelperTest extends TestCase
         // Call the method under test
         $result = $queryHelper->getQuery($queryType, $categoryId, $bDownwards, $lang, $date, $faqId);
 
-        // Define the expected SQL query string
-        $expectedQuery =
+        // Define the expected SQL query string up to the record ACL
+        $expectedStart =
             '
             SELECT
                 fd.id AS id,
@@ -172,13 +200,19 @@ class QueryHelperTest extends TestCase
             AND
                 fd.lang = fv.lang AND (fcr.category_id = 1) AND fd.lang = 'en' AND fd.status = 'published'"
             . " AND fd.date_start <= '<now>' AND fd.date_end >= '<now>'"
-            . ' AND EXISTS (SELECT 1 FROM faqdata_user pfdu WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))'
-            . "
-ORDER BY fcr.category_id, fd.id";
+            . ' AND EXISTS (SELECT 1 FROM faqdata_user pfdu WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))';
 
         // Perform the assertion
         // The publication window compares against the current time.
-        $this->assertSame($expectedQuery, preg_replace("/'\\d{14}'/", "'<now>'", $result));
+        $query = preg_replace("/'\\d{14}'/", "'<now>'", $result);
+        $this->assertStringStartsWith($expectedStart . self::CATEGORY_CLAUSE, $query);
+        // A category the guest may enter lists the FAQ ...
+        $this->assertStringContainsString('pfcu.category_id = pfcr.category_id AND pfcu.user_id IN (-1))', $query);
+        // ... and the category of the exported row is such a category.
+        $this->assertStringContainsString('pfcu.category_id = fcr.category_id AND pfcu.user_id IN (-1))', $query);
+        // Group support is off, so the group list of a category is not consulted.
+        $this->assertStringNotContainsString('faqcategory_group', $query);
+        $this->assertStringEndsWith("\nORDER BY fcr.category_id, fd.id", $query);
     }
 
     public function testGetCategoryIdWhereSequenceRecursesIntoChildren(): void
@@ -208,55 +242,79 @@ ORDER BY fcr.category_id, fd.id";
     {
         $queryHelper = new QueryHelper(-1, ['1) OR 1=1 -- ', '2']);
 
-        $this->assertSame('AND fdg.group_id IN (1, 2) AND fdu.user_id = -1', $queryHelper->queryPermission(true));
+        $query = $queryHelper->queryPermission(true);
+
+        $this->assertStringStartsWith('AND fdg.group_id IN (1, 2) AND fdu.user_id = -1' . self::CATEGORY_CLAUSE, $query);
+        $this->assertStringEndsWith('pfcg.group_id IN (1, 2)))', $query);
+        $this->assertStringNotContainsString('OR 1=1', $query);
     }
 
     public function testQueryPermissionExistsAllWithoutGroupSupport(): void
     {
         $queryHelper = new QueryHelper(42, [1, 2, 3], ReadScope::unrestricted());
 
-        $this->assertSame(
+        $query = $queryHelper->queryPermissionExistsAll();
+
+        $this->assertStringStartsWith(
             'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1, 42))',
-            $queryHelper->queryPermissionExistsAll(),
+            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1, 42))'
+            . self::CATEGORY_CLAUSE,
+            $query,
         );
+        $this->assertStringContainsString('pfcu.category_id = pfcr.category_id AND pfcu.user_id IN (-1, 42))', $query);
+        $this->assertStringNotContainsString('faqcategory_group', $query);
     }
 
     public function testQueryPermissionExistsAllForGuestWithoutGroupSupport(): void
     {
         $queryHelper = new QueryHelper(-1, [1, 2, 3]);
 
-        $this->assertSame(
+        $query = $queryHelper->queryPermissionExistsAll();
+
+        $this->assertStringStartsWith(
             'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
-            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))',
-            $queryHelper->queryPermissionExistsAll(),
+            . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))'
+            . self::CATEGORY_CLAUSE,
+            $query,
         );
+        $this->assertStringContainsString('pfcu.category_id = pfcr.category_id AND pfcu.user_id IN (-1))', $query);
+        $this->assertStringNotContainsString('faqcategory_group', $query);
     }
 
     public function testQueryPermissionExistsAllWithGroupSupport(): void
     {
         $queryHelper = new QueryHelper(42, [1, 2, 3], ReadScope::unrestricted());
 
-        $this->assertSame(
+        $query = $queryHelper->queryPermissionExistsAll(true);
+
+        $this->assertStringStartsWith(
             'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
             . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1, 42)) '
             . 'AND EXISTS (SELECT 1 FROM faqdata_group pfdg '
-            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (1, 2, 3))',
-            $queryHelper->queryPermissionExistsAll(true),
+            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (1, 2, 3))'
+            . self::CATEGORY_CLAUSE,
+            $query,
         );
+        $this->assertStringContainsString('pfcu.user_id IN (-1, 42))', $query);
+        $this->assertStringEndsWith('pfcg.category_id = pfcr.category_id AND pfcg.group_id IN (1, 2, 3)))', $query);
     }
 
     public function testQueryPermissionExistsAllForGuestWithGroupSupport(): void
     {
         $queryHelper = new QueryHelper(-1, [7]);
 
-        $this->assertSame(
+        $query = $queryHelper->queryPermissionExistsAll(true);
+
+        $this->assertStringStartsWith(
             'AND EXISTS (SELECT 1 FROM faqdata_user pfdu '
             . 'WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1)) '
             . 'AND EXISTS (SELECT 1 FROM faqdata_group pfdg '
-            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (7))',
-            $queryHelper->queryPermissionExistsAll(true),
+            . 'WHERE pfdg.record_id = fd.id AND pfdg.group_id IN (7))'
+            . self::CATEGORY_CLAUSE,
+            $query,
         );
+        $this->assertStringContainsString('pfcu.user_id IN (-1))', $query);
+        $this->assertStringEndsWith('pfcg.category_id = pfcr.category_id AND pfcg.group_id IN (7)))', $query);
     }
 
     public function testQueryPermissionExistsAllNormalizesGroupIds(): void
@@ -301,7 +359,7 @@ ORDER BY fcr.category_id, fd.id";
     }
 
     /**
-     * Seeds one published FAQ in category 1 together with its record ACL.
+     * Seeds one published FAQ in category 1 together with its record ACL; the category is open to everyone.
      */
     private function seedFaq(
         int $faqId,
@@ -328,6 +386,7 @@ ORDER BY fcr.category_id, fd.id";
         ));
         $database->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)', $faqId, $userId));
         $database->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, %d)', $faqId, $groupId));
+        $this->grantCategoryAccess($database, 1);
     }
 
     /**

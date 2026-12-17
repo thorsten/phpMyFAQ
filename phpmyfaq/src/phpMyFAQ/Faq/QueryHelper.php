@@ -113,8 +113,19 @@ readonly class QueryHelper
      * AND its user restriction is either "all users" (-1) or the requester. Both dimensions are stored
      * independently and default to -1, and every requester is a member of group -1, so combining them with
      * OR would let the group clause alone open a FAQ that is restricted to a single user.
+     *
+     * The FAQ also has to sit in a category the requester may enter, see readableCategoryExists().
+     * The query has to name the faqdata table "fd".
      */
     public function queryPermission(bool $hasGroupSupport = false): string
+    {
+        return $this->recordPermission($hasGroupSupport) . ' AND ' . $this->readableCategoryExists($hasGroupSupport);
+    }
+
+    /**
+     * The user and group lists of the FAQ itself, against the fdu and fdg joins of the query.
+     */
+    private function recordPermission(bool $hasGroupSupport): string
     {
         $groupList = $this->normalizeIdList($this->groups);
         if ($hasGroupSupport) {
@@ -142,8 +153,24 @@ readonly class QueryHelper
      * queryPermission(), this does not depend on LEFT JOINs against faqdata_user/faqdata_group
      * in the outer query, so it never fans one FAQ out into multiple result rows — a
      * prerequisite for SQL LIMIT and COUNT.
+     * Like queryPermission(), it also requires a category the requester may enter.
      */
     public function queryPermissionExistsAll(bool $hasGroupSupport = false): string
+    {
+        return (
+            $this->queryRecordPermissionExistsAll($hasGroupSupport)
+            . ' AND '
+            . $this->readableCategoryExists($hasGroupSupport)
+        );
+    }
+
+    /**
+     * The user and group lists of the FAQ itself, without its categories. Only for a listing that
+     * also shows FAQs without a category to their administrators and applies
+     * queryCategoryPermissionOrUncategorised() to its category join; every other query uses
+     * queryPermissionExistsAll().
+     */
+    public function queryRecordPermissionExistsAll(bool $hasGroupSupport = false): string
     {
         $clause = 'AND ' . $this->userGrantExists();
 
@@ -152,6 +179,98 @@ readonly class QueryHelper
         }
 
         return $clause;
+    }
+
+    /**
+     * Keeps the rows of a LEFT JOIN on faqcategoryrelations that name a category the requester
+     * may enter, and the row of a FAQ without a category. A FAQ that sits only in categories the
+     * requester may not enter loses all its rows.
+     *
+     * @param string $categoryRelationAlias the alias the query gives the faqcategoryrelations table
+     */
+    public function queryCategoryPermissionOrUncategorised(
+        bool $hasGroupSupport,
+        string $categoryRelationAlias = 'fcr',
+    ): string {
+        return sprintf(
+            'AND (%1$s.category_id IS NULL OR %2$s)',
+            $categoryRelationAlias,
+            $this->categoryGrantExists($categoryRelationAlias . '.category_id', $hasGroupSupport),
+        );
+    }
+
+    /**
+     * Restricts a query that names a category to the categories the requester may enter. The
+     * permissions of a category override those of its FAQs: a FAQ without a restriction of its
+     * own is not handed out under a category that is restricted to other users or groups, even
+     * when another, public category lists it too.
+     *
+     * @param string $categoryRelationAlias the alias the query gives the faqcategoryrelations table
+     */
+    public function queryCategoryPermission(bool $hasGroupSupport, string $categoryRelationAlias = 'fcr'): string
+    {
+        return 'AND ' . $this->categoryGrantExists($categoryRelationAlias . '.category_id', $hasGroupSupport);
+    }
+
+    /**
+     * The category part of queryPermission() on its own, for a query that renders the record ACL
+     * itself or deliberately skips it.
+     *
+     * @param string $faqAlias the alias the query gives the faqdata table
+     */
+    public function queryAnyCategoryPermission(bool $hasGroupSupport, string $faqAlias = 'fd'): string
+    {
+        return 'AND ' . $this->readableCategoryExists($hasGroupSupport, $faqAlias);
+    }
+
+    /**
+     * A FAQ is readable through at least one category the requester may enter. A FAQ that sits
+     * only in categories restricted to other users or groups stays hidden, whatever its own user
+     * and group lists say, and so does a FAQ without a category.
+     */
+    private function readableCategoryExists(bool $hasGroupSupport, string $faqAlias = 'fd'): string
+    {
+        return sprintf(
+            'EXISTS (SELECT 1 FROM %1$sfaqcategoryrelations pfcr WHERE pfcr.record_id = %2$s.id'
+            . ' AND pfcr.record_lang = %2$s.lang AND %3$s)',
+            Database::getTablePrefix(),
+            $faqAlias,
+            $this->categoryGrantExists('pfcr.category_id', $hasGroupSupport),
+        );
+    }
+
+    /**
+     * Same semantics as the category listing: the user list of the category has to admit the
+     * requester and, with group support, its group list has to match one of the requester's
+     * groups.
+     */
+    private function categoryGrantExists(string $categoryIdColumn, bool $hasGroupSupport): string
+    {
+        $prefix = Database::getTablePrefix();
+        // A category without a user row is open to all users, as in the category listing
+        // (CategoryPermissionService).
+        $clause = sprintf(
+            '(NOT EXISTS (SELECT 1 FROM %1$sfaqcategory_user pfcn WHERE pfcn.category_id = %2$s)'
+            . ' OR EXISTS (SELECT 1 FROM %1$sfaqcategory_user pfcu WHERE pfcu.category_id = %2$s'
+            . ' AND pfcu.user_id IN (%3$s)))',
+            $prefix,
+            $categoryIdColumn,
+            -1 === $this->user ? '-1' : sprintf('-1, %d', $this->user),
+        );
+
+        if (!$hasGroupSupport) {
+            return $clause;
+        }
+
+        $groupClause = sprintf(
+            ' AND EXISTS (SELECT 1 FROM %sfaqcategory_group pfcg WHERE pfcg.category_id = %s'
+            . ' AND pfcg.group_id IN (%s))',
+            $prefix,
+            $categoryIdColumn,
+            $this->normalizeIdList($this->groups),
+        );
+
+        return $clause . $groupClause;
     }
 
     private function userGrantExists(): string
@@ -261,6 +380,8 @@ readonly class QueryHelper
                 // The record ACL applies to an export like to every other listing: holding the
                 // export right does not waive the user and group restrictions of a FAQ.
                 $query .= ' ' . $this->queryPermissionExistsAll($this->hasGroupSupport());
+                // Each row names the category it is exported under.
+                $query .= ' ' . $this->queryCategoryPermission($this->hasGroupSupport());
                 break;
         }
 

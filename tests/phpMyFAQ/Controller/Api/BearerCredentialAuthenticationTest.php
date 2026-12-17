@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Lcobucci\JWT\Configuration as JwtConfiguration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
@@ -54,6 +55,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 final class BearerCredentialAuthenticationTest extends TestCase
 {
     use AccessControlTestTrait;
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private const int ADMIN_ID = 1;
@@ -589,6 +591,7 @@ final class BearerCredentialAuthenticationTest extends TestCase
             $categoryId,
             $faqId,
         ));
+        $this->grantCategoryAccess($db, $categoryId);
     }
 
     private function faqUpdateRequest(int $faqId): Request

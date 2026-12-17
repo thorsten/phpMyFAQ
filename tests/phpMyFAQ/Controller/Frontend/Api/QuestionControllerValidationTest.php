@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\QuestionHistoryEntity;
 use phpMyFAQ\Enums\QuestionHistoryEventType;
@@ -28,6 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
 #[UsesNamespace('phpMyFAQ')]
 final class QuestionControllerValidationTest extends ApiControllerTestCase
 {
+    use CategoryAccessTestTrait;
+
     private function seedCategory(int $categoryId = 1): void
     {
         $query = sprintf(
@@ -48,6 +51,25 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         );
 
         $this->configuration->getDb()->query($query);
+    }
+
+    /**
+     * A search hit is only offered as a smart answer when its FAQ sits in a category the
+     * requester may enter.
+     */
+    private function seedFaqInPublicCategory(int $faqId = 1, int $categoryId = 1): void
+    {
+        $database = $this->configuration->getDb();
+
+        self::assertNotFalse($database->query(sprintf(
+            'INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, '
+            . "email, comment, updated, date_start, date_end) VALUES (%d, 'en', %d, 0, 'published', 0, '', "
+            . "'Existing FAQ', 'Existing answer', 'Author', 'author@example.org', 'y', '20260301120000', "
+            . "'00000000000000', '99991231235959')",
+            $faqId,
+            1000 + $faqId,
+        )));
+        $this->placeFaqInPublicCategory($database, $faqId, 'en', $categoryId);
     }
 
     private function createController(
@@ -585,6 +607,7 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         $this->seedCategory();
         $this->seedFaqUserPermission(1, 1);
         $this->seedFaqUserPermission();
+        $this->seedFaqInPublicCategory();
 
         $stopWords = $this->createMock(StopWords::class);
         $stopWords->method('checkBannedWord')->willReturn(true);

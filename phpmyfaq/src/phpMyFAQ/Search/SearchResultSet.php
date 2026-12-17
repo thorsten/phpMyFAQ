@@ -22,6 +22,7 @@ namespace phpMyFAQ\Search;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Faq\Permission;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\User\CurrentUser;
 use stdClass;
@@ -102,6 +103,12 @@ class SearchResultSet
             }
         }
 
+        $faqsInReadableCategories = $this->loadFaqsInReadableCategories(
+            $this->rawResultSet,
+            $readScope,
+            $currentGroupIds,
+        );
+
         $reviewedPages = [];
 
         foreach ($this->rawResultSet as $result) {
@@ -126,6 +133,11 @@ class SearchResultSet
             }
 
             if (!$this->isWithinReadScope($readScope, $result, $storedRowsByFaq)) {
+                continue;
+            }
+
+            // The permissions of the categories override those of their FAQs.
+            if (!$this->isInReadableCategory($result, $faqsInReadableCategories[(int) $result->id] ?? [])) {
                 continue;
             }
 
@@ -168,6 +180,64 @@ class SearchResultSet
         }
 
         $this->setNumberOfResults($this->reviewedResultSet);
+    }
+
+    /**
+     * The hits that sit in at least one category the requester may enter, in one query. A FAQ
+     * without a restriction of its own must not leak its question through the search while its
+     * category is restricted to other users or groups.
+     *
+     * @param stdClass[] $results
+     * @param int[] $currentGroupIds
+     * @return array<int, array<string, true>> the readable languages of each FAQ id
+     */
+    protected function loadFaqsInReadableCategories(array $results, ReadScope $readScope, array $currentGroupIds): array
+    {
+        $faqIds = [];
+        foreach ($results as $result) {
+            $faqId = (int) ($result->id ?? 0);
+            if ($faqId > 0 && !self::isCustomPage($result)) {
+                $faqIds[$faqId] = true;
+            }
+        }
+
+        if ($faqIds === []) {
+            return [];
+        }
+
+        $queryHelper = new QueryHelper($this->currentUser->getUserId(), $currentGroupIds, $readScope);
+
+        $database = $this->configuration->getDb();
+        $query = sprintf(
+            'SELECT DISTINCT fd.id AS id, fd.lang AS lang FROM %sfaqdata fd WHERE fd.id IN (%s) %s',
+            Database::getTablePrefix(),
+            implode(', ', array_fill(start_index: 0, count: count($faqIds), value: '?')),
+            $queryHelper->queryAnyCategoryPermission('basic' !== $this->configuration->get(item: 'security.permLevel')),
+        );
+
+        $readable = [];
+        foreach ($database->fetchAll($database->queryPrepared($query, array_keys($faqIds))) ?? [] as $row) {
+            $readable[(int) $row->id][strtolower((string) $row->lang)] = true;
+        }
+
+        return $readable;
+    }
+
+    /**
+     * Categories are assigned per translation, so a hit is checked in its own language. A hit
+     * that does not carry one is kept when any translation is readable.
+     *
+     * @param array<string, true> $readableLanguages
+     */
+    private function isInReadableCategory(stdClass $result, array $readableLanguages): bool
+    {
+        if ($readableLanguages === []) {
+            return false;
+        }
+
+        $language = $this->hitLanguage($result);
+
+        return $language === null || array_key_exists(strtolower($language), $readableLanguages);
     }
 
     /**

@@ -150,6 +150,8 @@ final class FaqControllerTest extends TestCase
     public function testShowReturnsNotFoundWhenFaqIsNotLinkedToCategory(): void
     {
         $this->seedFaqRow(faqId: 1);
+        // Readable through category 1, but requested under category 999.
+        $this->seedCategoryFor(faqId: 1);
 
         $faq = new Faq($this->configuration);
         $faq->getFaq(1);
@@ -360,6 +362,36 @@ final class FaqControllerTest extends TestCase
         $request->setSession(new Session(new MockArraySessionStorage()));
 
         return $request;
+    }
+
+    /**
+     * The permissions of a category override those of its FAQs: a FAQ that is public in one
+     * category is not shown under a category restricted to another user.
+     */
+    public function testShowReturnsNotFoundUnderACategoryTheVisitorMayNotEnter(): void
+    {
+        $this->seedFaqRow(faqId: 1);
+        $this->seedCategoryFor(faqId: 1);
+        $this->seedCategoryFor(faqId: 1, categoryId: 2);
+        $this->dbHandle->query('UPDATE faqcategory_user SET user_id = 5 WHERE category_id = 2');
+        $this->configuration->getAll();
+
+        $controller = $this->createController(
+            new Date($this->configuration),
+            $this->createMock(Mail::class),
+            $this->createMock(Gravatar::class),
+            currentUser: $this->createCurrentUserStub(-1, false),
+        );
+
+        self::assertSame(
+            \Symfony\Component\HttpFoundation\Response::HTTP_OK,
+            $controller->show($this->showRequest(1, 1))->getStatusCode(),
+        );
+
+        $response = $controller->show($this->showRequest(2, 1));
+
+        self::assertSame(\Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        self::assertSame('', (string) $response->getContent());
     }
 
     public function testShowRendersAPublishedFaqForGuests(): void

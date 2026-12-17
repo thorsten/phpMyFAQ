@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Translation;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
 #[UsesNamespace('phpMyFAQ')]
 final class BookmarkControllerAuthenticatedTest extends ApiControllerTestCase
 {
+    use CategoryAccessTestTrait;
+
     public function testCreateThrowsExceptionForInvalidJson(): void
     {
         $controller = new BookmarkController();
@@ -386,5 +389,6 @@ final class BookmarkControllerAuthenticatedTest extends ApiControllerTestCase
                 ->getDb()
                 ->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $faqId)),
         );
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), $faqId);
     }
 }

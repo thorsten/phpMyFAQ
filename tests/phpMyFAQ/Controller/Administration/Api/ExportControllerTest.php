@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Administration\AdminLog;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -42,6 +43,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ExportControllerTest extends TestCase
 {
     use AccessControlTestTrait;
+    use CategoryAccessTestTrait;
 
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
@@ -476,6 +478,7 @@ final class ExportControllerTest extends TestCase
             'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang)'
             . " VALUES (501, 'en', 4243, 'en')",
         );
+        $this->grantCategoryAccess($this->dbHandle, 501);
         $this->dbHandle->query(
             "INSERT INTO faqvisits (id, lang, visits, last_visit) VALUES (4243, 'en', 77, 1704164645)",
         );
@@ -647,6 +650,8 @@ final class ExportControllerTest extends TestCase
             $faqId,
             $userId,
         ));
+        // The category is open to everyone, so the record ACL and the status decide.
+        $this->placeFaqInPublicCategory($this->dbHandle, $faqId);
     }
 
     /**

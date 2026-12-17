@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Api;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
@@ -44,6 +45,7 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 class FaqControllerTest extends TestCase
 {
     use AccessControlTestTrait;
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -2557,6 +2559,7 @@ class FaqControllerTest extends TestCase
         $db->query(sprintf('INSERT INTO %sfaqdata_user (record_id, user_id) VALUES (%d, -1)', $prefix, $faqId));
         $db->query(sprintf('INSERT INTO %sfaqdata_group (record_id, group_id) VALUES (%d, -1)', $prefix, $faqId));
         $this->relateFaqToCategory($faqId, 'en', 1);
+        $this->grantCategoryAccess($db, 1);
     }
 
     /**

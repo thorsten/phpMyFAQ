@@ -2,6 +2,7 @@
 
 namespace phpMyFAQ\Bookmark;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Database\PdoSqlite;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class BookmarkFormatterTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private const int TEST_FAQ_ID = 1;
 
     private Configuration $configuration;
@@ -80,6 +83,7 @@ class BookmarkFormatterTest extends TestCase
         $this->configuration
             ->getDb()
             ->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $faqId));
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), $faqId);
     }
 
     protected function tearDown(): void

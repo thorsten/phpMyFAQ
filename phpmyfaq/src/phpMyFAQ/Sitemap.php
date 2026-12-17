@@ -24,6 +24,7 @@ use League\CommonMark\CommonMarkConverter;
 use League\CommonMark\Exception\CommonMarkException;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use stdClass;
@@ -81,6 +82,14 @@ class Sitemap
     private function readScopeFragment(): string
     {
         return ($this->readScope ?? ReadScope::unrestricted())->toSqlFragment();
+    }
+
+    /**
+     * Renders the permissions of the categories, which override those of their FAQs.
+     */
+    private function queryHelper(): QueryHelper
+    {
+        return new QueryHelper($this->user, $this->groups, $this->readScope ?? ReadScope::unrestricted());
     }
 
     /**
@@ -146,7 +155,8 @@ class Sitemap
             FaqStatus::Published->value,
             $now,
             $now,
-            $permPart . $this->readScopeFragment(),
+            $permPart . $this->readScopeFragment() . ' '
+                . $this->queryHelper()->queryAnyCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -243,7 +253,8 @@ class Sitemap
             FaqStatus::Published->value,
             $now,
             $now,
-            $permPart . $this->readScopeFragment(),
+            $permPart . $this->readScopeFragment() . ' '
+                . $this->queryHelper()->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);

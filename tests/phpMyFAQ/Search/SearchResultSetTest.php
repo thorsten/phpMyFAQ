@@ -42,7 +42,8 @@ class SearchResultSetTest extends TestCase
     /**
      * Builds a SearchResultSet whose permission level, permission lookups, current user id
      * and read scope are fully controlled, so reviewResultSet() can be exercised
-     * deterministically without touching the database.
+     * deterministically without touching the database. Every FAQ hit sits in a category the
+     * requester may enter: these tests are about the record ACL and the read scope.
      *
      * @param int[] $permissionResult value returned by Permission::get() for every lookup
      * @param int[]|null $groupPermissionResult group ACL, when it differs from the user ACL
@@ -92,6 +93,19 @@ class SearchResultSetTest extends TestCase
             protected function resolveReadScope(): ReadScope
             {
                 return $this->readScope ?? ReadScope::unrestricted();
+            }
+
+            protected function loadFaqsInReadableCategories(
+                array $results,
+                ReadScope $readScope,
+                array $currentGroupIds,
+            ): array {
+                $readable = [];
+                foreach ($results as $result) {
+                    $readable[(int) $result->id][strtolower((string) ($result->lang ?? ''))] = true;
+                }
+
+                return $readable;
             }
         };
     }

@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Frontend;
 
 use phpMyFAQ\Attachment\AttachmentFactory;
 use phpMyFAQ\Attachment\AttachmentService;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -29,6 +30,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class AttachmentControllerTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private string $databasePath;
     private Sqlite3 $dbHandle;
     private Configuration $configuration;
@@ -87,6 +90,7 @@ final class AttachmentControllerTest extends TestCase
             $this->dbHandle->query(sprintf('DELETE FROM faqdata WHERE id = %d', $faqId));
             $this->dbHandle->query(sprintf('DELETE FROM faqdata_user WHERE record_id = %d', $faqId));
             $this->dbHandle->query(sprintf('DELETE FROM faqdata_group WHERE record_id = %d', $faqId));
+            $this->dbHandle->query(sprintf('DELETE FROM faqcategoryrelations WHERE record_id = %d', $faqId));
         }
 
         foreach (array_reverse($this->createdFiles) as $path) {
@@ -468,6 +472,7 @@ final class AttachmentControllerTest extends TestCase
         $this->dbHandle->query($query);
         $this->dbHandle->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $faqId));
         $this->dbHandle->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, -1)', $faqId));
+        $this->placeFaqInPublicCategory($this->dbHandle, $faqId);
 
         return $faqId;
     }

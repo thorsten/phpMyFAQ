@@ -34,6 +34,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[UsesNamespace('phpMyFAQ')]
 class FaqTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     /** @var Configuration */
@@ -740,6 +741,8 @@ class FaqTest extends TestCase
         // Open to all users, restricted to group 7: both dimensions have to match.
         $this->grantPublicAccess($faqEntity);
         $this->grantGroupAccess($faqEntity, 7);
+        // The category admits group 7 as well, so the group list of the FAQ decides.
+        $this->grantCategoryAccess($this->configuration->getDb(), 1, -1, 7);
 
         $this->assertSame([], $faq->getIdFromSolutionId(168));
 
@@ -1026,15 +1029,12 @@ class FaqTest extends TestCase
 
     private function addCategoryRelation(FaqEntity $faqEntity, int $categoryId = 1): void
     {
-        $this->configuration
-            ->getDb()
-            ->query(sprintf(
-                "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (%d, '%s', %d, '%s')",
-                $categoryId,
-                $this->configuration->getDb()->escape($faqEntity->getLanguage()),
-                $faqEntity->getId(),
-                $this->configuration->getDb()->escape($faqEntity->getLanguage()),
-            ));
+        $this->placeFaqInPublicCategory(
+            $this->configuration->getDb(),
+            $faqEntity->getId(),
+            $faqEntity->getLanguage(),
+            $categoryId,
+        );
     }
 
     private function countRows(string $table, string $column, int $value): int
@@ -1050,8 +1050,12 @@ class FaqTest extends TestCase
         $this->grantUserAccess($faqEntity, -1);
     }
 
+    /**
+     * Restricts the FAQ itself; its category stays open to everyone, so the record ACL decides.
+     */
     private function grantUserAccess(FaqEntity $faqEntity, int $userId): void
     {
+        $this->addCategoryRelation($faqEntity);
         $this->configuration
             ->getDb()
             ->query(sprintf(
@@ -1163,6 +1167,8 @@ class FaqTest extends TestCase
                 ->getDb()
                 ->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)', $id, $userId));
         }
+
+        $this->grantCategoryAccess($this->configuration->getDb(), $categoryId);
     }
 
     private function resetConfigurationSingleton(): void
@@ -1292,6 +1298,9 @@ class FaqTest extends TestCase
         // Open to all users, restricted to group 7: both dimensions have to match.
         $this->grantPublicAccess($faqEntity);
         $this->grantGroupAccess($faqEntity, 7);
+        // The category admits both groups, so the group list of the FAQ decides.
+        $this->grantCategoryAccess($this->configuration->getDb(), 1, -1, 5);
+        $this->grantCategoryAccess($this->configuration->getDb(), 1, -1, 7);
 
         $faq->setGroups([5]);
         $this->assertFalse($faq->isFaqEditableForUser($faqEntity->getId(), 'en'));

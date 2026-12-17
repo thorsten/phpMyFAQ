@@ -8,6 +8,7 @@ use phpMyFAQ\Bookmark;
 use phpMyFAQ\Captcha\CaptchaInterface;
 use phpMyFAQ\Captcha\Helper\CaptchaHelperInterface;
 use phpMyFAQ\Category;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -34,6 +35,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class FaqControllerRedirectTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
@@ -243,6 +246,8 @@ final class FaqControllerRedirectTest extends TestCase
         $this->configuration
             ->getDb()
             ->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $faqId));
+
+        $this->grantCategoryAccess($this->configuration->getDb(), $categoryId);
     }
 
     private function initializeDatabaseStatics(Sqlite3 $dbHandle): void

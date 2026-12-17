@@ -2,6 +2,7 @@
 
 namespace phpMyFAQ\Faq;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class StatisticsIntegrationTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     private Configuration $configuration;
@@ -92,6 +94,8 @@ class StatisticsIntegrationTest extends TestCase
     }
 
     /**
+     * Seeds a published FAQ with its record ACL; its categories are open to everyone.
+     *
      * @param int[] $userIds
      * @param int[] $groupIds
      * @param int[] $categoryIds
@@ -132,6 +136,7 @@ class StatisticsIntegrationTest extends TestCase
                 $categoryId,
                 $id,
             ));
+            $this->grantCategoryAccess($database, $categoryId);
         }
 
         foreach ($userIds as $userId) {
@@ -140,6 +145,18 @@ class StatisticsIntegrationTest extends TestCase
 
         foreach ($groupIds as $groupId) {
             $database->query(sprintf('INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, %d)', $id, $groupId));
+        }
+    }
+
+    /**
+     * Opens the categories to a group as well, so the group list of the FAQ decides.
+     *
+     * @param int[] $categoryIds
+     */
+    private function openCategoriesToGroup(int $groupId, array $categoryIds = [1]): void
+    {
+        foreach ($categoryIds as $categoryId) {
+            $this->grantCategoryAccess($this->configuration->getDb(), $categoryId, -1, $groupId);
         }
     }
 
@@ -177,6 +194,7 @@ class StatisticsIntegrationTest extends TestCase
     {
         $this->seedFaq(9001, 'Group 10 FAQ', '20260101000000', 1, groupIds: [10]);
         $this->seedFaq(9002, 'Group 99 FAQ', '20260102000000', 1, groupIds: [99]);
+        $this->openCategoriesToGroup(10);
 
         $latest = $this->createStatistics('medium')->setGroups([10])->getLatestData(10, 'en');
 
@@ -187,6 +205,7 @@ class StatisticsIntegrationTest extends TestCase
     public function testGetLatestDataWithGroupSupportRequiresMatchingUser(): void
     {
         $this->seedFaq(9001, 'Owner-only FAQ', '20260101000000', 1, userIds: [42], groupIds: [10]);
+        $this->openCategoriesToGroup(10);
         $this->createReaderAccount(42);
 
         $statistics = $this->createStatistics('medium');
@@ -212,6 +231,7 @@ class StatisticsIntegrationTest extends TestCase
     {
         $this->seedFaq(9001, 'Fanout FAQ', '20260103000000', 1, groupIds: [10, 20, 30], categoryIds: [1, 2, 3]);
         $this->seedFaq(9002, 'Second FAQ', '20260102000000', 1, groupIds: [10]);
+        $this->openCategoriesToGroup(10, [1, 2, 3]);
 
         $latest = $this->createStatistics('medium')->setGroups([10, 20, 30])->getLatestData(2, 'en');
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend;
 
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
@@ -24,6 +25,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class PdfControllerTest extends TestCase
 {
+    use CategoryAccessTestTrait;
+
     private string $databasePath;
     private Sqlite3 $dbHandle;
     private ?Configuration $previousConfiguration = null;
@@ -260,6 +263,34 @@ final class PdfControllerTest extends TestCase
     }
 
     /**
+     * The link names the category: a FAQ that is public in one category is not exported under
+     * a category restricted to another user.
+     *
+     * @throws \Exception
+     */
+    public function testIndexReturnsNotFoundUnderACategoryTheRequesterMayNotEnter(): void
+    {
+        $this->seedFaqRow(faqId: 1);
+        $this->dbHandle->query(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (2, 'en', 1, 'en')",
+        );
+        $this->grantCategoryAccess($this->dbHandle, 2, userId: 5);
+
+        self::assertSame(Response::HTTP_OK, $this->requestPdf(faqId: 1)->getStatusCode());
+        self::assertSame(Response::HTTP_NOT_FOUND, $this->requestPdf(faqId: 1, categoryId: 2)->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexReturnsNotFoundUnderACategoryTheFaqIsNotListedIn(): void
+    {
+        $this->seedFaqRow(faqId: 1);
+
+        self::assertSame(Response::HTTP_NOT_FOUND, $this->requestPdf(faqId: 1, categoryId: 4711)->getStatusCode());
+    }
+
+    /**
      * Seeds a guest-readable FAQ. Defaults describe a published record; individual
      * tests override whatever makes their record non-public.
      */
@@ -309,6 +340,7 @@ final class PdfControllerTest extends TestCase
              VALUES (1, 'en', %d, 'en')",
             $faqId,
         ));
+        $this->grantCategoryAccess($this->dbHandle, 1);
     }
 
     private function requestPdf(int $faqId, int $categoryId = 1, string $faqLanguage = 'en'): Response

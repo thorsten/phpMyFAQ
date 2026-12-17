@@ -5,6 +5,7 @@ namespace phpMyFAQ\Service\McpServer;
 use Mcp\Server\Server;
 use Mcp\Server\Transport\InMemoryTransport;
 use Monolog\Logger;
+use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Faq\Permission;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class McpSdkRuntimeTest extends TestCase
 {
+    use CategoryAccessTestTrait;
     use TestDatabaseTrait;
 
     public function testGetServerInfoReturnsInjectedPayload(): void
@@ -208,6 +210,14 @@ class McpSdkRuntimeTest extends TestCase
         $configuration->setLanguage(new Language($configuration, $this->createStub(Session::class)));
         Language::$language = 'en';
         new Permission($configuration)->add(Permission::USER, 42, [-1]);
+        // A hit is only handed out for a stored FAQ in a category the requester may enter.
+        $configuration
+            ->getDb()
+            ->query(
+                "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
+                 VALUES (42, 'en', 1042, 0, 'published', 0, '', 'How do I reset my password?', 'Use the password reset form.', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '99991231235959', '2026-03-01 01:01:01', '', 0)",
+            );
+        $this->placeFaqInPublicCategory($configuration->getDb(), 42, 'en', 3);
 
         $runtime = new McpSdkRuntime(
             new FaqSearchTool($configuration, $search, $this->createMock(Faq::class)),

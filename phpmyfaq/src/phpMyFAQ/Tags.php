@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use phpMyFAQ\Entity\Tag;
+use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Faq\StatusScope;
 
@@ -633,7 +634,14 @@ class Tags
             default => 'AND fdu.user_id = -1',
         };
 
-        return $recordAccess . $readScope;
+        // The permissions of the categories override those of their FAQs.
+        $categoryAccess = new QueryHelper(
+            (int) $this->user,
+            $this->groups,
+            $this->readScope ?? ReadScope::unrestricted(),
+        )->queryAnyCategoryPermission($groupSupport, 'd');
+
+        return $recordAccess . ' ' . $categoryAccess . $readScope;
     }
 
     private function normalizePermissionGroups(): string

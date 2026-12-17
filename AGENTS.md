@@ -86,6 +86,9 @@ When implementing changes:
   Configuration singleton an earlier test left behind: use `TestDatabaseTrait` (`connectToTestDatabaseCopy()`,
   `createTestConfiguration()`) for a private database copy. `tests/bootstrap.php` gives each ParaTest
   worker (identified by `TEST_TOKEN`) its own copy of `tests/content`, so config-file tests stay isolated.
+- Readers only get a FAQ through a category that admits them (`QueryHelper::queryPermission()`), so a test that
+  seeds a FAQ for a reader also has to put it into a category and open that category: use
+  `CategoryAccessTestTrait` (`placeFaqInPublicCategory()`, `grantCategoryAccess()`).
 - PHP code with coverage: composer test:coverage
 - PHP linting: composer lint
 - PHP lint auto-fix: composer lint:fix
