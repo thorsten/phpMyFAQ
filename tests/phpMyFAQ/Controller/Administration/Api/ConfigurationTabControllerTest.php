@@ -1044,6 +1044,93 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * @throws \Exception
+     */
+    public function testSaveRefusesAnInvalidWidgetOriginAndStoresNothing(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('configuration');
+        $this->setCsrfCookie('configuration', $csrfToken);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer($session));
+
+        $response = $controller->save(new Request([], [
+            'pmf-csrf-token' => $csrfToken,
+            'edit' => [
+                'widget.enabled' => 'true',
+                'widget.allowedOrigins' => "https://shop.example.com\nhttps://shop.example.com/path",
+            ],
+        ]));
+        $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->removeCsrfCookie('configuration');
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame(
+            sprintf(Translation::get('msgWidgetInvalidOrigin'), 'https://shop.example.com/path'),
+            $payload['error'],
+        );
+        self::assertNotSame(true, $this->configuration->get('widget.enabled'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testSaveStoresValidWidgetOrigins(): void
+    {
+        // tests/test.db predates the widget keys, and a save updates stored keys only
+        $this->configuration->add('widget.enabled', 'false');
+        $this->configuration->add('widget.allowedOrigins', '');
+
+        $stored = $this->saveConfiguration([
+            'widget.enabled' => 'true',
+            'widget.allowedOrigins' => "https://shop.example.com\nhttp://localhost:8080",
+        ]);
+
+        self::assertSame("https://shop.example.com\nhttp://localhost:8080", (string) $stored['widget.allowedOrigins']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testTheWidgetTabShowsTheEmbedSnippetOfThisInstallation(): void
+    {
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->list(new Request([], [], ['mode' => 'widget']))->getContent();
+
+        self::assertStringContainsString('data-config-key="widget.enabled"', $content);
+        self::assertStringContainsString('data-config-key="widget.allowedOrigins"', $content);
+        self::assertStringContainsString(
+            htmlspecialchars(
+                '<script async src="' . $this->configuration->getDefaultUrl() . 'assets/public/widget.js"></script>',
+                ENT_QUOTES,
+            ),
+            $content,
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testOtherTabsDoNotShowTheEmbedSnippet(): void
+    {
+        $language = $this->createStub(Language::class);
+        $language->method('setLanguageByAcceptLanguage')->willReturn('en');
+
+        $controller = $this->createControllerWithLanguage($language);
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $content = (string) $controller->list(new Request([], [], ['mode' => 'api']))->getContent();
+
+        self::assertStringNotContainsString('pmf-widget-snippet', $content);
+    }
+
+    /**
      * @param array<string, string> $edit
      * @param list<string>|null $availableFields
      * @return array<string, mixed>

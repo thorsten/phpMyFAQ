@@ -13,6 +13,7 @@
   'mail': 'mailControlCenter',
   'push': 'pushControlCenter',
   'api': 'API',
+  'widget': 'msgWidgetControlCenter',
   'oauth2': 'oauthControlCenter',
   'keycloak': 'keycloakControlCenter',
   'oidc': 'oidcControlCenter',
@@ -55,6 +56,10 @@
     csrfToken: themeCsrfToken,
     activeTheme: activeTheme
   } only %}
+{% endif %}
+
+{% if mode == 'widget' %}
+  {% include '@admin/configuration/widget.snippet.twig' with { widgetSnippet: widgetSnippet } only %}
 {% endif %}
 
 <script nonce="{{ cspNonce() }}">
