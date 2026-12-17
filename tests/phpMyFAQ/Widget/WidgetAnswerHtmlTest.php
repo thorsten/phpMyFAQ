@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(WidgetOrigin::class)]
 final class WidgetAnswerHtmlTest extends TestCase
 {
+    private const string FAQ_URL = 'https://faq.example.com/support/content/1/2/en/question.html';
+
     private WidgetAnswerHtml $answerHtml;
 
     protected function setUp(): void
@@ -24,6 +26,7 @@ final class WidgetAnswerHtmlTest extends TestCase
     {
         $html = $this->answerHtml->prepare(
             '<p onclick="steal()">Hello</p><script>alert(1)</script><img src="x.png" onerror="alert(2)">',
+            self::FAQ_URL,
         );
 
         $this->assertStringContainsString('<p>Hello</p>', $html);
@@ -36,6 +39,7 @@ final class WidgetAnswerHtmlTest extends TestCase
     {
         $html = $this->answerHtml->prepare(
             '<form action="/x"><input name="a"></form><iframe src="https://www.youtube.com/embed/x"></iframe><p>Kept</p>',
+            self::FAQ_URL,
         );
 
         $this->assertStringNotContainsString('<form', $html);
@@ -50,6 +54,7 @@ final class WidgetAnswerHtmlTest extends TestCase
             '<img src="content/user/images/a.png" alt="A">'
             . '<img src="/images/b.png" alt="B">'
             . '<a href="index.php?action=faq&amp;id=1">FAQ</a>',
+            self::FAQ_URL,
         );
 
         $this->assertStringContainsString('src="https://faq.example.com/support/content/user/images/a.png"', $html);
@@ -60,25 +65,27 @@ final class WidgetAnswerHtmlTest extends TestCase
         );
     }
 
-    public function testAbsoluteProtocolRelativeAndAnchorUrlsStay(): void
+    public function testAbsoluteAndProtocolRelativeUrlsStayAndAnchorsPointIntoTheFaq(): void
     {
         $html = $this->answerHtml->prepare(
             '<img src="//cdn.example.com/a.png" alt="A">'
             . '<a href="https://other.example.com/x">X</a>'
             . '<a href="mailto:help@example.com">Mail</a>'
             . '<a href="#section">Jump</a>',
+            self::FAQ_URL,
         );
 
         $this->assertStringContainsString('src="//cdn.example.com/a.png"', $html);
         $this->assertStringContainsString('href="https://other.example.com/x"', $html);
         $this->assertStringContainsString('href="mailto:help@example.com"', $html);
-        $this->assertStringContainsString('href="#section"', $html);
+        $this->assertStringContainsString('href="' . self::FAQ_URL . '#section"', $html);
     }
 
     public function testJavascriptUrlsAreRemoved(): void
     {
         $html = $this->answerHtml->prepare(
             '<a href="javascript:alert(1)">x</a><img src="javascript:alert(1)"><a href=" JaVaScRiPt:alert(2)">y</a>',
+            self::FAQ_URL,
         );
 
         $this->assertStringNotContainsStringIgnoringCase('javascript:', $html);
@@ -86,11 +93,11 @@ final class WidgetAnswerHtmlTest extends TestCase
 
     public function testAnEmptyAnswerStaysEmpty(): void
     {
-        $this->assertSame('', $this->answerHtml->prepare(''));
+        $this->assertSame('', $this->answerHtml->prepare('', self::FAQ_URL));
     }
 
     public function testNonAsciiTextSurvives(): void
     {
-        $this->assertStringContainsString('Größe – 日本語', $this->answerHtml->prepare('<p>Größe – 日本語</p>'));
+        $this->assertStringContainsString('Größe – 日本語', $this->answerHtml->prepare('<p>Größe – 日本語</p>', self::FAQ_URL));
     }
 }

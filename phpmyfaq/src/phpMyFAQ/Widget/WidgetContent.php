@@ -41,8 +41,12 @@ final readonly class WidgetContent implements WidgetContentReader
     private const array GUEST_GROUPS = [-1];
     private const int EXCERPT_LENGTH = 160;
 
-    /** More candidates than shown, because unreadable ones drop out. */
-    private const int MAX_CANDIDATES = 60;
+    /** Candidates checked per query; unreadable ones drop out, so batches follow until enough remain. */
+    private const int CANDIDATE_BATCH = 60;
+
+    /** The most visited FAQs are read in batches of this size, at most MAX_POPULAR_BATCHES of them. */
+    private const int POPULAR_BATCH = 20;
+    private const int MAX_POPULAR_BATCHES = 5;
 
     public function __construct(
         private Configuration $configuration,
@@ -90,12 +94,30 @@ final readonly class WidgetContent implements WidgetContentReader
             ...$this->rowIds($faqRepository->fetchStickyFaqs(self::GUEST_USER, self::GUEST_GROUPS, $groupSupport)),
         );
 
-        array_push($candidates, ...$this->widgetFaqRepository->fetchMostVisitedFaqIds(
-            $this->configuration->getLanguage()->getLanguage(),
-            self::MAX_FAQS * 2,
-        ));
+        $faqs = $this->readable($candidates, self::MAX_FAQS);
 
-        return array_slice($this->readable($candidates), offset: 0, length: self::MAX_FAQS);
+        // The most visited FAQs fill the rest. Their ids are not filtered for guests, so further
+        // batches follow while unreadable ones leave places empty.
+        $language = $this->configuration->getLanguage()->getLanguage();
+        for ($batch = 0; count($faqs) < self::MAX_FAQS && $batch < self::MAX_POPULAR_BATCHES; ++$batch) {
+            $ids = $this->widgetFaqRepository->fetchMostVisitedFaqIds(
+                $language,
+                self::POPULAR_BATCH,
+                $batch * self::POPULAR_BATCH,
+            );
+
+            $shown = array_map(static fn(WidgetFaq $faq): int => $faq->id, $faqs);
+            array_push($faqs, ...$this->readable(
+                array_values(array_diff($ids, $shown)),
+                self::MAX_FAQS - count($faqs),
+            ));
+
+            if (count($ids) < self::POPULAR_BATCH) {
+                break;
+            }
+        }
+
+        return $faqs;
     }
 
     /**
@@ -120,7 +142,7 @@ final readonly class WidgetContent implements WidgetContentReader
     #[Override]
     public function faq(int $faqId): ?WidgetFaq
     {
-        return $this->readable([$faqId])[0] ?? null;
+        return $this->readable([$faqId], limit: 1)[0] ?? null;
     }
 
     /**
@@ -128,20 +150,33 @@ final readonly class WidgetContent implements WidgetContentReader
      * inside their publication window and readable by a guest through a category a guest may
      * enter come back, in the order of the candidates.
      *
+     * The candidates are checked in batches, until $limit readable FAQs are found or the
+     * candidates run out, so unreadable candidates never crowd out readable ones behind them.
+     *
      * @param list<int> $candidateIds
      * @return list<WidgetFaq>
      */
-    private function readable(array $candidateIds): array
+    private function readable(array $candidateIds, int $limit = PHP_INT_MAX): array
     {
-        $candidateIds = array_slice(
-            array_values(array_unique(array_filter($candidateIds, static fn(int $id): bool => $id > 0))),
-            offset: 0,
-            length: self::MAX_CANDIDATES,
-        );
-        if ($candidateIds === []) {
-            return [];
+        $candidateIds = array_values(array_unique(array_filter($candidateIds, static fn(int $id): bool => $id > 0)));
+
+        $faqs = [];
+        foreach (array_chunk($candidateIds, self::CANDIDATE_BATCH) as $batch) {
+            array_push($faqs, ...$this->readableBatch($batch));
+            if (count($faqs) >= $limit) {
+                return array_slice($faqs, offset: 0, length: $limit);
+            }
         }
 
+        return $faqs;
+    }
+
+    /**
+     * @param list<int> $candidateIds
+     * @return list<WidgetFaq>
+     */
+    private function readableBatch(array $candidateIds): array
+    {
         $rows = $this->guestRepository()->fetchFaqsByIds(
             implode(',', $candidateIds),
             true,
@@ -194,18 +229,21 @@ final readonly class WidgetContent implements WidgetContentReader
             ENT_QUOTES | ENT_HTML5,
             encoding: 'UTF-8',
         ));
-        $answer = $answerHtml->prepare($faqHelper->renderAnswer((string) $row->answer));
+        $url = new Link(
+            sprintf(
+                '%scontent/%d/%d/%s/%s.html',
+                $this->configuration->getDefaultUrl(),
+                $categoryIds[0],
+                (int) $row->id,
+                (string) $row->lang,
+                TitleSlugifier::slug($question),
+            ),
+            $this->configuration,
+        )->toString();
+
+        $answer = $answerHtml->prepare($faqHelper->renderAnswer((string) $row->answer), $url);
         $plain = html_entity_decode(strip_tags($answer), ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
         $text = trim((string) preg_replace(pattern: '/\s+/u', replacement: ' ', subject: $plain));
-
-        $url = sprintf(
-            '%scontent/%d/%d/%s/%s.html',
-            $this->configuration->getDefaultUrl(),
-            $categoryIds[0],
-            (int) $row->id,
-            (string) $row->lang,
-            TitleSlugifier::slug($question),
-        );
 
         return new WidgetFaq(
             id: (int) $row->id,
@@ -215,7 +253,7 @@ final readonly class WidgetContent implements WidgetContentReader
             excerpt: Strings::strlen($text) > self::EXCERPT_LENGTH
                 ? Strings::substr($text, 0, self::EXCERPT_LENGTH) . '…'
                 : $text,
-            url: new Link($url, $this->configuration)->toString(),
+            url: $url,
             categoryIds: $categoryIds,
         );
     }

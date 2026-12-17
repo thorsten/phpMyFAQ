@@ -118,9 +118,62 @@ final readonly class WidgetOrigin
             ));
         }
 
+        if (str_starts_with($host, '[')) {
+            $host = self::canonicalIpv6Host($host, $given);
+        }
+
         $port = array_key_exists('port', $parts) ? (int) $parts['port'] : null;
         $suffix = $port === null || $port === self::DEFAULT_PORTS[$scheme] ? '' : ':' . $port;
 
         return new self($scheme . '://' . $host . $suffix);
+    }
+
+    /**
+     * Serialises a bracketed IPv6 literal the way browsers do in an Origin header (WHATWG URL
+     * standard): eight lowercase hex pieces without leading zeros, the first longest run of at
+     * least two zero pieces compressed to "::". [0:0:0:0:0:0:0:1] and [::1] are the same origin.
+     *
+     * @throws InvalidArgumentException
+     */
+    private static function canonicalIpv6Host(string $host, string $given): string
+    {
+        $address = str_ends_with($host, ']') ? substr($host, offset: 1, length: -1) : '';
+        $binary = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false ? false : inet_pton($address);
+        if (!is_string($binary) || strlen($binary) !== 16) {
+            throw new InvalidArgumentException(sprintf(
+                '"%s" is not an origin: the IPv6 address is not valid.',
+                $given,
+            ));
+        }
+
+        /** @var list<int> $pieces */
+        $pieces = array_values((array) unpack('n8', $binary));
+
+        $bestStart = -1;
+        $bestLength = 1;
+        for ($start = 0; $start < 8; ++$start) {
+            $length = 0;
+            while (($start + $length) < 8 && $pieces[$start + $length] === 0) {
+                ++$length;
+            }
+
+            if ($length > $bestLength) {
+                $bestStart = $start;
+                $bestLength = $length;
+            }
+        }
+
+        $hex = array_map(static fn(int $piece): string => dechex($piece), $pieces);
+        if ($bestStart === -1) {
+            return '[' . implode(':', $hex) . ']';
+        }
+
+        return (
+            '['
+            . implode(':', array_slice($hex, offset: 0, length: $bestStart))
+            . '::'
+            . implode(':', array_slice($hex, $bestStart + $bestLength))
+            . ']'
+        );
     }
 }

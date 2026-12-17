@@ -187,6 +187,22 @@ final class WidgetContentTest extends TestCase
         $this->assertSame([802, 801, 803], $this->ids($content->startList([], ['a', 'b'], 'password')));
     }
 
+    /**
+     * Unreadable candidates must not crowd out readable ones: neither a long list of tagged FAQs
+     * nor a most-visited list headed by FAQs a guest may not read.
+     */
+    public function testUnreadableCandidatesDoNotCrowdOutReadableOnes(): void
+    {
+        $unreadable = range(start: 2001, end: 2070);
+
+        $content = $this->content(
+            tagHits: ['a' => [...$unreadable, 802]],
+            mostVisited: [...array_slice($unreadable, offset: 0, length: 30), 803],
+        );
+
+        $this->assertSame([802, 801, 803], $this->ids($content->startList([], ['a'], '')));
+    }
+
     public function testTheStartListOfACategoryListsItsFaqsFirst(): void
     {
         $faqs = $this->content(mostVisited: [803])->startList([self::PUBLIC_CATEGORY], [], '');
