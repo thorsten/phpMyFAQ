@@ -1,10 +1,30 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vitest/config';
+import { build, type Plugin } from 'vite';
+import fs from 'fs';
 import path from 'path';
 import { createHtmlPlugin } from 'vite-plugin-html';
 import viteCompression from 'vite-plugin-compression';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { ViteMinifyPlugin } from 'vite-plugin-minify';
+
+const widgetDirectory = path.resolve(import.meta.dirname, 'phpmyfaq/assets/src/widget');
+
+// The main build empties phpmyfaq/assets/public, widget.js included, on every build and every watch
+// rebuild. Building the widget when the main bundle is closed puts it back. vite.widget.config.ts does
+// not load this plugin, so the nested build cannot start another one.
+const widgetBuild = (): Plugin => ({
+  name: 'pmf-widget-build',
+  buildStart() {
+    // In watch mode a change of the widget sources has to start a rebuild as well.
+    fs.readdirSync(widgetDirectory)
+      .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+      .forEach((file) => this.addWatchFile(path.join(widgetDirectory, file)));
+  },
+  async closeBundle() {
+    await build({ configFile: path.resolve(import.meta.dirname, 'vite.widget.config.ts') });
+  },
+});
 
 export default defineConfig({
   // Relative base so asset URLs in emitted CSS/JS resolve next to the built
@@ -48,6 +68,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
   },
   plugins: [
+    widgetBuild(),
     createHtmlPlugin(),
     viteCompression(),
     viteStaticCopy({

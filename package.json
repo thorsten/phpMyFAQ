@@ -32,10 +32,10 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build && vite build --config vite.widget.config.ts",
+    "build": "vite build",
     "build:widget": "vite build --config vite.widget.config.ts",
-    "build:watch": "vite build --config vite.widget.config.ts && vite build --watch",
-    "build:prod": "vite build && vite build --config vite.widget.config.ts",
+    "build:watch": "vite build --watch",
+    "build:prod": "vite build",
     "release:artifacts": "./scripts/prepare-release-artifacts.sh",
     "release:sign": "./scripts/sign-release-artifacts.sh",
     "sbom": "./scripts/generate-sbom.sh",

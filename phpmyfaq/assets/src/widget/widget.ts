@@ -24,8 +24,10 @@ declare global {
 // document.currentScript is only set while the script runs, so it is read right away.
 const script = document.currentScript;
 
-void startWidget(script instanceof HTMLScriptElement ? script : null).then((handle) => {
-  if (handle !== null) {
-    window.phpMyFAQWidget = handle;
-  }
-});
+void startWidget(script instanceof HTMLScriptElement ? script : null)
+  .then((handle) => {
+    if (handle !== null) {
+      window.phpMyFAQWidget = handle;
+    }
+  })
+  .catch((error: unknown) => console.warn('phpMyFAQ widget: the widget could not be started.', error));

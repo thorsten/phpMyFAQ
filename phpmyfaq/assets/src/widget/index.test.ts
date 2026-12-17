@@ -54,6 +54,7 @@ const host = (): HTMLElement | null => document.querySelector('[data-pmf-widget]
 
 describe('startWidget', () => {
   beforeEach(() => {
+    delete (document as unknown as Record<symbol, unknown>)[Symbol.for('phpMyFAQ.widget')];
     document.body.innerHTML = '<main><textarea id="message"></textarea><div id="help"></div></main>';
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
@@ -144,6 +145,7 @@ describe('startWidget', () => {
     expect(widget).not.toBeNull();
     expect(host()!.parentElement).toBe(document.body);
     expect(host()!.shadowRoot!.querySelector('.pmf-launcher')).not.toBeNull();
+    expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('#['));
   });
 
@@ -179,6 +181,30 @@ describe('startWidget', () => {
     expect(fetchFn).not.toHaveBeenCalled();
     expect(host()).toBeNull();
     expect(console.warn).toHaveBeenCalledTimes(2);
+  });
+
+  test('two script tags started at the same time mount one widget and ask the server once', async () => {
+    const fetchFn = createFetch();
+
+    const pending = [
+      startWidget(script(), fetchFn as unknown as typeof fetch),
+      startWidget(script(), fetchFn as unknown as typeof fetch),
+    ];
+    const [first, second] = await Promise.all(pending);
+
+    expect(document.querySelectorAll('[data-pmf-widget]')).toHaveLength(1);
+    expect(first).not.toBeNull();
+    expect(second).toBe(first);
+    expect(fetchFn.mock.calls.filter(([url]) => (url as string).includes('/api/widget/bootstrap'))).toHaveLength(1);
+  });
+
+  test('a failed start gives the claim back so a later script tag can try again', async () => {
+    expect(await startWidget(script(), createFetch(404) as unknown as typeof fetch)).toBeNull();
+
+    const widget = await startWidget(script(), createFetch() as unknown as typeof fetch);
+
+    expect(widget).not.toBeNull();
+    expect(document.querySelectorAll('[data-pmf-widget]')).toHaveLength(1);
   });
 
   test('a second script tag does not create a second widget', async () => {
@@ -219,6 +245,7 @@ describe('startWidget', () => {
 
     expect(widget).not.toBeNull();
     expect(document.querySelector('[data-pmf-widget-suggestions]')).toBeNull();
+    expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('#['));
   });
 
@@ -227,7 +254,21 @@ describe('startWidget', () => {
 
     expect(() => widget!.watchField('#[')).not.toThrow();
     expect(document.querySelector('[data-pmf-widget-suggestions]')).toBeNull();
+    expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('#['));
+  });
+
+  test('the suggestions carry the primary colour of the widget', async () => {
+    vi.useFakeTimers();
+    await startWidget(
+      script({ 'data-deflect': '#message', 'data-primary-color': '#198754' }),
+      createFetch() as unknown as typeof fetch
+    );
+
+    expect(
+      document.querySelector<HTMLElement>('[data-pmf-widget-suggestions]')!.style.getPropertyValue('--pmf-primary')
+    ).toBe('#198754');
+    vi.useRealTimers();
   });
 
   test('setContext reloads the start list with the merged context', async () => {

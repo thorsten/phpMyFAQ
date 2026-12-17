@@ -28,7 +28,7 @@ export default defineConfig({
       fileName: () => 'widget.js',
     },
     outDir: path.resolve(import.meta.dirname, 'phpmyfaq/assets/public'),
-    // The main build writes into the same directory first.
+    // The main build empties the directory and then builds this config; it must not be emptied again.
     emptyOutDir: false,
     sourcemap: true,
     minify: true,
