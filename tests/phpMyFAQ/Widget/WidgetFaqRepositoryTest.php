@@ -51,6 +51,11 @@ final class WidgetFaqRepositoryTest extends TestCase
         $this->assertSame([902, 904], new WidgetFaqRepository($this->configuration)->fetchMostVisitedFaqIds('en', 2));
     }
 
+    public function testTheOffsetSkipsToTheNextBatch(): void
+    {
+        $this->assertSame([901], new WidgetFaqRepository($this->configuration)->fetchMostVisitedFaqIds('en', 2, 2));
+    }
+
     public function testALanguageWithoutVisitsYieldsNothing(): void
     {
         $this->assertSame([], new WidgetFaqRepository($this->configuration)->fetchMostVisitedFaqIds('fr', 10));

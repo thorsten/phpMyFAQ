@@ -27,6 +27,29 @@ final class WidgetOriginTest extends TestCase
         ];
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function ipv6Origins(): array
+    {
+        return [
+            'expanded loopback' => ['http://[0:0:0:0:0:0:0:1]:8080', 'http://[::1]:8080'],
+            'compressed loopback' => ['http://[::1]:8080', 'http://[::1]:8080'],
+            'upper case and leading zeros' => ['https://[2001:0DB8:0000:0000:0001:0000:0000:0001]', 'https://[2001:db8::1:0:0:1]'],
+            'first of two equal runs' => ['https://[1:0:0:2:0:0:3:4]', 'https://[1::2:0:0:3:4]'],
+            'a single zero piece stays' => ['https://[1:0:3:4:5:6:7:8]', 'https://[1:0:3:4:5:6:7:8]'],
+            'IPv4-mapped as hex pieces' => ['http://[::ffff:1.2.3.4]', 'http://[::ffff:102:304]'],
+        ];
+    }
+
+    /**
+     * Browsers serialise an IPv6 host in its shortest form; every spelling has to match it.
+     */
+    #[DataProvider('ipv6Origins')]
+    public function testIpv6HostsAreSerialisedLikeBrowsersDo(string $input, string $expected): void
+    {
+        $this->assertSame($expected, WidgetOrigin::fromString($input)->toString());
+        $this->assertSame($expected, WidgetOrigin::ofUrl($input . '/path')->toString());
+    }
+
     #[DataProvider('validOrigins')]
     public function testFromStringNormalises(string $input, string $expected): void
     {
@@ -49,6 +72,7 @@ final class WidgetOriginTest extends TestCase
             'null origin' => ['null'],
             'two origins' => ['https://a.example.com https://b.example.com'],
             'non-ASCII host, browsers send it as punycode' => ['https://bücher.example'],
+            'invalid IPv6 address' => ['http://[zz::1]'],
         ];
     }
 

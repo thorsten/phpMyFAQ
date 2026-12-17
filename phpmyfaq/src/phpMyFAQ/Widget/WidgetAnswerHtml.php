@@ -41,9 +41,12 @@ final readonly class WidgetAnswerHtml
     /**
      * Keeps safe markup only (no script, no event handler, no form control, no iframe) and
      * rewrites the URLs that are relative to the installation, which would otherwise be resolved
-     * against the page that embeds the widget.
+     * against the page that embeds the widget. A link to a fragment (#section) points into the
+     * FAQ page, so it is resolved against the FAQ's own URL.
+     *
+     * @param string $faqUrl Absolute URL of the FAQ page the answer belongs to
      */
-    public function prepare(string $answer): string
+    public function prepare(string $answer, string $faqUrl): string
     {
         $safe = Filter::removeAttributes($answer);
         if (trim($safe) === '') {
@@ -61,7 +64,10 @@ final readonly class WidgetAnswerHtml
                     continue;
                 }
 
-                $element->setAttribute($attribute, $this->absolute((string) $element->getAttribute($attribute)));
+                $element->setAttribute($attribute, $this->absolute(
+                    (string) $element->getAttribute($attribute),
+                    $faqUrl,
+                ));
             }
         }
 
@@ -70,11 +76,15 @@ final readonly class WidgetAnswerHtml
         return $body === null ? '' : $body->innerHTML;
     }
 
-    private function absolute(string $url): string
+    private function absolute(string $url, string $faqUrl): string
     {
         $url = trim($url);
 
-        if ($url === '' || str_starts_with($url, '#') || str_starts_with($url, '//')) {
+        if (str_starts_with($url, '#')) {
+            return explode('#', $faqUrl, limit: 2)[0] . $url;
+        }
+
+        if ($url === '' || str_starts_with($url, '//')) {
             return $url;
         }
 

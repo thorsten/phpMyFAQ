@@ -35,9 +35,10 @@ final readonly class WidgetFaqRepository
      * candidates only: they are not filtered by status or permission, the caller has to pass
      * them through a read that is.
      *
+     * @param int $offset Number of ids to skip, for the next batch
      * @return list<int>
      */
-    public function fetchMostVisitedFaqIds(string $language, int $limit): array
+    public function fetchMostVisitedFaqIds(string $language, int $limit, int $offset = 0): array
     {
         $db = $this->configuration->getDb();
         $query = sprintf(
@@ -46,7 +47,7 @@ final readonly class WidgetFaqRepository
             $db->escape($language),
         );
 
-        $result = $db->query($query, 0, max(1, $limit));
+        $result = $db->query($query, max(0, $offset), max(1, $limit));
         if ($result === false) {
             return [];
         }
