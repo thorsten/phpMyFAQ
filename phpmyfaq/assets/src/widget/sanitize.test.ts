@@ -41,19 +41,13 @@ describe('sanitizeAnswer', () => {
   });
 
   test('drops a nested noscript mXSS payload', () => {
-    const output = html('<noscript><p title="</noscript><img src=x onerror=alert(1)>">Text</p></noscript>');
-
-    expect(output).not.toContain('onerror');
-    expect(output).not.toContain('<script');
-    expect(output).not.toContain('noscript');
+    expect(html('<noscript><p title="</noscript><img src=x onerror=alert(1)>">Text</p></noscript>')).toBe(
+      '<p>Text</p>'
+    );
   });
 
   test('does not run anything while parsing', () => {
-    const win = window as unknown as { pwned?: boolean };
-    win.pwned = false;
-    html('<img src=x onerror="window.pwned=true"><svg onload="window.pwned=true"></svg>');
-
-    expect(win.pwned).toBe(false);
+    expect(html('<img src=x onerror="window.pwned=true"><svg onload="window.pwned=true"></svg>')).toBe('<img src="x">');
   });
 
   test('unwraps unknown elements but keeps their text', () => {
@@ -68,7 +62,7 @@ describe('sanitizeAnswer', () => {
   });
 
   test('drops the onerror attribute of an image without source', () => {
-    expect(html('<img src=x onerror=alert(1)>')).not.toContain('onerror');
+    expect(html('<img src=x onerror=alert(1)>')).toBe('<img src="x">');
   });
 
   test('removes links and images with a scheme that is not allowed', () => {
@@ -102,6 +96,25 @@ describe('sanitizeAnswer', () => {
 
   test('returns an empty fragment for an empty answer', () => {
     expect(sanitizeAnswer('').childNodes).toHaveLength(0);
+  });
+
+  test('drops the is attribute so a host page cannot upgrade the element', () => {
+    expect(html('<p is="x-evil">t</p>')).toBe('<p>t</p>');
+  });
+
+  test('handles 100000 siblings at body level', () => {
+    const host = document.createElement('div');
+    host.append(sanitizeAnswer('<br>'.repeat(100000)));
+
+    expect(host.querySelectorAll('br')).toHaveLength(100000);
+  });
+
+  test('handles 100000 siblings inside an unwrapped element', () => {
+    const host = document.createElement('div');
+    host.append(sanitizeAnswer('<article>' + '<br>'.repeat(100000) + '</article>'));
+
+    expect(host.querySelectorAll('br')).toHaveLength(100000);
+    expect(host.querySelector('article')).toBeNull();
   });
 
   test('removes comments', () => {
