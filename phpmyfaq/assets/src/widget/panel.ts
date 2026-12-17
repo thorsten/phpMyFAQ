@@ -254,8 +254,9 @@ export const createPanel = (options: PanelOptions): Panel => {
       await runSearch();
     }
 
-    // Only when the results of exactly this term are shown, so a newer request is never counted for it.
-    if (displayedTerm === current) {
+    // Only while the results of exactly this term are still shown: a newer request, or a context
+    // change during the search, must never be counted for it.
+    if (resultsShown && displayedTerm === current) {
       logDisplayedSearch();
     }
   };

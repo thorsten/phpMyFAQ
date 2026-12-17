@@ -134,6 +134,23 @@ describe('createPanel fixes', () => {
     expect(api.logSearch).toHaveBeenCalledTimes(1);
   });
 
+  test('a new context during the confirmed search is not logged for the old term', async () => {
+    await panel.load();
+    await type('password');
+    await panel.showFaq(3);
+
+    let resolveSearch: (value: unknown) => void = () => undefined;
+    api.search.mockImplementationOnce(() => new Promise((resolve) => (resolveSearch = resolve)));
+    api.startList.mockImplementationOnce(() => new Promise(() => undefined));
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flush();
+    void panel.setContext({ categories: [2], tags: [], search: '' });
+    resolveSearch([summary(3, 'Hit')]);
+    await flush();
+
+    expect(api.logSearch).not.toHaveBeenCalled();
+  });
+
   test('a new context lets the same term be logged again', async () => {
     await panel.load();
     await type('password');
