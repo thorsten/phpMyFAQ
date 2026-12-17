@@ -233,6 +233,8 @@ class Sitemap
                     WHERE
                         fd.id = fcr.record_id
                     AND
+                        fd.lang = fcr.record_lang
+                    AND
                         fd.thema LIKE '%s%%'
                     AND
                         fd.lang = '%s'

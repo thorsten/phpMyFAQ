@@ -102,7 +102,9 @@ class SearchResultSetTest extends TestCase
             ): array {
                 $readable = [];
                 foreach ($results as $result) {
-                    $readable[(int) $result->id][strtolower((string) ($result->lang ?? ''))] = true;
+                    $readable[(int) $result->id][strtolower((string) ($result->lang ?? ''))][] = (int) (
+                        $result->category_id ?? 0
+                    );
                 }
 
                 return $readable;

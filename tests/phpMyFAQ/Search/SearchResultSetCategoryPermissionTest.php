@@ -102,6 +102,49 @@ final class SearchResultSetCategoryPermissionTest extends TestCase
         );
     }
 
+    /**
+     * The category of the hit ends up in the URL: a hit that names the restricted category of a
+     * FAQ which is also public is pointed at the public category, which the FAQ page accepts.
+     */
+    public function testHitNamingARestrictedCategoryIsPointedAtAReadableOne(): void
+    {
+        $this->seedUnrestrictedFaq(310, 'en', self::PUBLIC_CATEGORY);
+        $this->database->query(sprintf(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (%d, 'en', 310, 'en')",
+            self::RESTRICTED_CATEGORY,
+        ));
+
+        $resultSet = $this->reviewedResultSet(-1);
+        $resultSet->reviewResultSet([$this->hit(310, 'en', self::RESTRICTED_CATEGORY)]);
+
+        self::assertCount(1, $resultSet->getResultSet());
+        self::assertSame(self::PUBLIC_CATEGORY, $resultSet->getResultSet()[0]->category_id);
+    }
+
+    /**
+     * The edit suggestions of the administration come from the edit scope, not from the categories
+     * readers may enter: a FAQ only in a restricted category stays.
+     */
+    public function testAdministrationReviewKeepsAFaqOnlyInARestrictedCategory(): void
+    {
+        $this->seedUnrestrictedFaq(311, 'en', self::RESTRICTED_CATEGORY);
+
+        $resultSet = $this->reviewedResultSet(-1);
+        $resultSet->reviewAdministrationResultSet([$this->hit(311, 'en', self::RESTRICTED_CATEGORY)]);
+
+        self::assertCount(1, $resultSet->getResultSet());
+        self::assertSame(self::RESTRICTED_CATEGORY, $resultSet->getResultSet()[0]->category_id);
+    }
+
+    private function reviewedResultSet(int $userId): SearchResultSet
+    {
+        $currentUser = $this->createStub(CurrentUser::class);
+        $currentUser->method('getUserId')->willReturn($userId);
+        $currentUser->method('isLoggedIn')->willReturn(false);
+
+        return new SearchResultSet($currentUser, new Permission($this->configuration), $this->configuration);
+    }
+
     public function testHitInARestrictedCategoryIsDropped(): void
     {
         $this->seedUnrestrictedFaq(301, 'en', self::PUBLIC_CATEGORY);

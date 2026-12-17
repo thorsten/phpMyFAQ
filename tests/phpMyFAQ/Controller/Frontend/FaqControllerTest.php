@@ -602,6 +602,34 @@ final class FaqControllerTest extends TestCase
         );
     }
 
+    /**
+     * The FAQ page refuses a category the requester may not enter: the short URL has to redirect
+     * to a category of the translation that admits the requester, not to the first one.
+     */
+    public function testContentRedirectSkipsACategoryTheRequesterMayNotEnter(): void
+    {
+        $this->seedFaqRow(faqId: 1);
+        $this->seedCategoryFor(faqId: 1, categoryId: 1);
+        $this->seedCategoryFor(faqId: 1, categoryId: 2);
+        $this->dbHandle->query('UPDATE faqcategory_user SET user_id = 7 WHERE category_id = 1');
+
+        $controller = $this->createController(
+            $this->createMock(Date::class),
+            $this->createMock(Mail::class),
+            $this->createMock(Gravatar::class),
+            currentUser: $this->createCurrentUserStub(-1, false),
+        );
+
+        $response = $controller->contentRedirect(
+            new \Symfony\Component\HttpFoundation\Request([], [], ['faqId' => '1', 'faqLang' => 'en']),
+        );
+
+        self::assertSame(
+            $this->configuration->getDefaultUrl() . 'content/2/1/en/unreleased-product-name.html',
+            $response->headers->get('Location'),
+        );
+    }
+
     public function testAddRendersTheFormForUsersAllowedToAddFaqs(): void
     {
         $this->seedFaqRow(faqId: 1);
@@ -815,6 +843,7 @@ final class FaqControllerTest extends TestCase
         $faq = $this->createMock(Faq::class);
         $faq->expects(self::once())->method('getFaqResult')->with(42, 'en')->willReturn('faq-result');
         $faq->expects(self::once())->method('isFaqAccessibleForUser')->with(42, 'en')->willReturn(true);
+        $faq->expects(self::once())->method('getReadableCategoryId')->with(42, 'en')->willReturn(null);
 
         $databaseDriver = $this->createMock(DatabaseDriver::class);
         $databaseDriver->expects(self::once())->method('numRows')->with('faq-result')->willReturn(1);
@@ -826,19 +855,11 @@ final class FaqControllerTest extends TestCase
 
         $this->setDatabaseDriver($databaseDriver);
 
-        $category = $this
-            ->getMockBuilder(Category::class)
-            ->setConstructorArgs([$this->configuration, [-1]])
-            ->onlyMethods(['getCategoryIdFromFaq'])
-            ->getMock();
-        $category->expects(self::once())->method('getCategoryIdFromFaq')->with(42)->willReturn(0);
-
         $controller = $this->createController(
             $this->createMock(Date::class),
             $this->createMock(Mail::class),
             $this->createMock(Gravatar::class),
             faq: $faq,
-            category: $category,
         );
 
         $response = $controller->contentRedirect(

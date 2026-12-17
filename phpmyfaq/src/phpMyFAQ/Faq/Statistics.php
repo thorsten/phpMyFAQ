@@ -467,15 +467,15 @@ class Statistics
             $now,
         );
 
-        if ($categoryId !== 0) {
-            $query .= sprintf(
-                ' AND EXISTS (SELECT 1 FROM %sfaqcategoryrelations fcr '
-                . 'WHERE fcr.record_id = fd.id AND fcr.record_lang = fd.lang AND fcr.category_id = %d %s)',
-                $prefix,
-                $categoryId,
-                $queryHelper->queryCategoryPermission($this->groupSupport),
-            );
-        }
+        // The FAQ shows only when one category meets the scope and the category permissions at
+        // once, the same category the MIN() above picks: checked separately, a FAQ could pass with
+        // one category in scope and another one admitted, and get no category for its URL.
+        $query .= sprintf(
+            ' AND EXISTS (SELECT 1 FROM %sfaqcategoryrelations fcr '
+            . 'WHERE fcr.record_id = fd.id AND fcr.record_lang = fd.lang%s)',
+            $prefix,
+            $categoryFilter,
+        );
 
         if ($language !== null && Language::isASupportedLanguage($language)) {
             $query .= sprintf(" AND fd.lang = '%s'", $this->configuration->getDb()->escape($language));

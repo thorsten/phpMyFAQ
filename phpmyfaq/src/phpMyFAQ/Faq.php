@@ -679,6 +679,21 @@ class Faq
     }
 
     /**
+     * The category a link to this translation of the FAQ should name: one the current user may
+     * enter, so that the FAQ page accepts it. Null when the translation is in no such category.
+     */
+    public function getReadableCategoryId(int $faqId, string $faqLanguage): ?int
+    {
+        return $this->faqRepository->fetchReadableCategoryId(
+            $faqId,
+            strtolower($faqLanguage),
+            $this->user,
+            $this->groups,
+            $this->groupSupport,
+        );
+    }
+
+    /**
      * Resolves the current language, preferring the already-detected static value
      * so callers without a Language object registered in the Configuration
      * (e.g. plain API requests) still work.

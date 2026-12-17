@@ -252,9 +252,11 @@ final class FaqController extends AbstractFrontController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
-        $categoryId = $this->category->getCategoryIdFromFaq($faqId);
+        // The page refuses a category the requester may not enter, even when another category
+        // of the same translation is public: redirect to one the page accepts.
+        $categoryId = $this->faq->getReadableCategoryId($faqId, $faqLang);
 
-        if ($categoryId === 0) {
+        if ($categoryId === null) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
 
@@ -403,7 +405,7 @@ final class FaqController extends AbstractFrontController
         $availableLanguages = $faqDisplayService->getAvailableLanguages((int) $faq->faqRecord['id']);
         $tagsHtml = $faqDisplayService->getTagsHtml($faqId);
 
-        $languageUrls = $this->buildLanguageUrls($availableLanguages, $categoryId, $faqId, $question);
+        $languageUrls = $this->buildLanguageUrls($faq, $availableLanguages, $categoryId, $faqId, $question);
 
         // Comment permissions
         $expired = $faqDisplayService->isExpired();
@@ -570,19 +572,34 @@ final class FaqController extends AbstractFrontController
     }
 
     /**
-     * Generates the language switch URLs with SEO slugs, keyed by language code.
+     * Generates the language switch URLs with SEO slugs, keyed by language code. Categories are
+     * assigned per translation: each URL names the current category when the translation is
+     * readable there, otherwise another category of that translation the requester may enter.
+     * A translation without such a category gets no URL.
      *
      * @param string[] $availableLanguages
      * @return array<string, string>
      */
-    private function buildLanguageUrls(array $availableLanguages, int $categoryId, int $faqId, string $question): array
-    {
+    private function buildLanguageUrls(
+        Faq $faq,
+        array $availableLanguages,
+        int $categoryId,
+        int $faqId,
+        string $question,
+    ): array {
         $languageUrls = [];
         foreach ($availableLanguages as $language) {
+            $languageCategoryId = $faq->isFaqReadableInCategory($faqId, $language, $categoryId)
+                ? $categoryId
+                : $faq->getReadableCategoryId($faqId, $language);
+            if ($languageCategoryId === null) {
+                continue;
+            }
+
             $url = sprintf(
                 '%scontent/%d/%d/%s/%s.html',
                 $this->configuration->getDefaultUrl(),
-                $categoryId,
+                $languageCategoryId,
                 $faqId,
                 $language,
                 TitleSlugifier::slug($question),
