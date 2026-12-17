@@ -20,7 +20,7 @@ export const styles = `
   --pmf-bg: #fff;
   --pmf-fg: #212529;
   --pmf-muted: #5c636a;
-  --pmf-border: #ced4da;
+  --pmf-border: #868e96;
   --pmf-hover: #f1f3f5;
   --pmf-focus: #0a58ca;
   all: initial;
@@ -31,7 +31,7 @@ export const styles = `
   --pmf-bg: #212529;
   --pmf-fg: #f8f9fa;
   --pmf-muted: #adb5bd;
-  --pmf-border: #495057;
+  --pmf-border: #6c757d;
   --pmf-hover: #343a40;
   --pmf-focus: #6ea8fe;
   color-scheme: dark;
@@ -41,7 +41,7 @@ export const styles = `
     --pmf-bg: #212529;
     --pmf-fg: #f8f9fa;
     --pmf-muted: #adb5bd;
-    --pmf-border: #495057;
+    --pmf-border: #6c757d;
     --pmf-hover: #343a40;
     --pmf-focus: #6ea8fe;
     color-scheme: dark;
@@ -86,6 +86,7 @@ export const styles = `
 .pmf-panel {
   display: flex;
   flex-direction: column;
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--pmf-border);
   border-radius: 0.5rem;
@@ -144,7 +145,7 @@ export const styles = `
 .pmf-answer pre { overflow-x: auto; }
 .pmf-detail a, .pmf-message a { color: var(--pmf-focus); }
 .pmf-open { display: inline-block; margin-top: 0.75rem; font-weight: 600; }
-.pmf-message { margin: 0.5rem 0; }
+.pmf-message, .pmf-loading { margin: 0.5rem 0; }
 .pmf-status {
   position: absolute;
   width: 1px;
