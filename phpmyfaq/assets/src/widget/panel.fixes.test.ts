@@ -96,15 +96,42 @@ describe('createPanel fixes', () => {
 
   test('a pending search does not replace the start list of a new context', async () => {
     await panel.load();
+    let resolveContext: (value: unknown) => void = () => undefined;
+    api.startList.mockImplementationOnce(() => new Promise((resolve) => (resolveContext = resolve)));
     typeNow('password');
     const pending = panel.setContext({ categories: [], tags: ['x'], search: '' });
-    await vi.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(400);
+
+    expect(api.startList).toHaveBeenCalledTimes(2);
+    expect(api.search).not.toHaveBeenCalled();
+
+    resolveContext([summary(7, 'New list')]);
     await pending;
+    expect(items().map((item) => item.textContent)).toEqual(['New list']);
+  });
+
+  test('Enter before the pause runs the search at once and logs it once', async () => {
+    await panel.load();
+    typeNow('password');
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flush();
+    await vi.advanceTimersByTimeAsync(400);
     await flush();
 
-    expect(api.search).not.toHaveBeenCalled();
-    expect(api.startList).toHaveBeenCalledTimes(2);
-    expect(items()).toHaveLength(2);
+    expect(api.search).toHaveBeenCalledTimes(1);
+    expect(api.logSearch).toHaveBeenCalledTimes(1);
+    expect(api.logSearch).toHaveBeenCalledWith('password');
+  });
+
+  test('Enter twice on the displayed term logs once', async () => {
+    await panel.load();
+    await type('password');
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    input().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await flush();
+
+    expect(api.search).toHaveBeenCalledTimes(1);
+    expect(api.logSearch).toHaveBeenCalledTimes(1);
   });
 
   test('a new context lets the same term be logged again', async () => {
