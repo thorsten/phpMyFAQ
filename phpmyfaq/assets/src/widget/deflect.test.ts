@@ -14,6 +14,7 @@ const hit = (id: number) => ({
 describe('watchField', () => {
   let field: HTMLTextAreaElement;
   let search: ReturnType<typeof vi.fn>;
+  let logSearch: ReturnType<typeof vi.fn>;
   let onOpen: ReturnType<typeof vi.fn<(faqId: number) => void>>;
 
   const host = (): HTMLElement | null => document.querySelector('[data-pmf-widget-suggestions]');
@@ -31,9 +32,10 @@ describe('watchField', () => {
     document.body.innerHTML = '<form><textarea id="message"></textarea><button>Send</button></form>';
     field = document.querySelector('#message')!;
     search = vi.fn(() => Promise.resolve([hit(1), hit(2), hit(3), hit(4)]));
+    logSearch = vi.fn();
     onOpen = vi.fn<(faqId: number) => void>();
     watchField(field, {
-      api: { search } as unknown as WidgetApi,
+      api: { search, logSearch } as unknown as WidgetApi,
       labels,
       styles: '.pmf-suggestions{}',
       theme: 'auto',
@@ -57,6 +59,7 @@ describe('watchField', () => {
     await Promise.resolve();
 
     expect(search).toHaveBeenCalledWith('I cannot reset my password', [5]);
+    expect(logSearch).not.toHaveBeenCalled();
     expect(box().hidden).toBe(false);
     expect(box().querySelector('p')!.textContent).toBe('These answers might help:');
     expect([...box().querySelectorAll('button')].map((button) => button.textContent)).toEqual([
@@ -147,5 +150,21 @@ describe('watchField', () => {
 
     expect(box().querySelector('img')).toBeNull();
     expect(box().querySelector('button')!.textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  test('sets the primary colour of the widget on the suggestions host', () => {
+    document.body.innerHTML = '<textarea id="other"></textarea>';
+    const other = document.querySelector<HTMLTextAreaElement>('#other')!;
+    watchField(other, {
+      api: { search } as unknown as WidgetApi,
+      labels,
+      styles: '',
+      theme: 'auto',
+      categories: [],
+      primaryColor: '#198754',
+      onOpen,
+    });
+
+    expect(host()!.style.getPropertyValue('--pmf-primary')).toBe('#198754');
   });
 });

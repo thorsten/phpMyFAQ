@@ -21,6 +21,7 @@ export interface DeflectOptions {
   styles: string;
   theme: string;
   categories: number[];
+  primaryColor?: string | null;
   onOpen: (faqId: number) => void;
   delay?: number;
 }
@@ -43,6 +44,9 @@ export const watchField = (field: HTMLInputElement | HTMLTextAreaElement, option
   const host = document.createElement('div');
   host.dataset.pmfWidgetSuggestions = '';
   host.dataset.theme = options.theme;
+  if (options.primaryColor) {
+    host.style.setProperty('--pmf-primary', options.primaryColor);
+  }
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = options.styles;

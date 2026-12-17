@@ -26,7 +26,9 @@ export interface WidgetHandle {
   watchField(selector: string): void;
 }
 
-type WidgetHost = HTMLElement & { pmfWidget?: WidgetHandle };
+/** Every script tag is a bundle of its own, so the claim on the document is what they share. */
+const CLAIM = Symbol.for('phpMyFAQ.widget');
+type Claimed = Document & { [CLAIM]?: Promise<WidgetHandle | null> };
 
 const warn = (message: string): void => console.warn(`phpMyFAQ widget: ${message}`);
 
@@ -53,7 +55,6 @@ const findElement = (selector: string): Element | null => {
   try {
     return document.querySelector(selector);
   } catch {
-    warn(`"${selector}" is not a valid CSS selector.`);
     return null;
   }
 };
@@ -72,16 +73,8 @@ const configure = (script: HTMLScriptElement | null): WidgetConfig | null => {
   }
 };
 
-export const startWidget = async (
-  script: HTMLScriptElement | null,
-  fetchFn: typeof fetch = fetch
-): Promise<WidgetHandle | null> => {
+const mount = async (script: HTMLScriptElement | null, fetchFn: typeof fetch): Promise<WidgetHandle | null> => {
   await documentReady();
-
-  const existing = document.querySelector<WidgetHost>('[data-pmf-widget]');
-  if (existing?.pmfWidget) {
-    return existing.pmfWidget;
-  }
 
   const config = configure(script);
   if (config === null) {
@@ -106,14 +99,16 @@ export const startWidget = async (
   if (config.container !== null) {
     container = findElement(config.container);
     if (container === null) {
-      warn(`data-container "${config.container}" matches no element; the floating button is used instead.`);
+      warn(
+        `data-container "${config.container}" matches no element or is not a valid CSS selector; the floating button is used instead.`
+      );
     }
   }
 
   const inline = container !== null;
   let context: WidgetContext = { categories: config.categories, tags: config.tags, search: config.search };
 
-  const host: WidgetHost = document.createElement('div');
+  const host = document.createElement('div');
   host.dataset.pmfWidget = '';
   host.dataset.theme = config.theme;
   host.dataset.position = config.position;
@@ -166,7 +161,7 @@ export const startWidget = async (
   const watch = (selector: string): void => {
     const field = findElement(selector);
     if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLTextAreaElement)) {
-      warn(`"${selector}" matches no text field; no suggestions are shown.`);
+      warn(`"${selector}" matches no text field or is not a valid CSS selector; no suggestions are shown.`);
       return;
     }
 
@@ -176,6 +171,7 @@ export const startWidget = async (
       styles,
       theme: config.theme,
       categories: context.categories,
+      primaryColor: config.primaryColor,
       onOpen: (faqId) => {
         open();
         void panel.showFaq(faqId);
@@ -193,7 +189,6 @@ export const startWidget = async (
     watchField: watch,
   };
 
-  host.pmfWidget = handle;
   (container ?? document.body).append(host);
 
   if (config.deflect !== null) {
@@ -201,4 +196,27 @@ export const startWidget = async (
   }
 
   return handle;
+};
+
+export const startWidget = (
+  script: HTMLScriptElement | null,
+  fetchFn: typeof fetch = fetch
+): Promise<WidgetHandle | null> => {
+  const claimed: Claimed = document;
+  const existing = claimed[CLAIM];
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const started = mount(script, fetchFn);
+  claimed[CLAIM] = started;
+  // A start that failed gives the claim back, so a corrected script tag can try again.
+  const release = (): void => {
+    if (claimed[CLAIM] === started) {
+      delete claimed[CLAIM];
+    }
+  };
+  started.then((handle) => (handle === null ? release() : undefined), release);
+
+  return started;
 };
