@@ -27,14 +27,18 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 #[UsesClass(WidgetOrigin::class)]
 final class WidgetCorsListenerTest extends TestCase
 {
-    private function listener(bool $enabled = true, string $allowed = 'https://shop.example.com'): WidgetCorsListener
-    {
+    private function listener(
+        bool $enabled = true,
+        string $allowed = 'https://shop.example.com',
+        bool $loginOnly = false,
+    ): WidgetCorsListener {
         $configuration = $this->createStub(Configuration::class);
         $configuration
             ->method('get')
             ->willReturnMap([
-                ['widget.enabled',        $enabled],
-                ['widget.allowedOrigins', $allowed],
+                ['widget.enabled',           $enabled],
+                ['widget.allowedOrigins',    $allowed],
+                ['security.enableLoginOnly', $loginOnly],
             ]);
         $configuration->method('getDefaultUrl')->willReturn('https://faq.example.com/');
 
@@ -80,6 +84,15 @@ final class WidgetCorsListenerTest extends TestCase
         $event = $this->requestEvent($this->request('api.widget.search', 'https://shop.example.com'));
 
         $this->listener(enabled: false)->onKernelRequest($event);
+
+        $this->assertSame(Response::HTTP_NOT_FOUND, $event->getResponse()?->getStatusCode());
+    }
+
+    public function testLoginOnlyModeAnswersNotFoundLikeADisabledWidget(): void
+    {
+        $event = $this->requestEvent($this->request('api.widget.search', 'https://shop.example.com'));
+
+        $this->listener(loginOnly: true)->onKernelRequest($event);
 
         $this->assertSame(Response::HTTP_NOT_FOUND, $event->getResponse()?->getStatusCode());
     }
