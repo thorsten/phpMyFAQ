@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { createApi, WidgetRequestError } from './api';
+import { createApi, WidgetAnswerError, WidgetRequestError } from './api';
 
 const respond = (body: unknown, status = 200): Response =>
   ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) }) as Response;
@@ -79,6 +79,8 @@ describe('createApi', () => {
     await expect(forbidden.bootstrap()).rejects.toMatchObject({ status: 403 });
     await expect(forbidden.bootstrap()).rejects.toBeInstanceOf(WidgetRequestError);
     await expect(offline.faq(1)).rejects.toMatchObject({ status: 0 });
+    await expect(offline.faq(1)).rejects.not.toBeInstanceOf(WidgetAnswerError);
+    await expect(forbidden.bootstrap()).rejects.not.toBeInstanceOf(WidgetAnswerError);
   });
 
   test('maps a response that is not JSON to WidgetRequestError', async () => {
@@ -90,6 +92,7 @@ describe('createApi', () => {
       } as Response)) as unknown as typeof fetch);
 
     await expect(broken.search('reset', [])).rejects.toBeInstanceOf(WidgetRequestError);
+    await expect(broken.search('reset', [])).rejects.toBeInstanceOf(WidgetAnswerError);
   });
 
   test('logs a search as a form-encoded POST and swallows failures', async () => {
@@ -148,6 +151,7 @@ describe('createApi', () => {
 
       await expect(apiAnswering(body).bootstrap()).rejects.toMatchObject({ status: 0 });
       await expect(apiAnswering(body).bootstrap()).rejects.toBeInstanceOf(WidgetRequestError);
+      await expect(apiAnswering(body).bootstrap()).rejects.toBeInstanceOf(WidgetAnswerError);
     });
   });
 });

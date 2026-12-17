@@ -13,7 +13,7 @@
  * @since     2026-12-17
  */
 
-import { createApi, WidgetRequestError } from './api';
+import { createApi, WidgetAnswerError, WidgetRequestError } from './api';
 import { readConfig, type WidgetConfig, type WidgetContext } from './config';
 import { watchField } from './deflect';
 import { createPanel } from './panel';
@@ -38,16 +38,24 @@ const documentReady = (): Promise<void> =>
     : Promise.resolve();
 
 const failureReason = (error: unknown): string => {
+  if (error instanceof WidgetAnswerError) {
+    return 'unexpected answer from the phpMyFAQ installation. Check the address in the src attribute.';
+  }
+
   const status = error instanceof WidgetRequestError ? error.status : 0;
   if (status === 403) {
-    return 'this origin is not on the list of allowed origins of the phpMyFAQ installation (403).';
+    return 'the origin of this page is not in the allowed origins of the phpMyFAQ installation (403).';
   }
 
   if (status === 404) {
-    return 'the widget is not enabled on the phpMyFAQ installation (404).';
+    return 'the widget is disabled on the phpMyFAQ installation, or the installation runs in login-only mode (404).';
   }
 
-  return `the phpMyFAQ installation could not be reached (${status}).`;
+  if (status !== 0) {
+    return `the phpMyFAQ installation answered with an error (${status}).`;
+  }
+
+  return 'the phpMyFAQ installation could not be reached (0). Check the address in the src attribute and the Content Security Policy of this page.';
 };
 
 /** A selector comes from the host page: an invalid one is a mistake to report, not to throw. */

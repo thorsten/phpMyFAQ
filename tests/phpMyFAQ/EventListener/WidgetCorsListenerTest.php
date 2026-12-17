@@ -97,19 +97,71 @@ final class WidgetCorsListenerTest extends TestCase
         $this->assertSame(Response::HTTP_NOT_FOUND, $event->getResponse()?->getStatusCode());
     }
 
-    public function testAForeignOriginIsRefusedWithoutCorsHeader(): void
+    /**
+     * Runs a request through both listener methods, as the kernel does, and returns the response
+     * the browser gets: the refusal of the listener or the answer of the controller.
+     */
+    private function handle(WidgetCorsListener $listener, Request $request): Response
     {
-        $request = $this->request('api.widget.search', 'https://evil.example.com');
         $event = $this->requestEvent($request);
-        $listener = $this->listener();
-
         $listener->onKernelRequest($event);
 
-        $this->assertSame(Response::HTTP_FORBIDDEN, $event->getResponse()?->getStatusCode());
-
-        $responseEvent = $this->responseEvent($request);
+        $responseEvent = new ResponseEvent(
+            $this->createStub(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            $event->getResponse() ?? new Response('{}'),
+        );
         $listener->onKernelResponse($responseEvent);
-        $this->assertFalse($responseEvent->getResponse()->headers->has('Access-Control-Allow-Origin'));
+
+        return $responseEvent->getResponse();
+    }
+
+    /**
+     * The refusal names the origin of the page, so the widget on that page can read the status and
+     * tell the site owner why it does not start. The body is a fixed text, never content.
+     */
+    public function testARefusedOriginCanReadTheRefusalButNothingElse(): void
+    {
+        $response = $this->handle($this->listener(), $this->request('api.widget.search', 'https://evil.example.com'));
+
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        $this->assertSame('https://evil.example.com', $response->headers->get('Access-Control-Allow-Origin'));
+        $this->assertContains('Origin', $response->getVary());
+        $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
+        $this->assertStringContainsString('not allowed to embed the widget', (string) $response->getContent());
+    }
+
+    public function testADisabledWidgetNamesTheOriginInItsRefusal(): void
+    {
+        foreach ([$this->listener(enabled: false), $this->listener(loginOnly: true)] as $listener) {
+            $response = $this->handle($listener, $this->request('api.widget.search', 'https://evil.example.com'));
+
+            $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+            $this->assertSame('https://evil.example.com', $response->headers->get('Access-Control-Allow-Origin'));
+            $this->assertContains('Origin', $response->getVary());
+            $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
+            $this->assertStringContainsString('not enabled', (string) $response->getContent());
+        }
+    }
+
+    public function testARefusalWithoutOriginHeaderHasNoCorsHeader(): void
+    {
+        foreach ([$this->listener(), $this->listener(enabled: false)] as $listener) {
+            $response = $this->handle($listener, $this->request('api.widget.search', null, null));
+
+            $this->assertContains($response->getStatusCode(), [Response::HTTP_FORBIDDEN, Response::HTTP_NOT_FOUND]);
+            $this->assertFalse($response->headers->has('Access-Control-Allow-Origin'));
+            $this->assertFalse($response->headers->has('Access-Control-Allow-Credentials'));
+        }
+    }
+
+    public function testARefusalNeverAllowsEveryOrigin(): void
+    {
+        $response = $this->handle($this->listener(), $this->request('api.widget.search', '*'));
+
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        $this->assertFalse($response->headers->has('Access-Control-Allow-Origin'));
     }
 
     public function testAMissingOriginIsRefused(): void
