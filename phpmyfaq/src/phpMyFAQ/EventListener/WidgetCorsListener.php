@@ -94,7 +94,11 @@ final readonly class WidgetCorsListener
 
     private function decide(Request $request): OriginDecision
     {
-        if ($this->configuration->get('widget.enabled') !== true) {
+        // In login-only mode an anonymous visitor may read nothing, and the widget shows only that.
+        if (
+            $this->configuration->get('widget.enabled') !== true
+            || $this->configuration->get(item: 'security.enableLoginOnly') === true
+        ) {
             return OriginDecision::notFound();
         }
 
