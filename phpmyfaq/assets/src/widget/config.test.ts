@@ -66,14 +66,16 @@ describe('readConfig', () => {
     });
   });
 
-  test('reduces a regional language code to the language', () => {
-    expect(readConfig(script({ 'data-language': 'de-DE' })).language).toBe('de');
+  test('keeps a regional language code in the form of the installation', () => {
+    expect(readConfig(script({ 'data-language': 'pt-BR' })).language).toBe('pt_br');
+    expect(readConfig(script({ 'data-language': 'de-DE' })).language).toBe('de_de');
     expect(readConfig(script({ 'data-language': 'PT_br' })).language).toBe('pt_br');
+    expect(readConfig(script({ 'data-language': 'DE' })).language).toBe('de');
   });
 
   test('falls back to the language of the host page', () => {
     document.documentElement.lang = 'fr-CA';
-    expect(readConfig(script()).language).toBe('fr');
+    expect(readConfig(script()).language).toBe('fr_ca');
   });
 
   test('ignores invalid values, warns once per attribute and uses the default', () => {
