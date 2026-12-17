@@ -136,6 +136,7 @@ use phpMyFAQ\Controller\Api\QuestionController as ApiQuestionController;
 use phpMyFAQ\Controller\Api\SearchController as ApiSearchController;
 use phpMyFAQ\Controller\Api\TagController as ApiTagController;
 use phpMyFAQ\Controller\Frontend\Api\AutoCompleteController as FrontendApiAutoCompleteController;
+use phpMyFAQ\Controller\Frontend\Api\WidgetController as FrontendApiWidgetController;
 use phpMyFAQ\Controller\Frontend\Api\CaptchaController as FrontendApiCaptchaController;
 use phpMyFAQ\Controller\Frontend\Api\CommentController as FrontendApiCommentController;
 use phpMyFAQ\Controller\Frontend\Api\ContactController as FrontendApiContactController;
@@ -1142,6 +1143,11 @@ return static function (ContainerConfigurator $container): void {
         service('phpmyfaq.search'),
         service('phpmyfaq.helper.search'),
         service('phpmyfaq.language.plurals'),
+    ]);
+    $services->set(FrontendApiWidgetController::class, FrontendApiWidgetController::class)->args([
+        service('phpmyfaq.widget.content'),
+        service('phpmyfaq.visits'),
+        service('phpmyfaq.search'),
     ]);
     $services->set(FrontendApiPopularSearchesController::class, FrontendApiPopularSearchesController::class)->args([
         service('phpmyfaq.search'),
