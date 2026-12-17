@@ -78,6 +78,8 @@ export const createPanel = (options: PanelOptions): Panel => {
   let requestNumber = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let openedFrom: number | null = null;
+  let displayedTerm = '';
+  let focusLost = false;
 
   const root = element('section', 'pmf-panel');
   root.setAttribute('role', onClose ? 'dialog' : 'region');
@@ -113,51 +115,82 @@ export const createPanel = (options: PanelOptions): Panel => {
   const term = (): string => input.value.trim();
   const buttons = (): HTMLButtonElement[] => [...body.querySelectorAll<HTMLButtonElement>('.pmf-list button')];
 
-  const showMessage = (text: string): void => {
+  const activeElement = (): Element | null => (root.getRootNode() as Document | ShadowRoot).activeElement;
+
+  /** Replaces the body; remembers that the focus was inside, because it is lost with the old content. */
+  const replaceBody = (...nodes: Node[]): void => {
+    const active = activeElement();
+    if (active !== null && body.contains(active)) {
+      focusLost = true;
+    }
+
+    body.replaceChildren(...nodes);
+  };
+
+  const showLoading = (): void => {
+    replaceBody(element('p', 'pmf-loading', labels.loading));
+    status.textContent = labels.loading;
+  };
+
+  const showMessage = (text: string): HTMLElement => {
     const message = element('p', 'pmf-message', `${text} `);
+    message.tabIndex = -1;
     const link = element('a', '', labels.visitFaq);
     setSafeHref(link, faqUrl);
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     message.append(link);
-    body.replaceChildren(message);
+    replaceBody(message);
     status.textContent = text;
+    if (focusLost) {
+      message.focus();
+      focusLost = false;
+    }
+
+    return message;
   };
 
-  const logCommittedSearch = (): void => {
-    const current = term();
-    if (current.length < MIN_TERM_LENGTH || current === committedTerm) {
+  /** Logs the term whose results are displayed, once. */
+  const logDisplayedSearch = (): void => {
+    if (displayedTerm.length < MIN_TERM_LENGTH || displayedTerm === committedTerm) {
       return;
     }
 
-    committedTerm = current;
-    api.logSearch(current);
+    committedTerm = displayedTerm;
+    api.logSearch(displayedTerm);
   };
 
-  const showList = (heading: string, faqs: FaqSummary[], announce: boolean): void => {
-    const list = element('ul', 'pmf-list');
-    faqs.forEach((faq, index) => {
-      const item = element('li');
-      const button = element('button', '', faq.question);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        openedFrom = index;
-        if (heading === labels.resultsHeading) {
-          logCommittedSearch();
-        }
+  const showList = (heading: string, faqs: FaqSummary[], searchTerm: string | null): void => {
+    displayedTerm = searchTerm ?? '';
+    focusLost = false;
+    const nodes: Node[] = [element('h2', 'pmf-heading', heading)];
 
-        void showFaq(faq.id);
-      });
-      item.append(button);
-      list.append(item);
-    });
-
-    body.replaceChildren(element('h2', 'pmf-heading', heading), list);
     if (faqs.length === 0) {
-      body.append(element('p', 'pmf-message', labels.noResults));
+      nodes.push(element('p', 'pmf-message', labels.noResults));
+    } else {
+      const list = element('ul', 'pmf-list');
+      faqs.forEach((faq, index) => {
+        const item = element('li');
+        const button = element('button', '', faq.question);
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          openedFrom = index;
+          if (searchTerm !== null) {
+            logDisplayedSearch();
+          }
+
+          void showFaq(faq.id);
+        });
+        item.append(button);
+        list.append(item);
+      });
+      nodes.push(list);
     }
 
-    if (announce) {
+    replaceBody(...nodes);
+    focusLost = false;
+
+    if (searchTerm !== null) {
       status.textContent =
         faqs.length === 0 ? labels.noResults : labels.resultsCount.replace('%d', String(faqs.length));
     }
@@ -166,7 +199,7 @@ export const createPanel = (options: PanelOptions): Panel => {
   const showStart = async (): Promise<void> => {
     const request = ++requestNumber;
     if (startFaqs === null) {
-      status.textContent = labels.loading;
+      showLoading();
       try {
         const faqs = await api.startList(context);
         if (request !== requestNumber) {
@@ -183,7 +216,7 @@ export const createPanel = (options: PanelOptions): Panel => {
       }
     }
 
-    showList(labels.startHeading, startFaqs, false);
+    showList(labels.startHeading, startFaqs, null);
     status.textContent = '';
   };
 
@@ -195,12 +228,12 @@ export const createPanel = (options: PanelOptions): Panel => {
     }
 
     const request = ++requestNumber;
-    status.textContent = labels.loading;
+    showLoading();
     try {
       const faqs = await api.search(current, context.categories);
       // A slower, older response must not replace the result of the latest input.
       if (request === requestNumber) {
-        showList(labels.resultsHeading, faqs, true);
+        showList(labels.resultsHeading, faqs, current);
       }
     } catch {
       if (request === requestNumber) {
@@ -210,14 +243,16 @@ export const createPanel = (options: PanelOptions): Panel => {
   };
 
   const backToList = async (): Promise<void> => {
+    clearTimeout(timer);
     await runSearch();
     (openedFrom === null ? input : (buttons()[openedFrom] ?? input)).focus();
     openedFrom = null;
   };
 
   const showFaq = async (id: number): Promise<void> => {
+    clearTimeout(timer);
     const request = ++requestNumber;
-    status.textContent = labels.loading;
+    showLoading();
 
     const back = element('button', 'pmf-back', labels.back);
     back.type = 'button';
@@ -239,7 +274,8 @@ export const createPanel = (options: PanelOptions): Panel => {
       open.target = '_blank';
       open.rel = 'noopener noreferrer';
       detail.append(back, heading, answer, open);
-      body.replaceChildren(detail);
+      replaceBody(detail);
+      focusLost = false;
       status.textContent = '';
       heading.focus();
     } catch (error) {
@@ -247,8 +283,13 @@ export const createPanel = (options: PanelOptions): Panel => {
         return;
       }
 
-      showMessage(error instanceof WidgetRequestError && error.status === 404 ? labels.notAvailable : labels.error);
+      const message = showMessage(
+        error instanceof WidgetRequestError && error.status === 404 ? labels.notAvailable : labels.error
+      );
       body.prepend(back);
+      if (activeElement() === message) {
+        back.focus();
+      }
     }
   };
 
@@ -259,6 +300,7 @@ export const createPanel = (options: PanelOptions): Panel => {
 
   root.addEventListener('keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape' && onClose) {
+      event.stopPropagation();
       onClose();
       return;
     }
@@ -268,7 +310,7 @@ export const createPanel = (options: PanelOptions): Panel => {
     const index = list.indexOf(target as HTMLButtonElement);
 
     if (event.key === 'Enter' && target === input) {
-      logCommittedSearch();
+      logDisplayedSearch();
       return;
     }
 
@@ -292,8 +334,10 @@ export const createPanel = (options: PanelOptions): Panel => {
       }
     },
     setContext: async (newContext) => {
+      clearTimeout(timer);
       context = newContext;
       startFaqs = null;
+      committedTerm = '';
       input.value = '';
       await showStart();
     },
