@@ -379,6 +379,15 @@ configuration. See [Background jobs](administration.md#7612-background-jobs).
 | `queue.reservationTimeout` | Seconds until a job taken by a crashed run is released again | `900` | At least 60. Must be longer than the longest job that does not run in chunks. |
 | `queue.scheduledBackupsToKeep` | Number of backups created as background jobs to keep | `7` | Older backups created as background jobs are deleted. `0` switches the scheduled daily backup off; backups started on the backup page are then still limited to 7. |
 
+### 8.5.9 Widget settings
+
+The settings are on the tab "Widget" of the configuration. See [Embeddable widget](widget.md).
+
+| Key | Label | Default | Description |
+|-----|-------|---------|-------------|
+| `widget.enabled` | Enable the embeddable widget | `false` | When enabled, the pages in `widget.allowedOrigins` can embed the search and the FAQs with `assets/public/widget.js`. While disabled, and in login-only mode, the widget endpoints under `/api/widget/` answer 404. |
+| `widget.allowedOrigins` | Allowed origins | *(empty)* | The origins that may embed the widget, one per line: scheme, host and, if it is not the default, the port, e.g. `https://shop.example.com`. A path, a wildcard or a host name with non-ASCII characters is refused; write an internationalised host name in its punycode form (`xn--...`). Requests from other origins are refused with 403. |
+
 ## 8.6 Online update
 
 ### 8.6.1 Online update settings

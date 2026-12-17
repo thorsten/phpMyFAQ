@@ -35,20 +35,22 @@ Every option is a `data-*` attribute of the script tag. There is no other way to
 widget. An attribute with an invalid value is ignored and reported once in the browser console;
 the widget starts with the default.
 
-| Attribute            | Values                                    | Default                                                              | Example                          |
-| -------------------- | ----------------------------------------- | -------------------------------------------------------------------- | -------------------------------- |
-| `data-language`      | language code                             | language of the host page (`<html lang>`), then the installation's default | `data-language="de"`       |
-| `data-categories`    | comma-separated category ids              | none                                                                 | `data-categories="3,7"`          |
-| `data-tags`          | comma-separated tag names                 | none                                                                 | `data-tags="shipping,returns"`   |
-| `data-search`        | search term for the start list            | none                                                                 | `data-search="delivery"`         |
-| `data-position`      | `bottom-right`, `bottom-left`             | `bottom-right`                                                       | `data-position="bottom-left"`    |
-| `data-container`     | CSS selector; switches to inline mode     | none (floating button)                                               | `data-container="#help"`         |
-| `data-theme`         | `auto`, `light`, `dark`                   | `auto` (follows the colour scheme of the visitor)                    | `data-theme="dark"`              |
-| `data-primary-color` | CSS colour                                | the colour of the widget's own theme                                 | `data-primary-color="#0d6efd"`   |
-| `data-deflect`       | CSS selector of a text field              | none                                                                 | `data-deflect="#message"`        |
+| Attribute            | Values                                | Default                                                                    | Example                        |
+| -------------------- | ------------------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| `data-language`      | language code                         | language of the host page (`<html lang>`), then the installation's default | `data-language="de"`           |
+| `data-categories`    | comma-separated category ids          | none                                                                       | `data-categories="3,7"`        |
+| `data-tags`          | comma-separated tag names             | none                                                                       | `data-tags="shipping,returns"` |
+| `data-search`        | search term for the start list        | none                                                                       | `data-search="delivery"`       |
+| `data-position`      | `bottom-right`, `bottom-left`         | `bottom-right`                                                             | `data-position="bottom-left"`  |
+| `data-container`     | CSS selector; switches to inline mode | none (floating button)                                                     | `data-container="#help"`       |
+| `data-theme`         | `auto`, `light`, `dark`               | `auto` (follows the colour scheme of the visitor)                          | `data-theme="dark"`            |
+| `data-primary-color` | CSS colour                            | the colour of the widget's own theme                                       | `data-primary-color="#0d6efd"` |
+| `data-deflect`       | CSS selector of a text field          | none                                                                       | `data-deflect="#message"`      |
 
-A region code in `data-language` is shortened to the language: `de-DE` selects `de`. If the
-installation does not offer the language, it answers in its default language.
+The installation answers in the regional language if it offers it (`pt-BR` selects `pt_br`),
+then in its base language (`de-DE` selects `de`), then in its default language. The widget shows
+only FAQs in the language it resolved this way: if the installation has no FAQs in that language,
+the start list and the search stay empty, even when the FAQs exist in other languages.
 
 ### Inline mode
 
@@ -96,9 +98,9 @@ answered.
 | Method                                          | What it does                                                           |
 | ----------------------------------------------- | ---------------------------------------------------------------------- |
 | `window.phpMyFAQWidget.open()`                  | Opens the panel                                                        |
-| `window.phpMyFAQWidget.close()`                 | Closes the panel and returns the focus to the button                   |
+| `window.phpMyFAQWidget.close()`                 | Closes the panel and returns the focus to the button. Only in floating mode; in inline mode the panel is always open and `close()` does nothing |
 | `window.phpMyFAQWidget.setContext({ categories, tags, search })` | Sets a new context and reloads the start list. Pass only the values you want to change: `{ categories: [3], tags: ['shipping'], search: 'delivery' }` |
-| `window.phpMyFAQWidget.watchField(selector)`    | Attaches the contact form helper to another text field                 |
+| `window.phpMyFAQWidget.watchField(selector)`    | Attaches the contact form helper to another text field. Its suggestions are limited to the categories of the context at the time of the call; a later `setContext()` does not change them |
 
 ## 20.3 What the widget shows
 
@@ -115,10 +117,14 @@ FAQ that does not exist.
   any origin: the list decides who can embed the widget, it does not make public FAQs secret.
 - **Content Security Policy of the host page.** A page with a CSP has to allow the installation
   in `script-src` and `connect-src`, and in `img-src` when answers contain images.
-- **Subresource Integrity.** The snippet has no `integrity` attribute, because `widget.js` changes
-  with every update of phpMyFAQ and a fixed hash would switch the widget off after the update. If
-  you host a pinned copy of `widget.js` yourself, you can add an `integrity` attribute for that
-  copy. Renew it, and the copy, after every update of the installation.
+- **Subresource Integrity.** Subresource Integrity is not supported for the snippet. `widget.js`
+  changes with every update of phpMyFAQ, so a fixed `integrity` hash would switch the widget off
+  after the update. A copy of `widget.js` on your own server does not work either: the widget takes
+  the address of the installation from the URL of its script.
+- **Requests without an `Origin` header.** The widget endpoints refuse a request without an
+  `Origin` header with 403, unless the browser marks it as same-origin
+  (`Sec-Fetch-Site: same-origin`). To test an endpoint with curl, send an allowed origin:
+  `curl -H 'Origin: https://shop.example.com' 'https://faq.example.com/api/widget/bootstrap?lang=en'`.
 - **Cookies.** The widget sends no cookies, uses no login and stores nothing in the browser.
 - **Statistics.** An opened FAQ counts as a visit of that FAQ in the existing statistics. A search
   counts in the search statistics when the visitor presses Enter or opens a result, not for every
@@ -128,9 +134,12 @@ FAQ that does not exist.
 ### Web server configuration
 
 The widget endpoints are under `/api/widget/`. PHP sets the header `Access-Control-Allow-Origin`
-there, to the single origin of the request, and only for allowed origins. A wildcard header
-(`Access-Control-Allow-Origin: *`) from the web server on these paths would overwrite it and let
-every site read the answers.
+there, to the single origin of the request. A request from an origin that is not allowed gets a
+403 with a fixed text before any content is read, so a wildcard header
+(`Access-Control-Allow-Origin: *`) from the web server on these paths would not expose FAQs to
+other sites. It would only replace the per-origin header on the answers PHP already allowed. Keep
+the web server out of the CORS headers of `/api/widget/` all the same, so that the header PHP sends
+stays the one the browser sees.
 
 - **Apache with the shipped `.htaccess`.** The rule that adds `Access-Control-Allow-Origin: *` to
   the public REST API skips `/api/widget/`. You have nothing to do.
@@ -150,9 +159,11 @@ When the widget cannot start, it shows nothing and logs one warning in the brows
 
 | What you see in the browser console | Cause |
 | --- | --- |
-| `... not on the list of allowed origins ... (403)` | The origin of the page is missing in **Allowed origins**, or it is written differently (scheme, port) |
-| `... not enabled ... (404)` | The widget is switched off, or the installation is in login-only mode |
-| `... could not be reached (0)` | Wrong address, network problem, or the CSP of the page blocks the request |
+| `the origin of this page is not in the allowed origins of the phpMyFAQ installation (403).` | The origin of the page is missing in **Allowed origins**, or it is written differently (scheme, port, punycode host name) |
+| `the widget is disabled on the phpMyFAQ installation, or the installation runs in login-only mode (404).` | The widget is switched off, or the installation is in login-only mode |
+| `the phpMyFAQ installation could not be reached (0). ...` | Wrong address, network problem, or the CSP of the page blocks the request |
+| `the phpMyFAQ installation answered with an error (...)` | The installation failed with another status, for example 500 or 429; see its logs |
+| `unexpected answer from the phpMyFAQ installation. ...` | Something other than phpMyFAQ answered: a wrong address in `src`, a proxy or a login portal |
 | `the value of data-... is not valid and is ignored` | Typo in an option; the default is used |
 | `data-container ... matches no element` | The selector is wrong or the element does not exist yet; the floating button is used |
 | `... matches no text field` | The selector of `data-deflect` or `watchField()` does not name an `input` or `textarea` |
