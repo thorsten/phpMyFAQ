@@ -242,6 +242,20 @@ export const createPanel = (options: PanelOptions): Panel => {
     }
   };
 
+  /** Enter: show the results of a term that is still waiting for the pause, then count the search. */
+  const confirmSearch = async (): Promise<void> => {
+    const current = term();
+    if (current.length >= MIN_TERM_LENGTH && current !== displayedTerm) {
+      clearTimeout(timer);
+      await runSearch();
+    }
+
+    // Only when the results of exactly this term are shown, so a newer request is never counted for it.
+    if (displayedTerm === current) {
+      logDisplayedSearch();
+    }
+  };
+
   const backToList = async (): Promise<void> => {
     clearTimeout(timer);
     await runSearch();
@@ -310,7 +324,7 @@ export const createPanel = (options: PanelOptions): Panel => {
     const index = list.indexOf(target as HTMLButtonElement);
 
     if (event.key === 'Enter' && target === input) {
-      logDisplayedSearch();
+      void confirmSearch();
       return;
     }
 
