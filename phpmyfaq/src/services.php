@@ -279,6 +279,8 @@ use phpMyFAQ\User\TwoFactor;
 use phpMyFAQ\Visits;
 use phpMyFAQ\Visits\DailyVisits;
 use phpMyFAQ\Visits\DailyVisitsRepository;
+use phpMyFAQ\Widget\WidgetContent;
+use phpMyFAQ\Widget\WidgetFaqRepository;
 use Psr\Cache\CacheItemPoolInterface;
 use Monolog\Logger;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -1020,6 +1022,17 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set('phpmyfaq.visits', Visits::class)->args([
         service('phpmyfaq.configuration'),
+    ]);
+
+    $services->set('phpmyfaq.widget.faq-repository', WidgetFaqRepository::class)->args([
+        service('phpmyfaq.configuration'),
+    ]);
+
+    $services->set('phpmyfaq.widget.content', WidgetContent::class)->args([
+        service('phpmyfaq.configuration'),
+        service('phpmyfaq.search'),
+        service('phpmyfaq.tags'),
+        service('phpmyfaq.widget.faq-repository'),
     ]);
 
     $services->set('phpmyfaq.visits.daily-repository', DailyVisitsRepository::class)->args([
