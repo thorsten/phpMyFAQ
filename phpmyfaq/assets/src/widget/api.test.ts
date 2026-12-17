@@ -4,10 +4,30 @@ import { createApi, WidgetRequestError } from './api';
 const respond = (body: unknown, status = 200): Response =>
   ({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) }) as Response;
 
+const LABELS = Object.fromEntries(
+  [
+    'open',
+    'close',
+    'title',
+    'searchLabel',
+    'startHeading',
+    'resultsHeading',
+    'resultsCount',
+    'noResults',
+    'loading',
+    'error',
+    'notAvailable',
+    'back',
+    'openInFaq',
+    'visitFaq',
+    'suggestions',
+  ].map((key) => [key, `label ${key}`])
+);
+
 describe('createApi', () => {
   test('requests the bootstrap data without credentials', async () => {
     const fetchFn = vi.fn((..._args: unknown[]) =>
-      Promise.resolve(respond({ language: 'de', faqUrl: 'https://faq.example.com/', labels: {} }))
+      Promise.resolve(respond({ language: 'de', faqUrl: 'https://faq.example.com/', labels: LABELS }))
     );
     const api = createApi('https://faq.example.com/', 'de', fetchFn as unknown as typeof fetch);
 
@@ -86,5 +106,48 @@ describe('createApi', () => {
     expect(init.body).toBeInstanceOf(URLSearchParams);
     expect((init.body as URLSearchParams).toString()).toBe('term=reset+password&lang=en');
     expect(init.headers).toBeUndefined();
+  });
+
+  describe('unexpected answers', () => {
+    const apiAnswering = (body: unknown) =>
+      createApi('https://faq.example.com/', 'en', (() => Promise.resolve(respond(body))) as unknown as typeof fetch);
+    const faq = { id: 1, language: 'en', question: 'Q', excerpt: 'E', url: 'https://faq.example.com/x' };
+
+    test('rejects a null body of the start list', async () => {
+      await expect(apiAnswering(null).startList({ categories: [], tags: [], search: '' })).rejects.toMatchObject({
+        status: 0,
+      });
+      await expect(apiAnswering(null).startList({ categories: [], tags: [], search: '' })).rejects.toBeInstanceOf(
+        WidgetRequestError
+      );
+    });
+
+    test('rejects a search body without faqs', async () => {
+      await expect(apiAnswering({}).search('reset', [])).rejects.toMatchObject({ status: 0 });
+      await expect(apiAnswering({ faqs: 'x' }).search('reset', [])).rejects.toBeInstanceOf(WidgetRequestError);
+    });
+
+    test('rejects a FAQ summary without a question', async () => {
+      const { question: _question, ...incomplete } = faq;
+
+      await expect(apiAnswering({ faqs: [faq, incomplete] }).search('reset', [])).rejects.toMatchObject({
+        status: 0,
+      });
+    });
+
+    test('rejects a FAQ without an answer', async () => {
+      const detail = { id: 7, language: 'en', question: 'Q', url: 'https://faq.example.com/x' };
+
+      await expect(apiAnswering(detail).faq(7)).rejects.toMatchObject({ status: 0 });
+      await expect(apiAnswering(detail).faq(7)).rejects.toBeInstanceOf(WidgetRequestError);
+    });
+
+    test('rejects a bootstrap with a missing label', async () => {
+      const { close: _close, ...labels } = LABELS;
+      const body = { language: 'en', faqUrl: 'https://faq.example.com/', labels };
+
+      await expect(apiAnswering(body).bootstrap()).rejects.toMatchObject({ status: 0 });
+      await expect(apiAnswering(body).bootstrap()).rejects.toBeInstanceOf(WidgetRequestError);
+    });
   });
 });
