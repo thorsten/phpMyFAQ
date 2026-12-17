@@ -23,6 +23,7 @@ final class WidgetOriginTest extends TestCase
             'default http port' => ['http://shop.example.com:80', 'http://shop.example.com'],
             'custom port' => ['http://localhost:8080', 'http://localhost:8080'],
             'surrounding blanks' => ['  https://shop.example.com  ', 'https://shop.example.com'],
+            'punycode host' => ['https://xn--bcher-kva.example', 'https://xn--bcher-kva.example'],
         ];
     }
 
@@ -47,6 +48,7 @@ final class WidgetOriginTest extends TestCase
             'wildcard' => ['https://*.example.com'],
             'null origin' => ['null'],
             'two origins' => ['https://a.example.com https://b.example.com'],
+            'non-ASCII host, browsers send it as punycode' => ['https://bücher.example'],
         ];
     }
 
