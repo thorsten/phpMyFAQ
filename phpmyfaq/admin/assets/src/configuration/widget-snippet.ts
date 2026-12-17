@@ -13,7 +13,7 @@
  * @since     2026-12-17
  */
 
-import { pushNotification } from '../../../../assets/src/utils';
+import { pushErrorNotification, pushNotification } from '../../../../assets/src/utils';
 
 /**
  * The tab is loaded on demand, so the listener sits on the document.
@@ -26,7 +26,15 @@ export const handleWidgetSnippetCopy = (): void => {
       return;
     }
 
-    await navigator.clipboard.writeText(snippet.value);
+    try {
+      // navigator.clipboard is undefined outside a secure context, and writeText rejects without permission
+      await navigator.clipboard.writeText(snippet.value);
+    } catch {
+      snippet.select();
+      pushErrorNotification(button.dataset.pmfCopyFailedMessage ?? '');
+      return;
+    }
+
     pushNotification(button.dataset.pmfCopiedMessage ?? '');
   });
 };

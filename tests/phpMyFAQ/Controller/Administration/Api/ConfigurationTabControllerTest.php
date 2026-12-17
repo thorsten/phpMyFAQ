@@ -1106,6 +1106,10 @@ final class ConfigurationTabControllerTest extends TestCase
         self::assertStringContainsString('data-config-key="widget.enabled"', $content);
         self::assertStringContainsString('data-config-key="widget.allowedOrigins"', $content);
         self::assertStringContainsString(
+            'data-pmf-copy-failed-message="' . htmlspecialchars(Translation::get('msgWidgetSnippetCopyFailed'), ENT_QUOTES) . '"',
+            $content,
+        );
+        self::assertStringContainsString(
             htmlspecialchars(
                 '<script async src="' . $this->configuration->getDefaultUrl() . 'assets/public/widget.js"></script>',
                 ENT_QUOTES,

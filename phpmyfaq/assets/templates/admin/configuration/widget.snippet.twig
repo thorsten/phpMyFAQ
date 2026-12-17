@@ -8,7 +8,8 @@
       <input type="text" id="pmf-widget-snippet" class="form-control font-monospace" readonly
              value="{{ widgetSnippet }}">
       <button type="button" class="btn btn-outline-secondary" id="pmf-widget-snippet-copy"
-              data-pmf-copied-message="{{ 'msgWidgetSnippetCopied' | translate }}">
+              data-pmf-copied-message="{{ 'msgWidgetSnippetCopied' | translate }}"
+              data-pmf-copy-failed-message="{{ 'msgWidgetSnippetCopyFailed' | translate }}">
         <i aria-hidden="true" class="bi bi-clipboard"></i>
         {{ 'msgWidgetCopySnippet' | translate }}
       </button>
