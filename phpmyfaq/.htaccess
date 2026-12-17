@@ -117,6 +117,17 @@ DirectoryIndex index.php
         Header set Cache-Control "max-age=31536000, public"
     </FilesMatch>
 </IfModule>
+# The embed snippet loads widget.js from a fixed URL: browsers revalidate it on every load, so an
+# update of phpMyFAQ reaches the visitors of the embedding pages. This block has to follow the
+# generic rule above.
+<Files "widget.js">
+    <IfModule mod_expires.c>
+        ExpiresActive Off
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache"
+    </IfModule>
+</Files>
 # Set mod_rewrite
 <IfModule mod_rewrite.c>
     # This has to be 'On'

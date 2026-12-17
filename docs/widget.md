@@ -138,6 +138,12 @@ every site read the answers.
   adds `Access-Control-Allow-Origin` to `/api/widget/`. If you add CORS headers for `/api/` as a
   whole, exclude `/api/widget/`.
 
+**Caching of `widget.js`.** The snippet loads `widget.js` from the same URL after every update of
+phpMyFAQ, so browsers have to revalidate it instead of keeping it for a year like the other
+scripts. The shipped `.htaccess` and `nginx.conf` send `Cache-Control: no-cache` for
+`/assets/public/widget.js`. On another web server, or with your own cache rules for `*.js`, send
+that header for `widget.js` too; otherwise visitors keep the old widget until their cache expires.
+
 ## 20.5 Troubleshooting
 
 When the widget cannot start, it shows nothing and logs one warning in the browser console.
