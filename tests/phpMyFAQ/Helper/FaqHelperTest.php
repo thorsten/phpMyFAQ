@@ -439,6 +439,28 @@ class FaqHelperTest extends TestCase
         $this->assertEquals('Download Unpack Configure', trim($result));
     }
 
+    /**
+     * @throws CommonMarkException
+     */
+    public function testRenderAnswerConvertsMarkdownWhenTheMarkdownEditorIsOn(): void
+    {
+        $result = $this->faqHelper->renderAnswer('**x** <script>alert(1)</script> [a](javascript:alert(1))');
+
+        $this->assertStringContainsString('<strong>x</strong>', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+        $this->assertStringNotContainsString('javascript:', $result);
+    }
+
+    /**
+     * @throws CommonMarkException
+     */
+    public function testRenderAnswerKeepsTheAnswerWhenTheMarkdownEditorIsOff(): void
+    {
+        $this->configuration->set('main.enableMarkdownEditor', false);
+
+        $this->assertSame('<p>**x**</p>', $this->faqHelper->renderAnswer('<p>**x**</p>'));
+    }
+
     public function testConvertOldInternalLinks(): void
     {
         // Test questions for slug generation

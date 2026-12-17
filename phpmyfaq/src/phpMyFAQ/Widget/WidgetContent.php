@@ -24,6 +24,7 @@ use phpMyFAQ\Category;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Faq\FaqRepository;
 use phpMyFAQ\Faq\ReadScope;
+use phpMyFAQ\Helper\FaqHelper;
 use phpMyFAQ\Link;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use phpMyFAQ\Search;
@@ -167,6 +168,7 @@ final readonly class WidgetContent implements WidgetContentReader
         }
 
         $answerHtml = new WidgetAnswerHtml($this->configuration->getDefaultUrl());
+        $faqHelper = new FaqHelper($this->configuration);
 
         $faqs = [];
         foreach ($candidateIds as $faqId) {
@@ -174,21 +176,25 @@ final readonly class WidgetContent implements WidgetContentReader
                 continue;
             }
 
-            $faqs[] = $this->toWidgetFaq($rowsByFaq[$faqId], $categoriesByFaq[$faqId], $answerHtml);
+            $faqs[] = $this->toWidgetFaq($rowsByFaq[$faqId], $categoriesByFaq[$faqId], $answerHtml, $faqHelper);
         }
 
         return $faqs;
     }
 
     /** @param list<int> $categoryIds */
-    private function toWidgetFaq(stdClass $row, array $categoryIds, WidgetAnswerHtml $answerHtml): WidgetFaq
-    {
+    private function toWidgetFaq(
+        stdClass $row,
+        array $categoryIds,
+        WidgetAnswerHtml $answerHtml,
+        FaqHelper $faqHelper,
+    ): WidgetFaq {
         $question = trim(html_entity_decode(
             strip_tags((string) $row->question),
             ENT_QUOTES | ENT_HTML5,
             encoding: 'UTF-8',
         ));
-        $answer = $answerHtml->prepare((string) $row->answer);
+        $answer = $answerHtml->prepare($faqHelper->renderAnswer((string) $row->answer));
         $plain = html_entity_decode(strip_tags($answer), ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
         $text = trim((string) preg_replace(pattern: '/\s+/u', replacement: ' ', subject: $plain));
 

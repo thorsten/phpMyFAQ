@@ -69,23 +69,31 @@ class FaqHelper extends AbstractHelper
      */
     public function renderAnswerPreview(string $answer, int $wordCount): string
     {
-        if ($this->configuration->get(item: 'main.enableMarkdownEditor')) {
-            $config = [
-                'html_input' => 'strip',
-                'allow_unsafe_links' => false,
-            ];
+        return Utils::chopString(strip_tags($this->renderAnswer($answer)), $wordCount);
+    }
 
-            $environment = new Environment($config);
-            $environment->addExtension(new CommonMarkCoreExtension());
-            $environment->addExtension(new GithubFlavoredMarkdownExtension());
-
-            $markdownConverter = new MarkdownConverter($environment);
-
-            $cleanedAnswer = $markdownConverter->convert($answer)->getContent();
-            return Utils::chopString(strip_tags($cleanedAnswer), $wordCount);
+    /**
+     * Converts a Markdown answer to HTML when the Markdown editor is on, and returns the answer
+     * unchanged otherwise. Raw HTML in Markdown is stripped, unsafe links are dropped.
+     *
+     * @throws CommonMarkException
+     */
+    public function renderAnswer(string $answer): string
+    {
+        if (!$this->configuration->get(item: 'main.enableMarkdownEditor')) {
+            return $answer;
         }
 
-        return Utils::chopString(strip_tags($answer), $wordCount);
+        $environment = new Environment([
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+        $environment->addExtension(new CommonMarkCoreExtension());
+        $environment->addExtension(new GithubFlavoredMarkdownExtension());
+
+        return new MarkdownConverter($environment)
+            ->convert($answer)
+            ->getContent();
     }
 
     /**

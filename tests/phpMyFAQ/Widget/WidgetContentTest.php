@@ -220,6 +220,33 @@ final class WidgetContentTest extends TestCase
         $this->assertStringContainsString('/content/1/802/en/', $faq->url);
     }
 
+    public function testAMarkdownAnswerIsRenderedLikeOnTheFaqPage(): void
+    {
+        $this->configuration->set('main.enableMarkdownEditor', true);
+        $this->seedFaq(841, 'Markdown question', 'Press **x** to continue.');
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), 841, 'en', self::PUBLIC_CATEGORY);
+
+        $faq = $this->content()->faq(841);
+
+        $this->assertInstanceOf(WidgetFaq::class, $faq);
+        $this->assertStringContainsString('<strong>x</strong>', $faq->answer);
+        $this->assertStringNotContainsString('**', $faq->excerpt);
+        $this->assertSame('Press x to continue.', $faq->excerpt);
+    }
+
+    public function testAnAnswerStaysUnconvertedWithoutTheMarkdownEditor(): void
+    {
+        $this->configuration->set('main.enableMarkdownEditor', false);
+        $this->seedFaq(842, 'Plain question', '<p>Press **x** to continue.</p>');
+        $this->placeFaqInPublicCategory($this->configuration->getDb(), 842, 'en', self::PUBLIC_CATEGORY);
+
+        $faq = $this->content()->faq(842);
+
+        $this->assertInstanceOf(WidgetFaq::class, $faq);
+        $this->assertStringNotContainsString('<strong>', $faq->answer);
+        $this->assertSame('Press **x** to continue.', $faq->excerpt);
+    }
+
     public function testFaqIsNullForEveryFaqAGuestMayNotRead(): void
     {
         $content = $this->content();
