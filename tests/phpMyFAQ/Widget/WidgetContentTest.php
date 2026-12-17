@@ -30,6 +30,7 @@ final class WidgetContentTest extends TestCase
 
     private const int PUBLIC_CATEGORY = 1;
     private const int RESTRICTED_CATEGORY = 77;
+    private const int GROUP_CATEGORY = 78;
 
     private Configuration $configuration;
 
@@ -246,6 +247,44 @@ final class WidgetContentTest extends TestCase
         $this->assertSame('Tom & Jerry bold', $this->content()->faq(840)?->question);
     }
 
+    public function testGroupPermissionsKeepRestrictedFaqsFromAGuestWithGroupSupport(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $db = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+
+        // 851: record restricted to group 5. 852: only category is open to group 5 only. 853: open to everyone.
+        $this->seedFaq(851, 'Group record question', '<p>Group record</p>', groupId: 5);
+        $this->placeFaqInPublicCategory($db, 851, 'en', self::PUBLIC_CATEGORY);
+        $this->seedFaq(852, 'Group category question', '<p>Group category</p>');
+        $db->query(sprintf(
+            "INSERT INTO %sfaqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (%d, 'en', 852, 'en')",
+            $prefix,
+            self::GROUP_CATEGORY,
+        ));
+        $this->grantCategoryAccess($db, self::GROUP_CATEGORY, -1, 5);
+        $this->seedFaq(853, 'Open question', '<p>Open</p>');
+        $this->placeFaqInPublicCategory($db, 853, 'en', self::PUBLIC_CATEGORY);
+
+        $content = $this->content(
+            searchHits: [851, 852, 853],
+            tagHits: ['t' => [851, 852, 853]],
+            mostVisited: [851, 852],
+        );
+
+        $this->assertNull($content->faq(851), 'record restricted to a group');
+        $this->assertNull($content->faq(852), 'category restricted to a group');
+        $this->assertInstanceOf(WidgetFaq::class, $content->faq(853));
+        $this->assertSame([853], $this->ids($content->search('question', [])));
+        $this->assertSame(
+            [853],
+            array_values(array_intersect(
+                [851, 852, 853],
+                $this->ids($content->startList([self::GROUP_CATEGORY], ['t'], 'question')),
+            )),
+        );
+    }
+
     private function placeFaqInRestrictedCategory(int $faqId): void
     {
         $db = $this->configuration->getDb();
@@ -268,6 +307,7 @@ final class WidgetContentTest extends TestCase
         bool $active = true,
         bool $sticky = false,
         int $userId = -1,
+        int $groupId = -1,
     ): void {
         $db = $this->configuration->getDb();
         $prefix = Database::getTablePrefix();
@@ -290,6 +330,11 @@ final class WidgetContentTest extends TestCase
             $faqId,
             $userId,
         ));
-        $db->query(sprintf('INSERT INTO %sfaqdata_group (record_id, group_id) VALUES (%d, -1)', $prefix, $faqId));
+        $db->query(sprintf(
+            'INSERT INTO %sfaqdata_group (record_id, group_id) VALUES (%d, %d)',
+            $prefix,
+            $faqId,
+            $groupId,
+        ));
     }
 }
