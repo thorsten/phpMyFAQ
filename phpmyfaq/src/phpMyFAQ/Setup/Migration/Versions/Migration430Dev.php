@@ -88,6 +88,7 @@ readonly class Migration430Dev extends AbstractMigration
         $this->removeObsoletePluginFiles($recorder);
         $this->mergeNewsIntoPages($recorder);
         $this->deleteOrphanNewsComments($recorder);
+        $this->addWidgetConfiguration($recorder);
         $this->removeNewsModule($recorder);
     }
 
@@ -686,6 +687,26 @@ readonly class Migration430Dev extends AbstractMigration
             'queue.failedRetentionDays' => '30',
             'queue.reservationTimeout' => '900',
             'queue.scheduledBackupsToKeep' => '7',
+        ];
+
+        foreach ($defaults as $key => $value) {
+            if ($this->getConfig($key) !== null) {
+                continue;
+            }
+
+            $recorder->addConfig($key, $value);
+        }
+    }
+
+    /**
+     * The embeddable widget (#4897) is off until an administrator enables it and names the
+     * origins that may embed it.
+     */
+    private function addWidgetConfiguration(OperationRecorder $recorder): void
+    {
+        $defaults = [
+            'widget.enabled' => 'false',
+            'widget.allowedOrigins' => '',
         ];
 
         foreach ($defaults as $key => $value) {

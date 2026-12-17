@@ -74,7 +74,7 @@ final class Migration430DevMysqlTest extends TestCase
             ["DELETE FROM faqcomments WHERE type = 'news'", 'DROP TABLE faqnews', 'DROP TABLE faqcategory_news'],
             array_slice(array_values($queries), -3),
         );
-        $this->assertCount(11, $recorder->getOperationsByType('config_add'));
+        $this->assertCount(13, $recorder->getOperationsByType('config_add'));
     }
 
     public function testUpKeepsTheSessionsOfAMysqlInstallationAsVisitsPerDay(): void

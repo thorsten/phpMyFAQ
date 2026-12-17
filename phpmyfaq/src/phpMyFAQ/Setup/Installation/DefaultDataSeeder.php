@@ -359,6 +359,8 @@ class DefaultDataSeeder
             'translation.libreTranslateApiKey' => '',
             'api.onlyPublicQuestions' => 'true',
             'api.ignoreOrphanedFaqs' => 'true',
+            'widget.enabled' => 'false',
+            'widget.allowedOrigins' => '',
             'queue.transport' => 'database',
             'queue.runner' => 'in-request',
             'queue.webCronToken' => bin2hex(random_bytes(32)),
