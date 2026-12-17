@@ -16,6 +16,7 @@ use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
 use phpMyFAQ\EventListener\PluginTemplateNotFoundListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
+use phpMyFAQ\EventListener\WidgetCorsListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\ContentSecurityPolicyNonce;
 use phpMyFAQ\Http\RateLimiter;
@@ -90,6 +91,7 @@ use Symfony\Component\Routing\RouteCollection;
 #[UsesClass(Strings::class)]
 #[UsesClass(Translation::class)]
 #[UsesClass(WebExceptionListener::class)]
+#[UsesClass(WidgetCorsListener::class)]
 #[UsesClass(Environment::class)]
 #[UsesClass(FormsServiceProvider::class)]
 #[UsesClass(AttributeRouteLoader::class)]
@@ -780,7 +782,19 @@ class KernelTest extends TestCase
 
         $requestListeners = $dispatcher->getListeners('kernel.request');
         $exceptionListeners = $dispatcher->getListeners('kernel.exception');
-        $this->assertCount(3, $requestListeners);
+        // RouterListener, LanguageListener, WidgetCorsListener, ApiRateLimiterListener
+        $this->assertCount(4, $requestListeners);
+        $requestListenerClasses = array_map(
+            static fn(array $listener): string => $listener[0]::class,
+            $requestListeners,
+        );
+        $this->assertContains(WidgetCorsListener::class, $requestListenerClasses);
+        $this->assertContains(ApiRateLimiterListener::class, $requestListenerClasses);
+        $responseListenerClasses = array_map(
+            static fn(array $listener): string => $listener[0]::class,
+            $dispatcher->getListeners('kernel.response'),
+        );
+        $this->assertContains(WidgetCorsListener::class, $responseListenerClasses);
         // PluginTemplateNotFoundListener, ObjectCheckListener, ApiExceptionListener, WebExceptionListener
         $this->assertCount(4, $exceptionListeners);
     }

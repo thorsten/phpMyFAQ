@@ -37,6 +37,7 @@ use phpMyFAQ\EventListener\RouterListener;
 use phpMyFAQ\EventListener\SecurityHeadersListener;
 use phpMyFAQ\EventListener\VisitCounterListener;
 use phpMyFAQ\EventListener\WebExceptionListener;
+use phpMyFAQ\EventListener\WidgetCorsListener;
 use phpMyFAQ\Form\FormsServiceProvider;
 use phpMyFAQ\Http\RateLimiter;
 use phpMyFAQ\Plugin\NonThrowingLogger;
@@ -313,6 +314,17 @@ class Kernel implements HttpKernelInterface
                     $tenantContext,
                 );
                 $dispatcher->addListener(KernelEvents::REQUEST, [$apiRateLimiterListener, 'onKernelRequest'], 150);
+            }
+        }
+
+        // Widget origin check — after the router knows the route (256), before the rate limiter
+        // (150), so that a refused origin does not use up the rate limit of an allowed one.
+        if ($this->routingContext === 'api' && $container->has('phpmyfaq.configuration')) {
+            $widgetConfiguration = $container->get('phpmyfaq.configuration');
+            if ($widgetConfiguration instanceof Configuration) {
+                $widgetCorsListener = new WidgetCorsListener($widgetConfiguration);
+                $dispatcher->addListener(KernelEvents::REQUEST, [$widgetCorsListener, 'onKernelRequest'], 200);
+                $dispatcher->addListener(KernelEvents::RESPONSE, [$widgetCorsListener, 'onKernelResponse']);
             }
         }
 
