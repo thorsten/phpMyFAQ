@@ -80,6 +80,27 @@ class SearchResultSet
      */
     public function reviewResultSet(array $resultSet): void
     {
+        $this->review($resultSet, readerCategoryGate: true);
+    }
+
+    /**
+     * The review of the edit suggestions in the administration: the hits come from
+     * Search::searchForAdmin(), which already kept the FAQs the edit scope admits, including those
+     * without a category or only in categories that readers may not enter. The record ACL, the
+     * read scope and the deduplication still apply; the readers' category gate does not.
+     *
+     * @param stdClass[] $resultSet Array with search results
+     */
+    public function reviewAdministrationResultSet(array $resultSet): void
+    {
+        $this->review($resultSet, readerCategoryGate: false);
+    }
+
+    /**
+     * @param stdClass[] $resultSet
+     */
+    private function review(array $resultSet, bool $readerCategoryGate): void
+    {
         $this->setResultSet($resultSet);
 
         $duplicateResults = [];
@@ -103,11 +124,9 @@ class SearchResultSet
             }
         }
 
-        $faqsInReadableCategories = $this->loadFaqsInReadableCategories(
-            $this->rawResultSet,
-            $readScope,
-            $currentGroupIds,
-        );
+        $faqsInReadableCategories = $readerCategoryGate
+            ? $this->loadFaqsInReadableCategories($this->rawResultSet, $readScope, $currentGroupIds)
+            : [];
 
         $reviewedPages = [];
 
@@ -137,8 +156,13 @@ class SearchResultSet
             }
 
             // The permissions of the categories override those of their FAQs.
-            if (!$this->isInReadableCategory($result, $faqsInReadableCategories[(int) $result->id] ?? [])) {
-                continue;
+            if ($readerCategoryGate) {
+                $readableCategories = $faqsInReadableCategories[(int) $result->id] ?? [];
+                if (!$this->isInReadableCategory($result, $readableCategories)) {
+                    continue;
+                }
+
+                $this->admitCategoryOfHit($result, $readableCategories);
             }
 
             // check permissions for groups and users: both dimensions have to match, same semantics as
@@ -189,7 +213,7 @@ class SearchResultSet
      *
      * @param stdClass[] $results
      * @param int[] $currentGroupIds
-     * @return array<int, array<string, true>> the readable languages of each FAQ id
+     * @return array<int, array<string, list<int>>> the readable categories of each FAQ id, by language
      */
     protected function loadFaqsInReadableCategories(array $results, ReadScope $readScope, array $currentGroupIds): array
     {
@@ -209,15 +233,17 @@ class SearchResultSet
 
         $database = $this->configuration->getDb();
         $query = sprintf(
-            'SELECT DISTINCT fd.id AS id, fd.lang AS lang FROM %sfaqdata fd WHERE fd.id IN (%s) %s',
+            'SELECT DISTINCT fcr.record_id AS id, fcr.record_lang AS lang, fcr.category_id AS category_id'
+            . ' FROM %sfaqcategoryrelations fcr WHERE fcr.record_id IN (%s) %s%s ORDER BY fcr.category_id',
             Database::getTablePrefix(),
             implode(', ', array_fill(start_index: 0, count: count($faqIds), value: '?')),
-            $queryHelper->queryAnyCategoryPermission('basic' !== $this->configuration->get(item: 'security.permLevel')),
+            $queryHelper->queryCategoryPermission('basic' !== $this->configuration->get(item: 'security.permLevel')),
+            $queryHelper->queryReadScopeCategoryRelation('fcr'),
         );
 
         $readable = [];
         foreach ($database->fetchAll($database->queryPrepared($query, array_keys($faqIds))) ?? [] as $row) {
-            $readable[(int) $row->id][strtolower((string) $row->lang)] = true;
+            $readable[(int) $row->id][strtolower((string) $row->lang)][] = (int) $row->category_id;
         }
 
         return $readable;
@@ -227,7 +253,7 @@ class SearchResultSet
      * Categories are assigned per translation, so a hit is checked in its own language. A hit
      * that does not carry one is kept when any translation is readable.
      *
-     * @param array<string, true> $readableLanguages
+     * @param array<string, list<int>> $readableLanguages
      */
     private function isInReadableCategory(stdClass $result, array $readableLanguages): bool
     {
@@ -238,6 +264,29 @@ class SearchResultSet
         $language = $this->hitLanguage($result);
 
         return $language === null || array_key_exists(strtolower($language), $readableLanguages);
+    }
+
+    /**
+     * The category of a hit ends up in the URL of the result, and the FAQ page refuses a category
+     * the requester may not enter. A hit that names such a category, while its translation is
+     * readable through another one, is pointed at the lowest readable category instead.
+     *
+     * @param array<string, list<int>> $readableLanguages
+     */
+    private function admitCategoryOfHit(stdClass $result, array $readableLanguages): void
+    {
+        $language = $this->hitLanguage($result);
+        $categoryId = $this->hitCategoryId($result);
+        if ($language === null || $categoryId === null) {
+            return;
+        }
+
+        $readableCategories = $readableLanguages[strtolower($language)] ?? [];
+        if ($readableCategories === [] || in_array($categoryId, $readableCategories, strict: true)) {
+            return;
+        }
+
+        $result->category_id = min($readableCategories);
     }
 
     /**

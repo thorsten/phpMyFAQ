@@ -123,6 +123,16 @@ readonly class QueryHelper
     }
 
     /**
+     * The user and group lists of the FAQ itself, against the fdu and fdg joins of the query,
+     * without its categories. For a write path: whether the right covers the categories is the
+     * FAQ voter's question, not the reader's category gate.
+     */
+    public function queryRecordPermission(bool $hasGroupSupport = false): string
+    {
+        return $this->recordPermission($hasGroupSupport);
+    }
+
+    /**
      * The user and group lists of the FAQ itself, against the fdu and fdg joins of the query.
      */
     private function recordPermission(bool $hasGroupSupport): string

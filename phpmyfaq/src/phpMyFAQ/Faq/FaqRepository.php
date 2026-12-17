@@ -333,6 +333,40 @@ final class FaqRepository implements FaqRepositoryInterface
     }
 
     /**
+     * The lowest category the requester may enter that lists this translation of the FAQ, or
+     * null when there is none. For links and redirects that have to name a category the FAQ page
+     * will accept.
+     *
+     * @param int[] $groups
+     */
+    public function fetchReadableCategoryId(
+        int $faqId,
+        string $faqLang,
+        int $userId,
+        array $groups,
+        bool $groupSupport,
+    ): ?int {
+        $queryHelper = new QueryHelper($userId, $groups, $this->readScope);
+
+        $query = sprintf(
+            "SELECT MIN(fcr.category_id) AS category_id FROM %sfaqcategoryrelations fcr
+            WHERE fcr.record_id = %d AND fcr.record_lang = '%s' %s%s",
+            Database::getTablePrefix(),
+            $faqId,
+            $this->configuration->getDb()->escape($faqLang),
+            $queryHelper->queryCategoryPermission($groupSupport),
+            $queryHelper->queryReadScopeCategoryRelation('fcr'),
+        );
+
+        $row = $this->configuration->getDb()->fetchObject($this->configuration->getDb()->query($query));
+        if (!$row instanceof \stdClass || $row->category_id === null) {
+            return null;
+        }
+
+        return (int) $row->category_id;
+    }
+
+    /**
      * Checks whether a FAQ record may be modified by the given user and groups.
      *
      * Applies the same user/group ACL as the read paths but deliberately ignores the
@@ -375,7 +409,7 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             $faqId,
             $this->configuration->getDb()->escape($faqLang),
-            $queryHelper->queryPermission($groupSupport),
+            $queryHelper->queryRecordPermission($groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);

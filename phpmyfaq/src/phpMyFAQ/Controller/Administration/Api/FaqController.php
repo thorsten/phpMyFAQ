@@ -1138,7 +1138,7 @@ final class FaqController extends AbstractAdministrationApiController
                 EditScope::forUser($this->currentUser->perm, $this->currentUser->getUserId()),
             );
 
-            $searchResultSet->reviewResultSet($searchResult);
+            $searchResultSet->reviewAdministrationResultSet($searchResult);
 
             $searchHelper = new SearchHelper($this->configuration);
             $searchHelper->setSearchTerm($searchString);
