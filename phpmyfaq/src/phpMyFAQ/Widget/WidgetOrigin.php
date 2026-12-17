@@ -54,6 +54,15 @@ final readonly class WidgetOrigin
             ));
         }
 
+        // Browsers send an internationalised host name in its punycode form (xn--...), so a host
+        // with other characters would never match.
+        if (preg_match('/[^\x00-\x7F]/', (string) ($parts['host'] ?? '')) === 1) {
+            throw new InvalidArgumentException(sprintf(
+                '"%s" is not an origin: write an internationalised host name in its punycode form (xn--...).',
+                $origin,
+            ));
+        }
+
         return self::fromParts($parts, $origin);
     }
 
