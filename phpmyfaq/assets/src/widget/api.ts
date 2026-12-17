@@ -31,24 +31,25 @@ export interface FaqDetail {
   url: string;
 }
 
-export type Labels = Record<
-  | 'open'
-  | 'close'
-  | 'title'
-  | 'searchLabel'
-  | 'startHeading'
-  | 'resultsHeading'
-  | 'resultsCount'
-  | 'noResults'
-  | 'loading'
-  | 'error'
-  | 'notAvailable'
-  | 'back'
-  | 'openInFaq'
-  | 'visitFaq'
-  | 'suggestions',
-  string
->;
+const LABEL_KEYS = [
+  'open',
+  'close',
+  'title',
+  'searchLabel',
+  'startHeading',
+  'resultsHeading',
+  'resultsCount',
+  'noResults',
+  'loading',
+  'error',
+  'notAvailable',
+  'back',
+  'openInFaq',
+  'visitFaq',
+  'suggestions',
+] as const;
+
+export type Labels = Record<(typeof LABEL_KEYS)[number], string>;
 
 export interface Bootstrap {
   language: string;
@@ -66,6 +67,28 @@ export class WidgetRequestError extends Error {
     this.status = status;
   }
 }
+
+type Shape = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Shape => typeof value === 'object' && value !== null;
+
+const hasStrings = (value: Shape, keys: readonly string[]): boolean =>
+  keys.every((key) => typeof value[key] === 'string');
+
+const isFaqSummary = (value: unknown): value is FaqSummary =>
+  isObject(value) && typeof value.id === 'number' && hasStrings(value, ['language', 'question', 'excerpt', 'url']);
+
+const isFaqDetail = (value: unknown): value is FaqDetail =>
+  isObject(value) && typeof value.id === 'number' && hasStrings(value, ['language', 'question', 'answer', 'url']);
+
+const isBootstrap = (value: unknown): value is Bootstrap =>
+  isObject(value) &&
+  hasStrings(value, ['language', 'faqUrl']) &&
+  isObject(value.labels) &&
+  hasStrings(value.labels, LABEL_KEYS);
+
+const isFaqList = (value: unknown): value is { faqs: FaqSummary[] } =>
+  isObject(value) && Array.isArray(value.faqs) && value.faqs.every(isFaqSummary);
 
 export interface WidgetApi {
   bootstrap(): Promise<Bootstrap>;
@@ -89,7 +112,11 @@ export const createApi = (instanceUrl: string, language: string, fetchFn: typeof
   };
 
   // Only "simple" requests: no custom header, so the browser sends no preflight.
-  const get = async <T>(path: string, parameters: Record<string, string>): Promise<T> => {
+  const get = async <T>(
+    path: string,
+    parameters: Record<string, string>,
+    isValid: (body: unknown) => body is T
+  ): Promise<T> => {
     let response: Response;
     try {
       response = await fetchFn(url(path, parameters), { method: 'GET', mode: 'cors', credentials: 'omit' });
@@ -101,30 +128,42 @@ export const createApi = (instanceUrl: string, language: string, fetchFn: typeof
       throw new WidgetRequestError(response.status);
     }
 
+    let body: unknown;
     try {
-      return (await response.json()) as T;
+      body = await response.json();
     } catch {
       throw new WidgetRequestError(0);
     }
+
+    // A proxy or portal can answer 200 with something else: that is no usable response.
+    if (!isValid(body)) {
+      throw new WidgetRequestError(0);
+    }
+
+    return body;
   };
 
   return {
-    bootstrap: () => get<Bootstrap>('bootstrap', { lang: language }),
+    bootstrap: () => get('bootstrap', { lang: language }, isBootstrap),
 
     startList: async (context) =>
       (
-        await get<{ faqs: FaqSummary[] }>('faqs', {
-          lang: language,
-          categories: context.categories.join(','),
-          tags: context.tags.join(','),
-          q: context.search,
-        })
+        await get(
+          'faqs',
+          {
+            lang: language,
+            categories: context.categories.join(','),
+            tags: context.tags.join(','),
+            q: context.search,
+          },
+          isFaqList
+        )
       ).faqs,
 
     search: async (term, categories) =>
-      (await get<{ faqs: FaqSummary[] }>('search', { lang: language, q: term, categories: categories.join(',') })).faqs,
+      (await get('search', { lang: language, q: term, categories: categories.join(',') }, isFaqList)).faqs,
 
-    faq: (id) => get<FaqDetail>(`faqs/${id}`, { lang: language }),
+    faq: (id) => get(`faqs/${id}`, { lang: language }, isFaqDetail),
 
     logSearch: (term) => {
       const body = new URLSearchParams({ term });
