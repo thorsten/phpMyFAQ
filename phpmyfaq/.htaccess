@@ -36,8 +36,9 @@ DirectoryIndex index.php
     Header always append X-Frame-Options SAMEORIGIN
     # CORS: only the public REST API (/api/) is meant to be called cross-origin.
     # The admin API (/admin/api/) and the HTML pages must not send wildcard
-    # CORS headers.
-    <If "%{REQUEST_URI} =~ m#(^|/)api/# && %{REQUEST_URI} !~ m#/admin/api/#">
+    # CORS headers. The widget endpoints (/api/widget/) answer only allow-listed
+    # origins and set their own header in PHP.
+    <If "%{REQUEST_URI} =~ m#(^|/)api/# && %{REQUEST_URI} !~ m#/admin/api/# && %{REQUEST_URI} !~ m#(^|/)api/widget/#">
         Header set Access-Control-Allow-Origin "*"
         Header set Access-Control-Allow-Methods "GET,PUT,POST,DELETE"
         Header set Access-Control-Allow-Headers "Content-Type, Authorization"
