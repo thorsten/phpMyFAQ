@@ -2307,6 +2307,7 @@ $PMF_LANG['msgWidgetEmbedSnippet'] = 'Embed snippet';
 $PMF_LANG['msgWidgetEmbedSnippetHelp'] = 'Add this tag to every page that should show the widget.';
 $PMF_LANG['msgWidgetCopySnippet'] = 'Copy';
 $PMF_LANG['msgWidgetSnippetCopied'] = 'The snippet was copied to the clipboard.';
+$PMF_LANG['msgWidgetSnippetCopyFailed'] = 'The snippet could not be copied. It is selected now, copy it with your keyboard.';
 $PMF_LANG['msgWidgetOpen'] = 'Help';
 $PMF_LANG['msgWidgetClose'] = 'Close help';
 $PMF_LANG['msgWidgetTitle'] = 'Help';
