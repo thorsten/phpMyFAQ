@@ -73,6 +73,29 @@ describe('readConfig', () => {
     expect(readConfig(script({ 'data-language': 'DE' })).language).toBe('de');
   });
 
+  test('accepts complete BCP 47 tags and keeps their language and region', () => {
+    const warn = vi.fn();
+    const language = (tag: string): string => readConfig(script({ 'data-language': tag }), document, warn).language;
+
+    expect(language('sr-Latn')).toBe('sr');
+    expect(language('sr-Latn-RS')).toBe('sr_rs');
+    expect(language('zh-Hant-TW')).toBe('zh_tw');
+    expect(language('es-419')).toBe('es');
+    expect(language('de-DE-1996')).toBe('de_de');
+    expect(language('en-US-u-ca-gregory')).toBe('en_us');
+    expect(language('en-x-custom')).toBe('en');
+    expect(language('gsw-CH')).toBe('');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('rejects malformed tags', () => {
+    ['english', 'en-', 'en--US', 'x-private', 'en-US-x', 'e1-US'].forEach((tag) => {
+      const warn = vi.fn();
+      expect(readConfig(script({ 'data-language': tag }), document, warn).language).toBe('');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
   test('falls back to the language of the host page', () => {
     document.documentElement.lang = 'fr-CA';
     expect(readConfig(script()).language).toBe('fr_ca');

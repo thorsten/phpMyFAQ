@@ -80,6 +80,8 @@ export const createPanel = (options: PanelOptions): Panel => {
   let openedFrom: number | null = null;
   let displayedTerm = '';
   let focusLost = false;
+  /** True while the body shows the result list of displayedTerm, not the start list or a FAQ. */
+  let resultsShown = false;
 
   const root = element('section', 'pmf-panel');
   root.setAttribute('role', onClose ? 'dialog' : 'region');
@@ -125,6 +127,7 @@ export const createPanel = (options: PanelOptions): Panel => {
     }
 
     body.replaceChildren(...nodes);
+    resultsShown = false;
   };
 
   const showLoading = (): void => {
@@ -189,6 +192,7 @@ export const createPanel = (options: PanelOptions): Panel => {
 
     replaceBody(...nodes);
     focusLost = false;
+    resultsShown = searchTerm !== null;
 
     if (searchTerm !== null) {
       status.textContent =
@@ -245,7 +249,7 @@ export const createPanel = (options: PanelOptions): Panel => {
   /** Enter: show the results of a term that is still waiting for the pause, then count the search. */
   const confirmSearch = async (): Promise<void> => {
     const current = term();
-    if (current.length >= MIN_TERM_LENGTH && current !== displayedTerm) {
+    if (current.length >= MIN_TERM_LENGTH && !(resultsShown && current === displayedTerm)) {
       clearTimeout(timer);
       await runSearch();
     }
@@ -309,6 +313,8 @@ export const createPanel = (options: PanelOptions): Panel => {
 
   input.addEventListener('input', () => {
     clearTimeout(timer);
+    // A response still on its way belongs to the old input and must not be shown any more.
+    ++requestNumber;
     timer = setTimeout(() => void runSearch(), searchDelay);
   });
 

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { startWidget } from './index';
+import { styles } from './styles';
 
 const bootstrap = {
   language: 'en',
@@ -73,7 +74,7 @@ describe('startWidget', () => {
     const shadow = host()!.shadowRoot!;
     const launcher = shadow.querySelector<HTMLButtonElement>('.pmf-launcher')!;
     const panel = shadow.querySelector<HTMLElement>('.pmf-panel')!;
-    expect(shadow.querySelector('style')).not.toBeNull();
+    expect(shadow.adoptedStyleSheets).toHaveLength(1);
     expect(launcher.textContent).toBe('Help');
     expect(launcher.getAttribute('aria-expanded')).toBe('false');
     expect(panel.hidden).toBe(true);
@@ -125,8 +126,8 @@ describe('startWidget', () => {
   test('the host renders as a block, because all: initial would make it inline', async () => {
     await startWidget(script({ 'data-container': '#help' }), createFetch() as unknown as typeof fetch);
 
-    const css = host()!.shadowRoot!.querySelector('style')!.textContent!;
-    const hostRule = /:host\s*\{([^}]*)\}/.exec(css)![1];
+    expect(host()!.shadowRoot!.adoptedStyleSheets).toHaveLength(1);
+    const hostRule = /:host\s*\{([^}]*)\}/.exec(styles)![1];
     expect(hostRule).toMatch(/display:\s*block/);
     expect(hostRule.indexOf('display:')).toBeGreaterThan(hostRule.indexOf('all:'));
   });

@@ -116,7 +116,12 @@ FAQ that does not exist.
   installation refuses every page that is not on the list. Programs other than browsers can claim
   any origin: the list decides who can embed the widget, it does not make public FAQs secret.
 - **Content Security Policy of the host page.** A page with a CSP has to allow the installation
-  in `script-src` and `connect-src`, and in `img-src` when answers contain images.
+  in `script-src` and `connect-src`, and in `img-src` when answers contain images. The widget
+  attaches its styles as constructed stylesheets, which `style-src` does not restrict, so current
+  browsers need no `style-src` entry. A browser without constructed stylesheets (Safari before
+  16.4) falls back to a `<style>` element in the widget's Shadow DOM; under a `style-src` without
+  `'unsafe-inline'` such a browser shows the widget unstyled. Adding the installation's origin to
+  `style-src` does not help there, because the styles are inline, not loaded from the installation.
 - **Subresource Integrity.** Subresource Integrity is not supported for the snippet. `widget.js`
   changes with every update of phpMyFAQ, so a fixed `integrity` hash would switch the widget off
   after the update. A copy of `widget.js` on your own server does not work either: the widget takes
