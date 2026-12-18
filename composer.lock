@@ -255,7 +255,8 @@
                 "issues": "https://github.com/Bacon/BaconQrCode/issues",
                 "source": "https://github.com/Bacon/BaconQrCode/tree/v3.1.1"
             },
-            "time": "2026-04-05T21:06:35+00:00"
+            "time": "2026-04-05T21:06:35+00:00",
+            "published-time": "2026-04-05T21:07:28+00:00"
         },
         {
             "name": "brick/math",
@@ -365,7 +366,8 @@
                 "issues": "https://github.com/DASPRiD/Enum/issues",
                 "source": "https://github.com/DASPRiD/Enum/tree/1.0.7"
             },
-            "time": "2025-09-16T12:23:56+00:00"
+            "time": "2025-09-16T12:23:56+00:00",
+            "published-time": "2025-09-16T12:25:04+00:00"
         },
         {
             "name": "defuse/php-encryption",
@@ -816,16 +818,16 @@
         },
         {
             "name": "endroid/qr-code",
-            "version": "6.3.0",
+            "version": "6.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/endroid/qr-code.git",
-                "reference": "26aeeef26054992930ff7e92f573f8cc15a735ab"
+                "reference": "fb412a3fcb691d794858ba382110bf515487fab9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/endroid/qr-code/zipball/26aeeef26054992930ff7e92f573f8cc15a735ab",
-                "reference": "26aeeef26054992930ff7e92f573f8cc15a735ab",
+                "url": "https://api.github.com/repos/endroid/qr-code/zipball/fb412a3fcb691d794858ba382110bf515487fab9",
+                "reference": "fb412a3fcb691d794858ba382110bf515487fab9",
                 "shasum": ""
             },
             "require": {
@@ -876,7 +878,7 @@
             ],
             "support": {
                 "issues": "https://github.com/endroid/qr-code/issues",
-                "source": "https://github.com/endroid/qr-code/tree/6.3.0"
+                "source": "https://github.com/endroid/qr-code/tree/6.3.1"
             },
             "funding": [
                 {
@@ -884,7 +886,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T22:14:44+00:00"
+            "time": "2026-12-12T12:25:20+00:00",
+            "published-time": "2026-12-12T12:26:50+00:00"
         },
         {
             "name": "ezimuel/guzzlestreams",
@@ -12482,5 +12485,5 @@
     "platform-overrides": {
         "php": "8.5.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
