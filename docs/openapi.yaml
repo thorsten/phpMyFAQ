@@ -1,0 +1,2128 @@
+openapi: 3.1.0
+info:
+  title: 'REST API for phpMyFAQ 4.3'
+  description: 'phpMyFAQ includes a REST API and offers APIs for various services like fetching the phpMyFAQ version or doing a search against the phpMyFAQ installation.'
+  contact:
+    name: 'phpMyFAQ Team'
+    email: support@phpmyfaq.de
+  license:
+    name: 'Mozilla Public Licence 2.0'
+    url: 'https://www.mozilla.org/MPL/2.0/'
+  version: '4.0'
+servers:
+  - url: 'https://localhost'
+    description: 'Local dockerized server'
+paths:
+  '/api/v4.0/attachments/{faqId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns a paginated list of attachments for a given FAQ record ID with optional sorting.'
+      operationId: getAttachments
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the attachment.'
+          schema:
+            type: string
+        - name: faqId
+          in: path
+          description: 'The FAQ record ID.'
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: 'Page number for pagination (1-indexed)'
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Number of items per page'
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: limit
+          in: query
+          description: 'Alternative to per_page for offset-based pagination'
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: offset
+          in: query
+          description: 'Offset for pagination (overrides page parameter)'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - filename
+              - mime_type
+              - filesize
+        - name: order
+          in: query
+          description: 'Sort order'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Paginated list of attachments with metadata.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - { filename: attachment-1.pdf, url: 'https://www.example.org/attachment/1' }
+                  - { filename: attachment-2.pdf, url: 'https://www.example.org/attachment/2' }
+                meta:
+                  pagination:
+                    {
+                      total: 2,
+                      count: 2,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 1,
+                      offset: 0,
+                      has_more: false,
+                      has_previous: false,
+                      links:
+                        {
+                          first: '/api/v4.0/attachments/1?page=1&per_page=25',
+                          last: '/api/v4.0/attachments/1?page=1&per_page=25',
+                          prev: null,
+                          next: null,
+                        },
+                    }
+                  sorting: { field: filename, order: asc }
+        '500':
+          description: 'If the attachments cannot be fetched.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: false
+                error:
+                  code: ATTACHMENT_ERROR
+                  message: 'Failed to fetch attachments'
+  '/api/v4.0/backup/{type}':
+    get:
+      tags:
+        - 'Endpoints with Authentication'
+      operationId: createBackup
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: path
+          description: 'The backup type. Can be "data", "logs" or "content".'
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'The current backup as a file or a ZipArchive in case of "content"-type.'
+          content:
+            'application/octet-stream or application/zip':
+              schema:
+                type: string
+        '400':
+          description: 'If the backup type is wrong or an internal error occurred'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+        '401':
+          description: 'If the user is not authenticated and/or does not have sufficient permissions.'
+        '403':
+          description: 'If the "content" backup is requested on a client instance of a multisite installation.'
+  /api/v4.0/categories:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getCategories
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the categories.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - name
+              - parent_id
+              - active
+            default: id
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated categories for the given language provided by "Accept-Language".'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 1,
+                      lang: en,
+                      parent_id: 0,
+                      name: Test,
+                      description: 'Hello, World! Hello, Tests!',
+                      user_id: 1,
+                      group_id: 1,
+                      active: 1,
+                      show_home: 1,
+                      image: category-1-en.png,
+                      level: 1,
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/categories?page=1&per_page=25',
+                          last: '/api/v4.0/categories?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/categories?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: id, order: asc }
+  /api/v4.0/category:
+    post:
+      tags:
+        - 'Endpoints with Authentication'
+      operationId: createCategory
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: 'The parent category ID is a required value, the parent category name is optional. If the parent category name is present and the ID can be mapped, the parent category ID from the name will be used. If the parent category name cannot be mapped, a 409 error is thrown'
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                parent-id:
+                  type: integer
+                parent-category-name:
+                  type: string
+                category-name:
+                  type: string
+                description:
+                  type: string
+                user-id:
+                  type: integer
+                group-id:
+                  type: integer
+                is-active:
+                  type: boolean
+                show-on-homepage:
+                  type: boolean
+              required:
+                - language
+                - parent-id
+                - parent-category-name
+                - category-name
+                - description
+                - user-id
+                - group-id
+                - is-active
+                - show-on-homepage
+            example: "{\n                \"language\": \"en\",\n                \"parent-id\": 1,\n                \"parent-category-name\": \"Test\",\n                \"category-name\": \"Test 2\",\n                \"description\": \"Hello, World! Hello, Tests!\",\n                \"user-id\": 1,\n                \"group-id\": 1,\n                \"is-active\": true,\n                \"show-on-homepage\": true\n            }"
+        required: true
+      responses:
+        '201':
+          description: 'If all posted data is correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: true
+        '400':
+          description: "If something didn't worked out."
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: false
+                error: 'Cannot add category'
+        '409':
+          description: 'If the parent category name cannot be mapped.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: false
+                error: 'The given parent category name was not found.'
+        '401':
+          description: 'If the user is not authenticated.'
+  '/api/v4.0/comments/{faqId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns a paginated list of comments for a given FAQ record ID.'
+      operationId: getComments
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: faqId
+          in: path
+          description: 'The FAQ record ID.'
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id_comment
+              - id
+              - usr
+              - datum
+            default: id_comment
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated comments for the FAQ.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 2,
+                      recordId: 142,
+                      categoryId: null,
+                      type: faq,
+                      username: 'phpMyFAQ User',
+                      comment: 'Foo! Bar?',
+                      date: '2019-12-24T12:24:57+0100',
+                      helped: null,
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/comments/142?page=1&per_page=25',
+                          last: '/api/v4.0/comments/142?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/comments/142?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: id_comment, order: asc }
+  /api/v4.0/content-gaps/searches:
+    get:
+      tags:
+        - 'Endpoints with Authentication'
+      description: 'Returns the searches that found nothing, most frequent first. Requires the "x-pmf-token" or a bearer credential with the "statistics.read" scope.'
+      operationId: getContentGapSearches
+      parameters:
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a bearer credential (API key or OAuth2 access token) in the "Authorization" header.'
+          required: false
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Language code, e.g. "en"'
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: 'Only searches restricted to this category id'
+          schema:
+            type: integer
+        - name: from
+          in: query
+          description: 'First day, YYYY-MM-DD'
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: 'Last day (inclusive), YYYY-MM-DD'
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          description: 'Number of rows, 1 to 500, default 50'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'The searches without results.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                - searchTerm: 'single sign-on'
+                  language: en
+                  count: 12
+                  lastSearched: '2026-12-06 17:42:10'
+        '400':
+          description: 'A filter parameter is invalid; "error" names it.'
+        '401':
+          description: 'If the credential is missing or invalid.'
+  /api/v4.0/content-gaps/ratings:
+    get:
+      tags:
+        - 'Endpoints with Authentication'
+      description: 'Returns the FAQs with the lowest average rating and, per FAQ, how often each reason was given. Only FAQs the credential may read are listed. The time range restricts the reason counts. Requires the "x-pmf-token" or a bearer credential with the "statistics.read" scope.'
+      operationId: getContentGapRatings
+      parameters:
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend. Not needed when the request sends a bearer credential (API key or OAuth2 access token) in the "Authorization" header.'
+          required: false
+          schema:
+            type: string
+        - name: language
+          in: query
+          description: 'Language code, e.g. "en"'
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: 'Only FAQs of this category id'
+          schema:
+            type: integer
+        - name: from
+          in: query
+          description: 'First day of the reason counts, YYYY-MM-DD'
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: 'Last day (inclusive) of the reason counts, YYYY-MM-DD'
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          description: 'Number of rows, 1 to 500, default 50'
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'The lowest rated FAQs.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                - faqId: 42
+                  language: en
+                  question: 'How do I reset my password?'
+                  averageRating: 1.75
+                  votes: 8
+                  reasons: { outdated: 3, incomplete: 1, hard_to_understand: 0, did_not_answer: 2 }
+        '400':
+          description: 'A filter parameter is invalid; "error" names it.'
+        '401':
+          description: 'If the credential is missing or invalid.'
+  /api/cron/run:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: runCron
+      responses:
+        '200':
+          description: 'The run finished ("ok") or another run is active ("locked").'
+          content:
+            application/json:
+              schema: {}
+              example: '{"status": "ok"}'
+        '403':
+          description: 'The token is missing or wrong.'
+        '500':
+          description: 'The run failed.'
+          content:
+            application/json:
+              schema: {}
+              example: '{"status": "error"}'
+        '429':
+          description: 'Too many requests from this address.'
+  '/api/v4.0/faqs/{categoryId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns all the FAQs with a preview of the answer for the given category ID and the language provided by "Accept-Language".'
+      operationId: getByCategoryId
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+        - name: categoryId
+          in: path
+          description: 'The category ID.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'If the category returns at least one FAQ.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                - record_id: 1
+                  record_lang: en
+                  category_id: 1
+                  record_title: 'Is there life after death?'
+                  record_preview: Maybe!
+                  record_link: /phpmyfaq/content/1/1/en/is-there-life-after-death.html
+                  record_updated: '20191010175452'
+                  visits: 3
+                  record_created: '2018-09-03T21:30:17+02:00'
+        '500':
+          description: 'If fetching the FAQs fails.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                error: 'Error message'
+  '/api/v4.0/faq/{categoryId}/{faqId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the FAQ for the given FAQ ID and the language provided by "Accept-Language".'
+      operationId: getFaqById
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+        - name: categoryId
+          in: path
+          description: 'The category ID.'
+          required: true
+          schema:
+            type: integer
+        - name: faqId
+          in: path
+          description: 'The FAQ ID.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'If the FAQ exists.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                id: 1
+                lang: en
+                solution_id: 1000
+                revision_id: 0
+                status: published
+                sticky: 0
+                keywords: ''
+                question: 'Is there life after death?'
+                answer: Maybe!
+                author: 'phpMyFAQ User'
+                comment: 'y'
+                updated: '2019-10-10 17:54'
+                dateStart: '00000000000000'
+                dateEnd: '99991231235959'
+                created: '2019-09-03T21:30:17+02:00'
+                category_id: 1
+                link: 'https://localhost/content/1/1/en/is_there_life_after_death.html'
+        '404':
+          description: 'If there are no FAQs for the given FAQ ID.'
+          content:
+            application/json:
+              schema: {}
+              example: {}
+  '/api/v4.0/faqs/tags/{tagId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: "This endpoint returns all the FAQs for the given tag ID and the language provided by \n        \"Accept-Language\""
+      operationId: getByTagId
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+        - name: tagId
+          in: path
+          description: 'The tag ID.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'If the tag ID returns at least one FAQ.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                - record_id: 1
+                  record_lang: en
+                  category_id: 1
+                  record_title: 'Is there life after death?'
+                  record_preview: Maybe!
+                  record_link: /phpmyfaq/content/1/1/en/is-there-life-after-death.html
+                  record_updated: '20191010175452'
+                  visits: 3
+                  record_created: '2018-09-03T21:30:17+02:00'
+        '500':
+          description: 'If fetching the tagged FAQs fails.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                error: 'Error message'
+  /api/v4.0/faqs/popular:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the popular FAQs for the given language provided by "Accept-Language".'
+      operationId: getPopular
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "If there's at least one popular FAQ."
+          content:
+            application/json:
+              schema: {}
+              example:
+                - date: '2019-07-13T11:28:00+0200'
+                  question: 'How can I survive without phpMyFAQ?'
+                  answer: 'A good question!'
+                  visits: 10
+                  url: 'https://www.example.org/content/1/36/de/how-can-i-survive-without-phpmyfaq.html'
+        '404':
+          description: "If there's not a single popular FAQ."
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/faqs/latest:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the latest FAQs for the given language provided by "Accept-Language".'
+      operationId: getLatest
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "If there's at least one latest FAQ."
+          content:
+            application/json:
+              schema: {}
+              example:
+                - date: '2019-07-13T11:28:00+0200'
+                  question: 'How can I survive without phpMyFAQ?'
+                  answer: 'A good question!'
+                  visits: 10
+                  url: 'https://www.example.org/content/1/36/de/how-can-i-survive-without-phpmyfaq.html'
+        '404':
+          description: "If there's not one latest FAQ."
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/faqs/trending:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the trending FAQs for the given language provided by "Accept-Language".'
+      operationId: getTrending
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "If there's at least one trending FAQ."
+          content:
+            application/json:
+              schema: {}
+              example:
+                - date: '2019-07-13T11:28:00+0200'
+                  question: 'How can I survive without phpMyFAQ?'
+                  answer: 'A good question!'
+                  visits: 10
+                  url: 'https://www.example.org/content/1/36/de/how-can-i-survive-without-phpmyfaq.html'
+        '404':
+          description: "If there's not a single trending FAQ."
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/faqs/sticky:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the sticky FAQs for the given language provided by "Accept-Language".'
+      operationId: getSticky
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: "If there's at least one sticky FAQ."
+          content:
+            application/json:
+              schema: {}
+              example:
+                - question: 'How can I survive without phpMyFAQ?'
+                  url: 'https://www.example.org/content/1/36/de/how-can-i-survive-without-phpmyfaq.html'
+                  id: 8
+                  order: 1
+                - question: 'Is there life after death?'
+                  url: 'https://www.example.org/content/1/1/de/is-there-life-after-death.html'
+                  id: 10
+                  order: 2
+        '404':
+          description: "If there's not one sticky FAQ."
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/faqs:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns paginated FAQs for the given language provided by "Accept-Language". Anonymous callers only get the FAQs a reader can see: published and inside their publication window. If the configuration setting "api.onlyActiveFaqs" is disabled, a caller that sends a valid "x-pmf-token" header or a bearer credential (API key or OAuth2 access token) with the "faq.read" scope also gets drafts, scheduled and expired FAQs. A missing or invalid credential is not rejected, the list is filtered instead.'
+      operationId: getAll
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend. Only needed to list FAQs that are not visible to readers while "api.onlyActiveFaqs" is disabled.'
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - title
+              - author
+              - updated
+              - created
+            default: id
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated FAQs.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: '1',
+                      lang: en,
+                      solution_id: '1000',
+                      revision_id: '0',
+                      status: published,
+                      sticky: '0',
+                      keywords: '',
+                      title: 'Is there life after death?',
+                      content: Maybe!,
+                      author: 'phpMyFAQ User',
+                      comment: 'y',
+                      updated: '2009-10-10 17:54:00',
+                      dateStart: '00000000000000',
+                      dateEnd: '99991231235959',
+                      created: '2008-09-03T21:30:17+02:00',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/faqs?page=1&per_page=25',
+                          last: '/api/v4.0/faqs?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/faqs?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: id, order: asc }
+  /api/v4.0/faq/create:
+    post:
+      tags:
+        - 'Endpoints with Authentication'
+      operationId: createFaq
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: 'The category ID is a required value, the category name is optional. If the category name is present and the ID can be mapped, the category ID from the name will be used. If the category name cannot be mapped, a 409 error is thrown.'
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                category-id:
+                  type: integer
+                category-name:
+                  type: string
+                question:
+                  type: string
+                answer:
+                  type: string
+                keywords:
+                  type: string
+                author:
+                  type: string
+                email:
+                  type: string
+                is-active:
+                  type: boolean
+                is-sticky:
+                  type: boolean
+              required:
+                - language
+                - category-id
+                - category-name
+                - question
+                - answer
+                - keywords
+                - author
+                - email
+                - is-active
+                - is-sticky
+            example: "{\n                \"language\": \"de\",\n                \"category-id\": 1,\n                \"category-name\": \"Queen Songs\",\n                \"question\": \"Is this the world we created?\",\n                \"answer\": \"What did we do it for, is this the world we invaded, against the law, so it seems in the end, is this what we're all living for today\",\n                \"keywords\": \"phpMyFAQ, FAQ, Foo, Bar\",\n                \"author\": \"Freddie Mercury\",\n                \"email\": \"freddie.mercury@example.org\",\n                \"is-active\": \"true\",\n                \"is-sticky\": \"false\"\n            }"
+        required: true
+      responses:
+        '201':
+          description: 'If all posted data is correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: true
+        '400':
+          description: "If something didn't worked out."
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: false
+                error: 'It is not allowed, that the question title contains a hash.'
+        '409':
+          description: 'If the category name cannot be mapped or the category ID does not exist.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: false
+                error: 'The given category name was not found'
+        '401':
+          description: 'If the user is not authenticated.'
+  /api/v4.0/faq/update:
+    put:
+      tags:
+        - 'Endpoints with Authentication'
+      description: 'Used to update a FAQ in one existing category.'
+      operationId: updateFaq
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                faq-id:
+                  type: integer
+                language:
+                  type: string
+                category-id:
+                  type: integer
+                question:
+                  type: string
+                answer:
+                  type: string
+                keywords:
+                  type: string
+                author:
+                  type: string
+                email:
+                  type: string
+                is-active:
+                  type: boolean
+                is-sticky:
+                  type: boolean
+              required:
+                - faq-id
+                - language
+                - category-id
+                - question
+                - answer
+                - keywords
+                - author
+                - email
+                - is-active
+                - is-sticky
+            example: "{\n                \"faq-id\": 1,\n                \"language\": \"de\",\n                \"category-id\": 1,\n                \"question\": \"Is this the world we updated?\",\n                \"answer\": \"What did we do it for, is this the world we invaded, against the law, so it seems in the \" .\n                    \"end, is this what we're all living for today\",\n                \"keywords\": \"phpMyFAQ, FAQ, Foo, Bar\",\n                \"author\": \"Freddie Mercury\",\n                \"email\": \"freddie.mercury@example.org\",\n                \"is-active\": \"true\",\n                \"is-sticky\": \"false\"\n            }"
+        required: true
+      responses:
+        '200':
+          description: 'If all posted data is correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: true
+        '400':
+          description: "If something didn't worked out."
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: false
+                error: 'It is not allowed, that the question title contains a hash.'
+        '401':
+          description: 'If the user is not authenticated.'
+        '404':
+          description: 'If the FAQ does not exist or the user is not permitted to access it.'
+          content:
+            application/json:
+              schema: {}
+              example: '{ "stored": false, "error": "The given FAQ was not found." }'
+  /api/v4.0/glossary:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns paginated glossary items.'
+      operationId: getGlossary
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the glossary items.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - item
+              - definition
+            default: item
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated glossary items.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - { id: 1, language: en, item: API, definition: 'Application Programming Interface' }
+                  - { id: 2, language: en, item: FAQ, definition: 'Frequently Asked Questions' }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/glossary?page=1&per_page=25',
+                          last: '/api/v4.0/glossary?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/glossary?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: item, order: asc }
+  /api/v4.0/groups:
+    get:
+      tags:
+        - 'Endpoints with Authentication'
+      description: 'Returns paginated list of group IDs. Requires the user and group administration permissions.'
+      operationId: getGroups
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - group-id
+            default: group-id
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated list of group IDs.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - { group-id: 1 }
+                  - { group-id: 2 }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/groups?page=1&per_page=25',
+                          last: '/api/v4.0/groups?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/groups?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: group-id, order: asc }
+        '401':
+          description: 'If the user is not authenticated.'
+        '403':
+          description: 'If the user does not hold the user and group administration permissions.'
+  /api/health:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getHealth
+      responses:
+        '200':
+          description: 'The application is running and connected to its database.'
+          content:
+            application/json:
+              schema: {}
+              example: '{"status": "ok", "queue": {"status": "ok", "pending": 0, "failed": 0}}'
+  /api/v4.0/language:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getLanguage
+      responses:
+        '200':
+          description: 'Returns the default language as language code.'
+          content:
+            application/json:
+              schema: {}
+              example: en
+  /api/v4.0/login:
+    post:
+      tags:
+        - 'Public Endpoints'
+      operationId: login
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+      requestBody:
+        description: 'The username and password for the login.'
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+              required:
+                - username
+                - password
+        required: true
+      responses:
+        '200':
+          description: 'If "username" and "password" combination are correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                loggedin: true
+        '400':
+          description: 'If "username" and "password" combination are wrong.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                loggedin: false
+                error: 'Wrong username or password.'
+  /api/v4.0/meta:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getMeta
+      responses:
+        '200':
+          description: 'Returns bootstrap metadata for the phpMyFAQ instance.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: string, example: 4.0.0 }
+                  title: { type: string, example: 'phpMyFAQ Codename Porus' }
+                  language: { type: string, example: en }
+                  availableLanguages: { type: object, example: { de: German, en: English } }
+                  enabledFeatures: { type: object }
+                  publicLogoUrl: { type: string, example: 'https://localhost/assets/images/logo-transparent.svg' }
+                  themeColors:
+                    {
+                      type: object,
+                      example:
+                        {
+                          light: { '--bs-primary': '#083c83', '--bs-body-bg': '#ffffff' },
+                          dark: { '--bs-primary': '#083c83', '--bs-body-bg': var(--bs-dark) },
+                          highContrast: { '--bs-primary': '#ffff00', '--bs-body-bg': '#000000' },
+                        },
+                    }
+                  oauthDiscovery: { type: object }
+  /api/v4.0/open-questions:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns paginated open questions.'
+      operationId: getOpenQuestions
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the open questions.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - username
+              - created
+              - categoryId
+            default: id
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated open questions.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 1,
+                      lang: en,
+                      username: 'phpMyFAQ User',
+                      categoryId: 3,
+                      question: 'Foo? Bar? Baz?',
+                      created: '20190106180429',
+                      answerId: 0,
+                      isVisible: 'N',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/open-questions?page=1&per_page=25',
+                          last: '/api/v4.0/open-questions?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/open-questions?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: id, order: asc }
+  /api/v4.0/pages:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getPages
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the pages.'
+          schema:
+            type: string
+        - name: type
+          in: query
+          description: 'Only pages of this type'
+          required: false
+          schema:
+            type: string
+            enum:
+              - page
+              - news
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - published
+              - title
+            default: published
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: 'Returns the paginated pages that are active and not expired, for the language provided by "Accept-Language".'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 1,
+                      lang: en,
+                      type: news,
+                      title: 'Hello, World!',
+                      slug: hello-world,
+                      content: 'Hello, phpMyFAQ!',
+                      authorName: 'phpMyFAQ User',
+                      published: '2026-08-23T20:43:00+02:00',
+                      updated: null,
+                      expires: null,
+                      allowComments: true,
+                      link: null,
+                      linkTitle: null,
+                      linkTarget: null,
+                      url: 'https://www.example.org/page/hello-world.html',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/pages?page=1&per_page=25',
+                          last: '/api/v4.0/pages?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/pages?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: published, order: desc }
+        '400':
+          description: 'If the type is neither "page" nor "news".'
+  /api/v4.0/news:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Deprecated: use /api/v4.0/pages?type=news. This endpoint is removed in phpMyFAQ 4.4. The id is the id of the page and the url is the URL of the page.'
+      operationId: getNews
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the news.'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - datum
+              - header
+              - author_name
+            default: datum
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: 'Returns paginated news for the given language provided by "Accept-Language".'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: 1,
+                      lang: en,
+                      date: '2019-08-23T20:43:00+0200',
+                      header: 'Hallo, World!',
+                      content: 'Hello, phpMyFAQ!',
+                      authorName: 'phpMyFAQ User',
+                      active: true,
+                      allowComments: true,
+                      link: '',
+                      linkTitle: '',
+                      target: '',
+                      url: 'https://www.example.org/page/hallo-phpmyfaq.html',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/news?page=1&per_page=25',
+                          last: '/api/v4.0/news?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/news?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: datum, order: desc }
+      deprecated: true
+  '/api/v4.0/pdf/{categoryId}/{faqId}':
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'This endpoint returns the URL to the PDF of FAQ for the given FAQ ID and the language provided by "Accept-Language".'
+      operationId: getPdfById
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the FAQ.'
+          schema:
+            type: string
+        - name: categoryId
+          in: path
+          description: 'The category ID.'
+          required: true
+          schema:
+            type: integer
+        - name: faqId
+          in: path
+          description: 'The FAQ ID.'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'If the PDF of the FAQ exists.'
+          content:
+            application/json:
+              schema: {}
+              example: 'https://www.example.org/pdf.php?cat=3&id=142&artlang=de'
+        '404':
+          description: "If there's no FAQ and PDF for the given FAQ ID."
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/question:
+    post:
+      tags:
+        - 'Endpoints with Authentication'
+      operationId: createQuestion
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the question.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                category-id:
+                  type: integer
+                question:
+                  type: string
+                author:
+                  type: string
+                email:
+                  type: string
+              required:
+                - category-id
+                - question
+                - author
+                - email
+            example: "{\n                \"category-id\": \"1\",\n                \"question\": \"Is this the world we created?\",\n                \"author\": \"Freddie Mercury\",\n                \"email\": \"freddie.mercury@example.org\"\n            }"
+        required: true
+      responses:
+        '201':
+          description: 'Used to add a new question in one existing category.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                stored: true
+        '401':
+          description: 'If the user is not authenticated.'
+  /api/v4.0/register:
+    post:
+      tags:
+        - 'Endpoints with Authentication'
+      operationId: createUser
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the question.'
+          schema:
+            type: string
+        - name: x-pmf-token
+          in: header
+          description: 'phpMyFAQ client API Token, generated in admin backend'
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                fullname:
+                  type: string
+                email:
+                  type: string
+                is-visible:
+                  type: boolean
+              required:
+                - username
+                - fullname
+                - email
+                - is-visible
+            example: "{\n                \"username\": \"ada\",\n                \"fullname\": \"Ada Lovelace\",\n                \"email\": \"ada.lovelace@example.org\",\n                \"is-visible\": false\n            }"
+        required: true
+      responses:
+        '201':
+          description: 'If "username", "fullname", "email", and "is-visible" combination is correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                registered: true
+                success: 'User created.'
+        '400':
+          description: 'If "username", "fullname", "email", and "is-visible" combination is not correct.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                registered: false
+                error: 'Error message'
+        '409':
+          description: 'If the domain of the email address is not allowed.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                registered: false
+                error: 'The domain is not allowed.'
+        '401':
+          description: 'If the user is not authenticated.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                registered: false
+  /api/v4.0/search:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns paginated search results.'
+      operationId: getSearch
+      parameters:
+        - name: q
+          in: query
+          description: 'The search term'
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - id
+              - question
+              - category_id
+            default: id
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: asc
+      responses:
+        '200':
+          description: 'Returns paginated search results.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - {
+                      id: '1',
+                      lang: en,
+                      category_id: '15',
+                      question: 'Why are you using phpMyFAQ?',
+                      answer: 'Because it is cool!',
+                      link: 'https://www.example.org/content/15/1/en/why-are-you-using-phpmyfaq.html',
+                    }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/search?q=test&page=1&per_page=25',
+                          last: '/api/v4.0/search?q=test&page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/search?q=test&page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: id, order: asc }
+  /api/v4.0/searches/popular:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getPopularSearch
+      parameters:
+        - name: Accept-Language
+          in: header
+          description: 'The language code for the login.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'Returns the popular search terms for the given language provided by "Accept-Language"'
+          content:
+            application/json:
+              schema: {}
+              example:
+                - id: 3
+                  searchterm: mac
+                  number: '18'
+                  lang: en
+                - id: 7
+                  searchterm: test
+                  number: 9
+                  lang: en
+        '404':
+          description: 'If the popular search returns no results.'
+          content:
+            application/json:
+              schema: {}
+              example: []
+  /api/v4.0/tags:
+    get:
+      tags:
+        - 'Public Endpoints'
+      description: 'Returns paginated tags.'
+      operationId: getTags
+      parameters:
+        - name: page
+          in: query
+          description: 'Page number for pagination (page-based)'
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          description: 'Items per page (page-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: limit
+          in: query
+          description: 'Number of items to return (offset-based, max 100)'
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: offset
+          in: query
+          description: 'Starting offset (offset-based)'
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: sort
+          in: query
+          description: 'Field to sort by'
+          required: false
+          schema:
+            type: string
+            enum:
+              - tagId
+              - tagName
+              - tagFrequency
+            default: tagFrequency
+        - name: order
+          in: query
+          description: 'Sort direction'
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: 'Returns paginated tags.'
+          content:
+            application/json:
+              schema: {}
+              example:
+                success: true
+                data:
+                  - { tagId: 4, tagName: phpMyFAQ, tagFrequency: 3 }
+                  - { tagId: 1, tagName: 'PHP 8', tagFrequency: 2 }
+                meta:
+                  pagination:
+                    {
+                      total: 50,
+                      count: 25,
+                      per_page: 25,
+                      current_page: 1,
+                      total_pages: 2,
+                      links:
+                        {
+                          first: '/api/v4.0/tags?page=1&per_page=25',
+                          last: '/api/v4.0/tags?page=2&per_page=25',
+                          prev: null,
+                          next: '/api/v4.0/tags?page=2&per_page=25',
+                        },
+                    }
+                  sorting: { field: tagFrequency, order: desc }
+  /api/v4.0/title:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getTitle
+      responses:
+        '200':
+          description: 'Returns the title of the phpMyFAQ instance as a string.'
+          content:
+            application/json:
+              schema: {}
+              example: 'phpMyFAQ Codename Porus'
+  /api/v4.0/version:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getVersion
+      responses:
+        '200':
+          description: 'Returns the phpMyFAQ version number as string.'
+          content:
+            application/json:
+              schema: {}
+              example: 4.0.0
+  /.well-known/oauth-authorization-server:
+    get:
+      tags:
+        - 'Public Endpoints'
+      operationId: getOAuthAuthorizationServerMetadata
+      responses:
+        '200':
+          description: 'Returns OAuth 2.0 Authorization Server Metadata.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  issuer: { type: string, example: 'https://localhost/api' }
+                  authorization_endpoint: { type: string }
+                  token_endpoint: { type: string }
+                  grant_types_supported: { type: array, items: { type: string } }
+                  response_types_supported: { type: array, items: { type: string } }
+                  token_endpoint_auth_methods_supported: { type: array, items: { type: string } }
+tags:
+  - name: 'Public Endpoints'
+    description: 'Public Endpoints'
+  - name: 'Endpoints with Authentication'
+    description: 'Endpoints with Authentication'

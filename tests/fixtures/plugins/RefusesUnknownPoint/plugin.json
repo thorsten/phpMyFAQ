@@ -1,0 +1,13 @@
+{
+  "name": "RefusesUnknownPoint",
+  "version": "1.0.0",
+  "description": "Fixture: a subscriber that is refused.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\RefusesUnknownPoint\\RefusesUnknownPointPlugin",
+  "requires": {},
+  "capabilities": ["subscribers"],
+  "files": {
+    "RefusesUnknownPointPlugin.php": "sha256:10a410eec3340d4fdecfcda41e07dc029eeb65abe4ba83aedd1f7d0978f86683"
+  }
+}

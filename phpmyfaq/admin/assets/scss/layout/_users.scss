@@ -1,0 +1,31 @@
+//
+// User management
+//
+
+.autocomplete {
+  background-color: var(--pmf-surface-raised);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius);
+  box-shadow: var(--pmf-shadow-lg);
+  overflow: hidden;
+}
+
+.pmf-user-list-result {
+  background-color: var(--pmf-surface-raised);
+  color: var(--pmf-text);
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+
+  &:hover,
+  &.selected {
+    background-color: var(--pmf-surface-hover);
+  }
+
+  &.selected {
+    background-color: var(--pmf-accent-subtle);
+  }
+
+  strong {
+    color: var(--pmf-accent);
+  }
+}

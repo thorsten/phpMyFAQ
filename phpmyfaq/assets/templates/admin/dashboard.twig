@@ -1,0 +1,469 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-speedometer"></i>
+      {{ 'adminHeaderDashboard' | translate }}
+    </h1>
+    <div class="btn-toolbar">
+      {% if isMaintenanceMode %}
+        <a class="pmf-status-pill pmf-status-pill--danger" href="./configuration">{{ 'msgMaintenanceMode' | translate }}</a>
+      {% else %}
+        <a class="pmf-status-pill" href="./configuration">{{ 'msgOnlineMode' | translate }}</a>
+      {% endif %}
+    </div>
+  </div>{{ phpMyFAQPlugin('template.admin.dashboard') | raw }}
+
+  {% if isDebugMode %}
+    <section class="row">
+      <div class="col-12">
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          {{ 'msgAdminWarningDebugMode' | translate | raw }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if isQueueStalled %}
+    <section class="row">
+      <div class="col-12">
+        <div class="alert alert-warning" role="alert">
+          <i aria-hidden="true" class="bi bi-hourglass-split"></i>
+          {{ 'msgQueueStalledWarning' | translate }}
+          <a class="alert-link" href="./jobs">{{ 'msgQueueStalledLink' | translate }}</a>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if hasVersionConflict %}
+    <section class="row mb-3">
+      <div class="col-12">
+        <div class="card bg-danger text-white shadow h-100 py-2">
+          <div class="card-body">
+            <div class="row no-gutters align-items-center">
+              <div class="col mr-2">
+                <div class="mb-0 font-weight-bold text-gray-800">
+                  The phpMyFAQ version number stored in your database ({{ currentVersionDatabase }}) is lower than the
+                  version number of the installed application ({{ currentVersionApp }}), please update
+                  <a href="../update" class="text-white-50">your installation here</a> to avoid an unintended
+                  behavior.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if isDevelopmentVersion %}
+    <section class="row">
+      <div class="col">
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+          {{ msgAdminWarningDevelopmentVersion | raw }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if canViewStatistics %}
+  <section class="row" id="pmf-dashboard-metrics">
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--accent">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            {{ 'msgVisits' | translate }}
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumVisits }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-bar-chart"></i></span>
+      </div>
+    </div>
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--success">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            {% if canViewFaqOverview %}
+            <a href="./faqs">{{ 'ad_start_articles' | translate }}</a>
+            {% else %}
+            {{ 'ad_start_articles' | translate }}
+            {% endif %}
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumFaqs }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-list-check"></i></span>
+      </div>
+    </div>
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--info">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            <a href="./comments">{{ 'msgComments' | translate }}</a>
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumComments }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-chat-left-text"></i></span>
+      </div>
+    </div>
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--warning">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            <a href="./questions">{{ 'msgOpenQuestions' | translate }}</a>
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumQuestions }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-question-circle"></i></span>
+      </div>
+    </div>
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--neutral">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            {{ adminDashboardHeaderUsersOnline }}
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumUsersOnline }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+      </div>
+    </div>
+
+    <div class="col-xl-2 col-md-6 mb-4">
+      <div class="pmf-metric-card pmf-metric-card--accent">
+        <div class="pmf-metric-card-body">
+          <span class="pmf-metric-card-label">
+            <a href="./user/list">{{ 'msgNumberRegisteredUsers' | translate }}</a>
+          </span>
+          <div class="pmf-metric-card-value">{{ adminDashboardInfoNumUser }}</div>
+        </div>
+        <span class="pmf-metric-card-icon" aria-hidden="true"><i class="bi bi-person-check"></i></span>
+      </div>
+    </div>
+
+  </section>
+  {% endif %}
+
+  {% if canViewStatistics %}
+    <section class="row">
+      <div class="col-lg-8 mb-4">
+        <div class="card shadow h-100 mb-4">
+          <h5 class="card-header py-3 d-flex justify-content-between align-items-center">
+            <span><i aria-hidden="true" class="bi bi-bar-chart"></i> {{ adminDashboardHeaderVisits }}</span>
+            <div
+              class="btn-group btn-group-sm pmf-segmented"
+              role="group"
+              id="pmf-visits-range"
+              aria-label="{{ 'msgVisitsRange' | translate | default('Visitor date range') }}"
+            >
+              <button type="button" class="btn btn-outline-primary" data-pmf-range="7">7</button>
+              <button type="button" class="btn btn-outline-primary active" data-pmf-range="30">30</button>
+              <button type="button" class="btn btn-outline-primary" data-pmf-range="90">90</button>
+            </div>
+          </h5>
+          <div class="card-body">
+            <div class="pmf-charts">
+              <div id="pmf-chart-visits-skeleton" class="pmf-chart-skeleton" aria-hidden="true"></div>
+              <canvas id="pmf-chart-visits" width="200" height="150"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 mb-4">
+        <div class="card shadow h-100 mb-4">
+          <h5 class="card-header py-3">
+            <i aria-hidden="true" class="bi bi-bar-chart"></i> {{ 'msgTopTen' | translate }}
+          </h5>
+          <div class="card-body">
+            <div class="pmf-charts">
+              <div id="pmf-chart-topten-skeleton" class="pmf-chart-skeleton" aria-hidden="true"></div>
+              <canvas id="pmf-chart-topten" width="400" height="300"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="d-flex justify-content-end gap-2 mb-2" id="pmf-dashboard-toolbar">
+    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="pmf-dashboard-reset">
+      <i aria-hidden="true" class="bi bi-arrow-counterclockwise"></i>
+      {{ 'msgResetDashboard' | translate | default('Reset layout') }}
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      id="pmf-dashboard-edit-toggle"
+      data-pmf-edit-label="{{ 'msgCustomizeDashboard' | translate | default('Customize') }}"
+      data-pmf-done-label="{{ 'msgDashboardDone' | translate | default('Done') }}"
+    >
+      <i aria-hidden="true" class="bi bi-grid-1x2"></i>
+      <span class="pmf-dashboard-edit-label">{{ 'msgCustomizeDashboard' | translate | default('Customize') }}</span>
+    </button>
+  </div>
+
+  <section class="row masonry-grid" data-pmf-csrf-token="{{ dashboardCsrfToken }}">
+
+    {% if canViewInactiveFaqs %}
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="inactive-faqs">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-ban"></i> {{ adminDashboardHeaderInactiveFaqs }}
+        </h5>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            {% if adminDashboardInactiveFaqs|length > 0 %}
+              {% for inactiveFaqs in adminDashboardInactiveFaqs %}
+                <li class="mb-2">
+                  <i class="bi bi-question-circle"></i>
+                  <a href="{{ inactiveFaqs.url }}">{{ inactiveFaqs.question }}</a>
+                </li>
+              {% endfor %}
+            {% else %}
+              <li>n/a</li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+
+    {% if canViewRecentUsers %}
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="recent-users">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-people"></i> {{ 'msgNewestUsers' | translate | default('Recent registered users') }}
+        </h5>
+        <div class="card-body">
+          <ul class="list-unstyled">
+            {% if adminDashboardRecentUsers and adminDashboardRecentUsers|length > 0 %}
+              {% for u in adminDashboardRecentUsers %}
+                <li class="mb-2">
+                  <i class="bi bi-person-circle"></i>
+                  <a href="./user/edit/{{ u.id }}">{{ u.display_name|default(u.login) }}</a>
+                  {% if u.member_since_iso %}
+                    <div class="small text-muted">{{ 'msgMemberSince' | translate | default('Member since') }}: {{ u.member_since_iso }}</div>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            {% else %}
+              <li>n/a</li>
+            {% endif %}
+          </ul>
+          <a class="btn btn-primary w-100" href="./user/list">{{ 'msgUserList' | translate }}</a>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+
+    {% if canViewStatistics %}
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="content-health">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-heart-pulse"></i>
+          {{ 'msgContentHealth' | translate | default('Content health') }}
+        </h5>
+        <div class="card-body" id="pmf-content-health">
+          <div class="text-center py-3" id="pmf-content-health-loader">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">{{ 'msgLoading' | translate | default('Loading') }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="popular-searches">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-search"></i>
+          {{ 'msgPopularSearches' | translate | default('Popular searches') }}
+        </h5>
+        <div class="card-body" id="pmf-popular-searches">
+          <div class="text-center py-3" id="pmf-popular-searches-loader">
+            <div class="spinner-border spinner-border-sm" role="status">
+              <span class="visually-hidden">{{ 'msgLoading' | translate | default('Loading') }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {% endif %}
+
+    {% if hasPermissionEditConfig %}
+      <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="version-check">
+        <div class="card shadow mb-4">
+          <h5 class="card-header py-3">
+            <i aria-hidden="true" class="bi bi-check"></i> {{ 'msgOnlineVersionCheck' | translate }}
+          </h5>
+          <div class="card-body">
+            {% if showVersion %}
+              <div id="phpmyfaq-latest-version"
+                   data-pmf-error-message="{{ 'msgDashboardVersionCheckFailed' | translate }}">
+                <div class="spinner-border text-secondary d-none" id="version-loader" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </div>
+            {% else %}
+              <form action="./index.php"
+                    method="get" accept-charset="utf-8">
+                <input type="hidden" name="param" value="version" />
+                <button class="btn btn-info" type="submit">
+                  {{ 'msgButtonFetchLatestVersion' | translate }}
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="verification-check">
+        <div class="card shadow mb-4">
+          <h5 class="card-header py-3">
+            <i aria-hidden="true" class="bi bi-check bi-fw"></i> {{ 'msgOnlineVerificationCheck' | translate }}
+          </h5>
+          <div class="card-body">
+            <button type="button" class="btn btn-primary mb-2 w-100" data-bs-toggle="modal"
+                    data-bs-target="#verificationModal">
+              {{ 'msgOnlineVerificationCheckButton' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if canViewBackupStatus %}
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="backup-status">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-hdd"></i> {{ 'msgBackup' | translate }}
+        </h5>
+        <div class="card-body">
+          {% if lastBackupDate %}
+            <p class="mb-2">{{ 'msgBackupLast' | translate }} <strong>{{ lastBackupDate }}</strong></p>
+          {% else %}
+            <p class="mb-2">{{ 'msgBackupNoneFound' | translate }}</p>
+          {% endif %}
+
+          {% if isBackupOlderThan30Days %}
+            <div class="alert alert-warning mt-1" role="alert">
+              {{ 'msgBackupTooOld' | translate }}
+            </div>
+          {% else %}
+            <div class="alert alert-success mt-1" role="alert">
+              {{ 'msgBackupRecent' | translate }}
+            </div>
+          {% endif %}
+          <a class="btn btn-primary w-100" href="./backup">{{ 'msgBackupGoTo' | translate }}</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="sponsor">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-heart-fill"></i> {{ 'msgSupportUs' | translate }}
+        </h5>
+        <div class="card-body">
+          <a target="_blank" class="btn btn-info mb-2 w-100" href="https://www.amazon.de/hz/wishlist/ls/UQQJEX7BCHPZ">
+            Thorsten's wishlist on amazon.de
+          </a>
+          <a target="_blank" class="btn btn-info mb-2 w-100" href="https://github.com/sponsors/thorsten">
+            Become a sponsor to Thorsten on GitHub
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-sm-6 col-md-4 col-lg-3 mb-4 mb-4" data-pmf-widget="support">
+      <div class="card shadow mb-4">
+        <h5 class="card-header py-3">
+          <i aria-hidden="true" class="bi bi-info-circle-fill"></i> Support
+        </h5>
+        <div class="card-body">
+          <a target="_blank" class="btn btn-secondary mb-2 w-100" href="{{ documentationUrl }}">
+            {{ 'msgDocumentation' | translate }}
+          </a>
+          <a target="_blank" class="btn btn-secondary mb-2 w-100" href="https://api-docs.phpmyfaq.de/">
+            API {{ 'msgDocumentation' | translate }}
+          </a>
+          <a target="_blank" class="btn btn-secondary mb-2 w-100" href="https://forum.phpmyfaq.de/">
+            phpMyFAQ Forum
+          </a>
+          <a target="_blank" class="btn btn-secondary mb-2 w-100" href="https://github.com/thorsten/phpMyFAQ/issues">
+            {{ 'msgReportABug' | translate }}
+          </a>
+          <a target="_blank" class="btn btn-secondary mb-2 w-100" href="https://github.com/thorsten/phpMyFAQ">
+            GitHub Repository
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  {% if hasRecentNews %}
+    <section class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow">
+          <h5 class="card-header py-3">
+            <i aria-hidden="true" class="bi bi-newspaper"></i> {{ 'ad_pmf_news' | translate }}
+          </h5>
+          <div class="card-body">
+            <div class="d-flex justify-content-center d-none" id="pmf-news-loader">
+              <div class="spinner-border text-secondary" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+            </div>
+            <div id="pmf-recent-news"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Verification Modal -->
+  <div class="modal fade" id="verificationModal" tabindex="-1" aria-labelledby="verificationModalLabel"
+       data-pmf-current-version="{{ currentVersionApp }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="verificationModalLabel">{{ 'msgOnlineVerificationCheck' | translate }}</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="container">
+            <div class="row justify-content-center">
+              <div class="col-2">
+                <div class="spinner-border d-none" role="status" id="pmf-verification-spinner">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </div>
+              <div class="col-10">
+                <span id="pmf-verification-updates"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            {{ 'ad_att_close' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

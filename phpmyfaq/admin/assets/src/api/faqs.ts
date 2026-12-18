@@ -1,0 +1,104 @@
+/**
+ * Fetch data for FAQs overview management
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2023-2026 phpMyFAQ Team
+ * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2023-12-27
+ */
+
+import { fetchJson } from './fetch-wrapper';
+import { ApiResponse, FaqList } from '../interfaces';
+
+export const fetchAllFaqsByCategory = async (
+  categoryId: string,
+  language: string,
+  status?: string,
+  onlyNew?: boolean
+): Promise<FaqList> => {
+  let currentUrl: string = window.location.protocol + '//' + window.location.host;
+  let pathname: string = window.location.pathname;
+
+  if (pathname.endsWith('/faqs')) {
+    pathname = pathname.slice(0, -5);
+  }
+
+  currentUrl += pathname;
+  const url = new URL(`${currentUrl}/api/faqs/${categoryId}/${language}`);
+  if (status) {
+    url.searchParams.set('status', status);
+  }
+  if (onlyNew) {
+    url.searchParams.set('only-new', onlyNew as unknown as string);
+  }
+  return await fetchJson<FaqList>(url.toString(), {
+    method: 'GET',
+    cache: 'no-cache',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    redirect: 'follow',
+    referrerPolicy: 'no-referrer',
+  });
+};
+
+export const fetchFaqsByAutocomplete = async (searchTerm: string, csrfToken: string): Promise<unknown> => {
+  return await fetchJson(`./api/faq/search`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json, text/plain, */*',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      search: searchTerm,
+      csrf: csrfToken,
+    }),
+  });
+};
+
+export const deleteFaq = async (faqId: string, faqLanguage: string, token: string): Promise<ApiResponse> => {
+  return await fetchJson<ApiResponse>('./api/faq/delete', {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/json, text/plain, */*',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      csrf: token,
+      faqId: faqId,
+      faqLanguage: faqLanguage,
+    }),
+  });
+};
+
+export const create = async (formData: unknown): Promise<ApiResponse> => {
+  return await fetchJson<ApiResponse>('./api/faq/create', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json, text/plain, */*',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: formData,
+    }),
+  });
+};
+
+export const update = async (formData: unknown): Promise<ApiResponse> => {
+  return await fetchJson<ApiResponse>('./api/faq/update', {
+    method: 'PUT',
+    headers: {
+      Accept: 'application/json, text/plain, */*',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      data: formData,
+    }),
+  });
+};

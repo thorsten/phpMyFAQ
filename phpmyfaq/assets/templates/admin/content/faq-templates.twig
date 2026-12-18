@@ -1,0 +1,90 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-file-earmark-richtext"></i> {{ 'msgFaqTemplates' | translate }}
+    </h1>
+    {% if mayAdd %}
+      <div class="btn-toolbar mb-2 mb-md-0">
+        <a class="btn btn-outline-success" href="./faq-template/add">
+          <i aria-hidden="true" class="bi bi-plus"></i> {{ 'msgFaqTemplateAdd' | translate }}
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="row">
+    <div class="col-12">
+      <p class="text-body-secondary">{{ 'msgFaqTemplatesIntro' | translate }}</p>
+      <table class="table table-hover align-middle border shadow">
+        <thead>
+        <tr>
+          <th scope="col">{{ 'msgFaqTemplateName' | translate }}</th>
+          <th scope="col" class="text-end">&nbsp;</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for faqTemplate in faqTemplates %}
+          <tr>
+            <td>{{ faqTemplate.name }}</td>
+            <td class="text-end">
+              {% if mayEdit %}
+                <a class="btn btn-primary btn-sm" href="./faq-template/edit/{{ faqTemplate.id }}"
+                   title="{{ 'msgFaqTemplateEdit' | translate }}"
+                   aria-label="{{ 'msgFaqTemplateEdit' | translate }}: {{ faqTemplate.name }}">
+                  <i aria-hidden="true" class="bi bi-pencil"></i>
+                </a>
+              {% endif %}
+              {% if mayDelete %}
+                <button type="button" class="btn btn-danger btn-sm pmf-delete-faq-template"
+                        data-pmf-faq-template-id="{{ faqTemplate.id }}"
+                        data-pmf-faq-template-name="{{ faqTemplate.name }}"
+                        title="{{ 'msgFaqTemplateDelete' | translate }}"
+                        aria-label="{{ 'msgFaqTemplateDelete' | translate }}: {{ faqTemplate.name }}">
+                  <i aria-hidden="true" class="bi bi-trash"></i>
+                </button>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="2">{{ 'msgFaqTemplateNone' | translate }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if mayDelete %}
+    <div class="modal fade" id="pmf-delete-faq-template-modal" tabindex="-1"
+         aria-labelledby="pmf-delete-faq-template-label" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="pmf-delete-faq-template-label">
+              <i aria-hidden="true" class="bi bi-trash"></i> {{ 'msgFaqTemplateDelete' | translate }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                    aria-label="{{ 'msgCancel' | translate }}"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="pmf-delete-faq-template-id" value="">
+            <input type="hidden" id="pmf-delete-faq-template-csrf-token" value="{{ csrfTokenDelete }}">
+            <p class="fw-bold" id="pmf-delete-faq-template-name"></p>
+            <p>{{ 'msgFaqTemplateDeleteConfirm' | translate }}</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+              {{ 'msgCancel' | translate }}
+            </button>
+            <button type="button" class="btn btn-danger" data-bs-dismiss="modal" id="pmf-delete-faq-template-action">
+              {{ 'msgFaqTemplateDelete' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends 'index.twig' %}
+
+{% block content %}
+<div class="row g-3 g-md-5">
+  <div class="col-md-8">
+    <header class="pmf-page-header">
+      <h1 class="h2 pmf-display-2 mb-0">{{ pageHeader }}</h1>
+    </header>
+
+    {% if isTagSearch == false %}
+    <div class="col-12 border rounded p-3 mb-2 bg-light-subtle" id="searchBox">
+      <form action="{{ formActionUrl }}" method="get">
+
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-md-6">
+            <label class="visually-hidden" for="pmf-main-search">{{ msgSearch }}</label>
+            <input id="pmf-main-search" type="search" name="search" maxlength="255" value="{{ searchString }}"
+                   class="form-control form-control-lg" placeholder="{{ msgSearch }}">
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="visually-hidden" for="pmf-search-category">{{ selectCategories }}</label>
+            <select class="form-select form-select-lg" name="pmf-search-category" id="pmf-search-category"
+                    data-placeholder="This is a placeholder">
+              <option value="%" selected>{{ allCategories }}</option>
+              {% for cat in categories %}
+                {% set indent = '...' | repeat(cat.indent) %}
+                <option value="{{ cat.id }}" {% if cat.id in categories %}selected{% endif %}>
+                  {{ indent }} {{ cat.name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-lg btn-primary" aria-label="{{ msgSearch }}">
+              <i class="bi bi-search"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <input class="form-check-input" type="checkbox" name="pmf-all-languages" id="pmf-all-languages" value="all"
+              {{ checkedAllLanguages }}>
+            <label class="form-check-label" for="pmf-all-languages"> {{ searchOnAllLanguages }} </label>
+          </div>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    <section>
+      {% if numberOfSearchResults > 0 %}
+        <h4 class="my-4">{{ msgSearchResults }}</h4>
+
+        {% if totalPages > 1 %}
+          <p>
+            <strong>{{ msgPage }}{{ currentPage }} {{ from }} {{ msgSearchResultsPagination }}</strong>
+          </p>
+        {% endif %}
+
+        <ul class="phpmyfaq-search-results list-unstyled">
+        {% for result in searchResults %}
+          <li class="pmf-search-result">
+            {% if result.renderedScore > 0 %}
+            {{ result.renderedScore | raw }}
+            {% endif %}
+            {% if result.path is defined and result.path != '' %}
+            <strong>{{ result.path }}</strong><br>
+            {% endif %}
+            {% if result.isCustomPage is defined and result.isCustomPage %}
+            <i class="bi bi-file-text"></i>
+            {% else %}
+            <i class="bi bi-question-circle-o"></i>
+            {% endif %}
+            <a title="Test" href="{{ result.url }}">{{ result.question | raw }}</a>
+            <br>
+            <small class="small"><i class="bi bi-chat-dots"></i> {{ result.answerPreview | raw }}...</small>
+          </li>
+        {% endfor %}
+        </ul>
+
+        {% if totalPages > 1 %}
+          {{ pagination | raw }}
+        {% endif %}
+
+      {% else %}
+        <div class="pmf-search-empty">
+          <i class="bi bi-search d-block mb-3" aria-hidden="true"></i>
+          <p class="mb-0">{{ 'help_search' | translate }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+
+
+  </div>
+
+  <div class="col-md-4">
+    <div class="position-sticky" style="top: 2rem">
+      {% if isTagSearch %}
+      <div class="pmf-surface p-4 mb-3">
+        <h2 class="h5 pmf-news-title">{{ msgCurrentTags }}</h2>
+        <div class="pmf-tag-cloud">{{ searchTags | raw }}</div>
+      </div>
+      {% endif %}
+
+      {% if searchTerm != '' %}
+      <div class="pmf-surface p-4 mb-3">
+        <h2 class="h5 pmf-news-title">{{ msgTags }}</h2>
+        <div class="clearfix">
+          {% for tagId, tagFrequency in tagList %}
+            <a class="btn btn-outline-primary m-1" href="./search.html?tagging_id={{ tagId }}">
+              {{ tagId | tagName }} <span class="badge bg-info">{{ tagFrequency }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if isTagSearch %}
+      <div class="pmf-surface p-4 mb-3">
+        <h2 class="h5 pmf-news-title">{{ relatedTagsHeader }}</h2>
+        <div class="pmf-tag-cloud">{{ relatedTags | raw }}</div>
+      </div>
+      {% endif %}
+
+      {% if isTagSearch == false %}
+      <div class="pmf-surface p-4 mb-3">
+        <h2 class="h5 pmf-news-title">{{ msgMostPopularSearches }}</h2>
+        <div class="clearfix">
+          {% for popular in mostPopularSearches %}
+            <a class="btn btn-outline-primary m-1" href="./search.html?search={{ popular['searchterm'] }}">
+              {{ popular['searchterm'] }} <span class="badge bg-info">{{ popular['number'] }}x</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

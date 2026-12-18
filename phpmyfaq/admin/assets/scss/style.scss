@@ -1,0 +1,68 @@
+/**
+ * phpMyFAQ v4 default layout for admin
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2022-2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2022-01-25
+ */
+
+// Import Variables
+@import './variables.scss';
+@import './variables/spacing.scss';
+@import './variables/navigation.scss';
+
+// Inter Variable, self-hosted. Vite copies the woff2 files into assets/public/fonts
+// through the font asset rule in vite.config.ts.
+@import '@fontsource-variable/inter/index.css';
+
+// Import Bootstrap
+@import '../../../../node_modules/bootstrap/scss/bootstrap.scss';
+
+// Bootstrap Icons — point the font dir at the real files so Vite can resolve
+// them at build time; the emitted assets land in fonts/ next to the CSS.
+$bootstrap-icons-font-dir: '../../../../node_modules/bootstrap-icons/font/fonts';
+
+@import '../../../../node_modules/bootstrap-icons/font/bootstrap-icons';
+
+// Highlight.js
+@import '../../../../node_modules/highlight.js/styles/github.css' screen and (prefers-color-scheme: light);
+@import '../../../../node_modules/highlight.js/styles/github-dark.css' screen and (prefers-color-scheme: dark);
+
+// Import Mixins
+@import 'mixins.scss';
+
+// Semantic design tokens — must come before the global admin styles so
+// component rules can consume the token values.
+@import './variables/tokens.scss';
+
+// Import global styles
+@import 'global.scss';
+@import 'layout/typography';
+@import 'layout/shell';
+
+// Import utilities
+@import 'utilities.scss';
+
+// Import special layouts
+@import 'layout/faq';
+@import 'layout/faq.overview';
+@import 'layout/category';
+@import 'layout/configuration';
+@import 'layout/dashboard';
+@import 'layout/editor';
+@import 'layout/export';
+@import 'layout/login';
+@import 'layout/users';
+@import 'layout/sticky';
+
+// Navigation
+@import 'navigation/nav.scss';
+@import 'navigation/sidenav';
+@import 'navigation/topnav.scss';

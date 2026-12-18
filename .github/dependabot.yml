@@ -1,0 +1,30 @@
+version: 2
+updates:
+- package-ecosystem: composer
+  directory: "/"
+  schedule:
+    interval: daily
+    time: "04:00"
+  cooldown:
+    default-days: 7
+  open-pull-requests-limit: 10
+  ignore:
+  - dependency-name: elasticsearch/elasticsearch
+    versions:
+    - 7.10.0
+- package-ecosystem: npm
+  directory: "/"
+  schedule:
+    interval: "daily"
+    time: "04:00"
+  cooldown:
+    default-days: 7
+  open-pull-requests-limit: 10
+- package-ecosystem: github-actions
+  directory: "/"
+  schedule:
+    interval: daily
+    time: "04:00"
+  cooldown:
+    default-days: 7
+  open-pull-requests-limit: 10

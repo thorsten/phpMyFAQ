@@ -1,0 +1,63 @@
+{% extends 'index.twig' %}
+
+{% block content %}
+<div class="row g-3 g-md-5">
+  <div class="col-md-8">
+    <h1 class="mb-4 border-bottom pb-3">{{ pageTitle }}</h1>
+
+    {% if isNews %}
+      <p class="text-body-secondary pmf-page-published">
+        <time datetime="{{ publishedAt }}">{{ publishedDate }}</time>{% if authorName %} · {{ authorName }}{% endif %}
+      </p>
+    {% endif %}
+
+    <article class="pmf-custom-page-content">
+      {{ pageContent | raw }}
+    </article>
+
+    {% if isNews and externalLink %}
+      <p>
+        <a href="{{ externalLink.url }}"
+           {% if externalLink.target == 'blank' %}target="_blank" rel="noopener noreferrer"{% elseif externalLink.target == 'parent' %}target="_parent"{% endif %}>
+          {{ externalLink.title }}
+        </a>
+      </p>
+    {% endif %}
+
+    {% if isNews %}
+      {{ include('./partials/page-comments.twig') }}
+    {% endif %}
+  </div>
+
+  <div class="col-md-4">
+    <div class="position-sticky" style="top: 2rem">
+      <div class="p-4 mb-3 bg-light-subtle border rounded">
+        <h5 class="mb-3">{{ 'msgAboutThisPage' | translate }}</h5>
+        <ul class="list-group list-group-flush">
+          {% if pageCreated %}
+          <li class="list-group-item">
+            <strong>{{ 'msgCreated' | translate }}:</strong>
+            <time datetime="{{ pageCreated }}">{{ pageCreated | date('Y-m-d') }}</time>
+          </li>
+          {% endif %}
+          {% if pageUpdated %}
+          <li class="list-group-item">
+            <strong>{{ 'msgUpdated' | translate }}:</strong>
+            <time datetime="{{ pageUpdated }}">{{ pageUpdated | date('Y-m-d') }}</time>
+          </li>
+          {% endif %}
+          {% if authorName %}
+          <li class="list-group-item">
+            <strong>{{ 'msgAuthor' | translate }}:</strong>
+            {{ authorName }}
+          </li>
+          {% endif %}
+        </ul>
+        {% if canEditPage %}
+          <a class="btn btn-outline-secondary btn-sm mt-3" href="{{ editUrl }}">{{ 'ad_page_edit' | translate }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

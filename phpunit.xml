@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.4/phpunit.xsd" bootstrap="tests/bootstrap.php"
+         executionOrder="defects"
+         resolveDependencies="true"
+         controlGarbageCollector="true"
+         numberOfTestsBeforeGarbageCollection="25"
+         beStrictAboutOutputDuringTests="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnNotice="true"
+         colors="true"
+         testdox="false"
+         cacheDirectory=".phpunit.cache"
+         requireCoverageMetadata="false"
+         beStrictAboutCoverageMetadata="true"
+         displayDetailsOnPhpunitDeprecations="true"
+         displayDetailsOnIncompleteTests="true"
+         displayDetailsOnSkippedTests="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerErrors="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerWarnings="true">
+    <testsuites>
+        <testsuite name="phpMyFAQ Test Suite">
+            <directory>./tests/phpMyFAQ</directory>
+            <exclude>./tests/phpMyFAQ/Functional</exclude>
+        </testsuite>
+        <testsuite name="functional">
+            <directory>./tests/phpMyFAQ/Functional</directory>
+        </testsuite>
+    </testsuites>
+    <coverage>
+        <report>
+            <text outputFile="coverage.txt" showUncoveredFiles="false" showOnlySummary="true"/>
+            <html outputDirectory="html-coverage" lowUpperBound="50" highLowerBound="80"/>
+        </report>
+    </coverage>
+    <source restrictNotices="true" restrictWarnings="true" ignoreIndirectDeprecations="true">
+        <!--
+            Composer installs third-party code to ./phpmyfaq/src/libs, which sits
+            outside the included directory below and is therefore never measured.
+            An <exclude> for it matched nothing and has been removed; add excludes
+            here only for paths actually inside ./phpmyfaq/src/phpMyFAQ.
+        -->
+        <include>
+            <directory suffix=".php">./phpmyfaq/src/phpMyFAQ</directory>
+        </include>
+    </source>
+    <php>
+        <server name="HTTP_HOST" value="localhost" />
+        <server name="PHP_AUTH_USER" value="testUser"/>
+        <server name="PHP_AUTH_PW" value="testPassword"/>
+        <ini name="memory_limit" value="1024M" />
+        <!-- bcrypt at the minimum cost: the suite hashes thousands of passwords per run -->
+        <env name="PASSWORD_HASH_COST" value="4" />
+    </php>
+</phpunit>

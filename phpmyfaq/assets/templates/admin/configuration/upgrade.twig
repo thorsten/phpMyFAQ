@@ -1,0 +1,212 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      {{ 'msgAdminHeaderUpdate' | translate }}
+    </h1>
+  </div>
+
+  <div class="row">
+    <div class="col-6">
+
+      <div id="pmf-update-step-health-check" class="card shadow w-100 mb-3">
+        <div class="card-body">
+          <h5 class="card-title">
+            {{ 'headerCheckHealth' | translate }}
+          </h5>
+          <p class="card-text">
+            {{ 'msgHealthCheck' | translate }}
+          </p>
+          <!-- Step 0: provide activation of maintenance mode -->
+          <div class="d-grid gap-2 d-md-flex justify-content-between">
+            <button type="button" class="btn btn-secondary mb-2 d-none" id="pmf-button-activate-maintenance-mode"
+                    data-pmf-csrf="{{ csrfActivateMaintenanceMode }}">
+              {{ 'msgActivateMaintenanceMode' | translate }}
+            </button>
+          </div>
+          <!-- Step 1: Check for system health -->
+          <div class="d-grid gap-2 d-md-flex justify-content-between">
+            <button type="button" class="btn btn-primary mb-2" id="pmf-button-check-health">
+              {{ 'buttonCheckHealth' | translate }}
+            </button>
+            <output id="result-check-health"></output>
+          </div>
+        </div>
+      </div>
+
+      <div id="pmf-update-step-check-versions" class="card shadow w-100 mb-3">
+        <div class="card-body">
+          <h5 class="card-title">
+            {{ 'headerCheckUpdates' | translate }}
+          </h5>
+          <p class="card-text">
+            {{ 'msgUpdateCheck' | translate }}
+          </p>
+          <!-- Step 2: Check for a new version -->
+          <div class="d-grid gap-2 d-md-flex justify-content-between">
+            <button type="button" class="btn btn-primary mb-2" id="pmf-button-check-updates">
+              {{ 'buttonCheckUpdates' | translate }}
+              <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-check-versions" role="status">
+                <span class="visually-hidden">Loading...</span>
+              </div>
+            </button>
+            <output id="result-check-versions"></output>
+          </div>
+        </div>
+      </div>
+
+      <div id="pmf-update-step-download" class="card shadow w-100 mb-3">
+        <div class="card-body">
+          <h5 class="card-title">
+            {{ 'headerDownloadPackage' | translate }}
+          </h5>
+          <p class="card-text">
+            {{ 'msgDownloadPackage' | translate }}
+          </p>
+          <!-- Nightlies can be downloaded always if activated -->
+          {% if isOnNightlies %}
+            <p class="alert alert-warning">
+              {{ 'alertNightlyBuild' | translate }}
+            <hr>
+              <span class="small">
+                {{ 'noteNightlyBuild' | translate }}
+              </span>
+            </p>
+            <div class="d-grid gap-2 d-md-flex justify-content-between">
+              <button type="button" class="btn btn-primary mb-2" id="pmf-button-download-now"
+                      data-pmf-csrf="{{ csrfUpdatePackage }}">
+                {{ 'buttonDownloadPackage' | translate }}
+                <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-download-new-version"
+                     role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </button>
+              <output id="result-download-new-version"></output>
+            </div>
+          {% else %}
+            <div class="d-grid gap-2 d-md-flex justify-content-between">
+              <button type="button" class="btn btn-primary mb-2" id="pmf-button-download-now"
+                      data-pmf-csrf="{{ csrfUpdatePackage }}">
+                {{ 'buttonDownloadPackage' | translate }}
+                <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-download-new-version"
+                     role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </button>
+              <output id="result-download-new-version"></output>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div id="pmf-update-step-extract-package" class="card shadow w-100 mb-3 d-none">
+        <div class="card-body">
+          <h5 class="card-title">
+            {{ 'headerExtractPackage' | translate }}
+          </h5>
+          <p class="card-text">
+            {{ 'msgExtractPackage' | translate }}
+          </p>
+          <!-- Step 4: Extract the downloaded package -->
+          <div>
+            <div class="d-grid gap-2 d-md-flex justify-content-between">
+              <button type="button" class="btn btn-primary mb-2" id="pmf-button-extract-package"
+                      data-pmf-csrf="{{ csrfUpdatePackage }}">
+                {{ 'buttonExtractPackage' | translate }}
+                <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-extract-package" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+              </button>
+              <output id="result-extract-package"></output>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pmf-update-step-install-package" class="card shadow w-100 mb-3 d-none">
+        <div class="card-body">
+          <h5 class="card-title">
+            {{ 'headerInstallDownloadedPackage' | translate }}
+          </h5>
+          <p class="card-text">
+            {{ 'msgExtractToFileSystem' | translate }}
+          </p>
+          <!-- Step 5: Install the downloaded package -->
+          <div>
+            <div class="d-grid gap-2 d-md-flex justify-content-between">
+              <div>
+                <button type="button" class="btn btn-primary mb-2" id="pmf-button-install-package"
+                        data-pmf-csrf="{{ csrfUpdatePackage }}">
+                  {{ 'msgInstallDownloadedPackage' | translate }}
+                  <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-install-package" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                  </div>
+                </button>
+              </div>
+              <div>
+                <ol>
+                  <li>{{ 'msgBackupCurrentInstallation' | translate }} <span id="pmf-backup-done"></span></li>
+                  <li>{{ 'msgInstallationNewFiles' | translate }} <span id="pmf-installation-done"></span></li>
+                  <li>{{ 'msgDatabaseUpdate' | translate }} <span id="pmf-installation-done"></span></li>
+                </ol>
+              </div>
+              <div class="w-25">
+                <div class="progress w-100 border mt-1 mb-2" role="progressbar">
+                  <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                       id="result-backup-package" style="width: 0">
+                    0%
+                  </div>
+                </div>
+                <div class="progress w-100 border mt-1 mb-2" role="progressbar">
+                  <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                       id="result-install-package" style="width: 0">
+                    0%
+                  </div>
+                </div>
+                <div class="progress w-100 border mt-1 mb-2" role="progressbar">
+                  <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                       id="result-update-database" style="width: 0">
+                    0%
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="col-6">
+      <div>
+        <p class="alert alert-info">
+          {{ 'msgNoteManualUpdate' | translate | raw }}
+        </p>
+      </div>
+      <div>
+        {{ 'msgLastCheckDate' | translate }}
+        {% if dateLastChecked == 'Invalid Date' or dateLastChecked == 'n/a' or dateLastCheck is empty %}
+          {% set lastCheck = 'n/a' %}
+        {% else %}
+          {% set lastCheck = dateLastChecked | date('Y-m-d H:i:s') %}
+        {% endif %}
+        <output id="dateLastChecked">{{ lastCheck }}</output>
+      </div>
+      <dl>
+        <dt>{{ 'msgCurrentVersion' | translate }}</dt>
+        <dd>
+          <output id="versionCurrent">{{ versionCurrent }}</output>
+        </dd>
+        <dt>{{ 'msgLastVersionAvailable' | translate }}</dt>
+        <dd>
+          <output id="versionLastChecked">n/a</output>
+        </dd>
+        <dt>{{ 'msgReleaseEnvironment' | translate }}</dt>
+        <dd>
+          <output id="releaseEnvironment">{{ releaseEnvironment }}</output>
+        </dd>
+      </dl>
+    </div>
+  </div>
+{% endblock %}

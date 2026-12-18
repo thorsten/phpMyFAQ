@@ -1,0 +1,835 @@
+{% extends '@admin/index.twig' %}
+{% import 'core/category.macros.twig' as categoryMacros %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-pencil"></i>
+      {{ header }}<span class="truncate-question" id="pmf-admin-question-output">
+        {% if editExistingFaq %}: {{ faqData['title'] | raw }}{% endif %}
+      </span>
+    </h1>
+
+    {% if editExistingFaq %}
+      <div class="btn-toolbar mb-2 mb-md-0">
+        <div class="btn-group mr-2">
+        <span class="btn btn-outline-info">
+          <i class="bi bi-hash" aria-hidden="true"></i>
+            {{ currentRevision }}
+        </span>
+          <a href="{{ faqUrl }}" class="btn btn-outline-success">
+            <i class="bi bi-arrow-right-circle" aria-hidden="true"></i>
+            {{ ad_view_faq }}
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if faqData['notes'] != '' %}
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+      <h6 class="alert-heading">{{ 'ad_admin_notes' | translate }}</h6>
+      <p>{{ 'msgPrivateNotesOfEditor' | translate }} {{ faqData['notes'] }}</p>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col-lg-9">
+      <div class="card shadow mb-4">
+        <div class="card-header">
+          <ul class="nav nav-tabs card-header-tabs" id="nav-tab" role="tablist">
+            <li class="nav-item">
+              <a class="nav-link active" data-bs-toggle="tab" href="#tab-question-answer" role="tab">
+                <i class="bi bi-pencil"></i> {{ 'msgQuestionAnswer' | translate }}
+                <span class="badge rounded-pill text-bg-danger ms-1 d-none"
+                      data-pmf-tab-error-badge="#tab-question-answer"></span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="tab" href="#tab-meta-data" role="tab">
+                <i class="bi bi-database"></i> {{ 'msgFAQMetaData' | translate }}
+                {% if hasPermissionForAddAttachments %}
+                  <span class="badge rounded-pill text-bg-secondary ms-1{{ attachments is empty ? ' d-none' }}"
+                        id="pmf-attachment-count-badge">{{ attachments | length }}</span>
+                {% endif %}
+                <span class="badge rounded-pill text-bg-danger ms-1 d-none"
+                      data-pmf-tab-error-badge="#tab-meta-data"></span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="tab" href="#tab-seo" role="tab">
+                <i class="bi bi-graph-up"></i> {{ 'msgSeoCenter' | translate }}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="tab" href="#tab-permissions" role="tab">
+                <i class="bi bi-unlock"></i> {{ 'msgPermissions' | translate }}
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" data-bs-toggle="tab" href="#tab-notes-changelog" role="tab">
+                <i class="bi bi-stickies"></i>
+                {{ ad_admin_notes }} / {{ ad_entry_changelog }}
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="card-body">
+          <div class="tab-content">
+            <div class="tab-pane active" id="tab-question-answer">
+
+            {% if numberOfRevisions > 0 %}
+              <!-- Revision -->
+              <div class="form-group mb-2">
+                <form id="selectRevision" name="selectRevision" method="post"
+                      action="./faq/edit/{{ faqData['id'] }}/{{ faqLang }}">
+                  <select class="form-select" name="selectedRevisionId" id="selectedRevisionId"
+                          data-pmf-submit-on-change>
+                    <option value="0">{{ ad_changerev }}</option>
+                    {% for currentRevision in revisions %}
+                      {% set selected = selectedRevisionId == currentRevision['revision_id'] %}
+                      <option value="{{ currentRevision['revision_id'] }}"{{ selected ? ' selected' }}>
+                        {{ ad_entry_revision }} 1.{{ currentRevision['revision_id'] }}:
+                        {{ currentRevision['updated'] | createIsoDate }} - {{ currentRevision['author'] }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </div>
+            {% endif %}
+
+              <form id="faqEditor" method="post" data-pmf-enable-editor="{{ isEditorEnabled }}"
+                    data-pmf-editor-language="en" data-pmf-default-url="{{ defaultUrl }}">
+
+                <input type="hidden" name="revisionId" id="revisionId" value="{{ faqRevisionId }}">
+                <input type="hidden" name="faqId" id="faqId" value="{{ faqData['id'] }}">
+                <input type="hidden" name="openQuestionId" id="openQuestionId" value="{{ openQuestionId }}">
+                <input type="hidden" name="pmf-csrf-token" id="pmf-csrf-token" value="{{ csrfToken }}">
+                {% if not editExistingFaq %}
+                  {# Hidden fields for translation source content #}
+                  <input type="hidden" id="originalFaqLang" value="{{ faqData['lang'] }}">
+                  <input type="hidden" id="pmf-faq-question" value="{{ faqData['title'] }}">
+                  <input type="hidden" id="pmf-faq-answer" value="{{ faqData['content'] }}">
+                  <input type="hidden" id="pmf-faq-keywords" value="{{ faqData['keywords'] }}">
+                {% endif %}
+
+                <!-- Question -->
+                <div class="form-group mb-2">
+                  <label class="visually-hidden" for="question">{{ 'msgQuestion' | translate }}</label>
+                  <input type="text" name="question" id="question" class="form-control form-control-lg"
+                         placeholder="{{ 'msgQuestion' | translate }}" value="{{ faqData['title'] }}">
+                  <div class="invalid-feedback d-none" id="question-required-feedback" tabindex="-1"
+                       data-pmf-validation-feedback>{{ 'msgQuestionRequired' | translate }}</div>
+                  <div class="invalid-feedback d-none" id="question-hash-feedback" tabindex="-1"
+                       data-pmf-validation-feedback>{{ 'msgNoHashAllowed' | translate }}</div>
+                  <small id="questionHelp" class="form-text visually-hidden">
+                    {{ 'msgNoHashAllowed' | translate }}
+                  </small>
+                </div>
+
+                <!-- FAQ template -->
+                {% if faqTemplates is not empty %}
+                  <div class="mb-2">
+                    <label class="visually-hidden" for="pmf-faq-template">
+                      {{ 'msgFaqTemplateInsert' | translate }}
+                    </label>
+                    <select class="form-select" id="pmf-faq-template">
+                      <option value="" selected>{{ 'msgFaqTemplateInsert' | translate }}</option>
+                      {% for faqTemplate in faqTemplates %}
+                        <option value="{{ faqTemplate.id }}" data-pmf-faq-template-content="{{ faqTemplate.content }}">
+                          {{- faqTemplate.name -}}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                {% endif %}
+
+                <!-- Answer -->
+                {% if isEditorEnabled %}
+                  <div class="row">
+                    <div class="col-lg-12">
+                      <noscript>Please enable JavaScript to use the WYSIWYG editor!</noscript>
+                      <textarea id="editor" name="answer" class="form-control" rows="7"
+                                placeholder="{{ 'msgAnswer' | translate }}"
+                      >{{ faqData['content'] }}</textarea>
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if isMarkdownEditorEnabled %}
+                  <div class="row">
+                    <div class="col-lg-12">
+                      <ul class="nav nav-tabs mb-2" id="markdown-tabs">
+                        <li class="nav-item">
+                          <a class="nav-link active" data-bs-toggle="tab" href="#text">
+                            {{ 'msgNewContentArticle' | translate }}
+                          </a>
+                        </li>
+                        <li class="nav-item">
+                          <a class="nav-link" data-bs-toggle="tab" href="#preview" data-markdown-tab="preview">
+                            {{ 'msgPreview' | translate }}
+                          </a>
+                        </li>
+                        <li class="nav-item">
+                          <a class="nav-link" data-bs-toggle="tab" href="#text" id="pmf-markdown-insert-image">
+                            {{ 'msgInsertImage' | translate }}
+                          </a>
+                        </li>
+                        <li class="nav-item">
+                          <a class="nav-link" data-bs-toggle="tab" href="#text" id="pmf-markdown-upload-image">
+                            {{ 'msgImageUpload' | translate }}
+                          </a>
+                          <input type="file" id="pmf-markdown-upload-image-input" class="d-none" multiple>
+                          <input type="hidden" id="pmf-markdown-upload-image-csrf-token" value="{{ csrfToken }}">
+                        </li>
+                      </ul>
+                      <div class="tab-content">
+                        <div class="tab-pane active" id="text">
+                          <div class="row">
+                            <div class="col-lg-12">
+                              <textarea id="answer-markdown" name="answer" class="form-control" rows="7"
+                                        placeholder="{{ 'msgAnswer' | translate }}">{{ faqData['content'] }}</textarea>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="tab-pane" id="preview">
+                          <article id="markdown-preview"></article>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endif %}
+
+                {% if not isEditorEnabled and not isMarkdownEditorEnabled %}
+                  <div class="row">
+                    <div class="col-lg-12">
+                      <textarea id="editor" name="answer" class="form-control" rows="7"
+                                placeholder="{{ 'msgAnswer' | translate }}">{{ faqData['content'] }}</textarea>
+                    </div>
+                  </div>
+                {% endif %}
+
+                <div class="invalid-feedback d-none" id="answer-invalid-feedback" tabindex="-1"
+                     data-pmf-validation-feedback>
+                  {{ 'msgAnswerRequired' | translate }}
+                </div>
+
+                {% if not editExistingFaq %}
+                  {# Translation button for FAQ translation mode #}
+                  <div class="row mt-3">
+                    <div class="col-lg-12">
+                      <input type="hidden" name="pmf-csrf-token-translate" id="pmf-csrf-token-translate"
+                             value="{{ csrfTokenTranslate | default('') }}">
+                      <button type="button" class="btn btn-info" id="btn-translate-faq-ai">
+                        <i class="bi bi-translate"></i> {{ 'msgTranslateWithAI' | translate }}
+                      </button>
+                    </div>
+                  </div>
+                {% endif %}
+
+            </div>
+
+            <div class="tab-pane" id="tab-meta-data">
+              <!-- Categories -->
+              <div class="row mb-2">
+                <label class="col-2 col-form-label" for="pmf-faq-category-filter">
+                  {{ 'msgCategory' | translate }}
+                </label>
+                <div class="col-10">
+                  <input type="search" id="pmf-faq-category-filter" class="form-control mb-2" autocomplete="off"
+                         placeholder="{{ 'ad_category_filter' | translate }}">
+                  <div id="pmf-faq-category-tree" class="pmf-category-checkbox-tree border rounded p-2">
+                    {{ categoryMacros.renderCheckboxTree(categoryTree, selectedCategories) | raw }}
+                  </div>
+                  <div class="invalid-feedback d-none" id="categories-invalid-feedback" tabindex="-1"
+                       data-pmf-validation-feedback>
+                    {{ 'msgCategoryRequired' | translate }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Language -->
+              {% if hasPermissionForTranslateFaqs %}
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="lang">
+                  {{ 'msgLanguage' | translate }}
+                </label>
+                <div class="col-lg-10">
+                  {{ languageOptions | raw }}
+                </div>
+              </div>
+              {% else %}
+                <input type="hidden" name="lang" id="lang" value="{{ faqData['lang'] }}">
+              {% endif %}
+
+              <!-- Attachments -->
+              {% if hasPermissionForAddAttachments %}
+                <div class="row mb-2">
+                  <label class="col-lg-2 col-form-label">
+                    {{ 'msgAttachments' | translate }}
+                  </label>
+                  <div class="col-lg-10">
+                    <ul class="list adminAttachments" data-pmf-csrf-token="{{ csrfTokenDeleteAttachment }}">
+                      {% for attachment in attachments %}
+                        <li id="attachment-id-{{ attachment.id }}">
+                          <a href="../attachment/{{ attachment.id }}">{{ attachment.filename }}</a>
+                          {% if hasPermissionForDeleteAttachments %}
+                            <button type="button" class="btn btn-sm btn-danger pmf-delete-attachment-button"
+                                    data-pmf-attachment-id="{{ attachment.id }}"
+                                    data-pmf-csrf-token="{{ csrfTokenDeleteAttachment }}">
+                              <i aria-hidden="true" class="bi bi-trash"
+                                 data-pmf-attachment-id="{{ attachment.id }}"
+                                 data-pmf-csrf-token="{{ csrfTokenDeleteAttachment }}">
+                              </i>
+                            </button>
+                          {% endif %}
+                        </li>
+                      {% endfor %}
+                    </ul>
+
+                    <div id="pmf-attachment-dropzone" class="pmf-attachment-dropzone rounded p-4 text-center text-muted mb-2"
+                         data-pmf-max-size="{{ maxAttachmentSize }}"
+                         data-pmf-msg-too-big="{{ 'msgAttachmentTooBig' | translate }}">
+                      <i class="bi bi-cloud-arrow-up fs-3 d-block" aria-hidden="true"></i>
+                      {{ 'msgDropFilesHere' | translate }}
+                      <button type="button" class="btn btn-link p-0 align-baseline" id="pmf-attachment-dropzone-browse">
+                        {{ 'msgOrBrowseFiles' | translate }}
+                      </button>
+                      <input type="file" id="pmf-attachment-dropzone-input" class="d-none" multiple>
+                    </div>
+                    <ul id="pmf-attachment-dropzone-progress" class="list-unstyled mb-2 text-start"></ul>
+
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                            data-bs-target="#attachmentModal">
+                      {{ 'msgAddAttachment' | translate }}
+                    </button>
+                  </div>
+                </div>
+              {% endif %}
+
+              <!-- Tags -->
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="tags">
+                  {{ 'msgTags' | translate }}
+                </label>
+                <div class="col-lg-10">
+                  <input type="text" name="tags" id="tags" value="{{ faqData['tags'] }}" autocomplete="off"
+                         maxlength="255" class="form-control pmf-tags-autocomplete">
+                  <small class="form-text" data-pmf-counter-for="tags" data-pmf-counter-max="255"></small>
+                  <small id="tagsHelp" class="form-text visually-hidden">{{ 'msgShowHelp' | translate }}</small>
+                </div>
+              </div>
+
+              <!-- Keywords -->
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="keywords">
+                  {{ 'msgKeywords' | translate }}
+                </label>
+                <div class="col-lg-10">
+                  <input type="text" name="keywords" id="keywords" maxlength="255" class="form-control"
+                         autocomplete="off" value="{{ faqData['keywords'] }}">
+                  <small class="form-text" data-pmf-counter-for="keywords" data-pmf-counter-max="255"></small>
+                  <small id="keywordsHelp" class="form-text visually-hidden">{{ 'msgShowHelp' | translate }}</small>
+                </div>
+              </div>
+
+              <!-- Author -->
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="author">
+                  {{ 'msgAuthor' | translate }}
+                </label>
+                <div class="col-lg-10">
+                  <input type="text" name="author" id="author" value="{{ faqData['author'] }}" class="form-control">
+                </div>
+              </div>
+
+              <!-- E-Mail -->
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="email">{{ 'msgEmail' | translate }}</label>
+                <div class="col-lg-10">
+                  <input type="email" name="email" id="email" value="{{ faqData['email'] | e('html_attr') }}" class="form-control">
+                  <div class="invalid-feedback d-none" id="email-invalid-feedback" tabindex="-1"
+                       data-pmf-validation-feedback>{{ 'msgErrorEnterValidMail' | translate }}</div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="tab-pane" id="tab-seo">
+
+              <div class="row mb-2">
+                <p>{{ 'msgSerp' | translate }}</p>
+              </div>
+
+              <!-- SERP Title -->
+              <div class="row mb-2">
+                <label class="col-lg-3 col-form-label" for="serpTitle">{{ 'msgSerpTitle' | translate }}</label>
+                <div class="col-lg-9">
+                  <input type="text" name="serpTitle" id="serpTitle" value="{{ faqData['serp-title'] }}"
+                         class="form-control">
+                  <small class="form-text" data-pmf-counter-for="serpTitle" data-pmf-counter-max="60"></small>
+                  <small class="form-text text-muted d-block">{{ 'msgSerpTitleHint' | translate }}</small>
+                </div>
+              </div>
+
+              <!-- SERP Description -->
+              <div class="row mb-2">
+                <label class="col-lg-3 col-form-label" for="serpDescription">
+                  {{ 'msgSerpDescription' | translate }}
+                </label>
+                <div class="col-lg-9">
+                <textarea type="text" name="serpDescription" id="serpDescription" rows="5" class="form-control"
+                >{{ faqData['serp-description'] }}</textarea>
+                  <small class="form-text" data-pmf-counter-for="serpDescription" data-pmf-counter-max="160"></small>
+                  <small class="form-text text-muted d-block">{{ 'msgSerpDescriptionHint' | translate }}</small>
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- Flesch Reading Ease Index -->
+              <div class="row mb-3">
+                <label class="col-lg-3 col-form-label">
+                  {{ 'msgFleschReadingEase' | translate }}
+                  <i class="bi bi-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                     title="{{ 'msgFleschTooltip' | translate }}"></i>
+                </label>
+                <div class="col-lg-9">
+                  <div class="d-flex align-items-center">
+                    <span id="pmf-flesch-badge" class="badge bg-secondary me-2">
+                      <span id="pmf-flesch-score">--</span>
+                    </span>
+                    <span id="pmf-flesch-label" class="text-muted ms-2">
+                      {{ 'msgFleschNotCalculated' | translate }}
+                    </span>
+                  </div>
+                  <small class="text-muted mt-1 d-block">
+                    {{ 'msgFleschScaleHint' | translate }}
+                  </small>
+                </div>
+              </div>
+
+
+
+            </div>
+
+            <div class="tab-pane" id="tab-permissions">
+              <!-- Permissions -->
+              {% if not isBasicPermission %}
+                <div class="form-group">
+                  <div class="row">
+                    <div class="col-3 col-form-label pt-0">
+                      {{ 'msgGroupPermissions' | translate }}
+                    </div>
+                    <div class="col-6">
+                      <div class="form-check">
+                        <input type="radio" id="allgroups" name="grouppermission" value="all" class="form-check-input"
+                          {{ allGroups ? 'checked' : '' }}>
+                        <label class="form-check-label" for="allgroups">
+                          {{ 'msgAccessAllGroups' | translate }}
+                        </label>
+                      </div>
+                      <div class="form-check">
+                        <input type="radio" id="restrictedgroups" name="grouppermission" class="form-check-input"
+                               value="restricted" {{ restrictedGroups ? 'checked' : '' }}>
+                        <label class="form-check-label mb-1" for="restrictedgroups">
+                          {{ ad_entry_restricted_groups }}
+                        </label>
+                        <select id="restrictedgroups" name="restricted_groups" size="3" class="form-control" multiple>
+                          {{ groupPermissionOptions | raw }}
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              {% else %}
+                <input type="hidden" name="grouppermission" value="all">
+              {% endif %}
+
+              <div class="form-group">
+                <div class="row">
+                  <div class="col-3 col-form-label pt-0">{{ ad_entry_userpermission }}</div>
+                  <div class="col-6">
+                    <div class="form-check">
+                      <input type="radio" id="allusers" name="userpermission" value="all" class="form-check-input"
+                        {{ allUsers ? 'checked' : '' }}>
+                      <label class="form-check-label" for="allusers">
+                        {{ 'msgAccessAllUsers' | translate }}
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input type="radio" id="restrictedusers" name="userpermission" class="form-check-input"
+                             value="restricted" {{ restrictedUsers ? 'checked' : '' }}>
+                      <label class="form-check-label mb-1" for="restrictedusers">
+                        {{ ad_entry_restricted_users }}
+                      </label>
+                      <select name="restricted_users" id="selected-user" class="form-select">
+                        {% for user in userSelection %}
+                          <option value="{{ user.id }}"{% if user.selected %} selected{% endif %}>
+                            {{ user.displayName|e }} ({{ user.login|e }})
+                          </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="tab-pane" id="tab-notes-changelog">
+              <h6 class="card-title sr-only">
+                {{ ad_entry_changelog }}
+              </h6>
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="changelog-date">
+                  {{ 'msgDate' | translate }}
+                </label>
+                <div class="col-lg-10">
+                  <input type="text" readonly class="form-control-plaintext" id="changelog-date"
+                         value="{{ faqData['date'] }}">
+                </div>
+              </div>
+
+              <div class="row mb-2">
+                <label class="col-lg-2 col-form-label" for="changed">
+                  {{ ad_entry_changed }}
+                </label>
+                <div class="col-lg-10">
+                <textarea name="changed" id="changed" rows="3" class="form-control"
+                >{{ faqData['changed'] }}</textarea>
+                </div>
+              </div>
+
+              <h6 class="card-title">
+                <label for="notes">
+                  {{ ad_admin_notes }} {{ ad_admin_notes_hint }}
+                </label>
+              </h6>
+              <div class="row mb-2">
+                <div class="col-lg-10 offset-lg-2">
+                  <textarea id="notes" name="notes" class="form-control"
+                            rows="3">{{ faqData['notes'] ?? '' }}</textarea>
+                </div>
+              </div>
+
+              <h6 class="card-title">
+                {{ ad_entry_changelog_history }}
+              </h6>
+              <div class="row mb-2">
+                <div class="offset-2 col-lg-10">
+                  {% for changelog in changelogs %}
+                    <div class="d-flex align-items-center flex-wrap text-muted mb-md-0 mb-4 small">
+                      <div class="border-end pe-3 me-3 mb-2">
+                        <i aria-hidden="true" class="bi bi-person-fill"></i>
+                        {{ changelog['user'] | realName }}
+                      </div>
+                      <div class="d-flex mb-2">
+                        <div class="d-flex border-end align-items-center pe-3 me-3">
+                          <i aria-hidden="true" class="bi bi-calendar-date me-1"></i>
+                          {{ changelog['date'] | date('Y-m-d H:i:s') }}
+                        </div>
+                        <div class="d-flex align-items-center me-3">
+                          <i aria-hidden="true" class="bi bi-archive me-1"></i>
+                          {{ 'msgRevision' | translate }} 1.{{ changelog['revision_id'] }}
+                        </div>
+                      </div>
+                    </div>
+                    <p class="border-bottom">
+                      {{ changelog['changelog'] }}
+                    </p>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-3">
+      <div class="card shadow mb-4 sticky-top pmf-faq-editor-sidebar">
+        <div class="card-header text-end" role="tab" id="pmf-heading-date">
+          {% if selectedRevisionId == faqData['revision_id'] %}
+            <button class="btn btn-info" type="reset">
+              <i class="bi bi-x-circle" aria-hidden="true"></i> {{ ad_gen_reset }}
+            </button>
+
+            <button class="btn btn-primary" type="submit" id="faqEditorSubmit"
+                    data-pmf-label-saving="{{ 'msgSaving3Dots' | translate }}"
+                    data-pmf-label-saved="{{ 'msgSaved' | translate }}"
+                    data-pmf-msg-save-error="{{ 'msgErrorSavingFaq' | translate }}">
+              <i class="bi bi-save" aria-hidden="true"></i> {{ ad_entry_save }}
+            </button>
+            <small id="pmf-faq-saved-indicator" class="d-block text-end text-success mt-1" aria-live="polite"></small>
+          {% endif %}
+        </div>
+        <div class="card-body">
+          {% if faqData['id'] > 0 %}
+          <h5 class="mb-2">
+            {{ 'msgDate' | translate }}
+          </h5>
+          <div class="form-group">
+            <div class="form-check">
+              <input type="radio" id="updateDate" checked name="recordDateHandling" class="form-check-input"
+                     value="updateDate">
+              <label class="form-check-label" for="updateDate">
+                {{ 'msgUpdateFaqDate' | translate }}
+              </label>
+            </div>
+            <div class="form-check">
+              <input type="radio" id="keepDate" name="recordDateHandling" class="form-check-input" value="keepDate">
+              <label class="form-check-label" for="keepDate">
+                {{ 'msgKeepFaqDate' | translate }}
+              </label>
+            </div>
+            <div class="form-check">
+              <input type="radio" id="manualDate" name="recordDateHandling" class="form-check-input" value="manualDate">
+              <label class="form-check-label" for="manualDate">
+                {{ 'msgEditFaqDate' | translate }}
+              </label>
+            </div>
+            <div id="recordDateInputContainer" class="invisible mb-2">
+              <input type="datetime-local" name="date" id="date" class="form-control"
+                     aria-label="{{ 'msgDate' | translate }}" placeholder="{{ faqData['date'] }}">
+            </div>
+          </div>
+          {% endif %}
+
+          <fieldset class="form-group border-top mb-2">
+            <legend class="h5 my-2">
+              {{ ad_entry_status }}
+            </legend>
+            {% if hasPermissionForPublish %}
+              <div class="form-check">
+                <input type="radio" id="status-draft" name="status" value="draft" class="form-check-input"
+                  {{ faqStatus == 'draft' ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-draft">{{ 'msgStatusDraft' | translate }}</label>
+              </div>
+              <div class="form-check">
+                <input type="radio" id="status-review" name="status" value="review" class="form-check-input"
+                  {{ faqStatus == 'review' ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-review">{{ 'msgStatusReview' | translate }}</label>
+              </div>
+              <div class="form-check">
+                <input type="radio" id="status-published" name="status" value="published" class="form-check-input"
+                  {{ faqStatus == 'published' ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-published">{{ 'msgStatusPublished' | translate }}</label>
+              </div>
+            {% elseif faqStatus != 'published' %}
+              {# Draft and review are open to editors; going live is not. #}
+              <div class="form-check">
+                <input type="radio" id="status-draft" name="status" value="draft" class="form-check-input"
+                  {{ faqStatus == 'draft' ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-draft">{{ 'msgStatusDraft' | translate }}</label>
+              </div>
+              <div class="form-check">
+                <input type="radio" id="status-review" name="status" value="review" class="form-check-input"
+                  {{ faqStatus == 'review' ? 'checked' : '' }}>
+                <label class="form-check-label" for="status-review">{{ 'msgStatusReview' | translate }}</label>
+              </div>
+            {% else %}
+              {# No "status" field is submitted, so saving preserves the stored publication state. #}
+              <p class="form-text mb-0">
+                {{ 'msgStatusPublished' | translate }}
+                <span class="text-muted d-block">{{ msgNoPublishPermission }}</span>
+              </p>
+            {% endif %}
+          </fieldset>
+
+          {% if hasPermissionForPublish %}
+            {# The window decides when a published FAQ is public, so it belongs to the publish right.
+               Without the fields nothing is submitted and saving keeps the stored window. #}
+            <fieldset class="form-group border-top mb-2">
+              <legend class="h5 my-2">
+                {{ 'ad_record_expiration_window' | translate }}
+              </legend>
+              <label class="form-label mb-0" for="dateStart">{{ 'ad_news_from' | translate }}</label>
+              <input type="datetime-local" name="dateStart" id="dateStart" step="1" class="form-control mb-2"
+                     value="{{ publicationStart }}">
+              <label class="form-label mb-0" for="dateEnd">{{ 'ad_news_to' | translate }}</label>
+              <input type="datetime-local" name="dateEnd" id="dateEnd" step="1" class="form-control"
+                     value="{{ publicationEnd }}">
+              <div class="invalid-feedback d-none" id="date-range-invalid-feedback" tabindex="-1"
+                   data-pmf-validation-feedback>{{ 'msgInvalidFaqDateRange' | translate }}</div>
+            </fieldset>
+          {% endif %}
+
+          {% if editExistingFaq and canBeNewRevision %}
+            <div class="form-group border-top mb-2">
+              <h5 class="my-2">
+                {{ ad_entry_new_revision }}
+              </h5>
+              <div class="form-check">
+                <input type="radio" name="revision" id="revision" value="yes" class="form-check-input">
+                <label class="form-check-label" for="revision">{{ ad_gen_yes }}</label>
+              </div>
+              <div class="form-check">
+                <input type="radio" name="revision" id="no-revision" value="no" checked class="form-check-input">
+                <label class="form-check-label" for="no-revision">{{ ad_gen_no }}</label>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="form-group border-top mb-2">
+            <!-- sticky or not -->
+            <div class="form-check mt-2">
+              <input type="checkbox" id="sticky" name="sticky" class="form-check-input"
+                {{ faqData['sticky'] ? 'checked' : '' }}>
+              <label class="form-check-label" for="sticky">{{ 'msgStickyFAQ' | translate }}</label>
+            </div>
+
+            <!-- comments allowed or not -->
+            <div class="form-check">
+              <input type="checkbox" name="comment" id="comment" value="y" class="form-check-input"
+                {{ faqData['comment'] ? 'checked' : '' }}>
+              <label class="form-check-label" for="comment">{{ ad_entry_allowComments }}</label>
+            </div>
+          </div>
+
+          <div class="form-group border-top mb-2">
+            <!-- solution id -->
+            <label class="col-form-label" for="solutionId">
+              {{ ad_entry_solution_id }}
+            </label>
+            <input type="number" name="solutionId" id="solutionId" size="5" class="form-control"
+                   value="{{ faqData['solution_id'] ?? nextSolutionId }}" readonly>
+          </div>
+
+          {% if editExistingFaq %}
+          <div class="form-group border-top mb-2">
+            <button class="btn btn-danger mt-2 w-100" type="button" id="faqEditorDelete" data-bs-toggle="modal"
+                    data-bs-target="#deleteFaqModal" data-faq-id="{{ faqData['id'] }}"
+                    data-faq-language="{{ faqData['lang'] }}"
+                    data-pmf-csrf-token="{{ csrfToken }}"
+                    data-pmf-msg-delete-error="{{ 'msgErrorDeletingFaq' | translate }}">
+              <i class="bi bi-trash" aria-hidden="true"></i> {{ 'msgDelete' | translate }}
+            </button>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Attachment Modal -->
+  <div class="modal modal-lg fade" id="attachmentModal" tabindex="-1" role="dialog" aria-labelledby="attachmentModalLabel"
+       aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="attachmentModalLabel">
+            {{ ad_att_addto }} {{ ad_att_addto_2 }} (max. {{ maxAttachmentSize | formatBytes }})
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form action="./api/attachment" enctype="multipart/form-data" method="post" id="attachmentForm" novalidate>
+            <fieldset>
+              <input type="hidden" name="MAX_FILE_SIZE" value="{{ maxAttachmentSize }}">
+              <input type="hidden" name="record_id" id="attachment_record_id"
+                     value="{{ faqData['id'] > 0 ? faqData['id'] : nextFaqId }}">
+              <input type="hidden" name="record_lang" id="attachment_record_lang" value="{{ faqData['lang'] }}">
+              <input type="hidden" name="save" value="true">
+              <input type="hidden" id="pmf-attachment-csrf-token" name="pmf-csrf-token" value="{{ csrfTokenUploadAttachment }}">
+
+              <div class="mb-2">
+                <label class="form-label" for="filesToUpload">
+                  {{ ad_att_att }}
+                </label>
+                <input type="file" class="form-control" name="filesToUpload[]" id="filesToUpload"
+                       data-pmf-custom-name-label="{{ 'ad_att_custom_name' | translate }}" multiple>
+                <div class="invalid-feedback">
+                  The file is too big.
+                </div>
+              </div>
+
+              <div class="pmf-attachment-upload-files invisible mb-2">
+                {{ 'msgAttachmentsFilesize' | translate }}
+                <output id="filesize"></output>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="pmf-attachment-modal-upload"
+                  data-pmf-msg-uploaded="{{ 'msgAttachmentsUploaded' | translate }}">
+            {{ ad_att_butt }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete FAQ Modal -->
+  <div class="modal fade" id="deleteFaqModal" tabindex="-1" role="dialog" aria-labelledby="deleteFaqModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="deleteFaqModalLabel">{{ 'msgDelete' | translate }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          {{ 'msgConfirmDeleteFAQ' | translate }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            {{ 'msgCancel' | translate }}
+          </button>
+          <button type="button" class="btn btn-danger" id="pmf-confirm-delete-faq">
+            {{ 'msgDelete' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if isMarkdownEditorEnabled %}
+    <!-- Markdown Image Modal -->
+    <div class="modal modal-lg fade " id="pmf-markdown-insert-image-modal" tabindex="-1" role="dialog"
+         aria-labelledby="pmf-markdown-insert-image-modalLabel" aria-hidden="true">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="pmf-markdown-insert-image-modalLabel">
+              {{ 'msgInsertImage' | translate }}
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div id="pmf-markdown-insert-image-list"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-primary" id="pmf-markdown-insert-image-button">
+              {{ 'ad_categ_paste' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+
+  <script nonce="{{ cspNonce() }}">
+    function setRecordDate(how) {
+      if ('updateDate' === how) {
+        document.getElementById('date').value = '';
+      } else if ('keepDate' === how) {
+        document.getElementById('date').value = '{{ faqData['isoDate'] }}';
+      } else if ('manualDate' === how) {
+        document.getElementById('recordDateInputContainer').classList.remove('invisible');
+        document.getElementById('date').value = '';
+      }
+    }
+
+    document.querySelectorAll('input[name="recordDateHandling"]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        setRecordDate(radio.id);
+      });
+    });
+  </script>
+{% endblock %}

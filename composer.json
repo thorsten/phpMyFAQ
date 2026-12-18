@@ -1,0 +1,165 @@
+{
+  "name": "thorsten/phpmyfaq",
+  "description": "Open source FAQ web application for PHP 8.5+ with multi-database support, full-text search, user management, and a REST API",
+  "keywords": [
+    "phpMyFAQ",
+    "FAQ",
+    "Knowledge-Base",
+    "Helpdesk",
+    "Self-Service",
+    "Question-Answer",
+    "Content-Management",
+    "Full-Text-Search",
+    "Elasticsearch",
+    "Opensearch",
+    "Multi-Language",
+    "REST-API",
+    "PHP",
+    "MCP"
+  ],
+  "homepage": "https://www.phpmyfaq.de",
+  "license": "MPL-2.0",
+  "type": "application",
+  "authors": [
+    {
+      "name": "Thorsten Rinne",
+      "email": "thorsten@phpmyfaq.de"
+    }
+  ],
+  "require": {
+    "php": ">=8.5.0",
+    "ext-curl": "*",
+    "ext-dom": "*",
+    "ext-fileinfo": "*",
+    "ext-filter": "*",
+    "ext-gd": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "ext-sodium": "*",
+    "ext-xml": "*",
+    "ext-xmlwriter": "*",
+    "ext-zip": "*",
+    "2tvenom/cborencode": "~1.0.2",
+    "aws/aws-sdk-php": "~3.411.0",
+    "elasticsearch/elasticsearch": "~8.19.0",
+    "endroid/qr-code": "~6.3.0",
+    "firebase/php-jwt": "~7.3.0",
+    "guzzlehttp/guzzle": "~7.16.0",
+    "league/commonmark": "~2.10.0",
+    "league/oauth2-server": "~9.5.0",
+    "mcp/sdk": "~0.10.0",
+    "minishlink/web-push": "~11.0.0",
+    "monolog/monolog": "~3.13.0",
+    "myclabs/deep-copy": "~1.14.0",
+    "opensearch-project/opensearch-php": "~2.7.0",
+    "phpseclib/phpseclib": "~4.0.1",
+    "robthree/twofactorauth": "~3.0.3",
+    "symfony/cache": "~8.1.0",
+    "symfony/config": "~8.2.0",
+    "symfony/console": "~8.1.0",
+    "symfony/dependency-injection": "~8.1.0",
+    "symfony/dotenv": "~8.1.0",
+    "symfony/error-handler": "~8.2.0",
+    "symfony/event-dispatcher": "~8.1.0",
+    "symfony/html-sanitizer": "~8.1.0",
+    "symfony/http-client": "~8.1.0",
+    "symfony/http-foundation": "~8.2.0",
+    "symfony/http-kernel": "~8.1.1",
+    "symfony/lock": "~8.1.0",
+    "symfony/mailer": "~8.1.0",
+    "symfony/rate-limiter": "~8.1.0",
+    "symfony/routing": "~8.1.0",
+    "symfony/uid": "~8.1.0",
+    "tecnickcom/tcpdf": "~7.0.24",
+    "tivie/htaccess-parser": "~0.4.0",
+    "twig/intl-extra": "~3.31.0",
+    "twig/twig": "~3.31.1"
+  },
+  "require-dev": {
+    "brianium/paratest": "~7.31.0",
+    "carthage-software/mago": "~1.65.1",
+    "doctrine/instantiator": "~2.2.0",
+    "mikey179/vfsstream": "~1.6.12",
+    "phpdocumentor/reflection-docblock": "~6.0.3",
+    "phpunit/phpunit": "~13.5.1",
+    "rector/rector": "~2.9.2",
+    "symfony/browser-kit": "~8.2.0",
+    "symfony/css-selector": "~8.2.0",
+    "symfony/yaml": "~8.1.2",
+    "zircote/swagger-php": "~7.15.0"
+  },
+  "suggest": {
+    "ext-bcmath": "*",
+    "ext-frankenphp": "*",
+    "ext-gmp": "*",
+    "ext-ldap": "*",
+    "ext-pdo": "*",
+    "ext-pgsql": "*",
+    "ext-sqlite3": "*",
+    "ext-sqlsrv": "*"
+  },
+  "config": {
+    "platform": {
+      "php": "8.5.0"
+    },
+    "process-timeout": 0,
+    "secure-http": true,
+    "vendor-dir": "phpmyfaq/src/libs",
+    "bin-dir": "phpmyfaq/src/libs/bin",
+    "allow-plugins": {
+      "carthage-software/mago": true,
+      "php-http/discovery": true
+    },
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "phpMyFAQ\\": "./phpmyfaq/src/phpMyFAQ"
+    }
+  },
+  "extra": {
+    "aws/aws-sdk-php": [
+      "S3",
+      "Ses"
+    ]
+  },
+  "minimum-stability": "stable",
+  "scripts": {
+    "pre-autoload-dump": "Aws\\Script\\Composer\\Composer::removeUnusedServices",
+    "analyze": "./phpmyfaq/src/libs/bin/mago analyze --baseline=mago-analyze-baseline.toml",
+    "analyze:all": "./phpmyfaq/src/libs/bin/mago analyze",
+    "analyze:baseline": "./phpmyfaq/src/libs/bin/mago analyze --baseline=mago-analyze-baseline.toml --remove-outdated-baseline-entries --backup-baseline",
+    "check": [
+      "@format:dry-run",
+      "@lint",
+      "@analyze"
+    ],
+    "format": "./phpmyfaq/src/libs/bin/mago format",
+    "format:dry-run": "./phpmyfaq/src/libs/bin/mago format --dry-run",
+    "lint": "./phpmyfaq/src/libs/bin/mago lint --baseline=mago-lint-baseline.toml",
+    "lint:fix": "./phpmyfaq/src/libs/bin/mago lint --fix",
+    "openapi:json": "./phpmyfaq/src/libs/bin/openapi -b ./phpmyfaq/src/libs/autoload.php -f json ./phpmyfaq/src/phpMyFAQ -o docs/openapi.json",
+    "openapi:yaml": "./phpmyfaq/src/libs/bin/openapi -b ./phpmyfaq/src/libs/autoload.php ./phpmyfaq/src/phpMyFAQ -o docs/openapi.yaml",
+    "refactor": "./phpmyfaq/src/libs/bin/rector",
+    "refactor:dryrun": "./phpmyfaq/src/libs/bin/rector --dry-run",
+    "test": "./phpmyfaq/src/libs/bin/paratest --no-coverage",
+    "test:sequential": "./phpmyfaq/src/libs/bin/phpunit --no-coverage",
+    "test:ci": "bin/phpunit-ci",
+    "test:coverage": "./phpmyfaq/src/libs/bin/phpunit --coverage-text",
+    "test:coverage-html": "./phpmyfaq/src/libs/bin/phpunit --coverage-html coverage",
+    "test:coverage-clover": "./phpmyfaq/src/libs/bin/phpunit --coverage-clover coverage/clover.xml",
+    "coverage:classes": "php scripts/check-class-coverage.php coverage/clover.xml 80 --report",
+    "coverage:gate": "php scripts/check-class-coverage.php coverage/clover.xml 80",
+    "docs:build": "mkdocs build --strict",
+    "version:get": "php scripts/get-version.php",
+    "version:sync": "pnpm version $(php scripts/get-version.php) --no-git-tag-version --allow-same-version",
+    "version:check": "php scripts/check-version.php"
+  },
+  "support": {
+    "docs": "https://phpmyfaq.readthedocs.io/",
+    "forum": "https://forum.phpmyfaq.de/",
+    "issues": "https://github.com/thorsten/phpMyFAQ/issues",
+    "source": "https://github.com/thorsten/phpMyFAQ"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "RoutedPlugin",
+  "version": "1.0.0",
+  "description": "Routes a plugin may add, and routes it may not.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.0",
+  "entry": "phpMyFAQ\\Plugin\\RoutedPlugin\\RoutedPluginPlugin",
+  "capabilities": ["routes", "permissions"],
+  "files": {
+    "Admin/BrokenController.php": "sha256:b6428959e6ea050f03e5fd243ca057c354003a585fcfbaca774765297a84e5d5",
+    "Admin/SettingsController.php": "sha256:bdde8fb21d013d7b40e3b7f9ec7229d1011313ddf405454af38a3ee4f333fc62",
+    "AdminApi/StatusController.php": "sha256:ceb96a07b501445a3f3fbe0deecadc259522032eb7b006f4e30e8d33bd26d1d5",
+    "Api/StatusController.php": "sha256:59b8add72bb7eda22c0f5ac057097d95f83517f40ccffb6386d63aa02219e269",
+    "Pages/HelloController.php": "sha256:ac9956e24ab12cf83fc2d9fb9fbdca54dc20b624beafa45e5773076a0e4d5efc",
+    "RoutedPluginPlugin.php": "sha256:43c9cacf5170435e89b57f4c58a67ad71f290db8df145df35690e8b5b5f50fae"
+  }
+}

@@ -1,0 +1,89 @@
+.search {
+  position: relative;
+  box-shadow: 0 0 40px rgb(51, 51, 51, 0.1);
+  background-color: transparent;
+
+  input {
+    height: 60px;
+    text-indent: 25px;
+
+    &:focus {
+      box-shadow: none;
+      border: 2px solid var(--bs-primary);
+    }
+  }
+
+  .bi-search {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+  }
+
+  button {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    height: 50px;
+  }
+
+  .pmf-search-hint {
+    position: absolute;
+    top: 16px;
+    right: 130px;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+}
+
+.pmf-search-modal-body {
+  .search {
+    box-shadow: none;
+  }
+}
+
+.autocomplete {
+  @extend .list-group;
+
+  // The library appends the dropdown to <body>, so it must sit above the
+  // Cmd+K search modal palette (Bootstrap modal layer) to avoid rendering behind it.
+  z-index: $zindex-modal + 5;
+
+  .pmf-search-empty {
+    cursor: pointer;
+  }
+
+  .pmf-searched-question strong {
+    color: var(--bs-primary);
+  }
+
+  // Section headers ("Recent searches" / "Popular searches") rendered by the
+  // autocompleter library as <div class="group">. Without explicit colors the
+  // text is invisible against the dropdown background, so theme it readably.
+  .group {
+    padding: 8px 12px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-body-bg);
+  }
+}
+
+.autocomplete > div {
+  font-size: 12px;
+  line-height: 21px;
+  padding: 0 9px 2px;
+}
+
+.autocomplete > li:hover,
+.autocomplete > li.selected {
+  @extend .list-group-item-info;
+
+  cursor: pointer;
+}

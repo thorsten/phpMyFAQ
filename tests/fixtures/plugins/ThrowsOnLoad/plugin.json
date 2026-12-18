@@ -1,0 +1,13 @@
+{
+  "name": "ThrowsOnLoad",
+  "version": "1.0.0",
+  "description": "Fixture: including the entry file fails.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3",
+  "entry": "phpMyFAQ\\Plugin\\ThrowsOnLoad\\ThrowsOnLoadPlugin",
+  "requires": [],
+  "capabilities": [],
+  "files": {
+    "ThrowsOnLoadPlugin.php": "sha256:cc9db7be1dcffcb0450912c02b16ba97929aed85482031045dc2d7a28bd7751f"
+  }
+}

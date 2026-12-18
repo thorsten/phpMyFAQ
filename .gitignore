@@ -1,0 +1,147 @@
+# Eclipse folders and files
+.cache*
+.project
+.settings*
+.buildpath
+
+# PhpStorm/IntelliJ folder
+.idea*
+.run/*
+
+# Mac OS X crap
+.DS_Store
+
+# Builds
+build/*
+site/
+
+# Docker persistent data
+volumes/*
+
+# phpMyFAQ content folders
+phpmyfaq/content/core/config/database.php
+phpmyfaq/content/core/config/database.bak.php
+phpmyfaq/content/core/config/ldap.php
+phpmyfaq/content/core/config/ldap.bak.php
+phpmyfaq/content/core/config/elasticsearch.php
+phpmyfaq/content/core/config/elasticsearch.bak.php
+phpmyfaq/content/core/config/opensearch.php
+phpmyfaq/content/core/config/opensearch.bak.php
+phpmyfaq/content/core/config/azure.php
+phpmyfaq/content/core/config/azure.bak.php
+phpmyfaq/content/core/config/phpmyfaq-config-backup.*.zip
+phpmyfaq/content/core/config/update-token.php
+phpmyfaq/content/core/config/index.html
+phpmyfaq/content/core/config/*.zip
+phpmyfaq/content/core/data/*
+!phpmyfaq/content/core/data/.gitkeep
+phpmyfaq/content/core/logs/*
+!phpmyfaq/content/core/logs/.gitkeep
+phpmyfaq/content/core/cache/
+phpmyfaq/content/core/upgrades/*
+!phpmyfaq/content/core/upgrades/.gitkeep
+phpmyfaq/content/core/exports/*
+!phpmyfaq/content/core/exports/.gitkeep
+phpmyfaq/content/core/locks/*
+!phpmyfaq/content/core/locks/.gitkeep
+phpmyfaq/content/upgrades/*
+!phpmyfaq/content/upgrades/.gitkeep
+phpmyfaq/content/user/images/*
+!phpmyfaq/content/user/images/.gitkeep
+phpmyfaq/content/user/attachments/*
+!phpmyfaq/content/user/attachments/.gitkeep
+!phpmyfaq/content/user/attachments/.htaccess
+
+# Multisite instance configurations
+phpmyfaq/multisite/*/
+
+# Legacy config folders
+phpmyfaq/config/database.php
+phpmyfaq/config/database.bak.php
+phpmyfaq/config/ldap.php
+phpmyfaq/config/ldap.bak.php
+phpmyfaq/config/elasticsearch.php
+phpmyfaq/config/elasticsearch.bak.php
+phpmyfaq/config/azure.php
+phpmyfaq/config/azure.bak.php
+phpmyfaq/config/index.html
+phpmyfaq/data/*
+phpmyfaq/logs/*
+phpmyfaq/images/*
+phpmyfaq/attachments/*
+
+# Third party PHP libraries
+phpmyfaq/src/libs
+
+# Environment files
+phpmyfaq/.env
+phpmyfaq/.env.local
+phpmyfaq/.env.*.local
+
+# Third party frontend libraries and generated JS/CSS
+phpmyfaq/admin/assets/css
+phpmyfaq/admin/assets/fonts
+phpmyfaq/admin/assets/js/editor/*
+phpmyfaq/assets/public
+phpmyfaq/assets/js/libs
+phpmyfaq/assets/svg/*.svg
+!phpmyfaq/assets/templates/admin
+!phpmyfaq/assets/templates/default
+!phpmyfaq/assets/templates/setup
+
+# Twig caches
+phpmyfaq/admin/assets/cache/
+
+# Route caches
+phpmyfaq/cache/*
+!phpmyfaq/cache/.htaccess
+
+# Node.js modules for development
+node_modules/*
+.pnpm-store
+
+# Backup folder
+backup/*
+
+# PHPUnit
+.phpunit.cache
+coverage.txt
+html-coverage/
+tests/logs
+tests/test.db
+tests/test.db-journal
+tests/.bootstrap.lock
+tests/content/core/config/database.php
+tests/content/core/config/ldap.php
+tests/content/core/config/update-token.php
+tests/content/upgrades
+# Plugin copies the functional tests install; nothing below tests/content/plugins is tracked
+tests/content/plugins/
+tests/fixtures/path-to-delete/foo.bar.baz
+
+# Vitest related stuff
+coverage/*
+
+# Netbeans project folder
+nbproject/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/tests/.phpunit-bootstrap.lock
+
+# Local development TLS certificates (generate with mkcert)
+/.docker/cert.pem
+/.docker/cert-key.pem
+
+.superpowers/
+/docs/superpowers
+
+# Python bytecode (mkdocs tooling)
+__pycache__/
+
+# Claude Code: only the shared project settings and hooks are tracked;
+# personal overrides and runtime state stay local
+.claude/*
+!.claude/settings.json
+!.claude/hooks/

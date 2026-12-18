@@ -1,0 +1,35 @@
+# Mago configuration file
+# For more information, see https://mago.carthage.software/#/getting-started/configuration
+php-version = "8.5.0"
+
+[source]
+paths = ["./phpmyfaq/src/phpMyFAQ"]
+includes = [
+  "./phpmyfaq/src/libs",
+  "./phpmyfaq/src/stubs",
+  "./phpmyfaq/src/constants.php",
+  "./phpmyfaq/content/core/config/constants.php",
+  "./phpmyfaq/content/core/config/constants_opensearch.php",
+  "./scripts/lib",
+]
+excludes = []
+
+[formatter]
+print-width = 120
+tab-width = 4
+use-tabs = false
+inline-empty-constructor-braces = false
+null-type-hint = "question"
+
+[linter]
+integrations = ["symfony", "php-unit"]
+
+[linter.rules]
+cyclomatic-complexity = { threshold = 100 }
+halstead = { difficulty-threshold = 15, volume-threshold = 5000, effort-threshold = 25000 }
+kan-defect = { threshold = 5.0 }
+no-boolean-flag-parameter = { enabled = false }
+too-many-enum-cases = { threshold = 50 }
+too-many-methods = { threshold = 24 }
+too-many-properties = { threshold = 15 }
+excessive-parameter-list = { threshold = 7 }

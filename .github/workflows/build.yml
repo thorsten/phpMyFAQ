@@ -1,0 +1,122 @@
+name: "phpMyFAQ Build"
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # PHP 8.7 is still in development: its job reports failures without failing the build.
+    continue-on-error: ${{ matrix.php-versions == '8.7' }}
+    strategy:
+      matrix:
+        operating-system: ['ubuntu-latest']
+        php-versions: ['8.5', '8.6', '8.7']
+    name: phpMyFAQ ${{ matrix.php-versions }} Test on ${{ matrix.operating-system }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup PHP, with composer and extensions
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: ${{ matrix.php-versions }}
+          extensions: mbstring, curl, fileinfo, filter, gd, json, zip, xml, sqlite3, bcmath, xdebug, pcov
+          coverage: xdebug
+
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache composer dependencies
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install PHP dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Run Mago
+        run: |
+          ./phpmyfaq/src/libs/bin/mago format --dry-run
+          ./phpmyfaq/src/libs/bin/mago lint --baseline=mago-lint-baseline.toml --reporting-format=github
+          ./phpmyfaq/src/libs/bin/mago analyze --baseline=mago-analyze-baseline.toml --reporting-format=github
+
+      - name: Check version consistency
+        run: php scripts/check-version.php
+
+      - name: Test with PHPUnit
+        id: phpunit
+        # Same invocation as the git hooks (composer test:ci), so local and CI runs cannot drift.
+        run: bin/phpunit-ci --log-junit junit.xml
+
+      # Only publish when PHPUnit actually ran. With a plain `if: always()` an
+      # earlier failure (e.g. Mago) skips PHPUnit and this step then reports a
+      # green "PHPUnit Test Results" check with zero tests, which makes a red
+      # pull request look partly green.
+      - name: Publish PHPUnit test results
+        uses: mikepenz/action-junit-report@v6.7.1
+        if: ${{ !cancelled() && steps.phpunit.outcome != 'skipped' }}
+        with:
+          report_paths: junit.xml
+          check_name: PHPUnit Test Results (PHP ${{ matrix.php-versions }})
+          detailed_summary: true
+
+      # Regression floor for line coverage. Raise MINIMUM_LINE_COVERAGE as coverage improves;
+      # the step prints the current percentage so the floor can be ratcheted toward it.
+      - name: Enforce code coverage threshold
+        env:
+          MINIMUM_LINE_COVERAGE: '50'
+        run: php scripts/check-coverage.php coverage/clover.xml "$MINIMUM_LINE_COVERAGE"
+
+      - name: Setup Node.js with pnpm
+        uses: actions/setup-node@v7.2.0
+        with:
+          package-manager-cache: false
+          node-version: 26
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.21.0
+          run_install: false
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install Node.js dependencies
+        run: pnpm install
+
+      - name: Run oxfmt format check
+        run: pnpm run oxfmt
+
+      - name: Run oxlint check
+        run: pnpm run oxlint
+
+      - name: Run Stylelint check
+        run: pnpm run stylelint
+
+      - name: Run TypeScript type check
+        run: pnpm run tsc
+
+      - name: Run Vitest tests
+        run: pnpm test

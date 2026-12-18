@@ -1,0 +1,50 @@
+[
+  {
+    "lang": "en",
+    "title": "phpMyFAQ 4.2 released",
+    "slug": "phpmyfaq-4-2-released",
+    "content": "<p>We are pleased to announce the release of phpMyFAQ 4.2. This version ships with an improved Symfony-based routing layer, OAuth2 support, and tighter integration with Elasticsearch and OpenSearch. See the changelog for the full list of changes.</p>",
+    "published": "2026-03-02 09:00:00",
+    "allowComments": false
+  },
+  {
+    "lang": "de",
+    "title": "phpMyFAQ 4.2 veröffentlicht",
+    "slug": "phpmyfaq-4-2-veroeffentlicht",
+    "content": "<p>Wir freuen uns, die Veröffentlichung von phpMyFAQ 4.2 bekanntzugeben. Diese Version bringt eine verbesserte Symfony-basierte Routing-Schicht, OAuth2-Unterstützung und eine engere Integration mit Elasticsearch und OpenSearch. Die vollständige Liste der Änderungen finden Sie im Changelog.</p>",
+    "published": "2026-03-02 09:00:00",
+    "allowComments": false
+  },
+  {
+    "lang": "en",
+    "title": "Security advisory: update recommended",
+    "slug": "security-advisory-update-recommended",
+    "content": "<p>A security audit uncovered a low-severity information-disclosure issue in the admin backend. The issue is fixed in 4.2.1. We recommend updating all production installations. No known exploits have been observed in the wild.</p>",
+    "published": "2026-03-09 09:00:00",
+    "allowComments": false
+  },
+  {
+    "lang": "de",
+    "title": "Sicherheitshinweis: Update empfohlen",
+    "slug": "sicherheitshinweis-update-empfohlen",
+    "content": "<p>Ein Sicherheits-Audit hat ein Informations-Offenlegungs-Problem geringer Schwere im Admin-Backend aufgedeckt. Das Problem ist in 4.2.1 behoben. Wir empfehlen, alle Produktivinstallationen zu aktualisieren. Ausnutzungen in freier Wildbahn sind nicht bekannt.</p>",
+    "published": "2026-03-09 09:00:00",
+    "allowComments": false
+  },
+  {
+    "lang": "en",
+    "title": "New feature: Web Push notifications",
+    "slug": "new-feature-web-push-notifications",
+    "content": "<p>Editors can now notify subscribed visitors about new or updated FAQs through standards-based Web Push. Subscriptions are managed in the visitor's browser; no third-party service is required.</p>",
+    "published": "2026-03-16 09:00:00",
+    "allowComments": false
+  },
+  {
+    "lang": "de",
+    "title": "Neues Feature: Web-Push-Benachrichtigungen",
+    "slug": "neues-feature-web-push-benachrichtigungen",
+    "content": "<p>Redakteure können abonnierte Besucher jetzt per standardbasiertem Web-Push über neue oder aktualisierte FAQs informieren. Abonnements werden im Browser des Besuchers verwaltet; ein Drittanbieterdienst ist nicht nötig.</p>",
+    "published": "2026-03-16 09:00:00",
+    "allowComments": false
+  }
+]

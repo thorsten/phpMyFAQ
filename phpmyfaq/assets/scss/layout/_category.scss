@@ -1,0 +1,276 @@
+//
+// Category pages
+//
+
+// Category tree (all-categories overview) — compact, divided rows.
+.pmf-category-overview {
+  list-style: none;
+  margin-left: 0;
+  padding-left: 0;
+
+  li {
+    padding: 0.6rem 0.25rem;
+    border-bottom: 1px solid var(--pmf-border);
+  }
+
+  > li:last-child {
+    border-bottom: 0;
+  }
+
+  a {
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  small {
+    display: inline-block;
+    margin-top: 0.1rem;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--pmf-text-muted);
+  }
+
+  // Nested sub-categories — indent with a guide line.
+  ul {
+    list-style: none;
+    margin-top: 0.25rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--pmf-border);
+  }
+}
+
+// Sidebar info cards (category info + sub-categories panels)
+.pmf-sidebar-card {
+  background: var(--pmf-surface);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius-lg);
+  box-shadow: var(--pmf-shadow-sm);
+}
+
+.pmf-sidebar-card-title {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--pmf-border);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-style: normal;
+  color: var(--pmf-text);
+
+  // A small accent tick before the title.
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 1em;
+    margin-right: 0.5rem;
+    vertical-align: -0.15em;
+    background: var(--pmf-accent);
+    border-radius: 2px;
+  }
+}
+
+// Category image styling to prevent overflow
+.pmf-sidebar-card .img-fluid.float-end {
+  max-width: 140px !important;
+  max-height: 140px !important;
+  width: auto;
+  height: auto;
+  object-fit: cover;
+}
+
+// FAQ list within a single category — a compact card with divided rows.
+.pmf-category-faq-list {
+  background: var(--pmf-surface);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius);
+  overflow: hidden;
+
+  .list-group-item {
+    padding: 0.5rem 0.9rem;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--pmf-border);
+    border-radius: 0;
+    transition: background-color var(--pmf-transition);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background: var(--pmf-surface-hover);
+    }
+
+    .fw-bold a {
+      color: var(--pmf-text);
+      text-decoration: none;
+
+      &:hover {
+        color: var(--pmf-accent);
+      }
+    }
+
+    .small {
+      color: var(--pmf-text-muted);
+    }
+  }
+
+  // Sticky entries — same row layout as normal entries, only marked with an
+  // accent leading edge and a subtle tint (the markup adds rounded/mb-3 that
+  // would otherwise detach them from the divided list).
+  .list-group-item-primary {
+    margin-bottom: 0 !important;
+    border-radius: 0 !important;
+    background: var(--pmf-accent-subtle);
+    box-shadow: inset 3px 0 0 var(--pmf-accent);
+  }
+}
+
+// Collapsible category overview tree (show-categories.html).
+.pmf-category-tree-toolbar {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.pmf-category-tree,
+.pmf-category-tree__children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pmf-category-tree__children {
+  margin-left: 1.25rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--pmf-border);
+}
+
+.pmf-category-tree__item {
+  border-bottom: 1px solid var(--pmf-border);
+}
+
+.pmf-category-tree--root > .pmf-category-tree__item:last-child {
+  border-bottom: 0;
+}
+
+.pmf-category-tree__row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.25rem;
+  border-radius: 8px;
+
+  &:hover {
+    background: rgb(125, 125, 125, 0.08);
+  }
+}
+
+.pmf-category-tree__toggle,
+.pmf-category-tree__toggle-spacer {
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.pmf-category-tree__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--pmf-text-muted);
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(125, 125, 125, 0.16);
+  }
+
+  .bi {
+    transition: transform 0.18s ease;
+  }
+
+  &[aria-expanded='true'] .bi {
+    transform: rotate(90deg);
+  }
+}
+
+.pmf-category-tree__avatar {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.pmf-category-tree__avatar--letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pmf-accent-gradient) !important; // overrides the per-letter inline colour
+  color: var(--pmf-text-on-accent);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.pmf-category-tree__content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pmf-category-tree__name {
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.pmf-category-tree__desc {
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--pmf-text-muted);
+}
+
+.pmf-category-tree__count {
+  flex: 0 0 auto;
+}
+
+// FAQ rows inside a category -----------------------------------------------
+.pmf-category-faq-list {
+  gap: 0.25rem;
+}
+
+.pmf-faq-row {
+  padding: 0.9rem 1rem;
+  border: 0 !important;
+  border-radius: var(--pmf-radius);
+  transition: background-color var(--pmf-transition);
+
+  &:hover {
+    background-color: var(--pmf-surface-hover);
+  }
+
+  .fw-bold a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.pmf-faq-row-sticky {
+  background-color: var(--pmf-accent-subtle);
+  border-inline-start: 4px solid var(--pmf-accent) !important;
+  margin-bottom: 0.5rem;
+}

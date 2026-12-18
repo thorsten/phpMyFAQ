@@ -1,0 +1,148 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * phpMyFAQ Console Application
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2025-2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2025-06-25
+ */
+
+require __DIR__ . '/../phpmyfaq/src/Bootstrap.php';
+require __DIR__ . '/../phpmyfaq/src/libs/autoload.php';
+
+use phpMyFAQ\Backup\BackupService;
+use phpMyFAQ\Bootstrap\ConfigDirectoryResolver;
+use phpMyFAQ\Command\BackupCreateCommand;
+use phpMyFAQ\Command\BackupListCommand;
+use phpMyFAQ\Command\BackupPruneCommand;
+use phpMyFAQ\Command\BackupRestoreCommand;
+use phpMyFAQ\Command\CreateHashesCommand;
+use phpMyFAQ\Command\InstallCommand;
+use phpMyFAQ\Command\McpServerCommand;
+use phpMyFAQ\Command\PluginCreateCommand;
+use phpMyFAQ\Command\PluginHashCommand;
+use phpMyFAQ\Command\PluginListCommand;
+use phpMyFAQ\Command\PluginTransitionCommand;
+use phpMyFAQ\Command\SeedTestDataCommand;
+use phpMyFAQ\Command\UpdateCommand;
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Plugin\ConsoleWarningLogger;
+use phpMyFAQ\Plugin\PluginCatalogue;
+use phpMyFAQ\Plugin\PluginCommands;
+use phpMyFAQ\Plugin\PluginConsoleLoading;
+use phpMyFAQ\Plugin\PluginLifecycleActions;
+use phpMyFAQ\Plugin\PluginTransition;
+use phpMyFAQ\Plugin\RegistrationRefusal;
+use phpMyFAQ\Strings;
+use phpMyFAQ\Translation;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Console\Application;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+
+try {
+    Translation::create()
+        ->setTranslationsDir(PMF_LANGUAGE_DIR)
+        ->setDefaultLanguage('en')
+        ->setCurrentLanguage('en')
+        ->setMultiByteLanguage();
+} catch (Exception $exception) {
+    echo $exception->getMessage();
+}
+
+// Initialize the multibyte string handler. In the web flow this is done by the
+// LanguageListener; console commands have no such listener, so any command that
+// touches Strings (e.g., Tags, Faq) would otherwise fail on a null handler.
+Strings::init();
+
+//
+// Service Containers
+//
+$container = new ContainerBuilder();
+$loader = new PhpFileLoader($container, new FileLocator(__DIR__));
+try {
+    $loader->load('../phpmyfaq/src/services.php');
+} catch (Exception $e) {
+    echo $e->getMessage();
+}
+
+// Detect whether phpMyFAQ is installed. Some commands depend on services that
+// require a database connection (e.g., the MCP server resolves the Configuration
+// singleton), so they can only be registered once an instance exists. The
+// installer command itself must remain available before installation.
+// Use the resolver so both the current and legacy config directories are honored.
+$isInstalled = ConfigDirectoryResolver::resolveDatabaseFile() !== null;
+
+$application = new Application();
+$application->addCommand(new CreateHashesCommand($container->get('phpmyfaq.system'), $container->get('filesystem')));
+$application->addCommand(new InstallCommand($container->get('phpmyfaq.system')));
+// Needs no database and loads no plugin: plugin authors run it before phpMyFAQ is installed
+$application->addCommand(new PluginHashCommand());
+$application->addCommand(new PluginCreateCommand($container->get('filesystem')));
+
+if ($isInstalled) {
+    $application->addCommand(new UpdateCommand());
+    $application->addCommand(new McpServerCommand($container->get('phpmyfaq.service.mcp-server')));
+    $application->addCommand(new SeedTestDataCommand());
+
+    // Resolved when a backup command runs: a backup storage that cannot be built must not stop
+    // every other command from starting.
+    $backupService = static fn(): BackupService => $container->get('phpmyfaq.backup.service');
+    $application->addCommand(new BackupCreateCommand($backupService));
+    $application->addCommand(new BackupListCommand($backupService));
+    $application->addCommand(new BackupRestoreCommand($backupService));
+    $application->addCommand(new BackupPruneCommand($backupService));
+
+    // Resolved when a plugin command runs, like the backup service above. Building the
+    // application loads no plugin: the console is the way back when a plugin breaks the web.
+    $pluginLifecycleActions = static fn(): PluginLifecycleActions => $container->get(
+        'phpmyfaq.plugin.lifecycle-manager',
+    );
+    $pluginConfiguration = static fn(): Configuration => $container->get('phpmyfaq.configuration');
+    $application->addCommand(new PluginListCommand(
+        static fn(): PluginCatalogue => $container->get('phpmyfaq.plugin.catalogue'),
+    ));
+    foreach (PluginTransition::cases() as $pluginTransition) {
+        $application->addCommand(new PluginTransitionCommand(
+            $pluginTransition,
+            $pluginLifecycleActions,
+            $pluginConfiguration,
+        ));
+    }
+
+    // Commands of active plugins. Loading the plugins runs their code, and phpmyfaq:plugin:* is the
+    // way back when a plugin breaks, so a core command and the plugin commands never load them.
+    // They are added last and never replace a command that already exists. A plugin that cannot
+    // be loaded must not stop the core commands from working.
+    if (PluginConsoleLoading::isNeeded($application, $_SERVER['argv'] ?? [])) {
+        try {
+            $configuration = $container->get('phpmyfaq.configuration');
+            PluginCommands::addTo(
+                $application,
+                $configuration->getPluginManager()->registrations(),
+                new ConsoleWarningLogger($configuration->getLogger(), STDERR),
+            );
+        } catch (Throwable $throwable) {
+            fwrite(
+                STDERR,
+                sprintf(
+                    'Warning: the commands of the plugins are not available: %s (%s:%d)' . PHP_EOL,
+                    RegistrationRefusal::printable($throwable->getMessage()),
+                    RegistrationRefusal::printable($throwable->getFile()),
+                    $throwable->getLine(),
+                ),
+            );
+        }
+    }
+}
+
+$application->run();

@@ -1,0 +1,40 @@
+{# The type of the page and the fields of a news page: shown by the script for the type news #}
+<div class="mb-3">
+  <label for="pageType" class="form-label">{{ ad_page_type }}</label>
+  <select class="form-select" id="pageType" name="pageType">
+    <option value="page"{% if pageType | default('page') == 'page' %} selected{% endif %}>{{ ad_page_type_page }}</option>
+    <option value="news"{% if pageType | default('page') == 'news' %} selected{% endif %}>{{ ad_page_type_news }}</option>
+  </select>
+</div>
+<fieldset id="pmf-news-fields" class="d-none" disabled>
+  <legend class="h6">{{ ad_page_type_news }}</legend>
+  <div class="mb-3">
+    <label for="published" class="form-label">{{ ad_page_published }}</label>
+    <input type="datetime-local" class="form-control" id="published" name="published" value="{{ published | default('') }}">
+  </div>
+  <div class="mb-3">
+    <label for="expires" class="form-label">{{ ad_page_expires }}</label>
+    <input type="datetime-local" class="form-control" id="expires" name="expires" value="{{ expires | default('') }}" aria-describedby="expires-help">
+    <div id="expires-help" class="form-text">{{ ad_page_expires_help }}</div>
+  </div>
+  <div class="mb-3">
+    <label for="link" class="form-label">{{ ad_page_link }}</label>
+    <input type="url" class="form-control" id="link" name="link" value="{{ link | default('') }}">
+  </div>
+  <div class="mb-3">
+    <label for="linkTitle" class="form-label">{{ ad_page_link_title }}</label>
+    <input type="text" class="form-control" id="linkTitle" name="linkTitle" maxlength="255" value="{{ linkTitle | default('') }}">
+  </div>
+  <div class="mb-3">
+    <label for="linkTarget" class="form-label">{{ ad_page_link_target }}</label>
+    <select class="form-select" id="linkTarget" name="linkTarget">
+      {% for target in ['self', 'blank', 'parent'] %}
+        <option value="{{ target }}"{% if linkTarget | default('self') == target %} selected{% endif %}>{{ linkTargetLabels[target] }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-check mb-3">
+    <input type="checkbox" class="form-check-input" id="allowComments" name="allowComments"{% if allowComments | default(false) %} checked{% endif %}>
+    <label class="form-check-label" for="allowComments">{{ ad_page_allow_comments }}</label>
+  </div>
+</fieldset>

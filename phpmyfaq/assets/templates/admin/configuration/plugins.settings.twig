@@ -1,0 +1,44 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+<div class="pmf-admin-page-header">
+  <h1 class="h2">
+    <i aria-hidden="true" class="bi bi-gear"></i>
+    {{ 'msgPluginSettingsOf' | translate | format(pluginName) }}
+  </h1>
+  <div class="btn-toolbar mb-2 mb-md-0">
+    <a class="btn btn-outline-secondary" href="./plugins">
+      <i aria-hidden="true" class="bi bi-arrow-left"></i> {{ 'msgPluginBackToList' | translate }}
+    </a>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    {% if settings is empty %}
+    <p>{{ 'msgPluginNoSettings' | translate }}</p>
+    {% else %}
+    <form id="pmf-plugin-settings-form" data-pmf-plugin="{{ pluginName }}" data-pmf-csrf-token="{{ csrfToken }}" novalidate>
+      {% for setting in settings %}
+      {% set fieldId = 'pmf-plugin-setting-' ~ setting.key %}
+      {% if setting.type == 'toggle' %}
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" id="{{ fieldId }}" name="{{ setting.key }}"
+               {% if setting.value == 'true' %}checked{% endif %}>
+        <label class="form-check-label" for="{{ fieldId }}">{{ setting.labelKey | translate }}</label>
+      </div>
+      {% else %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ fieldId }}">{{ setting.labelKey | translate }}</label>
+        <input class="form-control" type="{{ setting.type == 'number' ? 'number' : 'text' }}" id="{{ fieldId }}"
+               name="{{ setting.key }}" value="{{ setting.value }}">
+      </div>
+      {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">{{ 'msgPluginSettingsSave' | translate }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

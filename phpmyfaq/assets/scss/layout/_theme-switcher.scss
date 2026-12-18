@@ -1,0 +1,548 @@
+//
+// Theme switcher + theme-specific extras
+//
+// The bulk of light/dark theming now lives in the token layer (_tokens.scss)
+// consumed by _global.scss, so this file only carries the switcher control,
+// the dark-mode card-cover overlay and the high-contrast accessibility mode.
+//
+
+// Theme switcher button group ------------------------------------------------
+.pmf-theme-switcher {
+  border: 1px solid rgb(255, 255, 255, 0.18) !important;
+  border-radius: 999px;
+  padding: 2px;
+  background-color: rgb(255, 255, 255, 0.06);
+
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.3rem 0.6rem;
+    color: rgb(255, 255, 255, 0.75);
+    background: transparent;
+    line-height: 1;
+    transition:
+      color var(--pmf-transition),
+      background-color var(--pmf-transition);
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+      background-color: rgb(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 0.2rem rgb(255, 255, 255, 0.25);
+    }
+
+    &.active {
+      // Bootstrap's .navbar-nav .nav-link.active paints via this variable and
+      // outranks a plain colour here, so set the variable too.
+      --bs-navbar-active-color: var(--bs-pmf-nav);
+      --bs-nav-link-color: var(--bs-pmf-nav);
+
+      color: var(--bs-pmf-nav);
+      background-color: #fff;
+    }
+
+    i {
+      font-size: 1rem;
+    }
+
+    &:disabled {
+      color: rgb(255, 255, 255, 0.35);
+      background: transparent;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Font size switcher ---------------------------------------------------------
+// The visitor picks a base size in fixed steps; every rem-based size follows.
+// Resetting to 100% needs no rule: the attribute is simply absent or '100'.
+[data-pmf-font-size='80'] {
+  font-size: 80%;
+}
+
+[data-pmf-font-size='90'] {
+  font-size: 90%;
+}
+
+[data-pmf-font-size='110'] {
+  font-size: 110%;
+}
+
+[data-pmf-font-size='120'] {
+  font-size: 120%;
+}
+
+// Dark mode ------------------------------------------------------------------
+[data-bs-theme='dark'] {
+  // Startpage cover cards may carry a background image — add a subtle dark
+  // overlay so the overlaid text stays readable.
+  .card.card-cover {
+    position: relative;
+    background-color: var(--pmf-surface) !important;
+    color: var(--pmf-text) !important;
+
+    &.text-bg-light {
+      background-color: var(--pmf-surface) !important;
+      color: var(--pmf-text) !important;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgb(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .d-flex {
+      position: relative;
+      z-index: 1;
+    }
+  }
+}
+
+// High contrast mode ---------------------------------------------------------
+[data-bs-theme='high-contrast'] {
+  // Flatten the refined-SaaS extras: no gradients, blur or shadows in high contrast.
+  .btn-primary,
+  .pmf-hero,
+  .pmf-category-tile-avatar,
+  .page-item.active .page-link {
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .navbar.text-bg-pmf-nav,
+  .pmf-search-band {
+    backdrop-filter: none !important;
+    background-color: var(--bs-pmf-nav) !important;
+  }
+
+  .card,
+  .pmf-surface,
+  .pmf-sidebar-card,
+  .pmf-search-shell,
+  .form-control {
+    border-width: 2px !important;
+  }
+
+  // Global background with maximum contrast
+  html,
+  body {
+    background: var(--bs-dark) !important;
+    color: var(--bs-light) !important;
+  }
+
+  // Custom scrollbar for high contrast mode
+  scrollbar-color: var(--bs-primary) var(--bs-dark);
+  scrollbar-width: auto;
+
+  &::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+
+  *::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  &::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-track {
+    background: var(--bs-dark) !important;
+    box-shadow: inset 0 0 0 1px var(--bs-primary);
+  }
+
+  &::-webkit-scrollbar-thumb,
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--bs-primary) !important;
+    border-radius: 0;
+    border: 2px solid var(--bs-dark);
+
+    &:hover {
+      background-color: var(--bs-light) !important;
+    }
+  }
+
+  // Theme Switcher Button for high contrast mode
+  .pmf-theme-switcher {
+    button {
+      color: var(--bs-light) !important;
+      border: none;
+      background: transparent;
+      transition: all 0.3s ease;
+      opacity: 1;
+
+      &:hover {
+        color: var(--bs-dark) !important;
+        background: var(--bs-light) !important;
+        opacity: 1;
+      }
+
+      &.active {
+        color: var(--bs-dark) !important;
+        opacity: 1;
+        background: var(--bs-primary) !important;
+      }
+
+      &:disabled {
+        color: var(--bs-light) !important;
+        background: transparent !important;
+        opacity: 0.5;
+      }
+
+      i {
+        font-size: 1.3rem;
+        transition: transform 0.3s ease;
+      }
+    }
+  }
+
+  // Navigation adjustments for high contrast mode
+  .text-bg-pmf-nav {
+    background-color: var(--bs-dark) !important;
+    border: 2px solid var(--bs-light) !important;
+  }
+
+  // Search form high contrast mode (header shell and the search modal)
+  .search,
+  .pmf-search-shell {
+    .form-control {
+      background-color: var(--bs-dark);
+      border: 2px solid var(--bs-light);
+      color: var(--bs-light);
+      font-weight: 800;
+
+      &:focus {
+        background-color: var(--bs-dark);
+        border: 2px solid var(--bs-primary);
+        color: var(--bs-light);
+        box-shadow: 0 0 0 0.25rem rgb(255, 255, 0, 0.5);
+      }
+
+      &::placeholder {
+        color: var(--bs-light);
+      }
+    }
+
+    .bi-search {
+      color: var(--bs-light);
+    }
+  }
+
+  .pmf-search-shell {
+    background-color: var(--bs-dark);
+    border: 2px solid var(--bs-light);
+
+    .form-control {
+      border: 0;
+    }
+  }
+
+  // Cards and content areas
+  .card {
+    background-color: #000;
+    border: 2px solid #fff;
+    color: #fff;
+  }
+
+  // Startpage: card cover in high contrast mode
+  .card.card-cover {
+    background-color: #000 !important;
+    color: #fff !important;
+    border: 2px solid #fff !important;
+
+    &::before {
+      display: none;
+    }
+
+    &.text-bg-light {
+      background-color: #000 !important;
+      color: #fff !important;
+    }
+  }
+
+  // Footer high contrast mode
+  footer {
+    background-color: var(--bs-dark) !important;
+    color: var(--bs-primary) !important;
+    border: 4px solid var(--bs-primary) !important;
+    border-radius: 0 0 10px 10px !important;
+    margin-top: -4px;
+  }
+
+  .text-bg-pmf-footer {
+    background-color: #000 !important;
+    border-top: 2px solid #fff !important;
+  }
+
+  // Links in high contrast mode - yellow for maximum visibility
+  a {
+    color: var(--bs-primary);
+    text-decoration: underline;
+
+    &:hover {
+      color: var(--bs-dark);
+      text-decoration: none;
+      background-color: var(--bs-primary);
+      border-radius: 4px;
+    }
+  }
+
+  // Accent-filled links: the generic link colour above would be yellow on yellow.
+  .pmf-nav-cta,
+  .pmf-help-button {
+    background: var(--bs-primary);
+    color: #000;
+    text-decoration: none;
+  }
+
+  // Apply larger sizing only to main content links
+  .pmf-content a,
+  main a {
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+
+  // Logo link exception - yellow border on hover & scale up for better visibility
+  #phpmyfaq-logo {
+    transform: scale(1.3);
+    border: 5px solid transparent;
+    border-radius: 8px;
+    padding: 2px;
+    display: inline-block;
+
+    &:hover {
+      background-color: transparent !important;
+      text-decoration: none;
+      border-color: var(--bs-primary) !important;
+    }
+  }
+
+  // Logo image - invert colors for high-contrast mode
+  #phpmyfaq-logo img {
+    filter: brightness(0) invert(1) saturate(2);
+    width: 100%;
+  }
+
+  // Heading style exceptions: the hero title is plain white on black.
+  h1.pmf-start-page,
+  .pmf-start-page.h1 {
+    background: none;
+    color: var(--pmf-text);
+    border: 0;
+  }
+
+  // Form elements
+  .form-control,
+  .form-select {
+    background-color: var(--bs-primary);
+    border: 2px solid var(--bs-primary);
+    color: var(--bs-dark);
+    font-size: 1.3rem;
+
+    &:focus {
+      background-color: var(--bs-dark);
+      border: 2px solid var(--bs-primary);
+      color: var(--bs-light);
+    }
+  }
+
+  // required-asterisk
+  .pmf-required-asterisk {
+    color: var(--bs-primary);
+    font-weight: bold;
+  }
+
+  // Dropdowns
+  .dropdown-menu {
+    background-color: var(--bs-dark);
+    border: 2px solid var(--bs-light);
+    font-size: 1.3rem;
+
+    .dropdown-item {
+      color: var(--bs-light);
+
+      &:hover,
+      &:focus {
+        background-color: var(--bs-primary);
+        color: #000;
+      }
+    }
+
+    .dropdown-divider {
+      border-color: var(--bs-light);
+    }
+  }
+
+  // Buttons
+  .btn {
+    border: 2px solid var(--bs-light);
+  }
+
+  .btn-outline-primary {
+    color: var(--bs-primary);
+    border: 2px solid var(--bs-primary);
+
+    &:hover {
+      background-color: var(--bs-primary);
+      color: #000;
+    }
+  }
+
+  .btn-primary {
+    background-color: var(--bs-primary);
+    color: #000;
+    border: 2px solid var(--bs-primary);
+
+    &:hover {
+      background-color: var(--bs-primary);
+      border-color: var(--bs-primary);
+    }
+  }
+
+  .text-body {
+    color: var(--bs-light) !important;
+  }
+
+  .js-unstick-button.sticky-toggle-btn {
+    background-color: var(--bs-dark) !important;
+    color: var(--bs-primary) !important;
+
+    &:hover {
+      color: var(--bs-primary) !important;
+      outline: 2px solid var(--bs-light);
+    }
+  }
+
+  // Improve readability of badges
+  .badge {
+    border: 4px solid var(--bs-dark);
+    font-weight: 800;
+
+    &.bg-info {
+      background-color: var(--bs-primary) !important;
+      color: #000;
+    }
+
+    &.bg-success {
+      background-color: #0f0 !important;
+      color: #000;
+    }
+
+    &.bg-warning {
+      background-color: #ff0 !important;
+      color: #000;
+    }
+
+    &.bg-danger {
+      background-color: #f00 !important;
+      color: #fff;
+    }
+  }
+
+  // Light subtle backgrounds
+  .bg-light-subtle {
+    background-color: #000 !important;
+    color: #fff !important;
+    border: 1px solid #fff !important;
+  }
+
+  // Alerts and notifications with strong borders
+  .alert {
+    background-color: #000;
+    color: #fff;
+    border: 2px solid #fff;
+
+    &.alert-info {
+      border-color: #0ff;
+      color: #0ff;
+    }
+
+    &.alert-warning {
+      border-color: #ff0;
+      color: #ff0;
+    }
+
+    &.alert-danger {
+      border-color: #f00;
+      color: #f00;
+    }
+
+    &.alert-success {
+      border-color: #0f0;
+      color: #0f0;
+    }
+  }
+
+  // Breadcrumbs
+  .pmf-breadcrumbs {
+    background-color: #000;
+    color: #fff;
+    border: 1px solid #fff;
+  }
+
+  // Tables with strong contrast
+  .table {
+    border: 2px solid var(--bs-primary) !important;
+    background-color: var(--bs-dark);
+    color: var(--bs-light);
+
+    th,
+    td {
+      border: 2px solid var(--bs-primary) !important;
+      background-color: var(--bs-dark);
+      color: var(--bs-light);
+    }
+
+    &.table-striped > tbody > tr:nth-of-type(odd) > td {
+      background-color: #1a1a1a;
+    }
+
+    &.table-hover > tbody > tr:hover > td {
+      background-color: #333;
+    }
+  }
+
+  // Borders
+  .border {
+    border: 2px solid #fff !important;
+  }
+
+  // Text muted still needs to be visible
+  .text-muted {
+    color: #e0e0e0 !important;
+  }
+
+  // Navigation text
+  .navbar,
+  .nav-link {
+    color: #fff !important;
+
+    &:hover {
+      background-color: var(--bs-primary);
+      color: #000 !important;
+      border-radius: 5px;
+    }
+  }
+}
+
+// Smooth transitions for theme switching
+body,
+.card,
+.btn,
+.form-control,
+.alert,
+a,
+.navbar,
+.dropdown-menu {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}

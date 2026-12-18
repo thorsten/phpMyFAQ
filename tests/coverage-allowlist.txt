@@ -1,0 +1,61 @@
+# Per-class method-coverage allowlist (ratchet).
+#
+# Classes listed here are permitted to sit below the 80% per-class method
+# coverage floor enforced by scripts/check-class-coverage.php.
+#
+# This file may only ever SHRINK. Never add a class to it: a new class
+# below the floor must get tests instead. An entry that starts passing is
+# reported as stale and fails the build, so the list stays honest.
+# Delete this file once it is empty.
+#
+# PROVISIONAL: seeded from a local run in an environment where the ldap and
+# redis extensions are absent and 11 Configuration tests fail for unrelated
+# reasons. Regenerate from a clean CI run before enabling the gate:
+#   php scripts/check-class-coverage.php coverage/clover.xml 80 --report
+
+phpMyFAQ\Auth\OAuth2\Repository\ClientRepository
+phpMyFAQ\Auth\OAuth2\Repository\ScopeRepository
+phpMyFAQ\Bootstrap\ConfigDirectoryResolver
+phpMyFAQ\Cache\CacheFactory
+phpMyFAQ\Command\CreateHashesCommand
+phpMyFAQ\Command\InstallCommand
+phpMyFAQ\Command\UpdateCommand
+phpMyFAQ\Configuration\Storage\HybridConfigurationStore
+phpMyFAQ\Configuration\Storage\RedisConfigurationStore
+phpMyFAQ\Container\ContainerCacheManager
+phpMyFAQ\Controller\Administration\Api\ConfigurationController
+phpMyFAQ\Controller\Administration\Api\FaqController
+phpMyFAQ\Controller\Administration\Api\GroupController
+phpMyFAQ\Controller\Administration\Api\LdapController
+phpMyFAQ\Controller\Administration\Api\TagController
+phpMyFAQ\Controller\Administration\Api\UserController
+phpMyFAQ\Controller\Administration\CategoryController
+phpMyFAQ\Controller\Api\BackupController
+phpMyFAQ\Controller\Frontend\Api\WebAuthnController
+phpMyFAQ\Controller\Frontend\SearchController
+phpMyFAQ\Controller\Frontend\SetupController
+phpMyFAQ\Controller\Frontend\UserController
+phpMyFAQ\Database\Mysqli
+phpMyFAQ\Database\PdoMysql
+phpMyFAQ\Database\PdoPgsql
+phpMyFAQ\Database\PdoSqlsrv
+phpMyFAQ\Database\Pgsql
+phpMyFAQ\Database\Sqlsrv
+phpMyFAQ\Helper\RegistrationHelper
+phpMyFAQ\Instance\Search\Elasticsearch
+phpMyFAQ\Kernel
+phpMyFAQ\Ldap
+phpMyFAQ\Queue\Transport\DatabaseTransport
+phpMyFAQ\Routing\RouteCollectionBuilder
+phpMyFAQ\Session\RedisSessionHandler
+phpMyFAQ\Setup\HtaccessUpdater
+phpMyFAQ\Setup\InstallationInputValidator
+phpMyFAQ\Setup\InstallationRunner
+phpMyFAQ\Setup\Installer
+phpMyFAQ\Setup\Update
+phpMyFAQ\Setup\UpdateRunner
+phpMyFAQ\Setup\Upgrade
+phpMyFAQ\Strings\AbstractString
+phpMyFAQ\Twig\Extensions\AssetVersionTwigExtension
+phpMyFAQ\User
+phpMyFAQ\User\CurrentUserSessionLookupTrait

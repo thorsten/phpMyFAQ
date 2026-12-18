@@ -1,0 +1,91 @@
+name: "Dependabot Auto-Merge"
+
+# Merges Dependabot minor and patch updates only after every check on the pull
+# request has finished successfully. Enabling auto-merge straight from the
+# pull_request event merges immediately when the base branch requires no status
+# checks, red build or not, so this workflow instead runs after each CI workflow
+# completes and inspects the full set of check runs for the PR's head commit.
+on:
+  workflow_run:
+    workflows:
+      - "phpMyFAQ Build"
+      - "phpMyFAQ E2E Tests"
+      - "CodeQL"
+      - "Semgrep"
+      - "Lint GitHub Actions workflows"
+    types: [completed]
+    # Only Dependabot branches: without this filter every CI run on main or on
+    # a regular pull request spawns a skipped, empty run of this workflow.
+    branches:
+      - "dependabot/**"
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  auto-merge:
+    name: Merge Dependabot minor and patch updates
+    runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'thorsten/phpMyFAQ'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && github.event.workflow_run.pull_requests[0].number
+
+    steps:
+      - name: Merge when all checks are green and the update is minor or patch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          SELF_CHECK_NAME: Merge Dependabot minor and patch updates
+        run: |
+          set -euo pipefail
+
+          # Late workflow_run events for a pull request that was merged or
+          # closed in the meantime must not fail the job.
+          pr_state="$(gh pr view "$PR_NUMBER" --json state --jq '.state')"
+          if [ "$pr_state" != "OPEN" ]; then
+            echo "Not merging PR #$PR_NUMBER: pull request is $pr_state."
+            exit 0
+          fi
+
+          # Dependabot records the semver update type in its commit message
+          # ("update-type: version-update:semver-patch"). Grouped updates yield
+          # several lines and therefore never match a single type below.
+          update_type="$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq '.commit.message' \
+            | sed -n 's/^ *update-type: *//p' | sort -u)"
+
+          case "$update_type" in
+            version-update:semver-minor|version-update:semver-patch) ;;
+            *)
+              echo "Not merging PR #$PR_NUMBER: update type is '${update_type:-unknown}', only minor and patch updates are merged automatically."
+              exit 0
+              ;;
+          esac
+
+          # Every check run on the head commit (except this job) must have
+          # completed successfully. If some are still running, a later
+          # workflow_run event for this commit will re-evaluate.
+          # `gh api --jq` takes only the filter and no jq options such as --arg,
+          # so the name of this job is passed to a separate jq process.
+          # shellcheck disable=SC2016 # $self is a jq variable, not a shell one
+          not_green="$(gh api --paginate "repos/$GH_REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
+            | jq -r --arg self "$SELF_CHECK_NAME" '
+              .check_runs[]
+              | select(.name != $self)
+              | select(.status != "completed" or (.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))
+              | "\(.name): \(.status)/\(.conclusion // "pending")"')"
+
+          if [ -n "$not_green" ]; then
+            echo "Not merging PR #$PR_NUMBER yet, these checks are not green:"
+            echo "$not_green"
+            exit 0
+          fi
+
+          echo "All checks on $HEAD_SHA are green, merging PR #$PR_NUMBER."
+          gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_NUMBER"

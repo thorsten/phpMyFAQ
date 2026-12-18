@@ -1,0 +1,190 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+<div class="pmf-admin-page-header">
+  <h1 class="h2">
+    <i aria-hidden="true" class="bi bi-wrench"></i>
+    {{ 'msgPlugins' | translate }}
+  </h1>
+  <div class="btn-toolbar mb-2 mb-md-0">
+    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pmf-modal-plugin-help">
+      <i aria-hidden="true" class="bi bi-question-circle"></i> {{ 'msgPluginHelp' | translate }}
+    </button>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-12">
+
+    <p>
+      {{ 'msgPluginListing' | translate }}
+    </p>
+
+    {% if registryUnreadable %}
+    <div class="alert alert-danger" role="alert">
+      {{ 'msgPluginRegistryUnreadable' | translate }}
+    </div>
+    {% endif %}
+
+    {% for plugin in deactivatedPlugins %}
+    <div class="alert alert-warning" role="alert">
+      <i aria-hidden="true" class="bi bi-exclamation-triangle-fill"></i>
+      {{ 'msgPluginDeactivatedNotice' | translate | format(plugin.name, plugin.reason) }}
+    </div>
+    {% endfor %}
+
+    <div class="table-responsive">
+      <table class="table table-striped align-middle" id="pmf-plugin-list"
+             data-pmf-reload-hint="{{ 'msgPluginReloadHint' | translate }}">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'msgPluginName' | translate }}</th>
+            <th scope="col">{{ 'msgPluginVersion' | translate }}</th>
+            <th scope="col">{{ 'msgPluginAuthor' | translate }}</th>
+            <th scope="col">{{ 'msgPluginStatus' | translate }}</th>
+            <th scope="col">{{ 'msgPluginCapabilities' | translate }}</th>
+            <th scope="col" class="text-end">{{ 'msgPluginActions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set badges = {
+            'available': 'text-bg-secondary',
+            'installed': 'text-bg-info',
+            'active': 'text-bg-success',
+            'deactivated': 'text-bg-warning',
+            'needs-migration': 'text-bg-warning',
+            'invalid': 'text-bg-danger',
+            'missing-files': 'text-bg-danger'
+          } %}
+          {% for row in plugins %}
+          {% set plugin = row.entry %}
+          <tr>
+            <th scope="row">
+              {{ plugin.name }}
+              {% if plugin.manifest and plugin.manifest.description is not empty %}
+              <div class="small fw-normal text-body-secondary">{{ plugin.manifest.description }}</div>
+              {% endif %}
+            </th>
+            <td>
+              {{ plugin.version }}
+              {% if plugin.installed and plugin.manifest and plugin.installed.version != plugin.manifest.version %}
+              <div class="small text-body-secondary">
+                {{ 'msgPluginInstalledVersion' | translate | format(plugin.installed.version) }}
+              </div>
+              {% endif %}
+            </td>
+            <td>{{ plugin.manifest ? plugin.manifest.author : '' }}</td>
+            <td>
+              <span class="badge {{ badges[plugin.status.value] }}">
+                {{ ('msgPluginStatus' ~ plugin.status.name) | translate }}
+              </span>
+              {% if plugin.status.value == 'needs-migration' %}
+              <div class="small text-body-secondary">{{ 'msgPluginNeedsMigrationInfo' | translate }}</div>
+              {% elseif plugin.status.value == 'missing-files' %}
+              <div class="small text-body-secondary">{{ 'msgPluginMissingFilesInfo' | translate }}</div>
+              {% endif %}
+              {% if row.problem is not empty %}
+              <div class="small text-danger">{{ row.problem }}</div>
+              {% endif %}
+              {% if row.skipped is not empty %}
+              <div class="small text-danger">{{ 'msgPluginSkipped' | translate | format(row.skipped) }}</div>
+              {% endif %}
+              {% for kind in ['tampered', 'unavailable'] %}
+              {% set violations = attribute(row, kind) %}
+              {% if violations.shown is not empty %}
+              <div class="small {{ kind == 'tampered' ? 'text-danger' : 'text-warning-emphasis' }}">
+                {{ (kind == 'tampered' ? 'msgPluginIntegrityTampered' : 'msgPluginIntegrityUnavailable') | translate }}
+                <ul class="mb-0">
+                  {% for violation in violations.shown %}
+                  <li>{{ violation }}</li>
+                  {% endfor %}
+                  {% if violations.more > 0 %}
+                  <li>{{ 'msgPluginIntegrityMore' | translate | format(violations.more) }}</li>
+                  {% endif %}
+                </ul>
+              </div>
+              {% endif %}
+              {% endfor %}
+            </td>
+            <td>
+              {% if plugin.manifest %}
+              {% for capability in plugin.manifest.capabilities %}
+              <span class="badge text-bg-light border">{{ capability.value }}</span>
+              {% endfor %}
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              {% if row.hasSettingsPage %}
+              <a class="btn btn-sm btn-outline-secondary" href="./plugin-settings/{{ plugin.name | url_encode }}"
+                 aria-label="{{ 'msgPluginTransitionLabel' | translate | format('msgPluginSettings' | translate, plugin.name) }}">
+                <i aria-hidden="true" class="bi bi-gear"></i> {{ 'msgPluginSettings' | translate }}
+              </a>
+              {% endif %}
+              {% for transition in row.transitions %}
+              {% set label = ('msgPluginTransition' ~ transition.name) | translate %}
+              <button type="button"
+                      class="btn btn-sm {{ transition.value == 'uninstall' ? 'btn-outline-danger' : 'btn-outline-primary' }} pmf-plugin-transition"
+                      data-pmf-plugin="{{ plugin.name }}" data-pmf-transition="{{ transition.value }}"
+                      data-pmf-csrf-token="{{ csrfToken }}"
+                      {% if transition.value == 'uninstall' %}
+                      data-pmf-confirm="{{ 'msgPluginUninstallConfirm' | translate | format(plugin.name) }}"
+                      {% endif %}
+                      aria-label="{{ 'msgPluginTransitionLabel' | translate | format(label, plugin.name) }}">
+                {{ label }}
+              </button>
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mt-3">
+      <a target="_blank" rel="noopener" href="https://phpmyfaq.readthedocs.io/en/main/plugins/">
+        {{ 'msgDocumentation' | translate }}
+      </a>
+    </p>
+
+  </div>
+</div>
+
+<div class="modal fade" id="pmf-modal-plugin-help" tabindex="-1" aria-labelledby="pmf-modal-plugin-help-title"
+     aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="pmf-modal-plugin-help-title">{{ 'msgPluginHelpTitle' | translate }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                aria-label="{{ 'msgPluginHelpClose' | translate }}"></button>
+      </div>
+      <div class="modal-body">
+        <ol>
+          <li class="mb-2">{{ 'msgPluginHelpCopy' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpInstall' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpActivate' | translate }}</li>
+          <li class="mb-2">{{ 'msgPluginHelpSettings' | translate }}</li>
+        </ol>
+
+        <h3 class="h6">{{ 'msgPluginHelpOutputTitle' | translate }}</h3>
+        <p>{{ 'msgPluginHelpOutput' | translate }}</p>
+        <p>{{ 'msgPluginHelpOwnPoint' | translate }}</p>
+        <pre class="bg-body-tertiary border rounded p-2"><code>{% verbatim %}{{ phpMyFAQPlugin('hello.world', 'World') | raw }}{% endverbatim %}</code></pre>
+
+        <h3 class="h6">{{ 'msgPluginHelpRemoveTitle' | translate }}</h3>
+        <p class="mb-0">{{ 'msgPluginHelpRemove' | translate }}</p>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-outline-secondary" target="_blank" rel="noopener"
+           href="https://phpmyfaq.readthedocs.io/en/main/plugins/">
+          {{ 'msgDocumentation' | translate }}
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+          {{ 'msgPluginHelpClose' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

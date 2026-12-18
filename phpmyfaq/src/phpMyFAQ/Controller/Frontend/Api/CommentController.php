@@ -1,0 +1,247 @@
+<?php
+
+/**
+ * The Comment Controller
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2024-2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2024-03-03
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Controller\Frontend\Api;
+
+use phpMyFAQ\Comments;
+use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Core\Exception;
+use phpMyFAQ\CustomPage;
+use phpMyFAQ\Entity\Comment;
+use phpMyFAQ\Entity\CommentType;
+use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Faq;
+use phpMyFAQ\Filter;
+use phpMyFAQ\Language;
+use phpMyFAQ\Notification;
+use phpMyFAQ\Security\Attribute\PublicAccess;
+use phpMyFAQ\Service\Gravatar;
+use phpMyFAQ\Session\Token;
+use phpMyFAQ\StopWords;
+use phpMyFAQ\Translation;
+use phpMyFAQ\User;
+use phpMyFAQ\User\CurrentUser;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class CommentController extends AbstractController
+{
+    /* @mago-expect lint:excessive-parameter-list - the controller dependencies are injected explicitly */
+    public function __construct(
+        private readonly Faq $faq,
+        private readonly Comments $comments,
+        private readonly StopWords $stopWords,
+        private readonly Language $language,
+        private readonly User $user,
+        private readonly Notification $notification,
+        private readonly Gravatar $gravatar,
+        private readonly CustomPage $customPage,
+    ) {
+        parent::__construct();
+    }
+
+    /**
+     * @throws Exception
+     * @throws \JsonException
+     * @throws \Exception|TransportExceptionInterface
+     */
+    #[Route(path: 'comment/create', name: 'api.private.comment', methods: ['POST'])]
+    #[PublicAccess]
+    public function create(Request $request): JsonResponse
+    {
+        $defaultLanguage = (string) $this->configuration->get(item: 'main.language');
+        $languageCode = $this->configuration->get(item: 'main.languageDetection')
+            ? $this->language->setLanguageWithDetection($defaultLanguage)
+            : $this->language->setLanguageFromConfiguration($defaultLanguage);
+
+        if (!$this->isCommentAllowed($this->currentUser)) {
+            return $this->json(['error' => Translation::get(key: 'ad_msg_noauth')], Response::HTTP_FORBIDDEN);
+        }
+
+        $data = $this->decodeJsonObject($request, JSON_THROW_ON_ERROR);
+        if ($data === null) {
+            throw new Exception('The request body must be a JSON object');
+        }
+
+        if (($data->{'pmf-csrf-token'} ?? null) === null) {
+            throw new Exception('Missing CSRF token');
+        }
+
+        if (!Token::getInstance($this->session)->verifyToken(
+            page: 'add-comment',
+            requestToken: (string) $data->{'pmf-csrf-token'},
+        )) {
+            throw new Exception('Invalid CSRF token');
+        }
+
+        if (($data->user ?? null) === null) {
+            throw new Exception('Missing user');
+        }
+
+        if (($data->mail ?? null) === null) {
+            throw new Exception('Missing email');
+        }
+
+        if (($data->comment_text ?? null) === null) {
+            throw new Exception('Missing or empty comment text');
+        }
+
+        $type = Filter::filterVar($data->type ?? '', FILTER_SANITIZE_SPECIAL_CHARS, '');
+
+        $faqId = Filter::filterVar($data->id ?? null, FILTER_VALIDATE_INT, default: 0);
+        $username = Filter::filterVar($data->user, FILTER_SANITIZE_SPECIAL_CHARS, '');
+        $email = Filter::filterEmail($data->mail);
+
+        if (!$email) {
+            throw new Exception('Invalid email address');
+        }
+
+        $email = Filter::filterVar($email, FILTER_SANITIZE_SPECIAL_CHARS, '');
+
+        if (!$this->captchaCodeIsValid($request)) {
+            return $this->json(['error' => Translation::get(key: 'msgCaptcha')], Response::HTTP_BAD_REQUEST);
+        }
+
+        // Check if user is logged in and editor is enabled
+        $enableCommentEditor = (bool) $this->configuration->get('main.enableCommentEditor');
+        $isLoggedIn = $this->currentUser->isLoggedIn();
+
+        // Sanitize comment text based on user status and configuration
+        $commentText = Filter::filterVar($data->comment_text, FILTER_SANITIZE_SPECIAL_CHARS, '');
+        if ($enableCommentEditor && $isLoggedIn) {
+            // Allow HTML for logged-in users when editor is enabled, using Symfony HtmlSanitizer
+            $commentText = Filter::removeAttributes((string) $data->comment_text);
+        }
+
+        $commentId = match ($type) {
+            'faq' => (int) $faqId,
+            'page' => (int) $faqId,
+            default => 0,
+        };
+
+        if ($commentId === 0) {
+            return $this->json(['error' => Translation::get(key: 'errSaveComment')], Response::HTTP_BAD_REQUEST);
+        }
+
+        // Never accept a comment for a FAQ the requester may not see (ACL, unpublished, expired).
+        if ($type === 'faq') {
+            [$currentUserId, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+            $this->faq->setUser($currentUserId);
+            $this->faq->setGroups($currentGroups);
+
+            if (!$this->faq->isFaqAccessibleForUser($commentId, $languageCode)) {
+                return $this->json(['error' => Translation::get(key: 'msgAccessDenied')], Response::HTTP_NOT_FOUND);
+            }
+        }
+
+        // Never accept a comment for a page the public cannot see.
+        if ($type === CommentType::PAGE) {
+            $page = $this->customPage->getById($commentId, $languageCode);
+            if ($page === null || !$page->isVisibleAt(new \DateTime())) {
+                return $this->json(['error' => Translation::get(key: 'msgAccessDenied')], Response::HTTP_NOT_FOUND);
+            }
+        }
+
+        if (
+            $username !== ''
+            && $email !== ''
+            && $commentText !== ''
+            && $this->stopWords->checkBannedWord($commentText)
+            && $this->comments->isCommentAllowed($commentId, $languageCode, $type)
+            && ($type === CommentType::PAGE || $this->faq->isActive($commentId, $languageCode))
+        ) {
+            $commentEntity = new Comment();
+            $commentEntity
+                ->setRecordId((int) $commentId)
+                ->setType($type)
+                ->setUsername($username)
+                ->setEmail($email)
+                ->setComment($enableCommentEditor && $isLoggedIn ? $commentText : nl2br(strip_tags($commentText))) // Already sanitized with HTML support // Plain text with line breaks
+                ->setDate((string) $request->server->get(key: 'REQUEST_TIME'));
+
+            // Guests must not comment under the display name and e-mail address of a registered user.
+            // The comment is discarded, but the response is identical to a successful save so that the
+            // endpoint cannot be used as an oracle for account existence or name-to-email linkage.
+            if (!$isLoggedIn && $this->isRegisteredUserIdentity($username, $email)) {
+                $this->configuration
+                    ->getLogger()
+                    ->info(message: 'Guest comment discarded: display name and e-mail belong to a registered user.');
+                return $this->buildSuccessResponse($commentEntity);
+            }
+
+            if ($this->comments->create($commentEntity)) {
+                if ('faq' === $type) {
+                    $this->faq->getFaq($commentId);
+                    $this->notification->sendFaqCommentNotification($this->faq, $commentEntity);
+                }
+
+                return $this->buildSuccessResponse($commentEntity);
+            }
+
+            return $this->json(['error' => Translation::get(key: 'errSaveComment')], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->json([
+            'error' => 'Please add your name, your e-mail address and a comment!',
+        ], Response::HTTP_BAD_REQUEST);
+    }
+
+    /**
+     * Returns true if both the display name and the e-mail address belong to a registered user.
+     *
+     * @throws \Exception
+     */
+    private function isRegisteredUserIdentity(string $username, string $email): bool
+    {
+        return $this->user->checkDisplayName($username) && $this->user->checkMailAddress($email);
+    }
+
+    /**
+     * Builds the success response for a submitted comment. The payload must not depend on whether
+     * the comment was actually stored.
+     */
+    private function buildSuccessResponse(Comment $commentEntity): JsonResponse
+    {
+        $gravatarUrl = $this->gravatar->getImageUrl($commentEntity->getEmail(), ['size' => '50', 'default' => 'mm']);
+
+        return $this->json([
+            'success' => Translation::get(key: 'msgCommentThanks'),
+            'commentData' => [
+                'username' => $commentEntity->getUsername(),
+                'comment' => $commentEntity->getComment(),
+                'date' => $commentEntity->getDate(),
+                'gravatarUrl' => $gravatarUrl,
+            ],
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function isCommentAllowed(CurrentUser $currentUser): bool
+    {
+        return !(
+            !$this->configuration->get(item: 'records.allowCommentsForGuests')
+            && !$currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::COMMENT_ADD->value)
+        );
+    }
+}

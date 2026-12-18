@@ -1,0 +1,495 @@
+//
+// Global frontend styles
+//
+// Token-driven (see _tokens.scss): one set of component rules covers light,
+// dark and high-contrast because the token values swap per theme. Only the
+// genuinely theme-specific extras live in layout/_theme-switcher.scss.
+//
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--pmf-bg);
+  color: var(--pmf-text);
+}
+
+//
+// Links
+//
+a {
+  color: var(--pmf-accent);
+
+  &:hover {
+    color: var(--pmf-accent);
+  }
+}
+
+//
+// Top navigation
+//
+.text-bg-pmf-nav {
+  color: var(--bs-light);
+  background-color: var(--bs-pmf-nav);
+}
+
+//
+// Footer
+//
+.pmf-footer {
+  background-color: var(--pmf-surface);
+  border-top: 1px solid var(--pmf-border);
+  color: var(--pmf-text);
+
+  .pmf-footer-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pmf-text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .nav-link {
+    color: var(--pmf-text);
+    padding-inline: 0;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--pmf-accent);
+      text-decoration: underline;
+    }
+  }
+
+  .pmf-footer-bottom {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--pmf-border);
+    font-size: var(--pmf-font-size-sm);
+    color: var(--pmf-text-muted);
+
+    // Underlined: the accent alone has < 3:1 contrast against the muted
+    // surrounding text, so colour cannot be the only link indicator.
+    a {
+      color: var(--pmf-accent);
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+    }
+  }
+}
+
+[data-bs-theme='dark'] .pmf-footer {
+  background-color: var(--pmf-surface-raised);
+}
+
+// Legacy footer class, kept for custom templates that still use it.
+.text-bg-pmf-footer {
+  color: var(--bs-light);
+  background-color: var(--bs-pmf-footer);
+
+  .nav-link {
+    color: var(--bs-light);
+
+    &:hover {
+      color: var(--bs-light);
+      text-decoration: underline;
+    }
+  }
+}
+
+//
+// Surfaces — cards and panels
+//
+.card {
+  background-color: var(--pmf-surface);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius-lg);
+  box-shadow: var(--pmf-shadow-sm);
+  color: var(--pmf-text);
+
+  .card-header,
+  .card-footer {
+    background-color: transparent;
+    border-color: var(--pmf-border);
+    color: var(--pmf-text);
+  }
+}
+
+.bg-light-subtle {
+  background-color: var(--pmf-surface-sunken) !important;
+  color: var(--pmf-text) !important;
+}
+
+// List groups — drive Bootstrap's variables from tokens so they stay
+// theme-correct (Bootstrap's dark theme would otherwise pin them near-black).
+.list-group {
+  --bs-list-group-bg: var(--pmf-surface);
+  --bs-list-group-color: var(--pmf-text);
+  --bs-list-group-border-color: var(--pmf-border);
+  --bs-list-group-action-color: var(--pmf-text);
+  --bs-list-group-action-hover-bg: var(--pmf-surface-hover);
+  --bs-list-group-action-hover-color: var(--pmf-text);
+  --bs-list-group-action-active-bg: var(--pmf-surface-sunken);
+  --bs-list-group-action-active-color: var(--pmf-text);
+}
+
+//
+// Buttons
+//
+.btn {
+  border-radius: var(--pmf-radius);
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  transition:
+    background-color var(--pmf-transition),
+    border-color var(--pmf-transition),
+    box-shadow var(--pmf-transition),
+    transform var(--pmf-transition);
+
+  &:active {
+    transform: translateY(1px);
+  }
+}
+
+.btn-sm {
+  padding: 0.3rem 0.7rem;
+}
+
+.btn-lg {
+  min-height: 3rem;
+  padding: 0.65rem 1.4rem;
+}
+
+.btn-primary {
+  background-color: var(--pmf-accent);
+  background-image: var(--pmf-accent-gradient);
+  border-color: transparent;
+  color: var(--pmf-text-on-accent);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--pmf-accent);
+    background-image: var(--pmf-accent-gradient);
+    border-color: transparent;
+    color: var(--pmf-text-on-accent);
+    box-shadow: var(--pmf-shadow-accent);
+  }
+
+  &:active {
+    background-color: var(--pmf-accent);
+    background-image: var(--pmf-accent-gradient);
+    border-color: transparent;
+    color: var(--pmf-text-on-accent);
+    filter: brightness(0.96);
+  }
+}
+
+.btn-outline-primary {
+  color: var(--pmf-accent);
+  border-color: var(--pmf-accent);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--pmf-accent-subtle);
+    border-color: var(--pmf-accent);
+    color: var(--pmf-accent);
+  }
+
+  &:active {
+    background-color: var(--pmf-accent);
+    border-color: var(--pmf-accent);
+    color: var(--pmf-text-on-accent);
+  }
+}
+
+.btn-secondary {
+  background-color: var(--bs-secondary);
+  border-color: var(--bs-secondary);
+}
+
+.btn-success {
+  background-color: var(--bs-success);
+  border-color: var(--bs-success);
+}
+
+.btn-danger {
+  background-color: var(--bs-danger);
+  border-color: var(--bs-danger);
+}
+
+.btn-warning {
+  background-color: var(--bs-warning);
+  border-color: var(--bs-warning);
+}
+
+.btn-info {
+  background-color: var(--bs-info);
+  border-color: var(--bs-info);
+}
+
+.btn:focus-visible {
+  box-shadow: 0 0 0 0.2rem var(--pmf-focus-ring);
+}
+
+//
+// Forms
+//
+.form-control,
+.form-select {
+  background-color: var(--pmf-surface);
+  border-color: var(--pmf-border-strong);
+  border-radius: var(--pmf-radius);
+  color: var(--pmf-text);
+
+  &:focus {
+    background-color: var(--pmf-surface);
+    border-color: var(--pmf-accent);
+    color: var(--pmf-text);
+    box-shadow: 0 0 0 4px var(--pmf-focus-ring);
+  }
+
+  &::placeholder {
+    color: var(--pmf-text-muted);
+  }
+}
+
+.form-control-lg,
+.form-select-lg {
+  min-height: 3rem;
+  font-size: var(--pmf-font-size-lg);
+}
+
+//
+// Badges — pills by default; neutral counts use the subtle accent fill.
+//
+.badge {
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.pmf-badge-count {
+  background-color: var(--pmf-accent-subtle);
+  color: var(--pmf-accent);
+}
+
+//
+// Generic surface panel
+//
+.pmf-surface {
+  background-color: var(--pmf-surface);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius-lg);
+  box-shadow: var(--pmf-shadow-sm);
+}
+
+//
+// Motion
+//
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .card,
+  .pmf-search-result,
+  .pmf-category-tile,
+  .pmf-nav-link,
+  .pmf-help-button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.form-check-input {
+  background-color: var(--pmf-surface);
+  border-color: var(--pmf-border-strong);
+
+  &:checked {
+    background-color: var(--pmf-accent);
+    border-color: var(--pmf-accent);
+  }
+
+  &:focus {
+    border-color: var(--pmf-accent);
+    box-shadow: 0 0 0 0.2rem var(--pmf-focus-ring);
+  }
+}
+
+// required-asterisk
+.pmf-required-asterisk {
+  color: var(--bs-danger);
+}
+
+//
+// Dropdowns
+//
+.dropdown-menu {
+  background-color: var(--pmf-surface-raised);
+  border: 1px solid var(--pmf-border);
+  border-radius: var(--pmf-radius);
+  box-shadow: var(--pmf-shadow-md);
+
+  .dropdown-item {
+    color: var(--pmf-text);
+
+    &:hover,
+    &:focus {
+      background-color: var(--pmf-surface-hover);
+      color: var(--pmf-text);
+    }
+  }
+
+  .dropdown-divider {
+    border-color: var(--pmf-border);
+  }
+}
+
+//
+// Alerts
+//
+.alert {
+  border-radius: var(--pmf-radius);
+}
+
+//
+// Tables
+//
+.table {
+  --bs-table-bg: var(--pmf-surface);
+  --bs-table-color: var(--pmf-text);
+  --bs-table-border-color: var(--pmf-border);
+  --bs-table-striped-bg: var(--pmf-surface-sunken);
+  --bs-table-striped-color: var(--pmf-text);
+  --bs-table-hover-bg: var(--pmf-surface-hover);
+  --bs-table-hover-color: var(--pmf-text);
+
+  color: var(--pmf-text);
+  border-color: var(--pmf-border);
+}
+
+//
+// Page header pattern (category, FAQ, search)
+//
+.pmf-page-header {
+  padding-bottom: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--pmf-border);
+
+  .breadcrumb-wrapper {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.pmf-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.pmf-empty-state {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--pmf-text-muted);
+
+  i {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 2.5rem;
+    color: var(--pmf-border-strong);
+  }
+}
+
+.pmf-page-lead {
+  margin: 0.5rem 0 0;
+  max-width: 60ch;
+  color: var(--pmf-text-muted);
+}
+
+.pmf-text-accent {
+  color: var(--pmf-accent) !important;
+}
+
+//
+// Form pages (add FAQ, ask question, contact, register)
+//
+.pmf-form-card {
+  padding: 1.5rem 1.75rem;
+  max-width: 56rem;
+
+  .row.mb-2,
+  .row.g-4 {
+    margin-bottom: 1rem !important;
+  }
+
+  .col-form-label {
+    font-weight: 600;
+    font-size: var(--pmf-font-size-sm);
+  }
+
+  .form-text {
+    color: var(--pmf-text-muted);
+  }
+
+  .pmf-form-actions {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--pmf-border);
+  }
+}
+
+//
+// Pagination
+//
+.pagination {
+  gap: 0.25rem;
+
+  .page-link {
+    min-width: 2.25rem;
+    height: 2.25rem;
+    display: inline-grid;
+    place-items: center;
+    padding: 0 0.6rem;
+    border: 1px solid var(--pmf-border);
+    border-radius: 999px;
+    color: var(--pmf-text);
+    background: var(--pmf-surface);
+
+    &:hover {
+      background: var(--pmf-surface-hover);
+      color: var(--pmf-accent);
+    }
+  }
+
+  .page-item.active .page-link {
+    background-color: var(--pmf-accent);
+    background-image: var(--pmf-accent-gradient);
+    border-color: transparent;
+    color: var(--pmf-text-on-accent);
+  }
+}
+
+//
+// Breadcrumbs
+//
+.pmf-breadcrumbs {
+  background-color: var(--pmf-surface-sunken);
+  color: var(--pmf-text-muted);
+  border-radius: var(--pmf-radius);
+}
+
+//
+// Misc
+//
+.text-muted {
+  color: var(--pmf-text-muted) !important;
+}
+
+.border {
+  border-color: var(--pmf-border) !important;
+}
+
+hr {
+  border-color: var(--pmf-border);
+}

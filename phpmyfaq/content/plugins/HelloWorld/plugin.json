@@ -1,0 +1,13 @@
+{
+  "name": "HelloWorld",
+  "version": "2.0.0",
+  "description": "A simple Hello World plugin",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\HelloWorld\\HelloWorldPlugin",
+  "requires": {},
+  "capabilities": ["subscribers"],
+  "files": {
+    "HelloWorldPlugin.php": "sha256:6a3b35d7f83717536368c77f362ee8323e97f5e4c2b5204d6c5630b1b8fea93f"
+  }
+}

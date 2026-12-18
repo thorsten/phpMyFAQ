@@ -1,0 +1,15 @@
+{
+  "name": "ReadingTime",
+  "version": "2.0.0",
+  "description": "Shows the estimated reading time of an FAQ.",
+  "author": "phpMyFAQ Team",
+  "phpmyfaq": ">=4.3 <5.0",
+  "entry": "phpMyFAQ\\Plugin\\ReadingTime\\ReadingTimePlugin",
+  "requires": {},
+  "capabilities": ["subscribers", "settings", "translations"],
+  "files": {
+    "ReadingTimePlugin.php": "sha256:a6baef4d57847c4321155e41eceb61df1d3a2ca063e1817e666efb41fe20c7c7",
+    "ReadingTimeSubscriber.php": "sha256:5c37e8d44bf1a4b85f9086b67f2b22be68cdb6601754ae316a6e9c30c92b5935",
+    "translations/language_en.php": "sha256:36249aa421484b2fb0f49b1a993d5ef1d148423e1834319000109f31614d9eb7"
+  }
+}

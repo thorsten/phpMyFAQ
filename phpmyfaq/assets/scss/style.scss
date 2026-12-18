@@ -1,0 +1,59 @@
+/**
+ * phpMyFAQ 4.0 default layout
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2010-2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2010-01-17
+ */
+
+@import '../../../node_modules/bootstrap/scss/functions';
+@import '../../../node_modules/bootstrap/scss/variables';
+
+// Import Bootstrap
+@import '../../../node_modules/bootstrap/scss/bootstrap';
+
+// Semantic design tokens — must come before the global and layout styles so
+// component rules can consume the token values.
+@import 'tokens';
+
+// Inter Variable, self-hosted. Vite copies the woff2 files into assets/public/fonts
+// through the font asset rule in vite.config.ts.
+@import '@fontsource-variable/inter/index.css';
+
+// Import global styles
+@import 'global';
+@import 'layout/typography';
+
+// Bootstrap Icons — point the font dir at the real files so Vite can resolve
+// them at build time; the emitted assets land in fonts/ next to the CSS.
+$bootstrap-icons-font-dir: '../../../node_modules/bootstrap-icons/font/fonts';
+
+@import '../../../node_modules/bootstrap-icons/font/bootstrap-icons';
+
+// Cookie Consent
+@import 'vanilla-cookieconsent/dist/cookieconsent.css';
+@import 'layout/cookie-custom';
+
+// Highlight.js
+@import '../../../node_modules/highlight.js/styles/github-dark.css';
+
+// Layouts
+@import 'layout/autocomplete';
+@import 'layout/category';
+@import 'layout/faq';
+@import 'layout/navigation';
+@import 'layout/search';
+@import 'layout/setup';
+@import 'layout/startpage';
+@import 'layout/ucp';
+@import 'layout/theme-switcher';
+
+$enable-gradients: true;
+$enable-shadows: true;

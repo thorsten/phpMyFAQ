@@ -1,0 +1,43 @@
+{% extends '@admin/index.twig' %}
+
+{% block content %}
+  <div class="pmf-admin-page-header">
+    <h1 class="h2">
+      <i aria-hidden="true" class="bi bi-file-earmark-richtext"></i>
+      {{ (faqTemplate ? 'msgFaqTemplateEdit' : 'msgFaqTemplateAdd') | translate }}
+    </h1>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-12">
+      <form id="pmf-faq-template-form" action="#" method="post" accept-charset="utf-8" novalidate
+            data-pmf-enable-editor="{{ isEditorEnabled ? 'true' : 'false' }}">
+        <input type="hidden" id="pmf-faq-template-id" value="{{ faqTemplate ? faqTemplate.id : '' }}">
+        <input type="hidden" id="pmf-faq-template-csrf-token" value="{{ csrfTokenSave }}">
+        <input type="hidden" id="pmf-editor-csrf-token" value="{{ csrfTokenEditor }}">
+
+        <div class="mb-3">
+          <label for="pmf-faq-template-name" class="form-label">{{ 'msgFaqTemplateName' | translate }}</label>
+          <input type="text" class="form-control" id="pmf-faq-template-name" maxlength="255" required
+                 value="{{ faqTemplate ? faqTemplate.name : '' }}">
+        </div>
+
+        <div class="mb-3">
+          <label for="content" class="form-label">{{ 'msgFaqTemplateContent' | translate }}</label>
+          <textarea class="form-control" id="content" rows="15" required
+                    aria-describedby="pmf-faq-template-content-help">{{ faqTemplate ? faqTemplate.content : '' }}</textarea>
+          <div class="form-text" id="pmf-faq-template-content-help">
+            {{ 'msgFaqTemplateContentHelp' | translate }}
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="pmf-faq-template-submit">
+          <i aria-hidden="true" class="bi bi-check-lg"></i> {{ 'ad_gen_save' | translate }}
+        </button>
+        <a href="./faq-templates" class="btn btn-secondary">
+          <i aria-hidden="true" class="bi bi-x-lg"></i> {{ 'msgCancel' | translate }}
+        </a>
+      </form>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,342 @@
+{% extends 'index.twig' %}
+{% import 'core/comment.macros.twig' as commentMacros %}
+{% import 'core/faq.macros.twig' as faqMacros %}
+
+{% block richSnippets %}
+  <script type="application/ld+json" nonce="{{ cspNonce() }}">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "{{ question }}",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "{{ answer | striptags }}"
+        }
+      }
+    ]
+  }
+  </script>
+{% endblock %}
+
+{% block content %}
+  <button type="button" id="pmf-sidebar-toggle" class="d-none d-md-flex" aria-label="{{ 'msgToggleSidebar' | translate }}" title="{{ 'msgToggleSidebar' | translate }}">
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  </button>
+
+  <div class="row g-3 g-md-5 pmf-faq-container">
+    <div class="col-md-8" id="pmf-content-column">
+
+      <header class="pmf-page-header">
+        <div class="breadcrumb-wrapper">{{ breadcrumb | raw }}</div>
+        <h1 class="h2 pmf-display-2 mb-0">{{ question | raw }}</h1>
+      </header>
+
+      {{ phpMyFAQPlugin('template.faq.before_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}<article class="pmf-faq-body pb-4 mb-4 border-bottom">{{ answer|raw }}</article>{{ phpMyFAQPlugin('template.faq.after_answer', { faqId: id, language: lang, question: question, answer: answer }) | raw }}
+
+      {% if attachmentList is not empty %}
+        <p>{{ 'msgAttachedFiles' | translate }}:</p>
+        <ul class="pb-4 mb-4 border-bottom">
+          {% for attachment in attachmentList %}
+            <li>
+              <i class="bi bi-{{ attachment.icon }}" aria-hidden="true"></i>
+              <a href="{{ attachment.url }}">{{ attachment.filename|e }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <p class="d-print-none">{{ writeCommentMsg|raw }}</p>
+      <div class="d-print-none" id="comments">
+        {{ commentMacros.renderComments(comments.comments, comments.gravatarImages, comments.safeEmails, comments.formattedDates, msgShowMore) }}
+      </div>
+    </div>
+
+    <div class="col-md-4" id="pmf-sidebar">
+      <div class="position-sticky" style="top: 2rem">
+        <div class="p-4 mb-3 pmf-sidebar-card">
+          <h4 class="pmf-sidebar-card-title">{{ 'msgAboutFAQ' | translate }}</h4>
+          <ul class="list-group list-group-flush bg-transparent">
+            <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+              <div>
+                <i aria-hidden="true" class="bi bi-clock"></i>
+                <span class="data" id="pmf-reading-time-minutes">~ 0 min</span>
+              </div>
+              <a class="badge text-bg-secondary rounded-pill text-decoration-none" href="{{ solutionIdLink }}">
+                ID #{{ solutionId }}
+              </a>
+            </li>
+            <li class="list-group-item bg-transparent">
+              <i aria-hidden="true" class="bi bi-person"></i>
+              <span class="data" rel="author">{{ faqAuthor }}</span>
+            </li>
+            <li class="list-group-item bg-transparent">
+              <i aria-hidden="true" class="bi bi-calendar-date"></i>
+              <span class="data">{{ 'msgCreateDate' | translate }} {{ faqDate }}</span>
+            </li>
+            <li class="list-group-item bg-transparent">
+              <i aria-hidden="true" class="bi bi-calendar-check"></i>
+              <span class="data">{{ 'msgUpdateDate' | translate }} {{ faqLastChangeDate }}</span>
+            </li>
+            {% if numberOfComments is defined %}
+              <li class="list-group-item bg-transparent">
+                <i aria-hidden="true" class="bi bi-chat-left-quote"></i>
+                {{ numberOfComments }}
+              </li>
+            {% endif %}
+            {% if userId != -1 %}
+              <li class="list-group-item bg-transparent">
+                <i aria-hidden="true" id="pmf-bookmark-icon" class="{{ bookmarkIcon }}"></i>
+                <a id="pmf-bookmark-toggle" href="#" rel="noopener" class="text-decoration-none"
+                   data-pmf-action="{% if isFaqBookmark == true %}remove{% else %}add{% endif %}" data-pmf-id="{{ id }}"
+                   data-pmf-csrf="{% if isFaqBookmark == true %}{{ csrfTokenRemoveBookmark }}{% else %}{{ csrfTokenAddBookmark }}{% endif %}">
+                  {{ msgAddBookmark }}
+                </a>
+              </li>
+            {% endif %}
+            <li class="list-group-item bg-transparent">
+              <i aria-hidden="true" class="bi bi-file-pdf"></i>
+              <a target="_blank" href="{{ linkToPdf }}" rel="noopener" class="text-decoration-none">
+                {{ msgPdf }}
+              </a>
+            </li>
+            {% if enableSendToFriend == true %}
+              <li class="list-group-item bg-transparent">
+                <i aria-hidden="true" class="bi bi-share"></i>
+                <a rel="nofollow" href="#" class="text-decoration-none" data-bs-toggle="modal"
+                   data-bs-target="#shareModel"
+                   id="shareButton" data-bs-placement="top"> {{ msgShareFAQ }}</a>
+              </li>
+            {% endif %}
+            {% if msgChangeLanguage is defined %}
+              <li class="list-group-item bg-transparent">
+                {{ faqMacros.renderChangeLanguageSelector(languageUrls, currentLanguage) }}
+              </li>
+            {% endif %}
+            {% if permissionEditFaq == true %}
+              <li class="list-group-item bg-transparent">
+                <i aria-hidden="true" class="bi bi-pencil"></i>
+                <a class="text-decoration-none" href="./admin/faq/edit/{{ id }}/{{ lang }}">
+                  {{ ad_entry_edit_1 }} {{ ad_entry_edit_2 }}
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div class="p-4 mb-3 pmf-sidebar-card">
+          <h4 class="pmf-sidebar-card-title">{{ 'msgVoteUsability' | translate }}</h4>
+          <form action="#" method="post" class="form-inline pmf-voting-form">
+            <input type="hidden" name="voting-id" id="voting-id" value="{{ id }}">
+            <input type="hidden" name="voting-language" id="voting-language" value="{{ lang }}">
+            <input type="hidden" name="csrf-token-voting" id="csrf-token-voting" value="{{ csrfTokenVoting }}">
+            <div class="pmf-stars text-center">
+              <button type="submit" class="pmf-voting-star" data-star="1">
+                &#9733;
+                <span class="pmf-stars-screen-reader">1 Star</span>
+              </button>
+              <button type="submit" class="pmf-voting-star" data-star="2">
+                &#9733;
+                <span class="pmf-stars-screen-reader">2 Stars</span>
+              </button>
+              <button type="submit" class="pmf-voting-star" data-star="3">
+                &#9733;
+                <span class="pmf-stars-screen-reader">3 Stars</span>
+              </button>
+              <button type="submit" class="pmf-voting-star" data-star="4">
+                &#9733;
+                <span class="pmf-stars-screen-reader">4 Stars</span>
+              </button>
+              <button type="submit" class="pmf-voting-star" data-star="5">
+                &#9733;
+                <span class="pmf-stars-screen-reader">5 Stars</span>
+              </button>
+            </div>
+            <div class="text-end bold">&empty; <span id="rating">{{ renderVotingResult|raw }}</span></div>
+          </form>
+          <div class="mt-3 d-none" id="pmf-rating-feedback" role="group" tabindex="-1"
+               aria-labelledby="pmf-rating-feedback-title">
+            <h5 class="h6" id="pmf-rating-feedback-title">{{ 'msgRatingFeedbackTitle' | translate }}</h5>
+            <form action="#" method="post" id="pmf-rating-feedback-form">
+              <input type="hidden" id="csrf-token-rating-feedback" value="{{ csrfTokenRatingFeedback }}">
+              {% for reason in ratingFeedbackReasons %}
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="rating-feedback-reason" required
+                         id="rating-feedback-reason-{{ reason.value }}" value="{{ reason.value }}">
+                  <label class="form-check-label" for="rating-feedback-reason-{{ reason.value }}">
+                    {{ reason.translationKey() | translate }}
+                  </label>
+                </div>
+              {% endfor %}
+              <label class="form-label mt-2" for="rating-feedback-comment">
+                {{ 'msgRatingFeedbackComment' | translate }}
+              </label>
+              <textarea class="form-control" id="rating-feedback-comment" rows="3" maxlength="500"
+                        aria-describedby="rating-feedback-privacy"></textarea>
+              <div class="form-text" id="rating-feedback-privacy">{{ 'msgRatingFeedbackPrivacy' | translate }}</div>
+              <div class="d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary btn-sm">{{ 'msgRatingFeedbackSend' | translate }}</button>
+                <button type="button" class="btn btn-link btn-sm" id="pmf-rating-feedback-skip">
+                  {{ 'msgRatingFeedbackSkip' | translate }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {% if renderTags is defined %}
+          <div class="p-4 mb-3 pmf-sidebar-card">
+            <h4 class="pmf-sidebar-card-title">{{ renderTagsHeader }}</h4>
+            <div class="pmf-tag-list">{{ renderTags | raw }}</div>
+          </div>
+        {% endif %}
+        {% if renderRelatedArticles is defined %}
+          <div class="p-4 mb-3 pmf-sidebar-card">
+            <h4 class="pmf-sidebar-card-title">{{ renderRelatedArticlesHeader }}</h4>
+            {{ renderRelatedArticles | raw }}
+          </div>
+        {% endif %}
+        {% if renderRelatedCategories is defined %}
+          <div class="p-4 mb-3 pmf-sidebar-card">
+            <h4 class="pmf-sidebar-card-title">{{ renderRelatedCategoriesHeader }}</h4>
+            {{ renderRelatedCategories | raw }}
+          </div>
+        {% endif %}
+        {% if notes is defined %}
+          <div class="p-4 mb-3 pmf-sidebar-card">
+            <h4 class="pmf-sidebar-card-title">{{ notesHeader }}</h4>
+            <p>{{ notes | raw }}</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="pmf-modal-add-comment" tabindex="-1" aria-labelledby="commentModalLabel"
+       aria-hidden="true"
+       data-enable-editor="{{ enableCommentEditor ? 'true' : 'false' }}"
+       data-is-logged-in="{{ userId > 0 ? 'true' : 'false' }}">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="commentModalLabel">{{ 'msgCommentHeader' | translate }}</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ msgCancel }}"></button>
+        </div>
+        <div class="modal-body">
+          <div id="pmf-add-comment-error"></div>
+
+          <form id="pmf-add-comment-form" action="#" method="post" class="needs-validation" novalidate>
+            <input type="hidden" name="id" id="id" value="{{ id }}" />
+            <input type="hidden" name="lang" id="lang" value="{{ lang }}" />
+            <input type="hidden" name="type" id="type" value="faq" />
+            <input type="hidden" id="pmf-csrf-token" name="pmf-csrf-token" value="{{ csrfTokenAddComment }}">
+
+            <div class="row mb-2">
+              <div class="col">
+                <label class="visually-hidden" for="user">{{ msgNewContentName }}</label>
+                <input
+                  type="text"
+                  name="user"
+                  id="user"
+                  class="form-control"
+                  autocomplete="name"
+                  required
+                  placeholder="{{ msgNewContentName }}"
+                  value="{{ defaultContentName }}"
+                />
+              </div>
+            </div>
+            <div class="row mb-2">
+              <div class="col">
+                <label class="visually-hidden" for="mail">{{ msgNewContentMail }}</label>
+                <input
+                  type="email"
+                  name="mail"
+                  id="mail"
+                  class="form-control"
+                  autocomplete="email"
+                  required
+                  placeholder="{{ msgNewContentMail }}"
+                  value="{{ defaultContentMail }}"
+                />
+              </div>
+            </div>
+            <div class="row mb-2">
+              <div class="col">
+              <label class="visually-hidden" for="comment_text">{{ msgYourComment }}</label>
+              <textarea
+                rows="10"
+                name="comment_text"
+                id="comment_text"
+                class="form-control"
+                required
+                placeholder="{{ msgYourComment }}"
+              ></textarea>
+              {% if enableCommentEditor and userId > 0 %}
+                <small class="form-text text-muted mt-1">
+                  {{ 'msgCommentEditorHint' | translate }}
+                </small>
+              {% endif %}
+              </div>
+            </div>
+
+            {{ captchaFieldset|raw }}
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ msgCancel }}</button>
+          <button type="button" class="btn btn-primary" id="pmf-button-save-comment">{{ msgNewContentSubmit }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="shareModel" tabindex="-1" aria-labelledby="ShareLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="ShareLabel">{{ 'msgShareFAQ' | translate }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body share-modal-body">
+          <p>{{ 'msgShareLinkVia' | translate }}</p>
+          <div class="d-flex align-items-center icons">
+            <a class="fs-5 d-flex align-items-center justify-content-center" target="_blank" rel="noopener"
+               aria-label="LinkedIn" title="LinkedIn"
+               href="https://www.linkedin.com/sharing/share-offsite/?url={{ currentPageUrl | url_encode }}">
+              <span class="bi bi-linkedin" aria-hidden="true"></span>
+            </a>
+            <a class="fs-5 d-flex align-items-center justify-content-center" target="_blank" rel="noopener"
+               aria-label="Reddit" title="Reddit"
+               href="https://reddit.com/submit?url={{ currentPageUrl | url_encode }}&title={{ msgShareText | url_encode }}">
+              <span class="bi bi-reddit" aria-hidden="true"></span>
+            </a>
+            <a class="fs-5 d-flex align-items-center justify-content-center" target="_blank" rel="noopener"
+               aria-label="WhatsApp" title="{{ msgShareViaWhatsapp }}"
+               href="https://wa.me/?text={{ msgShareText | url_encode }}+{{ currentPageUrl | url_encode }}">
+              <span class="bi bi-whatsapp" aria-hidden="true"></span>
+            </a>
+            <a class="fs-5 d-flex align-items-center justify-content-center" target="_blank" rel="noopener"
+               aria-label="Telegram" title="Telegram"
+               href="https://telegram.me/share/url?url={{ currentPageUrl | url_encode }}&text={{ msgShareText | url_encode }}">
+              <span class="bi bi-telegram" aria-hidden="true"></span>
+            </a>
+          </div>
+          <p>{{ 'msgCopyLink' | translate }}</p>
+          <div class="field d-flex align-items-center justify-content-between">
+            <span class="bi bi-link text-center" aria-hidden="true"></span>
+            <input type="text" class="form-control" id="pmf-share-link" value="{{ currentPageUrl }}" readonly
+                   aria-label="{{ 'msgCopyLink' | translate }}">
+            <button class="btn btn-primary" id="pmf-share-link-copy-button"
+                    data-pmf-message="{{ 'msgLinkCopied' | translate }}">
+              {{ 'msgCopy' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+{% endblock %}

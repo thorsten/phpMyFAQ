@@ -1,0 +1,87 @@
+# Caddyfile of the phpMyFAQ FrankenPHP production image.
+#
+# SERVER_NAME=":80" (the image default) serves plain HTTP, for use behind a
+# reverse proxy. Set SERVER_NAME to a public host name to enable automatic
+# HTTPS with Let's Encrypt certificates and HTTP/3.
+{
+	frankenphp
+	order php_server before file_server
+}
+
+{$SERVER_NAME} {
+	root * /var/www/html
+	encode zstd gzip
+
+	# Server-side internals, the updater's working directory, plugin files and
+	# raw attachments are never served directly; attachments go through the
+	# permission-checked /attachment/{id} route, plugin assets through
+	# /plugin/{plugin}/assets/.
+	@internal path /content/core/* /content/upgrades/* /content/plugins/* /content/user/attachments/* /cache/* /frankenphp-worker.php
+	respond @internal 403
+	@archives path_regexp ^/content/.*\.zip$
+	respond @archives 403
+	# Dot files (.env, .git, .htaccess) and Composer manifests; /.well-known/
+	# stays reachable for the OAuth discovery document and ACME challenges.
+	@dotfiles {
+		path_regexp (^|/)\.[^/]
+		not path /.well-known/*
+	}
+	respond @dotfiles 403
+	@manifests path /composer.json /composer.lock /package.json /pnpm-lock.yaml
+	respond @manifests 403
+
+	# User-uploaded SVG files may contain scripts: sandbox them when opened
+	# directly so they never run in the site origin.
+	@user_svg path_regexp (?i)^/content/user/images/.*\.svgz?$
+	header @user_svg {
+		Content-Security-Policy sandbox
+		X-Content-Type-Options nosniff
+	}
+
+	# Front controllers of the sub applications
+	@admin_api path /admin/api/*
+	rewrite @admin_api /admin/api/index.php
+
+	@admin_root path /admin
+	redir @admin_root /admin/ 301
+
+	@admin {
+		path /admin/*
+		not path /admin/assets/*
+	}
+	rewrite @admin /admin/index.php
+
+	@api path /api/*
+	rewrite @api /api/index.php
+
+	@setup path /setup/*
+	rewrite @setup /setup/index.php
+
+	@update path /update /update/*
+	rewrite @update /index.php
+
+	# Everything else: static files, otherwise the Symfony front controller.
+	# The entrypoint drops a worker snippet into php_server.d/ when
+	# FRANKENPHP_WORKER_MODE=true (experimental worker mode).
+	php_server {
+		import /etc/frankenphp/php_server.d/*.caddyfile
+	}
+
+	handle_errors 404 {
+		rewrite * /404.html
+		php_server
+	}
+
+	header {
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+		level INFO
+	}
+}

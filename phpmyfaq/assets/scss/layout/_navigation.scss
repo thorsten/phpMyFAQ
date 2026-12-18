@@ -1,0 +1,421 @@
+// Variables
+$sidenav-width: 225px;
+$topnav-height: 56px;
+$transition-speed: 0.15s;
+
+// Mixins
+@mixin flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+// Navigation Links
+.pmf-nav-link {
+  @extend .nav-link;
+  @extend .text-white;
+
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  transition:
+    background-color var(--pmf-transition),
+    color var(--pmf-transition);
+
+  &:hover,
+  &:focus-visible {
+    background-color: rgb(255, 255, 255, 0.1);
+  }
+
+  // Active item: a filled pill.
+  &.active {
+    font-weight: 600;
+    background-color: rgb(255, 255, 255, 0.16);
+  }
+}
+
+// The <li> also carries .pmf-nav-link (legacy markup); keep it neutral.
+li.pmf-nav-link {
+  padding: 0;
+  background: transparent !important;
+}
+
+// Login / user menu toggle as a ghost pill.
+.pmf-nav-pill-ghost {
+  border: 1px solid rgb(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem !important;
+  // Bootstrap's navbar-dark nav-link colour (55% white) only reaches 4.06:1 on
+  // the translucent bar; use the same solid white as the other nav pills.
+  color: var(--bs-white);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-white);
+    background-color: rgb(255, 255, 255, 0.1);
+  }
+}
+
+// Icon-only variant of the ghost pill (display settings toggle).
+.pmf-nav-pill-ghost.pmf-nav-icon-button {
+  padding: 0.35rem 0.6rem !important;
+}
+
+// The one accent button of the navigation.
+.pmf-nav-cta {
+  display: inline-block;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  background-color: var(--bs-white);
+  color: var(--bs-pmf-nav);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--pmf-transition);
+
+  &:hover,
+  &:focus-visible {
+    background-color: rgb(255, 255, 255, 0.88);
+    color: var(--bs-pmf-nav);
+  }
+}
+
+// Display settings popover. It keeps the dark navigation background, because
+// the theme and font size switchers inside are styled for a dark bar.
+.pmf-display-menu {
+  min-width: 15rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--bs-pmf-nav);
+  border-color: rgb(255, 255, 255, 0.12);
+  color: var(--bs-white);
+}
+
+// The collapsed navigation would render the popover in the flow of the button
+// row; anchor it to the start edge of its toggle instead.
+@media (max-width: 991.98px) {
+  .navbar-nav .pmf-display-menu[data-bs-popper] {
+    position: absolute;
+    inset-inline: 0 auto;
+  }
+}
+
+.pmf-display-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  & + & {
+    margin-top: 0.6rem;
+  }
+}
+
+.pmf-display-menu-label {
+  font-size: var(--pmf-font-size-sm);
+}
+
+// Floating help button, fixed to the bottom end corner of every public page.
+.pmf-help-button {
+  position: fixed;
+  inset-block-end: 1.25rem;
+  inset-inline-end: 1.25rem;
+  z-index: 1030;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  background: var(--pmf-accent-gradient);
+  color: var(--pmf-text-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--pmf-shadow-lg);
+  transition: transform var(--pmf-transition);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--pmf-text-on-accent);
+    transform: translateY(-2px);
+  }
+}
+
+// Small screens keep the icon only; the label stays available to screen readers.
+@media (max-width: 575.98px) {
+  .pmf-help-button {
+    padding: 0.8rem;
+  }
+
+  .pmf-help-button-label {
+    @include visually-hidden;
+  }
+}
+
+@media print {
+  .pmf-help-button {
+    display: none;
+  }
+}
+
+.pmf-nav-link-footer {
+  @extend .nav-link;
+  @extend .px-2;
+  @extend .link-light;
+}
+
+// Public top navigation — translucent, blurred bar with a solid fallback.
+.navbar.text-bg-pmf-nav {
+  box-shadow: var(--pmf-shadow-sm);
+  border-bottom-color: rgb(255, 255, 255, 0.08) !important;
+
+  @supports (backdrop-filter: blur(1px)) and (background-color: color-mix(in srgb, red 50%, transparent)) {
+    background-color: color-mix(in srgb, var(--bs-pmf-nav) 88%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--bs-pmf-nav);
+    backdrop-filter: none;
+  }
+}
+
+// Side Navigation Layout
+#pmf-admin-layout-sidenav {
+  display: flex;
+
+  &_nav {
+    flex-basis: $sidenav-width;
+    flex-shrink: 0;
+    transition: transform $transition-speed ease-in-out;
+    z-index: 1038;
+    transform: translateX(-$sidenav-width);
+  }
+
+  &_content {
+    position: relative;
+
+    @include flex-column;
+
+    justify-content: space-between;
+    min-width: 0;
+    flex-grow: 1;
+    min-height: calc(100vh - #{$topnav-height});
+    margin-left: -$sidenav-width;
+  }
+}
+
+// Toggle for sSide navigation
+.pmf-admin-sidenav-toggled {
+  #pmf-admin-layout-sidenav {
+    #pmf-admin-layout-sidenav_nav {
+      transform: translateX(0);
+    }
+
+    #pmf-admin-layout-sidenav_content::before {
+      content: '';
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      z-index: 1037;
+      opacity: 0.5;
+      transition: opacity 0.3s ease-in-out;
+    }
+  }
+}
+
+// Media Query for desktop view
+@media (min-width: 992px) {
+  #pmf-admin-layout-sidenav {
+    &_nav {
+      transform: translateX(0);
+    }
+
+    &_content {
+      margin-left: 0;
+      transition: margin $transition-speed ease-in-out;
+    }
+  }
+
+  .pmf-admin-sidenav-toggled {
+    #pmf-admin-layout-sidenav {
+      &_nav {
+        transform: translateX(-$sidenav-width);
+      }
+
+      &_content {
+        margin-left: -$sidenav-width;
+
+        &::before {
+          display: none;
+        }
+      }
+    }
+  }
+}
+
+// Fixed navigation
+.pmf-admin-nav-fixed {
+  .pmf-admin-topnav {
+    z-index: 1039;
+  }
+
+  #pmf-admin-layout-sidenav {
+    #pmf-admin-layout-sidenav_nav {
+      width: $sidenav-width;
+      height: 100vh;
+      z-index: 1038;
+
+      .pmf-admin-sidenav {
+        padding-top: $topnav-height;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+
+        &-menu {
+          flex: 1 1 auto;
+          overflow-y: auto;
+          min-height: 0;
+        }
+      }
+    }
+
+    #pmf-admin-layout-sidenav_content {
+      padding-left: $sidenav-width;
+      top: $topnav-height;
+    }
+  }
+}
+
+// Admin Top Navigation
+.pmf-admin-topnav {
+  padding-left: 0;
+  height: $topnav-height;
+  z-index: 1039;
+
+  .navbar-brand {
+    width: $sidenav-width;
+    margin: 0;
+  }
+
+  &.navbar-dark #sidebarToggle {
+    color: rgb(255, 255, 255, 0.5);
+  }
+
+  &.navbar-light #sidebarToggle {
+    color: #212529;
+  }
+}
+
+// Admin Side Navigation
+.pmf-admin-sidenav {
+  @include flex-column;
+
+  height: 100%;
+  flex-wrap: nowrap;
+
+  &-menu {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+
+    .nav {
+      @include flex-column;
+
+      flex-wrap: nowrap;
+
+      &-link {
+        display: flex;
+        align-items: center;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+        position: relative;
+
+        .pmf-admin-nav-link-icon {
+          font-size: 0.9rem;
+        }
+
+        .pmf-admin-sidenav-collapse-arrow {
+          display: inline-block;
+          margin-left: auto;
+          transition: transform $transition-speed ease;
+        }
+
+        &.collapsed .pmf-admin-sidenav-collapse-arrow {
+          transform: rotate(-90deg);
+        }
+      }
+
+      .pmf-admin-sidenav-menu-heading {
+        padding: 1.75rem 1rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+
+      .pmf-admin-sidenav-menu-nested {
+        margin-left: 1.5rem;
+        flex-direction: column;
+      }
+    }
+  }
+
+  &-footer {
+    padding: 0.75rem;
+    flex-shrink: 0;
+  }
+}
+
+// Theming für Side Navigation
+@mixin sidenav-theme($bg-color, $text-color, $heading-color, $icon-color, $active-color) {
+  background-color: $bg-color;
+  color: $text-color;
+
+  .pmf-admin-sidenav-menu {
+    .pmf-admin-sidenav-menu-heading {
+      color: $heading-color;
+    }
+
+    .nav-link {
+      color: $text-color;
+
+      .pmf-admin-nav-link-icon,
+      .pmf-admin-sidenav-collapse-arrow {
+        color: $icon-color;
+      }
+
+      &:hover {
+        color: $active-color;
+      }
+
+      &.active {
+        color: $active-color;
+
+        .pmf-admin-nav-link-icon {
+          color: $active-color;
+        }
+      }
+    }
+  }
+}
+
+// Dark Theme
+.pmf-admin-sidenav-dark {
+  @include sidenav-theme(
+    $bg-color: #212529,
+    $text-color: rgba(255, 255, 255, 0.5),
+    $heading-color: rgba(255, 255, 255, 0.25),
+    $icon-color: rgba(255, 255, 255, 0.25),
+    $active-color: #fff
+  );
+}
+
+// Light Theme
+.pmf-admin-sidenav-light {
+  @include sidenav-theme(
+    $bg-color: #f8f9fa,
+    $text-color: #212529,
+    $heading-color: #adb5bd,
+    $icon-color: #adb5bd,
+    $active-color: #0d6efd
+  );
+}

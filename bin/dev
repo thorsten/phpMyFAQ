@@ -1,0 +1,309 @@
+#!/usr/bin/env sh
+#
+# bin/dev — start/stop selectable phpMyFAQ development stacks via Docker Compose.
+#
+# Every service in docker-compose.yml is gated behind a Compose profile, so you
+# pick exactly the combination you need, e.g. nginx + mariadb + opensearch.
+#
+# Usage:
+#   bin/dev up <profile...> [--tools] [--no-redis] [--no-build]
+#   bin/dev preset <name>
+#   bin/dev down | stop | ps | logs [service] | shell <service>
+#   bin/dev build | rebuild
+#   bin/dev presets | profiles | help
+#
+# Examples:
+#   bin/dev up nginx mariadb opensearch
+#   bin/dev up apache postgres elasticsearch --tools
+#   bin/dev preset default
+#   bin/dev logs php-fpm
+#
+set -eu
+
+# Resolve repo root (this script lives in <root>/bin/dev) and run from there.
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+cd "$ROOT_DIR"
+
+# Known profiles, grouped.
+WEB_PROFILES="nginx apache frankenphp"
+DB_PROFILES="mariadb postgres mssql"
+SEARCH_PROFILES="elasticsearch opensearch"
+OTHER_PROFILES="redis phpmyadmin pgadmin build tools"
+ALL_PROFILES="$WEB_PROFILES $DB_PROFILES $SEARCH_PROFILES $OTHER_PROFILES"
+
+# Named presets: <name>="<space separated profiles>".
+preset_profiles() {
+  case "$1" in
+    default)    echo "nginx mariadb opensearch redis phpmyadmin " ;;
+    mysql-es)   echo "nginx mariadb elasticsearch redis phpmyadmin " ;;
+    postgres)   echo "nginx postgres opensearch redis pgadmin" ;;
+    apache)     echo "apache mariadb opensearch redis phpmyadmin " ;;
+    frankenphp) echo "frankenphp mariadb opensearch redis phpmyadmin " ;;
+    full)       echo "nginx mariadb postgres mssql elasticsearch opensearch redis phpmyadmin pgadmin" ;;
+    *)          echo "" ;;
+  esac
+}
+
+PRESET_NAMES="default mysql-es postgres apache frankenphp full"
+
+# --- helpers ---------------------------------------------------------------
+
+err() { printf '%s\n' "Error: $*" >&2; }
+
+die() { err "$@"; exit 1; }
+
+contains() {
+  # contains "<haystack words>" "<needle>"
+  needle=$2
+  for w in $1; do [ "$w" = "$needle" ] && return 0; done
+  return 1
+}
+
+# Find the docker compose binary (v2 plugin or legacy v1).
+compose() {
+  if docker compose version >/dev/null 2>&1; then
+    docker compose "$@"
+  elif command -v docker-compose >/dev/null 2>&1; then
+    docker-compose "$@"
+  else
+    die "Docker Compose not found. Install Docker Desktop or the compose plugin."
+  fi
+}
+
+# Turn a profile list into repeated --profile flags, validating each name.
+profile_flags() {
+  flags=""
+  for p in "$@"; do
+    contains "$ALL_PROFILES" "$p" || die "Unknown profile '$p'. Valid: $ALL_PROFILES"
+    flags="$flags --profile $p"
+  done
+  printf '%s' "$flags"
+}
+
+# Reject more than one web server (they all bind :443).
+assert_single_web() {
+  count=0
+  for p in "$@"; do contains "$WEB_PROFILES" "$p" && count=$((count + 1)); done
+  [ "$count" -le 1 ] || die "Pick at most one web server ($WEB_PROFILES); they all bind :443."
+}
+
+# Run the one-off build profile (composer + pnpm) and wait for completion.
+run_build() {
+  printf '%s\n' "==> Building dependencies (composer + pnpm)..."
+  compose --profile build up --no-log-prefix --abort-on-container-exit composer pnpm
+}
+
+# Dev TLS certificates mounted into the nginx / frankenphp containers.
+CERT_FILE="$ROOT_DIR/.docker/cert.pem"
+CERT_KEY="$ROOT_DIR/.docker/cert-key.pem"
+
+# Ensure self-signed dev certs exist before starting a web server that mounts
+# them. A missing source path makes Docker silently create a *directory* at the
+# bind-mount location, which then cannot mount onto the container's cert file
+# ("not a directory" error). Detect that clobber, clean it up, and (re)generate.
+ensure_certs() {
+  # Fast path: a usable pair already exists — both are non-empty regular files.
+  # Never touch them, so a cert the user (or a previous run) created is reused.
+  if [ -f "$CERT_FILE" ] && [ -s "$CERT_FILE" ] \
+     && [ -f "$CERT_KEY" ] && [ -s "$CERT_KEY" ]; then
+    return 0
+  fi
+
+  # Something is off with the pair. Work out exactly what, so the regeneration
+  # is never a surprise. A missing source path makes Docker silently create a
+  # *directory* at the bind-mount location, which then cannot mount onto the
+  # container's cert file ("not a directory" error); clean that clobber up here.
+  reason=""
+  for path in "$CERT_FILE" "$CERT_KEY"; do
+    if [ -d "$path" ]; then
+      rmdir "$path" 2>/dev/null \
+        || die "$path is a directory (Docker clobbered the cert mount). Remove it and retry."
+      reason="$reason $path was a directory (Docker mount clobber);"
+    elif [ ! -e "$path" ]; then
+      reason="$reason $path missing;"
+    elif [ ! -f "$path" ]; then
+      reason="$reason $path is not a regular file;"
+    elif [ ! -s "$path" ]; then
+      reason="$reason $path is empty;"
+    fi
+  done
+
+  command -v openssl >/dev/null 2>&1 \
+    || die "Dev TLS certs are missing and 'openssl' was not found. Install openssl, or create $CERT_FILE and $CERT_KEY manually."
+
+  printf '%s\n' "==> Generating self-signed dev certificate for localhost (reason:${reason# }) ..."
+  openssl req -x509 -newkey rsa:2048 -nodes \
+    -keyout "$CERT_KEY" -out "$CERT_FILE" -days 825 \
+    -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,DNS:*.localhost,IP:127.0.0.1" \
+    >/dev/null 2>&1 \
+    || die "Failed to generate the dev certificate with openssl."
+}
+
+usage() {
+  cat <<EOF
+bin/dev — selectable phpMyFAQ development stacks
+
+Commands:
+  up <profile...>     Start the given profiles (web + db + search + ...)
+  preset <name>       Start a named preset ($PRESET_NAMES)
+  down                Stop and remove the running stack
+  stop                Stop containers without removing them
+  ps                  Show running services
+  logs [service]      Tail logs (all services, or one)
+  shell <service>     Open a shell in a running service
+  build               Install PHP + JS dependencies once (composer + pnpm)
+  rebuild             Rebuild images with --no-cache, then nothing else
+  presets             List named presets
+  profiles            List valid profiles
+  help                Show this help
+
+Flags (for 'up' / 'preset'):
+  --tools             Also start phpmyadmin (if mariadb) / pgadmin (if postgres)
+  --no-redis          Do not auto-add redis
+  --no-build          Skip the auto dependency build step
+
+Profiles:
+  web    : $WEB_PROFILES
+  db     : $DB_PROFILES
+  search : $SEARCH_PROFILES
+  other  : $OTHER_PROFILES
+
+Examples:
+  bin/dev up nginx mariadb opensearch
+  bin/dev up apache postgres elasticsearch --tools
+  bin/dev preset default
+  bin/dev logs php-fpm
+EOF
+}
+
+# --- 'up' core (shared by up + preset) -------------------------------------
+
+do_up() {
+  # Args: profile list, possibly with flags already split out by caller.
+  tools=0
+  no_redis=0
+  no_build=0
+  profiles=""
+
+  for arg in "$@"; do
+    case "$arg" in
+      --tools)    tools=1 ;;
+      --no-redis) no_redis=1 ;;
+      --no-build) no_build=1 ;;
+      -*)         die "Unknown flag '$arg'." ;;
+      *)          profiles="$profiles $arg" ;;
+    esac
+  done
+
+  # Trim and validate. Intentional word-splitting on the space-separated list.
+  # shellcheck disable=SC2086
+  set -- $profiles
+  [ "$#" -gt 0 ] || die "No profiles given. Try 'bin/dev presets' or 'bin/dev help'."
+  assert_single_web "$@"
+
+  # nginx and frankenphp mount TLS certs; make sure they exist first.
+  if contains "$profiles" nginx || contains "$profiles" frankenphp; then
+    ensure_certs
+  fi
+
+  # Auto-add redis unless opted out.
+  if [ "$no_redis" -eq 0 ] && ! contains "$profiles" redis; then
+    profiles="$profiles redis"
+  fi
+
+  # Resolve --tools to concrete tool profiles based on selected DBs.
+  if [ "$tools" -eq 1 ]; then
+    contains "$profiles" mariadb && profiles="$profiles phpmyadmin"
+    contains "$profiles" postgres && profiles="$profiles pgadmin"
+  fi
+
+  # Auto-build dependencies if missing (composer vendor / node_modules).
+  if [ "$no_build" -eq 0 ]; then
+    if [ ! -d "$ROOT_DIR/phpmyfaq/src/libs" ] || [ ! -d "$ROOT_DIR/node_modules" ]; then
+      run_build
+    fi
+  fi
+
+  # shellcheck disable=SC2086
+  set -- $profiles
+  flags=$(profile_flags "$@")
+  printf '%s\n' "==> Starting: $*"
+  # shellcheck disable=SC2086
+  compose $flags up -d
+  printf '%s\n' "==> Up. Use 'bin/dev ps' to check status, 'bin/dev logs' for output."
+}
+
+# --- command dispatch ------------------------------------------------------
+
+cmd=${1:-help}
+# shellcheck disable=SC2015
+[ "$#" -gt 0 ] && shift || true
+
+case "$cmd" in
+  up)
+    do_up "$@"
+    ;;
+  preset)
+    name=${1:-}
+    [ -n "$name" ] || die "Usage: bin/dev preset <name> ($PRESET_NAMES)"
+    shift || true
+    list=$(preset_profiles "$name")
+    [ -n "$list" ] || die "Unknown preset '$name'. Valid: $PRESET_NAMES"
+    # shellcheck disable=SC2086
+    do_up $list "$@"
+    ;;
+  down)
+    # Every service is gated behind a profile, so a bare 'compose down' leaves
+    # profiled containers behind. Enable all profiles so the whole project is
+    # torn down regardless of which were started.
+    compose --profile "*" down --remove-orphans "$@"
+    ;;
+  stop)
+    # Every service is gated behind a profile, so a bare 'compose stop' has an
+    # empty service set and silently stops nothing. Enable all profiles (as
+    # 'rebuild' does) so it targets whatever is actually running.
+    compose --profile "*" stop "$@"
+    ;;
+  ps)
+    compose ps "$@"
+    ;;
+  logs)
+    # Enable all profiles for the same reason as 'stop'; otherwise the profiled
+    # services are not in the target set and no logs are shown.
+    compose --profile "*" logs -f --tail=100 "$@"
+    ;;
+  shell)
+    svc=${1:-}
+    [ -n "$svc" ] || die "Usage: bin/dev shell <service>"
+    # shellcheck disable=SC2016
+    compose exec "$svc" sh -c 'exec "$(command -v bash || command -v sh)"'
+    ;;
+  build)
+    run_build
+    ;;
+  rebuild)
+    compose --profile "*" build --no-cache "$@"
+    ;;
+  presets)
+    printf '%s\n' "Available presets:"
+    for p in $PRESET_NAMES; do
+      printf '  %-12s %s\n' "$p" "$(preset_profiles "$p")"
+    done
+    ;;
+  profiles)
+    printf 'web    : %s\n' "$WEB_PROFILES"
+    printf 'db     : %s\n' "$DB_PROFILES"
+    printf 'search : %s\n' "$SEARCH_PROFILES"
+    printf 'other  : %s\n' "$OTHER_PROFILES"
+    ;;
+  help | -h | --help)
+    usage
+    ;;
+  *)
+    err "Unknown command '$cmd'."
+    usage
+    exit 1
+    ;;
+esac

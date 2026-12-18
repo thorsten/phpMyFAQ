@@ -1,0 +1,88 @@
+<?php
+
+/**
+ * The Statistics Controller
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
+ * @copyright 2024-2026 phpMyFAQ Team
+ * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2024-04-21
+ */
+
+declare(strict_types=1);
+
+namespace phpMyFAQ\Controller\Administration\Api;
+
+use JsonException;
+use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Rating;
+use phpMyFAQ\Search;
+use phpMyFAQ\Security\Attribute\IsGranted;
+use phpMyFAQ\Session\Token;
+use phpMyFAQ\Translation;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class StatisticsController extends AbstractController
+{
+    public function __construct(
+        private readonly Search $search,
+        private readonly Rating $rating,
+    ) {
+        parent::__construct();
+    }
+
+    /**
+     * @throws Exception|JsonException
+     * @throws \Exception
+     */
+    #[Route(path: 'statistics/search-terms', name: 'admin.api.statistics.search-terms.truncate', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
+    public function truncateSearchTerms(Request $request): JsonResponse
+    {
+        $data = $this->getJsonObject($request);
+
+        if (!Token::getInstance($this->session)->verifyToken(
+            'truncate-search-terms',
+            (string) ($data->csrfToken ?? ''),
+        )) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($this->search->deleteAllSearchTerms()) {
+            return $this->json(['success' => Translation::get(key: 'ad_searchterm_del_suc')], Response::HTTP_OK);
+        }
+
+        return $this->json(['error' => Translation::get(key: 'ad_searchterm_del_err')], Response::HTTP_BAD_REQUEST);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[Route(path: 'statistics/ratings/clear', name: 'admin.api.statistics.ratings.clear', methods: ['DELETE'])]
+    #[IsGranted(PermissionType::STATISTICS_VIEWLOGS)]
+    public function clearRatings(Request $request): JsonResponse
+    {
+        $data = $this->getJsonObject($request);
+
+        if (!Token::getInstance($this->session)->verifyToken('clear-statistics', (string) ($data->csrfToken ?? ''))) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_UNAUTHORIZED);
+        }
+
+        if ($this->rating->deleteAll()) {
+            return $this->json(['success' => Translation::get(key: 'msgDeleteAllVotings')], Response::HTTP_OK);
+        }
+
+        return $this->json(['error' => Translation::get(key: 'msgDeleteAllVotings')], Response::HTTP_BAD_REQUEST);
+    }
+}

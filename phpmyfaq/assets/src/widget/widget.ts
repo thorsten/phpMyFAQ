@@ -1,0 +1,33 @@
+/**
+ * Entry point of the embeddable widget bundle
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License,
+ * v. 2.0. If a copy of the MPL was not distributed with this file, You can
+ * obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * @package   phpMyFAQ
+ * @author    Thorsten Rinne
+ * @copyright 2026 phpMyFAQ Team
+ * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
+ * @link      https://www.phpmyfaq.de
+ * @since     2026-12-17
+ */
+
+import { startWidget, type WidgetHandle } from './index';
+
+declare global {
+  interface Window {
+    phpMyFAQWidget?: WidgetHandle;
+  }
+}
+
+// document.currentScript is only set while the script runs, so it is read right away.
+const script = document.currentScript;
+
+void startWidget(script instanceof HTMLScriptElement ? script : null)
+  .then((handle) => {
+    if (handle !== null) {
+      window.phpMyFAQWidget = handle;
+    }
+  })
+  .catch((error: unknown) => console.warn('phpMyFAQ widget: the widget could not be started.', error));

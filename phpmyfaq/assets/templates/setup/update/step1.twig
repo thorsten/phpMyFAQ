@@ -1,0 +1,103 @@
+<form action="#" method="post" name="phpmyfaq-update-form" id="phpmyfaq-update-form" accept-charset="UTF-8"
+      enctype="application/x-www-form-urlencoded">
+  <input name="installed-version" id="phpmyfaq-update-installed-version" type="hidden" value="{{ installedVersion }}">
+  <input name="next-step" id="phpmyfaq-update-next-step" type="hidden" value="2">
+
+  <div class="row">
+    <div class="col">
+      <div class="alert alert-info text-center mt-2" role="alert">
+        <strong>
+          <i aria-hidden="true" class="bi bi-info-circle"></i>
+          Please create a full backup of your database, your templates,
+          attachments and uploaded images before running this update.
+        </strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <p>This update script will work <strong>only</strong> for the following versions:</p>
+      <ul>
+        <li>phpMyFAQ 3.2.x</li>
+        <li>phpMyFAQ 4.0.x</li>
+        <li>phpMyFAQ 4.1.x</li>
+        <li>phpMyFAQ 4.2.x</li>
+      </ul>
+    </div>
+    <div class="col">
+      <p>This update script <strong>will not</strong> work for the following versions:</p>
+      <ul>
+        <li>phpMyFAQ 0.x</li>
+        <li>phpMyFAQ 1.x</li>
+        <li>phpMyFAQ 2.x</li>
+        <li>phpMyFAQ 3.0.x</li>
+        <li>phpMyFAQ 3.1.x</li>
+      </ul>
+    </div>
+  </div>
+
+  {% if updateTokenRequired %}
+    <div class="row">
+      <div class="col">
+        {% if updateTokenError %}
+          <div class="alert alert-danger" role="alert">
+            <h4 class="alert-heading">The update token could not be created</h4>
+            <p>{{ updateTokenError }}</p>
+            <p>
+              Please make the configuration directory writable, or log in as an administrator in the admin backend
+              before you start the update.
+            </p>
+          </div>
+        {% else %}
+          <div class="alert alert-warning" role="alert">
+            <h4 class="alert-heading">Update token required</h4>
+            <p>
+              You are not logged in as an administrator, so we need proof that you have access to this server.
+              Open the file <code>{{ updateTokenFile }}</code> on your server and copy the token from it into the
+              field below. The token is valid for {{ updateTokenLifetime }} minutes, reload this page to get a new one.
+            </p>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="phpmyfaq-update-token">Update token</label>
+            <input class="form-control" type="text" id="phpmyfaq-update-token" name="update-token"
+                   autocomplete="off" spellcheck="false" required>
+          </div>
+
+          <button class="btn btn-secondary mb-3" type="button" id="phpmyfaq-update-check-button">
+            Verify token and check installation
+          </button>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row">
+    <div class="col">
+
+      <div class="alert alert-success d-none" role="alert" id="phpmyfaq-update-check-success">
+        <h4 class="alert-heading">Well done!</h4>
+        <p>
+          Your phpMyFAQ installation check was successful. Please click on the button below to continue.
+        </p>
+      </div>
+
+      <div class="alert alert-danger d-none" role="alert" id="phpmyfaq-update-check-alert">
+        <h4 class="alert-heading">Heads up!</h4>
+        <div id="phpmyfaq-update-check-result"></div>
+        <a href="../admin/index.php" class="alert-link">Go back to the admin backend</a>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col d-flex justify-content-end">
+      <button class="btn btn-primary btn-next btn-lg disabled" type="button" id="phpmyfaq-update-next-step-button"
+              disabled>
+        Next update step
+      </button>
+    </div>
+  </div>
+</form>
