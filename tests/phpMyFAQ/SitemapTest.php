@@ -35,6 +35,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use phpMyFAQ\Auth\AuthDatabase;
 use phpMyFAQ\Auth\PasswordHasher;
 use phpMyFAQ\Configuration\Storage\FilesystemConfigurationCache;
+use phpMyFAQ\Faq\CategoryReadGate;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Permission\BasicPermission;
 use phpMyFAQ\Permission\BasicPermissionRepository;
@@ -90,6 +91,7 @@ use phpMyFAQ\User\UserSession;
 #[UsesClass(PasswordHasher::class)]
 #[UsesClass(Encryption::class)]
 #[UsesClass(ReadScope::class)]
+#[UsesClass(CategoryReadGate::class)]
 #[UsesClass(Permission::class)]
 #[UsesClass(BasicPermission::class)]
 #[UsesClass(BasicPermissionRepository::class)]
@@ -505,5 +507,35 @@ class SitemapTest extends TestCase
             'fdg.group_id IN (-1) AND ( fdu.user_id = -1 OR fdu.user_id = 42 )',
             $this->db->log(),
         );
+    }
+
+    public function testSitemapHidesFaqsOfACategoryRestrictedToAnotherGroup(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $this->insertTestFaq(self::FAQ_ID_2, 'zebra question', 'zebra answer', self::CAT_ID_2);
+        $this->db->query(sprintf(
+            'INSERT INTO faqcategory_group (category_id, group_id) VALUES (%d, 10)',
+            self::CAT_ID_2,
+        ));
+
+        try {
+            $guest = new Sitemap($this->configuration);
+            $guest->setUser(-1);
+            $guest->setGroups([-1]);
+            $member = new Sitemap($this->configuration);
+            $member->setUser(-1);
+            $member->setGroups([-1, 10]);
+            $letters = static fn(Sitemap $sitemap): array => array_map(
+                static fn(stdClass $letter): string => $letter->letter,
+                $sitemap->getAllFirstLetters(),
+            );
+
+            $this->assertSame([], $guest->getFaqsFromLetter('Z'));
+            $this->assertNotContains('Z', $letters($guest));
+            $this->assertCount(1, $member->getFaqsFromLetter('Z'));
+            $this->assertContains('Z', $letters($member));
+        } finally {
+            $this->db->query(sprintf('DELETE FROM faqcategory_group WHERE category_id = %d', self::CAT_ID_2));
+        }
     }
 }

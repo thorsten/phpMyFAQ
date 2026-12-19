@@ -24,6 +24,7 @@ use League\CommonMark\CommonMarkConverter;
 use League\CommonMark\Exception\CommonMarkException;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\FaqStatus;
+use phpMyFAQ\Faq\CategoryReadGate;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Link\Util\TitleSlugifier;
 use stdClass;
@@ -81,6 +82,14 @@ class Sitemap
     private function readScopeFragment(): string
     {
         return ($this->readScope ?? ReadScope::unrestricted())->toSqlFragment();
+    }
+
+    /**
+     * The record ACL alone would list a FAQ of a category the requester may not see.
+     */
+    private function categoryReadGateFragment(): string
+    {
+        return new CategoryReadGate($this->user, $this->groups)->toSqlFragment();
     }
 
     /**
@@ -146,7 +155,7 @@ class Sitemap
             FaqStatus::Published->value,
             $now,
             $now,
-            $permPart . $this->readScopeFragment(),
+            $permPart . $this->categoryReadGateFragment() . $this->readScopeFragment(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -243,7 +252,7 @@ class Sitemap
             FaqStatus::Published->value,
             $now,
             $now,
-            $permPart . $this->readScopeFragment(),
+            $permPart . $this->categoryReadGateFragment() . $this->readScopeFragment(),
         );
 
         $result = $this->configuration->getDb()->query($query);

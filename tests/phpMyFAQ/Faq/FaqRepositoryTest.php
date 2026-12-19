@@ -1043,4 +1043,169 @@ class FaqRepositoryTest extends TestCase
         $this->assertCount(1, $notNull);
         $this->assertCount(0, $null);
     }
+
+    /**
+     * Restricts a category to the given groups; the user dimension stays at "all users" (-1).
+     *
+     * @param int[] $groupIds
+     */
+    private function seedCategoryGroupRestriction(int $categoryId, array $groupIds): void
+    {
+        $database = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+
+        foreach ($groupIds as $groupId) {
+            $database->query(sprintf(
+                'INSERT INTO %sfaqcategory_group (category_id, group_id) VALUES (%d, %d)',
+                $prefix,
+                $categoryId,
+                $groupId,
+            ));
+        }
+
+        $database->query(sprintf(
+            'INSERT INTO %sfaqcategory_user (category_id, user_id) VALUES (%d, -1)',
+            $prefix,
+            $categoryId,
+        ));
+    }
+
+    /**
+     * Asks every reader of the repository for the given FAQ and reports the readers that return it.
+     *
+     * @param int[] $groups
+     * @return list<string>
+     */
+    private function readersReturningFaq(int $faqId, int $solutionId, int $categoryId, int $userId, array $groups): array
+    {
+        $database = $this->configuration->getDb();
+        $repository = $this->faqRepository;
+        $condition = ['fd.id' => [(string) $faqId], 'fd.status' => FaqStatus::Published->value];
+        $order = 'ORDER BY fd.id ASC';
+
+        $found = [
+            'isFaqVisibleForUser' => $repository->isFaqVisibleForUser($faqId, 'en', $userId, $groups, true),
+            'getIdFromSolutionId' => $repository->getIdFromSolutionId($solutionId, $userId, $groups, true) !== [],
+            'getFaqResult' => $database->numRows(
+                $repository->getFaqResult($faqId, 'en', null, false, $userId, $groups, true),
+            ) > 0,
+            'fetchFaqByIdAndCategoryId' => $repository->fetchFaqByIdAndCategoryId(
+                $faqId,
+                $categoryId,
+                true,
+                $userId,
+                $groups,
+                true,
+            ) !== null,
+            'fetchRowBySolutionId' => $repository->fetchRowBySolutionId($solutionId, $userId, $groups, true) !== null,
+            'fetchAvailableFaqsByCategoryId' => $repository->fetchAvailableFaqsByCategoryId(
+                $categoryId,
+                'fd',
+                'id',
+                'ASC',
+                $userId,
+                $groups,
+                true,
+            ) !== [],
+            'fetchFaqsByIds' => $repository->fetchFaqsByIds((string) $faqId, true, $userId, $groups, true) !== [],
+            'fetchStickyFaqs' => in_array($faqId, array_map(
+                static fn(object $row): int => (int) $row->id,
+                $repository->fetchStickyFaqs($userId, $groups, true),
+            ), true),
+            'fetchAllFaqs' => $repository->fetchAllFaqs($condition, $order, $userId, $groups, true) !== [],
+            'countAllFaqs' => $repository->countAllFaqs($condition, $userId, $groups, true) > 0,
+            'queryRenderableFaqsByCategoryId' => $database->numRows(
+                $repository->queryRenderableFaqsByCategoryId($categoryId, $order, $userId, $groups, true),
+            ) > 0,
+            'countRenderableFaqsByCategoryId' => $repository->countRenderableFaqsByCategoryId(
+                $categoryId,
+                $userId,
+                $groups,
+                true,
+            ) > 0,
+            'queryRenderableFaqsByIds' => $database->numRows(
+                $repository->queryRenderableFaqsByIds((string) $faqId, 'fd.id', 'ASC', $userId, $groups, true),
+            ) > 0,
+        ];
+
+        return array_keys(array_filter($found));
+    }
+
+    private const array ALL_READERS = [
+        'isFaqVisibleForUser',
+        'getIdFromSolutionId',
+        'getFaqResult',
+        'fetchFaqByIdAndCategoryId',
+        'fetchRowBySolutionId',
+        'fetchAvailableFaqsByCategoryId',
+        'fetchFaqsByIds',
+        'fetchStickyFaqs',
+        'fetchAllFaqs',
+        'countAllFaqs',
+        'queryRenderableFaqsByCategoryId',
+        'countRenderableFaqsByCategoryId',
+        'queryRenderableFaqsByIds',
+    ];
+
+    /**
+     * A FAQ open to everybody inside a category restricted to group 10: the category is the
+     * confidentiality boundary, so the record's own "all users, all groups" ACL must not open it.
+     */
+    private function seedOpenFaqInGroupRestrictedCategory(int $faqId, int $solutionId, int $categoryId): void
+    {
+        $this->seedFaqRecord(id: $faqId, solutionId: $solutionId, categoryId: $categoryId, sticky: 1);
+        $this->seedGroupPermissions($faqId, [-1]);
+        $this->seedCategoryGroupRestriction($categoryId, [10]);
+    }
+
+    public function testNoReaderReturnsAFaqOfAGroupRestrictedCategoryToAnAnonymousRequester(): void
+    {
+        $this->seedOpenFaqInGroupRestrictedCategory(5090, 7700, 301);
+
+        $this->assertSame([], $this->readersReturningFaq(5090, 7700, 301, -1, [-1]));
+    }
+
+    public function testNoReaderReturnsAFaqOfAGroupRestrictedCategoryToAMemberOfAnotherGroup(): void
+    {
+        $this->seedOpenFaqInGroupRestrictedCategory(5091, 7701, 302);
+
+        $this->assertSame([], $this->readersReturningFaq(5091, 7701, 302, 8, [-1, 20]));
+    }
+
+    public function testEveryReaderReturnsAFaqOfAGroupRestrictedCategoryToAMemberOfTheGroup(): void
+    {
+        $this->seedOpenFaqInGroupRestrictedCategory(5092, 7702, 303);
+
+        $this->assertSame(self::ALL_READERS, $this->readersReturningFaq(5092, 7702, 303, 7, [-1, 10]));
+    }
+
+    public function testNoReaderReturnsAFaqOfAUserRestrictedCategoryToAnotherUser(): void
+    {
+        $this->seedFaqRecord(id: 5093, solutionId: 7703, categoryId: 304, sticky: 1);
+        $this->seedGroupPermissions(5093, [-1]);
+        $database = $this->configuration->getDb();
+        $prefix = Database::getTablePrefix();
+        $database->query(sprintf('INSERT INTO %sfaqcategory_group (category_id, group_id) VALUES (304, -1)', $prefix));
+        $database->query(sprintf('INSERT INTO %sfaqcategory_user (category_id, user_id) VALUES (304, 42)', $prefix));
+
+        $this->assertSame([], $this->readersReturningFaq(5093, 7703, 304, -1, [-1]));
+        $this->assertSame([], $this->readersReturningFaq(5093, 7703, 304, 8, [-1]));
+        $this->assertSame(self::ALL_READERS, $this->readersReturningFaq(5093, 7703, 304, 42, [-1]));
+    }
+
+    /**
+     * A FAQ that is also filed in a category the requester may see stays readable through that category.
+     */
+    public function testAFaqStaysReadableThroughItsOtherUnrestrictedCategory(): void
+    {
+        $this->seedOpenFaqInGroupRestrictedCategory(5094, 7704, 305);
+        $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                "INSERT INTO %sfaqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (306, 'en', 5094, 'en')",
+                Database::getTablePrefix(),
+            ));
+
+        $this->assertSame(self::ALL_READERS, $this->readersReturningFaq(5094, 7704, 306, -1, [-1]));
+    }
 }

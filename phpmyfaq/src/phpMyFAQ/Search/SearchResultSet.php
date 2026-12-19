@@ -21,6 +21,7 @@ namespace phpMyFAQ\Search;
 
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
+use phpMyFAQ\Faq\CategoryReadGate;
 use phpMyFAQ\Faq\Permission;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\User\CurrentUser;
@@ -103,6 +104,10 @@ class SearchResultSet
         }
 
         $reviewedPages = [];
+        $deniedByCategory = $this->loadFaqsDeniedByCategory(
+            $this->collectFaqIds($this->rawResultSet),
+            $currentGroupIds,
+        );
 
         foreach ($this->rawResultSet as $result) {
             $permission = false;
@@ -126,6 +131,10 @@ class SearchResultSet
             }
 
             if (!$this->isWithinReadScope($readScope, $result, $storedRowsByFaq)) {
+                continue;
+            }
+
+            if ($this->isDeniedByCategory($deniedByCategory, $result)) {
                 continue;
             }
 
@@ -168,6 +177,71 @@ class SearchResultSet
         }
 
         $this->setNumberOfResults($this->reviewedResultSet);
+    }
+
+    /**
+     * @param stdClass[] $results
+     * @return list<int>
+     */
+    private function collectFaqIds(array $results): array
+    {
+        $faqIds = [];
+
+        foreach ($results as $result) {
+            $faqId = (int) ($result->id ?? 0);
+            if ($faqId > 0 && !self::isCustomPage($result)) {
+                $faqIds[$faqId] = true;
+            }
+        }
+
+        return array_keys($faqIds);
+    }
+
+    /**
+     * Loads, in one query, the hits whose categories do not admit the requester. The record ACL
+     * checked per hit says nothing about the categories a FAQ is filed in, so without this a hit
+     * would disclose the question of a FAQ in a restricted category.
+     *
+     * @param list<int> $faqIds
+     * @param int[]     $groupIds
+     * @return array<int, list<string>> the denied languages of each denied FAQ
+     */
+    protected function loadFaqsDeniedByCategory(array $faqIds, array $groupIds): array
+    {
+        if ($faqIds === []) {
+            return [];
+        }
+
+        $database = $this->configuration->getDb();
+        $query = sprintf(
+            'SELECT fd.id AS id, fd.lang AS lang FROM %sfaqdata fd WHERE fd.id IN (%s) AND NOT %s',
+            Database::getTablePrefix(),
+            implode(', ', array_fill(start_index: 0, count: count($faqIds), value: '?')),
+            new CategoryReadGate($this->currentUser->getUserId(), $groupIds)->toCondition(),
+        );
+
+        $denied = [];
+        foreach ($database->fetchAll($database->queryPrepared($query, $faqIds)) ?? [] as $row) {
+            $denied[(int) $row->id][] = (string) $row->lang;
+        }
+
+        return $denied;
+    }
+
+    /**
+     * @param array<int, list<string>> $deniedByCategory
+     */
+    private function isDeniedByCategory(array $deniedByCategory, stdClass $result): bool
+    {
+        $deniedLanguages = $deniedByCategory[(int) ($result->id ?? 0)] ?? [];
+        if ($deniedLanguages === []) {
+            return false;
+        }
+
+        // A hit that does not say which translation it is must not be waved through.
+        $language = $this->hitLanguage($result);
+
+        return $language === null || in_array($language, $deniedLanguages, strict: true);
     }
 
     /**

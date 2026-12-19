@@ -481,6 +481,7 @@ class Statistics
             $query
             . ' '
             . $queryHelper->queryPermissionExistsAll($this->groupSupport)
+            . $queryHelper->queryCategoryPermission()
             . $queryHelper->queryReadScope()
             . ' ORDER BY '
             . $orderBy

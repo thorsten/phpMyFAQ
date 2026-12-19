@@ -266,4 +266,21 @@ class StatisticsIntegrationTest extends TestCase
         $this->assertCount(1, $voted);
         $this->assertSame('Voted FAQ', $voted[0]['question']);
     }
+
+    public function testGetLatestDataHidesFaqsOfACategoryRestrictedToAnotherGroup(): void
+    {
+        $this->seedFaq(9001, 'Public FAQ', '20260101000000', 1, groupIds: [-1]);
+        $this->seedFaq(9002, 'FAQ of a restricted category', '20260102000000', 1, groupIds: [-1], categoryIds: [777]);
+        $this->configuration->getDb()->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (777, 10)');
+
+        $statistics = $this->createStatistics('medium');
+        $guest = $statistics->setGroups([-1])->getLatestData(10, 'en');
+        $otherGroup = $statistics->setGroups([-1, 99])->getLatestData(10, 'en');
+        $member = $statistics->setGroups([-1, 10])->getLatestData(10, 'en');
+
+        $this->assertArrayHasKey(9001, $guest);
+        $this->assertArrayNotHasKey(9002, $guest);
+        $this->assertArrayNotHasKey(9002, $otherGroup);
+        $this->assertArrayHasKey(9002, $member);
+    }
 }

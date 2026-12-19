@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use phpMyFAQ\Entity\Tag;
+use phpMyFAQ\Faq\CategoryReadGate;
 use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Faq\StatusScope;
 
@@ -633,7 +634,10 @@ class Tags
             default => 'AND fdu.user_id = -1',
         };
 
-        return $recordAccess . $readScope;
+        // The record ACL alone would disclose the tags of a FAQ in a category the requester may not see.
+        $categoryAccess = new CategoryReadGate((int) $this->user, $this->groups)->toSqlFragment('d');
+
+        return $recordAccess . $categoryAccess . $readScope;
     }
 
     private function normalizePermissionGroups(): string

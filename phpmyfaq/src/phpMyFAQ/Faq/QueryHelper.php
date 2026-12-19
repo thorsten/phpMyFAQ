@@ -91,6 +91,19 @@ readonly class QueryHelper
     }
 
     /**
+     * Restricts the result to the FAQs filed in a category that admits the requester.
+     *
+     * Appended next to queryPermission() / queryPermissionExistsAll() on every path that reads
+     * FAQs for a visitor: the record ACL alone would open a FAQ of a restricted category.
+     *
+     * @param string $faqAlias the alias the query gives the faqdata table
+     */
+    public function queryCategoryPermission(string $faqAlias = 'fd'): string
+    {
+        return new CategoryReadGate($this->user, $this->groups)->toSqlFragment($faqAlias);
+    }
+
+    /**
      * Returns the SQL condition that restricts FAQs to those the requester may read.
      *
      * With group support, a FAQ is visible when its group restriction matches one of the requester's groups
@@ -245,6 +258,8 @@ readonly class QueryHelper
                 // The record ACL applies to an export like to every other listing: holding the
                 // export right does not waive the user and group restrictions of a FAQ.
                 $query .= ' ' . $this->queryPermissionExistsAll($this->hasGroupSupport());
+                // Neither does it waive the restrictions of the categories a FAQ is filed in.
+                $query .= $this->queryCategoryPermission();
                 break;
         }
 

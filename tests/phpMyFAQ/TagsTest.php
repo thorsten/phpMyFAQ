@@ -457,4 +457,25 @@ class TagsTest extends TestCase
 
         $this->dbHandle->query($query);
     }
+
+    public function testReadersGetNoTagsOfFaqsOfACategoryRestrictedToAnotherGroup(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $this->seedFaqRecord(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_group (record_id, group_id) VALUES (1, -1)');
+        $this->dbHandle->query(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (777, 'en', 1, 'en')",
+        );
+        $this->dbHandle->query('DELETE FROM faqcategoryrelations WHERE record_id = 1 AND category_id <> 777');
+        $this->dbHandle->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (777, 10)');
+        $this->tags->create(1, ['Confidential']);
+
+        $this->tags->setUser(-1);
+        $this->tags->setGroups([-1]);
+        $this->assertNotContains('Confidential', $this->tags->getAllTags());
+
+        $this->tags->setGroups([-1, 10]);
+        $this->assertContains('Confidential', $this->tags->getAllTags());
+    }
 }

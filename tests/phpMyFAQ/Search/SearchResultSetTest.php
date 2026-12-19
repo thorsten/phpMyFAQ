@@ -93,6 +93,13 @@ class SearchResultSetTest extends TestCase
             {
                 return $this->readScope ?? ReadScope::unrestricted();
             }
+
+            // The mocked database answers every query with the stored rows of the read scope
+            // fallback; the category gate has its own database-backed test.
+            protected function loadFaqsDeniedByCategory(array $faqIds, array $groupIds): array
+            {
+                return [];
+            }
         };
     }
 

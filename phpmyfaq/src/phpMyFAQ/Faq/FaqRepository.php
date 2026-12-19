@@ -291,7 +291,8 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $now,
             $now,
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope()
+                . $queryHelper->queryCategoryPermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -438,7 +439,8 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $solutionId,
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -544,7 +546,12 @@ final class FaqRepository implements FaqRepositoryInterface
             $this->configuration->getDb()->escape($faqLanguage),
             // An admin context skips the record ACL but not the read scope: a category-restricted
             // editor is exactly who that scope exists for.
-            ($isAdmin ? 'AND 1=1' : $queryHelper->queryPermission($groupSupport)) . $queryHelper->queryReadScope(),
+            (
+                $isAdmin
+                    ? 'AND 1=1'
+                    : $queryHelper->queryPermission($groupSupport) . $queryHelper->queryCategoryPermission()
+            )
+                . $queryHelper->queryReadScope(),
         );
 
         return $this->configuration->getDb()->query($query);
@@ -619,7 +626,8 @@ final class FaqRepository implements FaqRepositoryInterface
                     $now,
                 )
                 : '',
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -651,7 +659,8 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             $solutionId,
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope()
+                . $queryHelper->queryCategoryPermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -680,7 +689,7 @@ final class FaqRepository implements FaqRepositoryInterface
                     'SELECT * FROM %sfaqdata fd WHERE fd.solution_id = %d %s ORDER BY fd.id',
                     Database::getTablePrefix(),
                     $solutionId,
-                    $queryHelper->queryReadScope(),
+                    $queryHelper->queryReadScope() . $queryHelper->queryCategoryPermission(),
                 );
                 $fallbackResult = $this->configuration->getDb()->query($fallbackQuery, offset: 0, rowcount: 1);
                 $row = $this->configuration->getDb()->fetchObject($fallbackResult);
@@ -752,7 +761,8 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $categoryId,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
             $orderTable,
             $orderColumn,
             $sortDirection,
@@ -827,7 +837,8 @@ final class FaqRepository implements FaqRepositoryInterface
                     $now,
                 )
                 : '',
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
         );
 
         return $this->fetchAllRows($this->configuration->getDb()->query($query));
@@ -895,7 +906,8 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $now,
             $now,
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
         );
 
         return $this->fetchAllRows($this->configuration->getDb()->query($query));
@@ -1006,7 +1018,8 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             $this->buildConditionWhereClause($condition),
             $this->buildPublicationWindowClause($condition),
-            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
         );
     }
 
@@ -1233,7 +1246,8 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $categoryId,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr'),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope('fd', 'fcr')
+                . $queryHelper->queryCategoryPermission(),
             $order,
         );
 
@@ -1267,7 +1281,8 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             $categoryId,
             $queryHelper->queryReadScopeCategoryRelation('fcr'),
-            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope()
+                . $queryHelper->queryCategoryPermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -1333,7 +1348,8 @@ final class FaqRepository implements FaqRepositoryInterface
             FaqStatus::Published->value,
             $records,
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
-            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope(),
+            $queryHelper->queryPermissionExistsAll($groupSupport) . $queryHelper->queryReadScope()
+                . $queryHelper->queryCategoryPermission(),
             $orderExpression,
             $sortDirection,
         );

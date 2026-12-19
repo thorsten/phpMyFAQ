@@ -173,6 +173,7 @@ class QueryHelperTest extends TestCase
                 fd.lang = fv.lang AND (fcr.category_id = 1) AND fd.lang = 'en' AND fd.status = 'published'"
             . " AND fd.date_start <= '<now>' AND fd.date_end >= '<now>'"
             . ' AND EXISTS (SELECT 1 FROM faqdata_user pfdu WHERE pfdu.record_id = fd.id AND pfdu.user_id IN (-1))'
+            . new CategoryReadGate($user, $groups)->toSqlFragment()
             . "
 ORDER BY fcr.category_id, fd.id";
 
@@ -373,5 +374,18 @@ ORDER BY fcr.category_id, fd.id";
         $this->seedFaq(3, userId: -1, dateEnd: '20000101000000');
 
         $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(-1, [-1])));
+    }
+
+    public function testExportQueryOmitsFaqsOfACategoryRestrictedToAnotherGroup(): void
+    {
+        $configuration = Configuration::getConfigurationInstance();
+        $configuration->set('security.permLevel', 'medium');
+        $this->seedFaq(1, userId: -1);
+        $configuration->getDb()->query('DELETE FROM faqcategory_group WHERE category_id = 1');
+        $configuration->getDb()->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (1, 7)');
+
+        $this->assertSame([], $this->exportedFaqIds(new QueryHelper(-1, [-1])));
+        $this->assertSame([], $this->exportedFaqIds(new QueryHelper(8, [-1, 201], ReadScope::unrestricted())));
+        $this->assertSame([1], $this->exportedFaqIds(new QueryHelper(8, [-1, 7], ReadScope::unrestricted())));
     }
 }
