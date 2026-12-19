@@ -325,6 +325,13 @@ class SearchDatabase extends AbstractSearch implements SearchInterface
             $where .= ')';
         }
 
+        // The callers append the visibility conditions with AND. As AND binds
+        // tighter than OR, the per-word groups must be wrapped as one expression,
+        // otherwise the conditions only apply to the last search word.
+        if ($numKeys > 1) {
+            $where = ' (' . ltrim($where) . ')';
+        }
+
         return $where;
     }
 

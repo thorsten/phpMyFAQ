@@ -184,7 +184,7 @@ class SearchDatabaseTest extends TestCase
     {
         $this->searchDatabase->setMatchingColumns(['faqdata.author']);
         $this->assertEquals(
-            " (faqdata.author LIKE '%Thorsten%' ESCAPE '=') OR (faqdata.author LIKE '%Rinne%' ESCAPE '=')",
+            " ((faqdata.author LIKE '%Thorsten%' ESCAPE '=') OR (faqdata.author LIKE '%Rinne%' ESCAPE '='))",
             $this->searchDatabase->getMatchClause('Thorsten Rinne'),
         );
         $this->assertIsString($this->searchDatabase->getMatchClause('Thorsten'));
@@ -242,6 +242,34 @@ class SearchDatabaseTest extends TestCase
             " (faqdata.author LIKE '%O''Brien=%%' ESCAPE '=')",
             $this->searchDatabase->getMatchClause("O'Brien%"),
         );
+    }
+
+    /**
+     * The visibility conditions are appended with AND after the match clause.
+     * The whole match clause must be wrapped, otherwise AND binds only to the
+     * last search word and inactive records leak for multi-word searches.
+     */
+    public function testMultiWordSearchDoesNotBypassConditions()
+    {
+        $dbHandle = new Sqlite3();
+        $dbHandle->connect(':memory:', '', '');
+        $dbHandle->query("CREATE TABLE faqdata (id INTEGER, thema TEXT, active TEXT)");
+        $dbHandle->query("INSERT INTO faqdata VALUES (1, 'SECRETDRAFT question', 'no')");
+        $dbHandle->query("INSERT INTO faqdata VALUES (2, 'public question', 'yes')");
+
+        $search = new \phpMyFAQ\Search\Database\Sqlite3(new Configuration($dbHandle));
+        $search->setTable('faqdata fd');
+        $search->setResultColumns(['fd.id', 'fd.thema']);
+        $search->setMatchingColumns(['fd.thema']);
+        $search->setConditions(['fd.active' => 'yes']);
+
+        foreach (['SECRETDRAFT', 'SECRETDRAFT zzzz', 'zzzz SECRETDRAFT'] as $term) {
+            $result = $search->search($term);
+            $this->assertSame([], $dbHandle->fetchAll($result), sprintf('Search "%s" leaked an inactive FAQ', $term));
+        }
+
+        $result = $search->search('public zzzz');
+        $this->assertCount(1, $dbHandle->fetchAll($result));
     }
 
     public function testGetConditionsSupportsRangeOperators()
