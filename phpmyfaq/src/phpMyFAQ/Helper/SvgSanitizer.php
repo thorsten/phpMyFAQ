@@ -314,6 +314,10 @@ class SvgSanitizer
         }
 
         foreach (iterator_to_array($nodes, preserve_keys: false) as $node) {
+            if (!$node instanceof DOMNode) {
+                continue;
+            }
+
             if ($node instanceof DOMElement) {
                 $this->removeDangerousAttributes($node);
             }
