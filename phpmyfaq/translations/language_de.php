@@ -2153,4 +2153,7 @@ $PMF_LANG['msgOAuth2ScopeUnknown'] = 'Unbekannter Scope: %s';
 $PMF_LANG['msgOAuth2ScopesSaveFailed'] = 'Die Scopes konnten nicht gespeichert werden.';
 $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes gespeichert.';
 
+// added v4.1.15 - 2026-12-21 by Thorsten
+$PMF_LANG['msgNoCategorySelected'] = 'Bitte wählen Sie mindestens eine Kategorie aus.';
+
 return $PMF_LANG;

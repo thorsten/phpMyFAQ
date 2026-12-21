@@ -8,11 +8,14 @@ use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Administration\Changelog;
 use phpMyFAQ\Comments;
+use phpMyFAQ\Category;
+use phpMyFAQ\Category\Permission as CategoryPermission;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Entity\CategoryEntity;
 use phpMyFAQ\Entity\SeoEntity;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
@@ -33,6 +36,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -1186,5 +1190,50 @@ final class FaqControllerTest extends TestCase
             });
 
         return $container;
+    }
+
+    /**
+     * Regression for GitHub issue #5019: the category tree of the FAQ editor must be built for the
+     * logged-in admin. With the anonymous user (-1), categories restricted to the admin were missing,
+     * so no category was selected and saving the FAQ failed. Categories restricted to other users
+     * stay hidden.
+     */
+    public function testCreateCategoryForCurrentAdminContainsCategoriesRestrictedToTheAdmin(): void
+    {
+        $categoryIds = [9321, 9322];
+        $setup = new Category($this->configuration, [], false);
+        foreach ($categoryIds as $categoryId) {
+            $entity = new CategoryEntity();
+            $entity
+                ->setId($categoryId)
+                ->setLang('en')
+                ->setParentId(0)
+                ->setName('Category ' . $categoryId)
+                ->setDescription('')
+                ->setUserId(1)
+                ->setGroupId(-1)
+                ->setActive(true)
+                ->setShowHome(false)
+                ->setImage('');
+            $setup->create($entity);
+        }
+
+        $permission = new CategoryPermission($this->configuration);
+        $permission->add(CategoryPermission::GROUP, $categoryIds, [-1]);
+        // The acting admin built by createAuthenticatedContainer() has the user ID 42.
+        $permission->add(CategoryPermission::USER, [9321], [42]);
+        $permission->add(CategoryPermission::USER, [9322], [88]);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $method = new ReflectionMethod(FaqController::class, 'createCategoryForCurrentAdmin');
+        /** @var Category $category */
+        $category = $method->invoke($controller);
+
+        $visibleIds = array_map(static fn(array $entry): int => (int) $entry['id'], $category->getCategoryTree());
+
+        $this->assertContains(9321, $visibleIds);
+        $this->assertNotContains(9322, $visibleIds);
     }
 }

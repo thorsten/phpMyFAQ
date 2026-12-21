@@ -339,6 +339,27 @@ final class FaqControllerTest extends TestCase
             ->getDb()
             ->query(sprintf("INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang)
              VALUES (%d, '%s', %d, '%s')", $categoryId, $language, $faqId, $language));
+
+        // Every stored FAQ carries a user and a group grant, by default for everybody (-1).
+        $this->seedRecordGrant('faqdata_user', 'user_id', $faqId);
+        $this->seedRecordGrant('faqdata_group', 'group_id', $faqId);
+    }
+
+    /**
+     * Grants a record to everybody (-1) unless the grant exists already: user and group grants
+     * are keyed by the record id alone and shared by every translation of the record.
+     */
+    private function seedRecordGrant(string $table, string $column, int $faqId): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                'INSERT INTO %1$s (record_id, %2$s) SELECT %3$d, -1'
+                . ' WHERE NOT EXISTS (SELECT 1 FROM %1$s WHERE record_id = %3$d AND %2$s = -1)',
+                $table,
+                $column,
+                $faqId,
+            ));
     }
 
     /**
@@ -347,9 +368,7 @@ final class FaqControllerTest extends TestCase
      */
     private function seedSharedFaqRows(int $faqId): void
     {
-        $this->configuration
-            ->getDb()
-            ->query(sprintf('INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, -1)', $faqId));
+        $this->seedRecordGrant('faqdata_user', 'user_id', $faqId);
         $this->configuration
             ->getDb()
             ->query(sprintf('INSERT INTO faqdata_tags (record_id, tagging_id) VALUES (%d, 77)', $faqId));
@@ -3216,6 +3235,8 @@ final class FaqControllerTest extends TestCase
             ));
 
         // Intentionally no faqcategoryrelations row — this is the orphaned-FAQ case.
+        $this->seedRecordGrant('faqdata_user', 'user_id', $faqId);
+        $this->seedRecordGrant('faqdata_group', 'group_id', $faqId);
     }
 
     /**
@@ -5315,5 +5336,52 @@ final class FaqControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertCount(1, $questionHistory->getByQuestion(55, 'en'));
         self::assertCount(0, $questionHistory->getByQuestion(55, 'de'));
+    }
+
+    private function invokeAuthorization(string $method, bool $isSuperAdmin, mixed ...$arguments): bool
+    {
+        $reflection = new \ReflectionClass(FaqController::class);
+        $controller = $reflection->newInstanceWithoutConstructor();
+
+        $currentUser = $this->createMock(CurrentUser::class);
+        $currentUser->method('getUserId')->willReturn(42);
+        $currentUser->method('isSuperAdmin')->willReturn($isSuperAdmin);
+        $currentUser->perm = $this->createStub(PermissionInterface::class);
+
+        $parent = $reflection->getParentClass();
+        $parent->getProperty('currentUser')->setValue($controller, $currentUser);
+        $parent->getProperty('configuration')->setValue($controller, $this->configuration);
+
+        return $reflection->getMethod($method)->invoke($controller, ...$arguments);
+    }
+
+    /**
+     * Security regression: the global FAQ rights must not be sufficient to modify, activate, mark as
+     * sticky or delete a FAQ the user has no access to (BOLA on the admin FAQ API).
+     */
+    public function testCanManageFaqsRefusesNonExistingOrInaccessibleFaq(): void
+    {
+        $this->assertFalse($this->invokeAuthorization('canManageFaqs', false, [987654321], 'en'));
+        $this->assertFalse($this->invokeAuthorization('canManageFaqs', false, ['987654321', 987654322], 'en'));
+    }
+
+    public function testCanManageFaqsAllowsSuperAdmin(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageFaqs', true, [987654321], 'en'));
+    }
+
+    public function testCanManageCategoriesRefusesNonExistingCategory(): void
+    {
+        $this->assertFalse($this->invokeAuthorization('canManageCategories', false, [987654]));
+    }
+
+    public function testCanManageCategoriesIgnoresInvalidIds(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageCategories', false, [false, null, 0, -3]));
+    }
+
+    public function testCanManageCategoriesAllowsSuperAdmin(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageCategories', true, [987654]));
     }
 }

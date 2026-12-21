@@ -681,6 +681,11 @@ class Faq
      * an editor must be able to work on inactive, not yet published or expired records
      * they are permitted to access. A non-existing record is reported as not editable,
      * so that callers can answer with a 404 without disclosing whether the ID exists.
+     *
+     * Besides the ACL of the record itself, the requester must have access to every category
+     * the record is listed in: the category permissions separate the content management
+     * responsibilities, so a record of a restricted category must not be modifiable by
+     * somebody who only holds the global "edit FAQ" right.
      */
     public function isFaqEditableForUser(int $faqId, string $faqLanguage): bool
     {
@@ -691,6 +696,17 @@ class Faq
             $this->groups,
             $this->groupSupport,
         );
+    }
+
+    /**
+     * Checks whether the current user and groups have access to all given categories, e.g. before
+     * a FAQ is assigned to them. Non-existing categories are reported as not accessible.
+     *
+     * @param array<int|string> $categoryIds
+     */
+    public function areCategoriesWritableForUser(array $categoryIds): bool
+    {
+        return $this->faqRepository->areCategoriesWritableForUser($categoryIds, $this->user, $this->groups);
     }
 
     /**

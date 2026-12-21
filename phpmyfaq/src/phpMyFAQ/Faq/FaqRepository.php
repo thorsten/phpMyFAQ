@@ -343,12 +343,41 @@ final class FaqRepository implements FaqRepositoryInterface
             Database::getTablePrefix(),
             $faqId,
             $this->configuration->getDb()->escape($faqLang),
-            $queryHelper->queryPermission($groupSupport),
+            $queryHelper->queryPermission($groupSupport) . $queryHelper->queryCategoryWritePermission(),
         );
 
         $result = $this->configuration->getDb()->query($query);
 
         return $this->configuration->getDb()->numRows($result) > 0;
+    }
+
+    /**
+     * Checks whether all given categories admit the user and groups. Non-existing categories
+     * are reported as not accessible.
+     *
+     * @param array<int|string> $categoryIds
+     * @param int[] $groups
+     */
+    public function areCategoriesWritableForUser(array $categoryIds, int $userId, array $groups): bool
+    {
+        $categoryIds = array_values(array_unique(array_map(intval(...), $categoryIds)));
+
+        if ($categoryIds === []) {
+            return true;
+        }
+
+        $queryHelper = new QueryHelper($userId, $groups, $this->readScope);
+
+        $query = sprintf(
+            'SELECT DISTINCT fc.id FROM %sfaqcategories fc WHERE fc.id IN (%s)%s',
+            Database::getTablePrefix(),
+            implode(', ', $categoryIds),
+            $queryHelper->queryCategoryAccess('fc.id'),
+        );
+
+        $result = $this->configuration->getDb()->query($query);
+
+        return $this->configuration->getDb()->numRows($result) === count($categoryIds);
     }
 
     public function isActive(int $faqId, string $faqLang, string $commentType = 'faq'): bool

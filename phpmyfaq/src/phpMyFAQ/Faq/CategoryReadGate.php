@@ -63,26 +63,70 @@ final readonly class CategoryReadGate
      */
     public function toCondition(string $faqAlias = 'fd'): string
     {
+        $relation = $this->relationRows($faqAlias);
+
+        return sprintf(
+            '( NOT EXISTS (SELECT 1 FROM %1$s) OR EXISTS (SELECT 1 FROM %1$s AND %2$s ) )',
+            $relation,
+            $this->admits('pcr.category_id'),
+        );
+    }
+
+    /**
+     * Restricts FAQs to those the requester may modify with respect to their categories.
+     *
+     * Other than toSqlFragment(), which keeps a FAQ readable as long as one of its categories
+     * admits the requester, a write needs EVERY category the FAQ is filed in to admit them.
+     * Otherwise, a FAQ shared between a restricted and a public category could be modified or
+     * deleted by somebody without access to the restricted one. A FAQ filed in no category is
+     * left to its record ACL.
+     *
+     * @param string $faqAlias the alias the query gives the faqdata table
+     */
+    public function toWriteSqlFragment(string $faqAlias = 'fd'): string
+    {
+        return sprintf(
+            ' AND NOT EXISTS (SELECT 1 FROM %s AND NOT ( %s ))',
+            $this->relationRows($faqAlias),
+            $this->admits('pcr.category_id'),
+        );
+    }
+
+    /**
+     * Restricts categories to those that admit the requester.
+     *
+     * @param string $categoryColumn the column holding the category id, e.g. "fc.id"
+     */
+    public function toCategorySqlFragment(string $categoryColumn): string
+    {
+        return ' AND ' . $this->admits($categoryColumn);
+    }
+
+    private function relationRows(string $faqAlias): string
+    {
+        return sprintf(
+            '%sfaqcategoryrelations pcr WHERE pcr.record_id = %s.id AND pcr.record_lang = %s.lang',
+            Database::getTablePrefix(),
+            $faqAlias,
+            $faqAlias,
+        );
+    }
+
+    /**
+     * A category admits the requester when its group restriction and its user restriction both do.
+     */
+    private function admits(string $categoryColumn): string
+    {
         $prefix = Database::getTablePrefix();
         $groupList = $this->groups === [] ? '-1' : implode(', ', $this->groups);
         $userList = -1 === $this->userId ? '-1' : sprintf('-1, %d', $this->userId);
 
-        $relation = sprintf(
-            '%sfaqcategoryrelations pcr WHERE pcr.record_id = %s.id AND pcr.record_lang = %s.lang',
-            $prefix,
-            $faqAlias,
-            $faqAlias,
-        );
-        $groupRows = sprintf('%sfaqcategory_group pcg WHERE pcg.category_id = pcr.category_id', $prefix);
-        $userRows = sprintf('%sfaqcategory_user pcu WHERE pcu.category_id = pcr.category_id', $prefix);
+        $groupRows = sprintf('%sfaqcategory_group pcg WHERE pcg.category_id = %s', $prefix, $categoryColumn);
+        $userRows = sprintf('%sfaqcategory_user pcu WHERE pcu.category_id = %s', $prefix, $categoryColumn);
 
         return sprintf(
-            '( NOT EXISTS (SELECT 1 FROM %1$s)'
-            . ' OR EXISTS (SELECT 1 FROM %1$s'
-            . ' AND ( NOT EXISTS (SELECT 1 FROM %2$s) OR EXISTS (SELECT 1 FROM %2$s AND pcg.group_id IN (%4$s)) )'
-            . ' AND ( NOT EXISTS (SELECT 1 FROM %3$s) OR EXISTS (SELECT 1 FROM %3$s AND pcu.user_id IN (%5$s)) )'
-            . ' ) )',
-            $relation,
+            '( NOT EXISTS (SELECT 1 FROM %1$s) OR EXISTS (SELECT 1 FROM %1$s AND pcg.group_id IN (%3$s)) )'
+            . ' AND ( NOT EXISTS (SELECT 1 FROM %2$s) OR EXISTS (SELECT 1 FROM %2$s AND pcu.user_id IN (%4$s)) )',
             $groupRows,
             $userRows,
             $groupList,

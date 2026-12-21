@@ -91,12 +91,9 @@ final class FaqController extends AbstractAdministrationController
         // FAQ_EDIT, and every row action enforces its own right (approve, delete, ...) in the API.
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        [, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryRelation = new Relation($this->configuration, $category);
         $categoryRelation->setGroups($currentAdminGroups);
@@ -123,12 +120,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $this->categoryHelper->setCategory($category);
 
@@ -186,12 +178,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryId = (int) Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);
         $categoryLanguage = Filter::filterVar(
@@ -263,8 +250,6 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
         $faqId = (int) Filter::filterVar($request->attributes->get('faqId'), FILTER_VALIDATE_INT);
         $faqLanguage = Filter::filterVar($request->attributes->get('faqLanguage'), FILTER_SANITIZE_SPECIAL_CHARS, '');
         $selectedRevisionId = Filter::filterVar($request->request->get('selectedRevisionId'), FILTER_VALIDATE_INT);
@@ -272,10 +257,7 @@ final class FaqController extends AbstractAdministrationController
             $selectedRevisionId = null;
         }
 
-        $category = new Category($this->configuration, $currentAdminGroups, true, $faqLanguage);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin($faqLanguage);
 
         $this->categoryHelper->setCategory($category);
 
@@ -413,12 +395,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $this->categoryHelper->setCategory($category);
 
@@ -489,12 +466,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_TRANSLATE);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $this->categoryHelper->setCategory($category);
 
@@ -554,6 +526,23 @@ final class FaqController extends AbstractAdministrationController
     }
 
     /**
+     * Builds the category tree the current admin may use. The user has to be passed to the constructor
+     * because the permission-filtered category cache is built there, otherwise categories restricted to
+     * the admin are missing in the editor and the FAQ cannot be saved (see GitHub issue #5019).
+     */
+    private function createCategoryForCurrentAdmin(?string $faqLanguage = null): Category
+    {
+        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+
+        $category = new Category($this->configuration, $currentAdminGroups, true, $faqLanguage, $currentAdminUser);
+        $category->setUser($currentAdminUser);
+        $category->setGroups($currentAdminGroups);
+        $category->buildCategoryTree();
+
+        return $category;
+    }
+
+    /**
      * Whether the current user may read the given open question to answer it. A publicly visible
      * question is open to everyone who may add FAQs; one still waiting for moderation
      * (is_visible = 'N') only to the users of the open questions queue, which requires
@@ -588,12 +577,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $this->categoryHelper->setCategory($category);
 

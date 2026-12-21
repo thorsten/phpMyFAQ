@@ -104,6 +104,26 @@ readonly class QueryHelper
     }
 
     /**
+     * Restricts the result to the FAQs whose categories ALL admit the requester, for write paths.
+     *
+     * @param string $faqAlias the alias the query gives the faqdata table
+     */
+    public function queryCategoryWritePermission(string $faqAlias = 'fd'): string
+    {
+        return new CategoryReadGate($this->user, $this->groups)->toWriteSqlFragment($faqAlias);
+    }
+
+    /**
+     * Restricts the result to the categories that admit the requester.
+     *
+     * @param string $categoryColumn the column holding the category id, e.g. "fc.id"
+     */
+    public function queryCategoryAccess(string $categoryColumn): string
+    {
+        return new CategoryReadGate($this->user, $this->groups)->toCategorySqlFragment($categoryColumn);
+    }
+
+    /**
      * Returns the SQL condition that restricts FAQs to those the requester may read.
      *
      * With group support, a FAQ is visible when its group restriction matches one of the requester's groups
