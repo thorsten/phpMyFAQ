@@ -63,7 +63,7 @@ jobs:
       # same workflow run, and deploy-pages refuses to pick between two artifacts
       # with the same name. A per-attempt name keeps every attempt unambiguous.
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           name: github-pages-${{ github.run_attempt }}
           path: build/coverage
