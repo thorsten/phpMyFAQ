@@ -509,6 +509,121 @@ class FaqTest extends TestCase
         $this->assertTrue($faq->isFaqEditableForUser($faqEntity->getId(), 'en'));
     }
 
+    /**
+     * Security regression: the category permissions separate the content management responsibilities.
+     * An editor without access to the category of a FAQ must not be able to modify or delete it, even
+     * if the FAQ itself is open to everybody (BOLA on the admin FAQ API).
+     */
+    public function testIsFaqEditableForUserRespectsGroupRestrictedCategory(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911]);
+        $this->restrictCategory(9911, userId: -1, groupId: 7);
+
+        try {
+            $this->assertFalse(
+                $this->createMediumFaq(23, [-1, 5])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'non-member',
+            );
+            $this->assertTrue(
+                $this->createMediumFaq(23, [-1, 7])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'member',
+            );
+        } finally {
+            $this->cleanUpCategoryFixture([9911], $faqEntity);
+        }
+    }
+
+    public function testIsFaqEditableForUserRespectsUserRestrictedCategory(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911]);
+        $this->restrictCategory(9911, userId: 42, groupId: -1);
+
+        try {
+            $this->assertFalse(
+                $this->createMediumFaq(23, [-1])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'other user',
+            );
+            $this->assertTrue(
+                $this->createMediumFaq(42, [-1])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'permitted user',
+            );
+        } finally {
+            $this->cleanUpCategoryFixture([9911], $faqEntity);
+        }
+    }
+
+    /**
+     * Other than reading, modifying a FAQ requires access to every category it is listed in: a FAQ
+     * shared between a restricted and a public category must not be writable through the public one.
+     */
+    public function testIsFaqEditableForUserRequiresAccessToAllCategories(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911, 9912]);
+        $this->restrictCategory(9911, userId: -1, groupId: 7);
+        $this->restrictCategory(9912, userId: -1, groupId: -1);
+
+        try {
+            $this->assertFalse(
+                $this->createMediumFaq(23, [-1, 5])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'non-member',
+            );
+            $this->assertTrue(
+                $this->createMediumFaq(23, [-1, 7])->isFaqEditableForUser($faqEntity->getId(), 'en'),
+                'member',
+            );
+        } finally {
+            $this->cleanUpCategoryFixture([9911, 9912], $faqEntity);
+        }
+    }
+
+    public function testIsFaqEditableForUserIgnoresPublicationStateWithCategories(): void
+    {
+        $faqEntity = $this->createFaqInCategories([9911]);
+        $this->restrictCategory(9911, userId: -1, groupId: 7);
+        $this->configuration
+            ->getDb()
+            ->query(sprintf("UPDATE faqdata SET active = 'no' WHERE id = %d", $faqEntity->getId()));
+
+        try {
+            $this->assertTrue($this->createMediumFaq(23, [-1, 7])->isFaqEditableForUser($faqEntity->getId(), 'en'));
+        } finally {
+            $this->cleanUpCategoryFixture([9911], $faqEntity);
+        }
+    }
+
+    public function testAreCategoriesWritableForUser(): void
+    {
+        $db = $this->configuration->getDb();
+        foreach ([9921, 9922] as $categoryId) {
+            $db->query(sprintf(
+                'INSERT INTO faqcategories (id, lang, parent_id, name, description, user_id, group_id, active, show_home)'
+                . " VALUES (%d, 'en', 0, 'Category %d', '', 1, -1, 1, 0)",
+                $categoryId,
+                $categoryId,
+            ));
+        }
+        $this->restrictCategory(9921, userId: -1, groupId: -1);
+        $this->restrictCategory(9922, userId: -1, groupId: 7);
+
+        try {
+            $nonMember = $this->createMediumFaq(23, [-1, 5]);
+            $member = $this->createMediumFaq(23, [-1, 7]);
+
+            $this->assertTrue($nonMember->areCategoriesWritableForUser([]), 'nothing to check');
+            $this->assertTrue($nonMember->areCategoriesWritableForUser([9921]), 'public category');
+            $this->assertTrue($nonMember->areCategoriesWritableForUser([9921, '9921']), 'duplicates');
+            $this->assertFalse($nonMember->areCategoriesWritableForUser([9922]), 'restricted category');
+            $this->assertFalse($nonMember->areCategoriesWritableForUser([9921, 9922]), 'mixed categories');
+            $this->assertFalse($nonMember->areCategoriesWritableForUser([987654]), 'non-existing category');
+            $this->assertTrue($member->areCategoriesWritableForUser([9921, 9922]), 'member');
+        } finally {
+            $db->query('DELETE FROM faqcategories WHERE id IN (9921, 9922)');
+            $db->query('DELETE FROM faqcategory_user WHERE category_id IN (9921, 9922)');
+            $db->query('DELETE FROM faqcategory_group WHERE category_id IN (9921, 9922)');
+            $this->configuration->set('security.permLevel', 'basic');
+        }
+    }
+
     public function testGetAllAvailableFaqsByCategoryIdSanitizesLanguageAndSorting(): void
     {
         Language::$language = "en' OR 1=1 -- ";

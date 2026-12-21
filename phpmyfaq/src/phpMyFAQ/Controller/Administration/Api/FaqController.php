@@ -75,6 +75,61 @@ final class FaqController extends AbstractController
     }
 
     /**
+     * Returns a FAQ instance scoped to the current user and groups, used for the object-level
+     * authorization of the write endpoints. The global FAQ rights alone are not sufficient:
+     * the user must also have access to the FAQ and to every category it is listed in.
+     */
+    private function getScopedFaq(): Faq
+    {
+        [$currentUser, $currentGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+
+        $faq = new Faq($this->configuration);
+        $faq->setUser($currentUser)->setGroups($currentGroups);
+
+        return $faq;
+    }
+
+    /**
+     * Checks whether the current user may modify all given FAQs. Super admins may modify every FAQ.
+     *
+     * @param array<int|string> $faqIds
+     */
+    private function canManageFaqs(array $faqIds, string $faqLanguage): bool
+    {
+        if ($this->currentUser->isSuperAdmin()) {
+            return true;
+        }
+
+        $faq = $this->getScopedFaq();
+        foreach ($faqIds as $faqId) {
+            if (!$faq->isFaqEditableForUser((int) $faqId, $faqLanguage)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Checks whether the current user may assign FAQs to all given categories. Super admins may use every category.
+     *
+     * @param array<int|string|false|null> $categoryIds
+     */
+    private function canManageCategories(array $categoryIds): bool
+    {
+        if ($this->currentUser->isSuperAdmin()) {
+            return true;
+        }
+
+        $categoryIds = array_filter(
+            array_map(static fn(mixed $categoryId): int => (int) $categoryId, $categoryIds),
+            static fn(int $categoryId): bool => $categoryId > 0,
+        );
+
+        return $this->getScopedFaq()->areCategoriesWritableForUser($categoryIds);
+    }
+
+    /**
      * @throws \phpMyFAQ\Core\Exception
      * @throws Exception
      */
@@ -116,6 +171,10 @@ final class FaqController extends AbstractController
             $categories = Filter::filterArray($data->{'categories[]'});
         } else {
             $categories = [Filter::filterVar($data->{'categories[]'}, FILTER_VALIDATE_INT)];
+        }
+
+        if (!$this->canManageCategories(is_array($categories) ? $categories : [])) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
         $language = Filter::filterVar($data->lang, FILTER_SANITIZE_SPECIAL_CHARS);
@@ -332,6 +391,18 @@ final class FaqController extends AbstractController
         }
 
         $faqLang = Filter::filterVar($data->lang, FILTER_SANITIZE_SPECIAL_CHARS);
+
+        // Object-level authorization: the user must have access to the existing FAQ and its
+        // categories as well as to the categories the FAQ should be listed in from now on.
+        if (
+            $faqId === false
+            || !is_string($faqLang)
+            || !$this->canManageFaqs([$faqId], $faqLang)
+            || !$this->canManageCategories(is_array($categories) ? $categories : [])
+        ) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+        }
+
         $tags = Filter::filterVar($data->tags, FILTER_SANITIZE_SPECIAL_CHARS);
         $active = $this->resolveActiveState(Filter::filterVar($data->active ?? 'no', FILTER_SANITIZE_SPECIAL_CHARS));
         $sticky = Filter::filterVar($data->sticky ?? 'no', FILTER_SANITIZE_SPECIAL_CHARS);
@@ -580,6 +651,11 @@ final class FaqController extends AbstractController
         }
 
         if (!($faqIds === false || $faqIds === [] || $faqIds === null)) {
+            // Object-level authorization: refuse the whole request if a single FAQ is not manageable.
+            if (!is_string($faqLanguage) || !$this->canManageFaqs($faqIds, $faqLanguage)) {
+                return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+            }
+
             $faq = new FaqAdministration($this->configuration);
             $success = false;
 
@@ -623,6 +699,11 @@ final class FaqController extends AbstractController
         }
 
         if (!($faqIds === false || $faqIds === [] || $faqIds === null)) {
+            // Object-level authorization: refuse the whole request if a single FAQ is not manageable.
+            if (!is_string($faqLanguage) || !$this->canManageFaqs($faqIds, $faqLanguage)) {
+                return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
+            }
+
             $faq = new FaqAdministration($this->configuration);
             $success = false;
 
@@ -670,6 +751,11 @@ final class FaqController extends AbstractController
 
         if (!$faq->hasTranslation($faqId, $faqLanguage)) {
             return $this->json(['error' => Translation::get(key: 'msgErrorNoRecords')], Response::HTTP_NOT_FOUND);
+        }
+
+        // Object-level authorization: the FAQ_DELETE right alone does not allow deleting FAQs of other categories.
+        if (!$this->canManageFaqs([$faqId], (string) $faqLanguage)) {
+            return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
         $adminLog = $this->container->get(id: 'phpmyfaq.admin.admin-log');

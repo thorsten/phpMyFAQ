@@ -184,7 +184,7 @@ readonly class QueryHelper
             return sprintf(
                 'AND (%s.category_id IS NULL OR (%s))',
                 $relationAlias,
-                $this->categoryPermissionConditions($hasGroupSupport, $relationAlias),
+                $this->categoryPermissionConditions($hasGroupSupport, $relationAlias . '.category_id'),
             );
         }
 
@@ -199,30 +199,61 @@ readonly class QueryHelper
             'AND (NOT EXISTS (%s) OR EXISTS (%s AND %s))',
             $relations,
             $relations,
-            $this->categoryPermissionConditions($hasGroupSupport, relationAlias: 'pcr'),
+            $this->categoryPermissionConditions($hasGroupSupport, categoryColumn: 'pcr.category_id'),
         );
     }
 
-    private function categoryPermissionConditions(bool $hasGroupSupport, string $relationAlias): string
+    /**
+     * Returns the SQL condition that restricts FAQs to those the requester may manage with respect to the
+     * categories they are listed in. Other than queryCategoryPermission(), which keeps a FAQ readable as long
+     * as one of its categories is readable, a write operation is only allowed if the requester has access to
+     * EVERY category the FAQ is listed in. Otherwise, a FAQ shared between a restricted and a public category
+     * could be modified or deleted by somebody without access to the restricted category.
+     * A FAQ that is not listed in any category is only subject to queryPermission().
+     *
+     * @param string $faqAlias Alias of the faqdata table in the query
+     */
+    public function queryCategoryWritePermission(bool $hasGroupSupport = false, string $faqAlias = 'fd'): string
+    {
+        return sprintf(
+            'AND NOT EXISTS (SELECT 1 FROM %sfaqcategoryrelations pcr WHERE pcr.record_id = %s.id'
+            . ' AND pcr.record_lang = %s.lang AND NOT (%s))',
+            Database::getTablePrefix(),
+            $faqAlias,
+            $faqAlias,
+            $this->categoryPermissionConditions($hasGroupSupport, categoryColumn: 'pcr.category_id'),
+        );
+    }
+
+    /**
+     * Returns the SQL condition that restricts categories to those the requester has access to.
+     *
+     * @param string $categoryColumn Column holding the category ID, e.g. "fc.id"
+     */
+    public function queryCategoryAccess(bool $hasGroupSupport, string $categoryColumn): string
+    {
+        return 'AND ' . $this->categoryPermissionConditions($hasGroupSupport, $categoryColumn);
+    }
+
+    private function categoryPermissionConditions(bool $hasGroupSupport, string $categoryColumn): string
     {
         $prefix = Database::getTablePrefix();
 
         $conditions = [
             sprintf(
-                'EXISTS (SELECT 1 FROM %sfaqcategory_user fcu WHERE fcu.category_id = %s.category_id'
-                . ' AND fcu.user_id IN (%s))',
+                'EXISTS (SELECT 1 FROM %sfaqcategory_user fcu WHERE fcu.category_id = %s AND fcu.user_id IN (%s))',
                 $prefix,
-                $relationAlias,
+                $categoryColumn,
                 -1 === $this->user ? '-1' : sprintf('-1, %d', $this->user),
             ),
         ];
 
         if ($hasGroupSupport) {
             $conditions[] = sprintf(
-                'EXISTS (SELECT 1 FROM %sfaqcategory_group fcg WHERE fcg.category_id = %s.category_id'
+                'EXISTS (SELECT 1 FROM %sfaqcategory_group fcg WHERE fcg.category_id = %s'
                 . ' AND fcg.group_id IN (%s))',
                 $prefix,
-                $relationAlias,
+                $categoryColumn,
                 $this->normalizeIdList($this->groups),
             );
         }

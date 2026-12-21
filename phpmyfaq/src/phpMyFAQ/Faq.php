@@ -937,6 +937,11 @@ class Faq
      * an editor must be able to work on inactive, not yet published or expired records
      * they are permitted to access. A non-existing record is reported as not editable,
      * so that callers can answer with a 404 without disclosing whether the ID exists.
+     *
+     * Besides the ACL of the record itself, the requester must have access to every category
+     * the record is listed in: the category permissions separate the content management
+     * responsibilities, so a record of a restricted category must not be modifiable by
+     * somebody who only holds the global "edit FAQ" right.
      */
     public function isFaqEditableForUser(int $faqId, string $faqLanguage): bool
     {
@@ -966,12 +971,41 @@ class Faq
             Database::getTablePrefix(),
             $faqId,
             $this->escapeSqlValue($faqLanguage),
-            $queryHelper->queryPermission($this->groupSupport),
+            $queryHelper->queryPermission($this->groupSupport) . ' '
+                . $queryHelper->queryCategoryWritePermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);
 
         return $this->configuration->getDb()->numRows($result) > 0;
+    }
+
+    /**
+     * Checks whether the current user and groups have access to all given categories, e.g. before
+     * a FAQ is assigned to them. Non-existing categories are reported as not accessible.
+     *
+     * @param array<int|string> $categoryIds
+     */
+    public function areCategoriesWritableForUser(array $categoryIds): bool
+    {
+        $categoryIds = array_values(array_unique(array_map(intval(...), $categoryIds)));
+
+        if ($categoryIds === []) {
+            return true;
+        }
+
+        $queryHelper = new QueryHelper($this->user, $this->groups);
+
+        $query = sprintf(
+            'SELECT DISTINCT fc.id FROM %sfaqcategories fc WHERE fc.id IN (%s) %s',
+            Database::getTablePrefix(),
+            implode(', ', $categoryIds),
+            $queryHelper->queryCategoryAccess($this->groupSupport, categoryColumn: 'fc.id'),
+        );
+
+        $result = $this->configuration->getDb()->query($query);
+
+        return $this->configuration->getDb()->numRows($result) === count($categoryIds);
     }
 
     /**

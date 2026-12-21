@@ -2,8 +2,11 @@
 
 namespace phpMyFAQ\Controller\Administration\Api;
 
+use phpMyFAQ\Configuration;
+use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,5 +63,63 @@ class FaqControllerTest extends TestCase
             'unknown value is treated as inactive' => ['1', true, 'no'],
             'missing value is treated as inactive' => [null, true, 'no'],
         ];
+    }
+
+    private function invokeAuthorization(string $method, bool $isSuperAdmin, mixed ...$arguments): bool
+    {
+        $reflection = new ReflectionClass(FaqController::class);
+        $controller = $reflection->newInstanceWithoutConstructor();
+
+        Translation::create()
+            ->setTranslationsDir(PMF_TRANSLATION_DIR)
+            ->setDefaultLanguage('en')
+            ->setCurrentLanguage('en')
+            ->setMultiByteLanguage();
+
+        $dbHandle = new Sqlite3();
+        $dbHandle->connect(PMF_TEST_DIR . '/test.db', '', '');
+        $configuration = new Configuration($dbHandle);
+        $configuration->set('security.permLevel', 'basic');
+
+        $currentUser = $this->createMock(CurrentUser::class);
+        $currentUser->method('getUserId')->willReturn(self::USER_ID);
+        $currentUser->method('isSuperAdmin')->willReturn($isSuperAdmin);
+        $currentUser->perm = $this->createMock(BasicPermission::class);
+
+        $parent = $reflection->getParentClass();
+        $parent->getProperty('currentUser')->setValue($controller, $currentUser);
+        $parent->getProperty('configuration')->setValue($controller, $configuration);
+
+        return $reflection->getMethod($method)->invoke($controller, ...$arguments);
+    }
+
+    /**
+     * Security regression: the global FAQ rights must not be sufficient to modify, activate, mark as
+     * sticky or delete a FAQ the user has no access to (BOLA on the admin FAQ API).
+     */
+    public function testCanManageFaqsRefusesNonExistingOrInaccessibleFaq(): void
+    {
+        $this->assertFalse($this->invokeAuthorization('canManageFaqs', false, [987654321], 'en'));
+        $this->assertFalse($this->invokeAuthorization('canManageFaqs', false, ['987654321', 987654322], 'en'));
+    }
+
+    public function testCanManageFaqsAllowsSuperAdmin(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageFaqs', true, [987654321], 'en'));
+    }
+
+    public function testCanManageCategoriesRefusesNonExistingCategory(): void
+    {
+        $this->assertFalse($this->invokeAuthorization('canManageCategories', false, [987654]));
+    }
+
+    public function testCanManageCategoriesIgnoresInvalidIds(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageCategories', false, [false, null, 0, -3]));
+    }
+
+    public function testCanManageCategoriesAllowsSuperAdmin(): void
+    {
+        $this->assertTrue($this->invokeAuthorization('canManageCategories', true, [987654]));
     }
 }
