@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d938f5b5863c2a400f88f7db9432df61",
+    "content-hash": "116d72e8fa3884e778881835c7c1360d",
     "packages": [
         {
             "name": "2tvenom/cborencode",
@@ -9497,16 +9497,16 @@
         },
         {
             "name": "carthage-software/mago",
-            "version": "1.65.1",
+            "version": "1.66.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/carthage-software/mago.git",
-                "reference": "899c01112212046842f3e83dc4503d1f1c068215"
+                "reference": "022001f1602c17c78972b5346422b4772cda8638"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/carthage-software/mago/zipball/899c01112212046842f3e83dc4503d1f1c068215",
-                "reference": "899c01112212046842f3e83dc4503d1f1c068215",
+                "url": "https://api.github.com/repos/carthage-software/mago/zipball/022001f1602c17c78972b5346422b4772cda8638",
+                "reference": "022001f1602c17c78972b5346422b4772cda8638",
                 "shasum": ""
             },
             "require": {
@@ -9549,7 +9549,7 @@
             ],
             "support": {
                 "issues": "https://github.com/carthage-software/mago/issues",
-                "source": "https://github.com/carthage-software/mago/tree/1.65.1"
+                "source": "https://github.com/carthage-software/mago/tree/1.66.3"
             },
             "funding": [
                 {
@@ -9557,7 +9557,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T15:37:21+00:00"
+            "time": "2026-12-14T02:20:34+00:00"
         },
         {
             "name": "doctrine/instantiator",
