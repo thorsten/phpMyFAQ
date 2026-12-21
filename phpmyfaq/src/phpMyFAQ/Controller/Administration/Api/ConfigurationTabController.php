@@ -218,7 +218,7 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         // storage.* points at the Redis server shared across a multisite setup. A tenant admin
         // must never repoint it, otherwise they could read or overwrite the master configuration.
         if (!$this->faqSystem->isMasterInstance()) {
-            $isNotStorageKey = static fn(string $key): bool => !str_starts_with($key, 'storage.');
+            $isNotStorageKey = static fn(int|string $key): bool => !str_starts_with((string) $key, 'storage.');
             $configurationData = array_filter($configurationData, $isNotStorageKey, ARRAY_FILTER_USE_KEY);
             $availableFields = array_values(array_filter($availableFields, $isNotStorageKey));
         }
