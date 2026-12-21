@@ -1206,6 +1206,7 @@ class Faq
             'updated' => ['fd', 'updated'],
             'created' => ['fd', 'created'],
             'thema', 'question' => ['fd', 'thema'],
+            'author' => ['fd', 'author'],
             'sticky' => ['fd', 'sticky'],
             'sticky_order' => ['fd', 'sticky_order'],
             default => ['fd', 'id'],
