@@ -353,6 +353,25 @@ class FaqTest extends TestCase
         $this->assertStringContainsString('Rendered FAQ Two', $data['items'][0]['anchor']);
     }
 
+    public function testGetFaqsDataByCategoryIdOrdersByAuthor(): void
+    {
+        $this->configuration->set('records.numberOfRecordsPerPage', 10);
+        $this->setConfigurationValue('records.numberOfRecordsPerPage', 10);
+
+        // The ids, the titles and the authors are deliberately in three different orders, so the
+        // expected sequence below can only come from ordering by the author column.
+        $this->seedFaqRecord(id: 5031, solutionId: 7031, categoryId: 1, question: 'Beta note', author: 'Clara');
+        $this->seedFaqRecord(id: 5032, solutionId: 7032, categoryId: 1, question: 'Gamma note', author: 'Albert');
+        $this->seedFaqRecord(id: 5033, solutionId: 7033, categoryId: 1, question: 'Alpha note', author: 'Bruno');
+
+        $data = $this->faq->getFaqsDataByCategoryId(1, 'author', 'ASC');
+
+        $this->assertCount(3, $data['items']);
+        $this->assertStringContainsString('Gamma note', $data['items'][0]['anchor']);
+        $this->assertStringContainsString('Alpha note', $data['items'][1]['anchor']);
+        $this->assertStringContainsString('Beta note', $data['items'][2]['anchor']);
+    }
+
     public function testGetFaqReturnsInactiveMessageForFrontendAndRawContentForAdmin(): void
     {
         $this->seedFaqRecord(id: 5001, solutionId: 7001, active: 'no', answer: 'Inactive answer');
@@ -1118,6 +1137,7 @@ class FaqTest extends TestCase
         bool $insertVisits = true,
         ?int $userId = -1,
         string $notes = '',
+        string $author = 'Author',
     ): void {
         $question = $this->configuration->getDb()->escape($question);
         $answer = $this->configuration->getDb()->escape($answer);
@@ -1129,7 +1149,7 @@ class FaqTest extends TestCase
             ->getDb()
             ->query(sprintf(
                 "INSERT INTO faqdata (id, lang, solution_id, revision_id, status, sticky, keywords, thema, content, author, email, comment, updated, date_start, date_end, created, notes, sticky_order)
-                 VALUES (%d, '%s', %d, 0, '%s', %d, '%s', '%s', '%s', 'Author', 'author@example.com', 'y', '20260301010101', '00000000000000', '%s', '2026-03-01 01:01:01', '%s', %d)",
+                 VALUES (%d, '%s', %d, 0, '%s', %d, '%s', '%s', '%s', '%s', 'author@example.com', 'y', '20260301010101', '00000000000000', '%s', '2026-03-01 01:01:01', '%s', %d)",
                 $id,
                 $lang,
                 $solutionId,
@@ -1138,6 +1158,7 @@ class FaqTest extends TestCase
                 $keywords,
                 $question,
                 $answer,
+                $this->configuration->getDb()->escape($author),
                 $dateEnd,
                 $notes,
                 $stickyOrder,
