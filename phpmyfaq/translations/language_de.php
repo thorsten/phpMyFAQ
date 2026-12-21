@@ -1549,4 +1549,7 @@ $PMF_LANG['msgMailNewFaqSubject'] = 'Neuer FAQ-Beitrag hinzugefügt';
 $PMF_LANG['msgMailFaqUpdatedSubject'] = 'FAQ-Beitrag aktualisiert';
 $PMF_LANG['msgMailCheckUpdated'] = 'Ein FAQ-Beitrag wurde aktualisiert. Sie können diesen hier oder im Adminbereich überprüfen.';
 
+// added v4.1.15 - 2026-12-21 by Thorsten
+$PMF_LANG['msgNoCategorySelected'] = 'Bitte wählen Sie mindestens eine Kategorie aus.';
+
 return $PMF_LANG;

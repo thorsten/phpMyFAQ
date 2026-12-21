@@ -60,12 +60,9 @@ final class FaqController extends AbstractAdministrationController
         // FAQ_EDIT, and every row action enforces its own right (approve, delete, ...) in the API.
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+        [, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
 
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryRelation = new Relation($this->configuration, $category);
         $categoryRelation->setGroups($currentAdminGroups);
@@ -95,12 +92,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryHelper = $this->container->get(id: 'phpmyfaq.helper.category-helper');
         $categoryHelper->setCategory($category);
@@ -162,12 +154,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryId = (int) Filter::filterVar($request->attributes->get('categoryId'), FILTER_VALIDATE_INT);
         $categoryLanguage = Filter::filterVar(
@@ -240,12 +227,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryHelper = $this->container->get(id: 'phpmyfaq.helper.category-helper');
         $categoryHelper->setCategory($category);
@@ -389,12 +371,7 @@ final class FaqController extends AbstractAdministrationController
         // FAQ_ADD alone only covers the copy that will be created.
         $this->userHasPermission(PermissionType::FAQ_EDIT);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryHelper = $this->container->get(id: 'phpmyfaq.helper.category-helper');
         $categoryHelper->setCategory($category);
@@ -463,12 +440,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_TRANSLATE);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryHelper = $this->container->get(id: 'phpmyfaq.helper.category-helper');
         $categoryHelper->setCategory($category);
@@ -527,6 +499,23 @@ final class FaqController extends AbstractAdministrationController
     }
 
     /**
+     * Builds the category tree the current admin may use. The user has to be passed to the constructor
+     * because the permission-filtered category cache is built there, otherwise categories restricted to
+     * the admin are missing in the editor and the FAQ cannot be saved (see GitHub issue #5019).
+     */
+    private function createCategoryForCurrentAdmin(): Category
+    {
+        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
+
+        $category = new Category($this->configuration, $currentAdminGroups, true, $currentAdminUser);
+        $category->setUser($currentAdminUser);
+        $category->setGroups($currentAdminGroups);
+        $category->buildCategoryTree();
+
+        return $category;
+    }
+
+    /**
      * Returns the open question the current user may pre-fill the answer editor with.
      *
      * FAQ_ADD alone only covers publicly visible questions. Questions still waiting for moderation
@@ -567,12 +556,7 @@ final class FaqController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::FAQ_ADD);
 
-        [$currentAdminUser, $currentAdminGroups] = CurrentUser::getCurrentUserGroupId($this->currentUser);
-
-        $category = new Category($this->configuration, $currentAdminGroups, true);
-        $category->setUser($currentAdminUser);
-        $category->setGroups($currentAdminGroups);
-        $category->buildCategoryTree();
+        $category = $this->createCategoryForCurrentAdmin();
 
         $categoryHelper = $this->container->get(id: 'phpmyfaq.helper.category-helper');
         $categoryHelper->setCategory($category);

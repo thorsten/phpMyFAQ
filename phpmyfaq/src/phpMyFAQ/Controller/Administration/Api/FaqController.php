@@ -111,6 +111,26 @@ final class FaqController extends AbstractController
     }
 
     /**
+     * Returns the category IDs selected in the FAQ editor. The key is missing from the payload when no
+     * category is selected, e.g. because the editor did not offer the categories of the FAQ.
+     *
+     * @return int[]
+     */
+    private function getSelectedCategories(object $data): array
+    {
+        $selected = $data->{'categories[]'} ?? [];
+        $selected = is_array($selected) ? $selected : [$selected];
+
+        return array_values(array_filter(
+            array_map(
+                static fn(mixed $categoryId): int => (int) Filter::filterVar($categoryId, FILTER_VALIDATE_INT, 0),
+                $selected,
+            ),
+            static fn(int $categoryId): bool => $categoryId > 0,
+        ));
+    }
+
+    /**
      * Checks whether the current user may assign FAQs to all given categories. Super admins may use every category.
      *
      * @param array<int|string|false|null> $categoryIds
@@ -167,13 +187,12 @@ final class FaqController extends AbstractController
         // Collect FAQ data
         $question = Filter::filterVar($data->question, FILTER_SANITIZE_SPECIAL_CHARS);
 
-        if (is_array($data->{'categories[]'})) {
-            $categories = Filter::filterArray($data->{'categories[]'});
-        } else {
-            $categories = [Filter::filterVar($data->{'categories[]'}, FILTER_VALIDATE_INT)];
+        $categories = $this->getSelectedCategories($data);
+        if ($categories === []) {
+            return $this->json(['error' => Translation::get(key: 'msgNoCategorySelected')], Response::HTTP_BAD_REQUEST);
         }
 
-        if (!$this->canManageCategories(is_array($categories) ? $categories : [])) {
+        if (!$this->canManageCategories($categories)) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
 
@@ -384,10 +403,9 @@ final class FaqController extends AbstractController
         $solutionId = $faq->getSolutionIdByFaqId((int) $faqId) ?? $faq->getNextSolutionId();
         $revisionId = Filter::filterVar($data->revisionId, FILTER_VALIDATE_INT);
         $question = Filter::filterVar($data->question, FILTER_SANITIZE_SPECIAL_CHARS);
-        if (is_array($data->{'categories[]'})) {
-            $categories = Filter::filterArray($data->{'categories[]'});
-        } else {
-            $categories = [Filter::filterVar($data->{'categories[]'}, FILTER_VALIDATE_INT)];
+        $categories = $this->getSelectedCategories($data);
+        if ($categories === []) {
+            return $this->json(['error' => Translation::get(key: 'msgNoCategorySelected')], Response::HTTP_BAD_REQUEST);
         }
 
         $faqLang = Filter::filterVar($data->lang, FILTER_SANITIZE_SPECIAL_CHARS);
@@ -398,7 +416,7 @@ final class FaqController extends AbstractController
             $faqId === false
             || !is_string($faqLang)
             || !$this->canManageFaqs([$faqId], $faqLang)
-            || !$this->canManageCategories(is_array($categories) ? $categories : [])
+            || !$this->canManageCategories($categories)
         ) {
             return $this->json(['error' => Translation::get(key: 'msgNoPermission')], Response::HTTP_FORBIDDEN);
         }
@@ -490,10 +508,6 @@ final class FaqController extends AbstractController
             $faqData = $faq->update($faqData);
         } else {
             $faqData = $faq->create($faqData);
-        }
-
-        if (!isset($categories)) {
-            $categories = [];
         }
 
         $categoryRelation = new Relation($this->configuration, $category);

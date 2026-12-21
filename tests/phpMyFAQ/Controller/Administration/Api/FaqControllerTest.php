@@ -122,4 +122,27 @@ class FaqControllerTest extends TestCase
     {
         $this->assertTrue($this->invokeAuthorization('canManageCategories', true, [987654]));
     }
+
+    /**
+     * Regression for #5019: a payload without "categories[]" must not raise an undefined property error.
+     */
+    #[DataProvider('selectedCategoriesProvider')]
+    public function testGetSelectedCategories(object $data, array $expected): void
+    {
+        $reflection = new ReflectionClass(FaqController::class);
+        $controller = $reflection->newInstanceWithoutConstructor();
+
+        $this->assertSame($expected, $reflection->getMethod('getSelectedCategories')->invoke($controller, $data));
+    }
+
+    public static function selectedCategoriesProvider(): array
+    {
+        return [
+            'missing key' => [(object) [], []],
+            'single category' => [(object) ['categories[]' => '3'], [3]],
+            'multiple categories' => [(object) ['categories[]' => ['3', '7']], [3, 7]],
+            'invalid values are dropped' => [(object) ['categories[]' => ['abc', '0', '-2', '5']], [5]],
+            'empty string' => [(object) ['categories[]' => ''], []],
+        ];
+    }
 }

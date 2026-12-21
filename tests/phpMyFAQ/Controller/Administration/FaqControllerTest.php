@@ -2,12 +2,18 @@
 
 namespace phpMyFAQ\Controller\Administration;
 
+use phpMyFAQ\Category;
+use phpMyFAQ\Category\Permission as CategoryPermission;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Database\Sqlite3;
+use phpMyFAQ\Entity\CategoryEntity;
+use phpMyFAQ\Language;
 use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Permission\PermissionInterface;
 use phpMyFAQ\Question;
 use phpMyFAQ\Session\Token;
+use phpMyFAQ\System;
 use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -392,5 +398,75 @@ class FaqControllerTest extends TestCase
             'versioning enabled' => [true],
             'versioning disabled' => [false],
         ];
+    }
+
+    /**
+     * Regression for GitHub issue #5019: the category tree of the FAQ editor must be built for the
+     * logged-in admin. With the anonymous user (-1), categories restricted to the admin were missing,
+     * so no category was selected and saving the FAQ failed. Categories restricted to other users and
+     * categories without a user permission row stay hidden.
+     */
+    public function testCreateCategoryForCurrentAdminContainsCategoriesRestrictedToTheAdmin(): void
+    {
+        $dbHandle = new Sqlite3();
+        $dbHandle->connect(PMF_TEST_DIR . '/test.db', '', '');
+        $configuration = new Configuration($dbHandle);
+        $configuration->set('main.currentVersion', System::getVersion());
+        $language = new Language($configuration, $this->createStub(Session::class));
+        $language->setLanguageFromConfiguration('en');
+        $configuration->setLanguage($language);
+
+        $categoryIds = [9321, 9322, 9323];
+        $setup = new Category($configuration, [], false);
+        foreach ($categoryIds as $categoryId) {
+            $entity = new CategoryEntity();
+            $entity
+                ->setId($categoryId)
+                ->setLang('en')
+                ->setParentId(0)
+                ->setName('Category ' . $categoryId)
+                ->setDescription('')
+                ->setUserId(1)
+                ->setGroupId(-1)
+                ->setActive(true)
+                ->setShowHome(false)
+                ->setImage('');
+            $setup->create($entity);
+        }
+
+        $permission = new CategoryPermission($configuration);
+        $permission->add(CategoryPermission::GROUP, $categoryIds, [-1]);
+        // The acting admin built by userHolding() has the user ID 87.
+        $permission->add(CategoryPermission::USER, [9321], [87]);
+        $permission->add(CategoryPermission::USER, [9322], [88]);
+        // 9323 has no user permission row at all.
+
+        try {
+            $session = new Session(new MockArraySessionStorage());
+            $controller = $this->buildController(
+                $session,
+                $this->userHolding([PermissionType::FAQ_EDIT]),
+                $configuration,
+            );
+
+            $method = new ReflectionMethod(FaqController::class, 'createCategoryForCurrentAdmin');
+            /** @var Category $category */
+            $category = $method->invoke($controller);
+
+            $visibleIds = array_map(
+                static fn(array $entry): int => (int) $entry['id'],
+                $category->getCategoryTree(),
+            );
+
+            $this->assertContains(9321, $visibleIds);
+            $this->assertNotContains(9322, $visibleIds);
+            $this->assertNotContains(9323, $visibleIds);
+        } finally {
+            $permission->delete(CategoryPermission::GROUP, $categoryIds);
+            $permission->delete(CategoryPermission::USER, $categoryIds);
+            foreach ($categoryIds as $categoryId) {
+                $setup->delete($categoryId, 'en');
+            }
+        }
     }
 }

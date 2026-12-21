@@ -1554,4 +1554,7 @@ $PMF_LANG['msgMailCheckUpdated'] = 'An entry in the FAQ was updated! Please chec
 // added v4.1.13 - 2026-12-01 by Thorsten
 $PMF_LANG['msgAttachmentTypeNotAllowed'] = 'Files of this type (%s) cannot be uploaded as attachments.';
 
+// added v4.1.15 - 2026-12-21 by Thorsten
+$PMF_LANG['msgNoCategorySelected'] = 'Please select at least one category.';
+
 return $PMF_LANG;
