@@ -100,34 +100,62 @@ class ImageControllerTest extends TestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * Seeds the session token and its cookie directly, setcookie() is not available on the CLI.
      */
-    private function upload(): array
+    private function seedCsrfToken(): string
     {
-        // Seed the session token and its cookie directly, setcookie() is not available on the CLI
-        $csrfToken = md5(random_bytes(16));
+        $csrfToken = bin2hex(random_bytes(32));
+        $cookieToken = bin2hex(random_bytes(32));
         $token = (new ReflectionClass(Token::class))->newInstanceWithoutConstructor();
         $token
             ->setPage('pmf-csrf-token')
             ->setExpiry(time() + 3600)
             ->setSessionToken($csrfToken)
-            ->setCookieToken($csrfToken);
+            ->setCookieToken($cookieToken);
         $this->session->set(sprintf('%s.%s', Token::PMF_SESSION_NAME, 'pmf-csrf-token'), $token);
-        $_COOKIE[sprintf('%s-%s', Token::PMF_SESSION_NAME, substr(md5('pmf-csrf-token'), 0, 10))] = $csrfToken;
+        $_COOKIE[sprintf('%s-%s', Token::PMF_SESSION_NAME, substr(md5('pmf-csrf-token'), 0, 10))] = $cookieToken;
         Token::resetInstanceForTests();
 
-        $request = new Request(query: ['csrf' => $csrfToken], files: ['files' => [new UploadedFile(
+        return $csrfToken;
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $server
+     */
+    private function buildUploadRequest(array $query = [], array $server = []): Request
+    {
+        return new Request(query: $query, files: ['files' => [new UploadedFile(
             $this->sourceFile,
             'image-upload.gif',
             'image/gif',
             null,
             true,
-        )]]);
+        )]], server: $server);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function upload(): array
+    {
+        $csrfToken = $this->seedCsrfToken();
+        $request = $this->buildUploadRequest(server: ['HTTP_X_PMF_CSRF_TOKEN' => $csrfToken]);
 
         $response = $this->buildController()->upload($request);
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
 
         return json_decode((string) $response->getContent(), true)['data'];
+    }
+
+    public function testUploadRejectsCsrfTokenInQueryString(): void
+    {
+        $csrfToken = $this->seedCsrfToken();
+        $request = $this->buildUploadRequest(query: ['csrf' => $csrfToken]);
+
+        $response = $this->buildController()->upload($request);
+
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
     }
 
     public function testMasterInstanceUploadsIntoSharedImageDirectory(): void

@@ -79,7 +79,7 @@ $routesConfig = [
     'admin.auth.logout' => [
         'path' => '/logout',
         'controller' => [AuthenticationController::class, 'logout'],
-        'methods' => 'GET'
+        'methods' => 'POST'
     ],
     'admin.auth.token' => [
         'path' => '/token',

@@ -109,7 +109,12 @@
               {% endif %}
               <li><a class="dropdown-item" href="./user/request-removal">{{ msgUserRemoval }}</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="./user/logout?csrf={{ csrfLogout }}">{{ msgLogoutUser }}</a></li>
+              <li>
+                <form method="post" action="./user/logout">
+                  <input type="hidden" name="csrf" value="{{ csrfLogout }}">
+                  <button type="submit" class="dropdown-item">{{ msgLogoutUser }}</button>
+                </form>
+              </li>
             {% endif %}
           </ul>
         </li>

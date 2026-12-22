@@ -101,7 +101,7 @@ class BackupController extends AbstractAdministrationController
     {
         $this->userHasPermission(PermissionType::RESTORE);
 
-        $csrfToken = $request->query->get(key: 'csrf');
+        $csrfToken = $request->request->get(key: 'csrf');
         if (!Token::getInstance($this->container->get(id: 'session'))->verifyToken(
             page: 'restore',
             requestToken: $csrfToken,

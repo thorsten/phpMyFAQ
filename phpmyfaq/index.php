@@ -151,7 +151,7 @@ if ($faqConfig->get('security.ssoSupport') && $request->server->get('REMOTE_USER
 //
 // Get CSRF Token
 //
-$csrfToken = Filter::filterVar($request->query->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
+$csrfToken = Filter::filterVar($request->request->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
 if ($csrfToken !== '' && Token::getInstance($container->get('session'))->verifyToken('logout', $csrfToken)) {
     $csrfChecked = true;
 } else {

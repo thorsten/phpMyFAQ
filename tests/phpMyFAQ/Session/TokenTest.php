@@ -139,6 +139,24 @@ class TokenTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testIssuedTokenUsesIndependentSessionAndCookieValues(): void
+    {
+        Token::resetInstanceForTests();
+        $session = new Session(new MockArraySessionStorage());
+
+        $tokenString = Token::getInstance($session)->getTokenString('independent-values');
+
+        $stored = $session->get('pmf-csrf-token.independent-values');
+        $this->assertInstanceOf(Token::class, $stored);
+        $this->assertSame($tokenString, $stored->getSessionToken());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $stored->getSessionToken());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $stored->getCookieToken());
+        $this->assertNotSame($stored->getSessionToken(), $stored->getCookieToken());
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testGetTokenInputReusesAValidToken(): void
     {
         Token::resetInstanceForTests();

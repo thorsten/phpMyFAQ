@@ -248,7 +248,10 @@ export const renderEditor = () => {
     events: {},
     textIcons: false,
     uploader: {
-      url: './api/content/images?csrf=' + (document.getElementById('pmf-csrf-token') as HTMLInputElement).value,
+      url: './api/content/images',
+      headers: {
+        'X-PMF-CSRF-Token': (document.getElementById('pmf-csrf-token') as HTMLInputElement).value,
+      },
       format: 'json',
       isSuccess: (response: UploaderResponse) => {
         return !response.error && response.success === true;
