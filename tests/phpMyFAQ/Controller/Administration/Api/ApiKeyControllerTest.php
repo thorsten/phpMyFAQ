@@ -382,6 +382,25 @@ final class ApiKeyControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testDeleteRejectsValidCsrfTokenInQueryString(): void
+    {
+        $this->seedApiKeyRow();
+
+        $controller = $this->createController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'api-key-delete');
+        $controller->setContainer($container);
+
+        $response = $controller->delete(new Request(['csrf' => $token], [], ['id' => 1]));
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testDeleteReturnsSuccessWhenAuthenticated(): void
     {
         $this->seedApiKeyRow();

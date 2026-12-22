@@ -39,7 +39,8 @@
     </div>
 
     <div class="card shadow mb-4">
-      <form method="post" action="./backup/restore?csrf={{ csrfToken }}" enctype="multipart/form-data">
+      <form method="post" action="./backup/restore" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrfToken }}">
         <h5 class="card-header py-3">
           {{ adminRestoreCardHeader }}
         </h5>

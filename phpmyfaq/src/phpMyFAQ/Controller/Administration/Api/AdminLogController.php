@@ -128,7 +128,7 @@ final class AdminLogController extends AbstractAdministrationApiController
     #[IsGranted(PermissionType::STATISTICS_ADMINLOG)]
     public function verify(Request $request): JsonResponse
     {
-        $csrfToken = Filter::filterVar($request->query->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
+        $csrfToken = Filter::filterVar($request->headers->get('X-CSRF-Token'), FILTER_SANITIZE_SPECIAL_CHARS);
         if (!Token::getInstance($this->session)->verifyToken('admin-log-verify', $csrfToken)) {
             return $this->json(['error' => 'Invalid CSRF token'], Response::HTTP_FORBIDDEN);
         }

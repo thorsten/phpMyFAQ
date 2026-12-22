@@ -297,7 +297,10 @@ describe('handleMarkdownForm', () => {
 
     await flushPromises();
 
-    expect(global.fetch).toHaveBeenCalledWith('./api/content/images?csrf=csrf123', expect.any(Object));
+    expect(global.fetch).toHaveBeenCalledWith(
+      './api/content/images',
+      expect.objectContaining({ method: 'POST', headers: { 'X-CSRF-Token': 'csrf123' } })
+    );
     expect(pushNotification).toHaveBeenCalledWith('Files uploaded successfully');
     expect(answer.value).toContain('![Image](https://example.com/uploads/uploaded.jpg)');
   });

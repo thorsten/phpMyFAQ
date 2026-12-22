@@ -71,7 +71,8 @@ let joditEditorInstance: Jodit | null = null;
  * controller's error channel.
  */
 const buildImageUploader = () => ({
-  url: './api/content/images?csrf=' + encodeURIComponent(getEditorCsrfToken()),
+  url: './api/content/images',
+  headers: { 'X-CSRF-Token': getEditorCsrfToken() },
   format: 'json',
   isSuccess: (response: UploaderResponse) => {
     return !response.error && response.success === true;

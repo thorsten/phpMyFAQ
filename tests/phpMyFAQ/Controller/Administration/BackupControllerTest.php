@@ -210,7 +210,24 @@ final class BackupControllerTest extends TestCase
         $controller = $this->createAuthenticatedController();
 
         $this->expectException(UnauthorizedHttpException::class);
-        $controller->restore(new Request(['csrf' => 'invalid-token']));
+        $controller->restore(new Request([], ['csrf' => 'invalid-token']));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testRestoreRejectsValidCsrfTokenInQueryString(): void
+    {
+        $container = $this->createControllerContainer();
+        $controller = new BackupController($this->createStub(Backup::class), $this->backupDirectory);
+        $controller->setContainer($container);
+
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $csrfToken = $this->createValidCsrfToken($session, 'restore');
+
+        $this->expectException(UnauthorizedHttpException::class);
+        $controller->restore(new Request(['csrf' => $csrfToken]));
     }
 
     /**
@@ -226,7 +243,7 @@ final class BackupControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $csrfToken = $this->createValidCsrfToken($session, 'restore');
 
-        $response = $controller->restore(new Request(['csrf' => $csrfToken]));
+        $response = $controller->restore(new Request([], ['csrf' => $csrfToken]));
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('No file was uploaded', (string) $response->getContent());
@@ -538,7 +555,7 @@ final class BackupControllerTest extends TestCase
         self::assertInstanceOf(Session::class, $session);
         $csrfToken = $this->createValidCsrfToken($session, 'restore');
 
-        return new Request(['csrf' => $csrfToken], [], [], [], ['userfile' => $file]);
+        return new Request([], ['csrf' => $csrfToken], [], [], ['userfile' => $file]);
     }
 
     private function createUploadedFile(

@@ -156,7 +156,7 @@ final class BackupController extends AbstractAdministrationController
     #[IsGranted(PermissionType::RESTORE)]
     public function restore(Request $request): Response
     {
-        $csrfToken = $request->query->get(key: 'csrf');
+        $csrfToken = $request->request->getString(key: 'csrf');
         if (!Token::getInstance($this->session)->verifyToken(page: 'restore', requestToken: $csrfToken)) {
             throw new UnauthorizedHttpException(challenge: 'Invalid CSRF token');
         }

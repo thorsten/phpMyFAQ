@@ -207,7 +207,7 @@ final class ApiKeyController extends AbstractAdministrationApiController
     #[IsGranted(PermissionType::USER_EDIT)]
     public function delete(Request $request): JsonResponse
     {
-        $csrf = $request->headers->get('X-CSRF-Token') ?? $request->query->get('csrf');
+        $csrf = $request->headers->get('X-CSRF-Token');
 
         $csrf ??= $this->decodeJsonObject($request)->csrf ?? null;
 

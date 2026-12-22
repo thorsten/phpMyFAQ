@@ -130,7 +130,7 @@ final class AdminLogControllerTest extends TestCase
      */
     public function testVerifyRequiresAuthentication(): void
     {
-        $request = new Request(['csrf' => 'test-token']);
+        $request = new Request([], [], [], [], [], ['HTTP_X_CSRF_TOKEN' => 'test-token']);
         $controller = new AdminLogController();
 
         $this->expectException(UnauthorizedHttpException::class);
@@ -179,7 +179,7 @@ final class AdminLogControllerTest extends TestCase
         $controller = new AdminLogController();
         $controller->setContainer($this->createAuthenticatedContainer($this->createStub(AdminLog::class)));
 
-        $response = $controller->verify(new Request(['csrf' => 'invalid-token']));
+        $response = $controller->verify(new Request([], [], [], [], [], ['HTTP_X_CSRF_TOKEN' => 'invalid-token']));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
@@ -303,6 +303,26 @@ final class AdminLogControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testVerifyRejectsValidCsrfTokenInQueryString(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = Token::getInstance($session)->getTokenString('admin-log-verify');
+        $this->setCsrfCookie('admin-log-verify', $csrfToken);
+
+        $adminLog = $this->createMock(AdminLog::class);
+        $adminLog->expects($this->never())->method('verifyChainIntegrity');
+
+        $controller = new AdminLogController();
+        $controller->setContainer($this->createAuthenticatedContainer($adminLog, $session));
+
+        $response = $controller->verify(new Request(['csrf' => $csrfToken]));
+
+        self::assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testVerifyReturnsSuccessWhenChainIsValid(): void
     {
         $session = new Session(new MockArraySessionStorage());
@@ -323,7 +343,7 @@ final class AdminLogControllerTest extends TestCase
         $controller = new AdminLogController();
         $controller->setContainer($this->createAuthenticatedContainer($adminLog, $session));
 
-        $response = $controller->verify(new Request(['csrf' => $csrfToken]));
+        $response = $controller->verify(new Request([], [], [], [], [], ['HTTP_X_CSRF_TOKEN' => $csrfToken]));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
@@ -356,7 +376,7 @@ final class AdminLogControllerTest extends TestCase
         $controller = new AdminLogController();
         $controller->setContainer($this->createAuthenticatedContainer($adminLog, $session));
 
-        $response = $controller->verify(new Request(['csrf' => $csrfToken]));
+        $response = $controller->verify(new Request([], [], [], [], [], ['HTTP_X_CSRF_TOKEN' => $csrfToken]));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
@@ -384,7 +404,7 @@ final class AdminLogControllerTest extends TestCase
         $controller = new AdminLogController();
         $controller->setContainer($this->createAuthenticatedContainer($adminLog, $session));
 
-        $response = $controller->verify(new Request(['csrf' => $csrfToken]));
+        $response = $controller->verify(new Request([], [], [], [], [], ['HTTP_X_CSRF_TOKEN' => $csrfToken]));
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());

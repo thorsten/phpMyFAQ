@@ -151,10 +151,11 @@ describe('Editor', () => {
       renderEditor();
 
       const options = vi.mocked(Jodit.make).mock.calls[0][1] as {
-        uploader: { url: string };
+        uploader: { url: string; headers: Record<string, string> };
         filebrowser: { ajax: { data: { csrfToken: string } } };
       };
-      expect(options.uploader.url).toBe('./api/content/images?csrf=editor-token');
+      expect(options.uploader.url).toBe('./api/content/images');
+      expect(options.uploader.headers).toEqual({ 'X-CSRF-Token': 'editor-token' });
       expect(options.filebrowser.ajax.data.csrfToken).toBe('editor-token');
     });
 
@@ -167,8 +168,11 @@ describe('Editor', () => {
 
       renderEditor();
 
-      const options = vi.mocked(Jodit.make).mock.calls[0][1] as { uploader: { url: string } };
-      expect(options.uploader.url).toBe('./api/content/images?csrf=test-csrf-token');
+      const options = vi.mocked(Jodit.make).mock.calls[0][1] as {
+        uploader: { url: string; headers: Record<string, string> };
+      };
+      expect(options.uploader.url).toBe('./api/content/images');
+      expect(options.uploader.headers).toEqual({ 'X-CSRF-Token': 'test-csrf-token' });
     });
 
     it('should enable the table of contents plugin and button', () => {
@@ -262,12 +266,14 @@ describe('Editor', () => {
       const options = vi.mocked(Jodit.make).mock.calls[0][1] as {
         uploader: {
           url: string;
+          headers: Record<string, string>;
           isSuccess: (response: unknown) => boolean;
           process: (response: unknown) => { files: string[]; isImages: boolean[]; baseurl: string };
           defaultHandlerSuccess?: unknown;
         };
       };
-      expect(options.uploader.url).toBe('./api/content/images?csrf=editor-token');
+      expect(options.uploader.url).toBe('./api/content/images');
+      expect(options.uploader.headers).toEqual({ 'X-CSRF-Token': 'editor-token' });
 
       // Jodit's default success handler inserts what process() returns.
       const response = { success: true, data: { files: ['https://faq.example/a.png'], isImages: [true] } };
