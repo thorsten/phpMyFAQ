@@ -157,6 +157,44 @@ class Filter
     }
 
     /**
+     * Filters HTML submitted by untrusted users, e.g., anonymous FAQ proposals. Only safe
+     * elements and links are kept. Layout-controlling attributes like class, id, style and
+     * name are removed, so the application's own CSS cannot be abused to build phishing
+     * overlays, fake alerts or full-page content replacements (UI redressing).
+     *
+     * @param mixed      $variable Variable
+     * @param mixed|null $default Default value
+     */
+    public static function filterUserHtml(mixed $variable, mixed $default = null): mixed
+    {
+        $sanitized = self::filterVar($variable, FILTER_SANITIZE_SPECIAL_CHARS, $default);
+
+        if (!is_string($sanitized)) {
+            return $sanitized ?? '';
+        }
+
+        $html = html_entity_decode($sanitized, ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+        $html = str_replace(search: '&#13;', replace: '', subject: $html);
+
+        $config = (new HtmlSanitizerConfig())
+            ->withMaxInputLength(-1)
+            ->allowSafeElements()
+            ->allowRelativeLinks()
+            ->allowRelativeMedias()
+            ->dropAttribute('class', '*')
+            ->dropAttribute('id', '*')
+            ->dropAttribute('style', '*')
+            ->dropAttribute('name', '*')
+            ->blockElement('form')
+            ->blockElement('input')
+            ->blockElement('textarea')
+            ->blockElement('select')
+            ->blockElement('button');
+
+        return (new HtmlSanitizer($config))->sanitize($html);
+    }
+
+    /**
      * Sanitizes HTML by allowing safe elements and attributes via Symfony's HtmlSanitizer.
      */
     public static function removeAttributes(string $html = ''): string

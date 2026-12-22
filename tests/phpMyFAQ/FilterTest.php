@@ -234,6 +234,86 @@ class FilterTest extends TestCase
         $this->assertEquals('', Filter::filterHtml(null));
     }
 
+    public function testFilterUserHtmlKeepsSafeFormatting(): void
+    {
+        $html = '<p>Hello <strong>World</strong> <em>and</em> <a href="https://example.org">Link</a></p>'
+            . '<ul><li>Item</li></ul>';
+        $result = Filter::filterUserHtml($html);
+
+        $this->assertEquals($html, $result);
+    }
+
+    /**
+     * Regression test for stored HTML content injection / UI redressing: untrusted users must
+     * not be able to use the application's own Bootstrap classes or inline styles to build
+     * phishing overlays, fake alerts or full-page content replacements.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function uiRedressingPayloadProvider(): array
+    {
+        return [
+            'bootstrap modal overlay' => [
+                '<div class="modal-backdrop show"></div><div class="modal show d-block">'
+                    . '<div class="modal-dialog modal-dialog-centered"><div class="modal-content">'
+                    . '<h5 class="modal-title">Session expired</h5>'
+                    . '<a href="https://attacker.example.com/phish" class="btn btn-primary w-100">Sign in</a>'
+                    . '</div></div></div>',
+            ],
+            'fake security alert' => [
+                '<div class="alert alert-danger" id="pmf-alert"><a href="https://attacker.example.com" '
+                    . 'class="alert-link">download the patch</a></div>',
+            ],
+            'inline style overlay' => [
+                '<div style="position:fixed;top:0;left:0;width:100%;height:100vh;background:#fff;z-index:9999">'
+                    . '<a href="https://attacker.example.com/redirect">Go to new location</a></div>',
+            ],
+            'named anchor clobbering' => [
+                '<a name="pmf-csrf-token" href="https://attacker.example.com">x</a>',
+            ],
+        ];
+    }
+
+    #[DataProvider('uiRedressingPayloadProvider')]
+    public function testFilterUserHtmlStripsLayoutAttributes(string $payload): void
+    {
+        $result = Filter::filterUserHtml($payload);
+
+        $this->assertStringNotContainsString('class=', $result);
+        $this->assertStringNotContainsString('style=', $result);
+        $this->assertStringNotContainsString('id=', $result);
+        $this->assertStringNotContainsString('name=', $result);
+    }
+
+    #[DataProvider('textareaBreakoutPayloadProvider')]
+    public function testFilterUserHtmlNeutralizesTextareaBreakout(string $payload): void
+    {
+        $result = Filter::filterUserHtml($payload);
+
+        $this->assertStringNotContainsStringIgnoringCase('</textarea>', $result);
+        $this->assertStringNotContainsStringIgnoringCase('onerror', $result);
+        $this->assertStringNotContainsString('confirm(', $result);
+    }
+
+    public function testFilterUserHtmlRemovesDangerousMarkup(): void
+    {
+        $html = '<p onclick="alert(1)">Hello</p><script>alert("xss")</script>'
+            . '<a href="javascript:alert(1)">x</a><iframe src="https://example.org"></iframe>';
+        $result = Filter::filterUserHtml($html);
+
+        $this->assertStringNotContainsString('onclick', $result);
+        $this->assertStringNotContainsString('<script>', $result);
+        $this->assertStringNotContainsString('javascript:', $result);
+        $this->assertStringNotContainsString('<iframe', $result);
+        $this->assertStringContainsString('<p>Hello</p>', $result);
+    }
+
+    public function testFilterUserHtmlWithNonStringInput(): void
+    {
+        $this->assertEquals('', Filter::filterUserHtml(false));
+        $this->assertEquals('', Filter::filterUserHtml(null));
+    }
+
     public function testRemoveAttributes(): void
     {
         $html = '<div class="test" onclick="alert(\'xss\')" style="color: red;">Content</div>';

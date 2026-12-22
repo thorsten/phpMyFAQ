@@ -70,8 +70,9 @@ final class FaqController extends AbstractController
 
         if ($this->configuration->get(item: 'main.enableWysiwygEditorFrontend')) {
             // Anonymous submissions are rendered raw inside the admin editor, so the HTML must be
-            // sanitized here, not just decoded, to avoid stored XSS against administrators.
-            $answer = trim((string) Filter::filterHtml($data->answer));
+            // sanitized here, not just decoded, to avoid stored XSS against administrators. Layout
+            // attributes (class, id, style) are removed as well to prevent UI redressing.
+            $answer = trim((string) Filter::filterUserHtml($data->answer));
         } else {
             $answer = Filter::filterVar($data->answer, FILTER_SANITIZE_SPECIAL_CHARS);
             $answer = strip_tags((string) $answer);
