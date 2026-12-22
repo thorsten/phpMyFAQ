@@ -754,7 +754,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             ->expects($this->once())
             ->method('create')
             ->with($this->callback(static function ($comment): bool {
-                return $comment->getComment() === '<a title="safe">Click</a><strong>OK</strong>';
+                return $comment->getComment() === '<a title="safe" rel="noopener noreferrer nofollow">Click</a><strong>OK</strong>';
             }))
             ->willReturn(true);
 
@@ -803,7 +803,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame('<a title="safe">Click</a><strong>OK</strong>', $payload['commentData']['comment']);
+        self::assertSame('<a title="safe" rel="noopener noreferrer nofollow">Click</a><strong>OK</strong>', $payload['commentData']['comment']);
         self::assertArrayHasKey('success', $payload);
     }
 

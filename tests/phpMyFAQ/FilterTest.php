@@ -335,6 +335,57 @@ class FilterTest extends TestCase
         $this->assertStringContainsString('Content', $result);
     }
 
+    public function testSanitizeCommentStripsBootstrapOverlayPayload(): void
+    {
+        $payload = '<div class="modal-backdrop show"></div><div class="modal show d-block" id="login">'
+            . '<div class="modal-dialog"><h5 class="modal-title">Session expired</h5>'
+            . '<a href="https://attacker.example.com/phish" class="btn btn-primary w-100">Sign in</a>'
+            . '</div></div>';
+
+        $result = Filter::sanitizeComment($payload);
+
+        $this->assertStringNotContainsString('class=', $result);
+        $this->assertStringNotContainsString('id=', $result);
+        $this->assertStringNotContainsString('<div', $result);
+        $this->assertStringNotContainsString('<h5', $result);
+        $this->assertStringContainsString('Session expired', $result);
+        $this->assertStringContainsString(
+            '<a href="https://attacker.example.com/phish" rel="noopener noreferrer nofollow">Sign in</a>',
+            $result,
+        );
+    }
+
+    public function testSanitizeCommentKeepsEditorFormatting(): void
+    {
+        $html = '<p><strong>bold</strong> <em>italic</em> <u>underline</u> <s>strike</s><br /></p>'
+            . '<ul><li>one</li></ul><ol><li>two</li></ol><p><a href="https://example.com">link</a></p>';
+
+        $this->assertSame(
+            '<p><strong>bold</strong> <em>italic</em> <u>underline</u> <s>strike</s><br /></p>'
+            . '<ul><li>one</li></ul><ol><li>two</li></ol>'
+            . '<p><a href="https://example.com" rel="noopener noreferrer nofollow">link</a></p>',
+            Filter::sanitizeComment($html),
+        );
+    }
+
+    public function testSanitizeCommentStripsStyleImagesAndScripts(): void
+    {
+        $html = '<p style="position:fixed" name="x" dir="rtl">text</p><img src="https://example.com/a.png">'
+            . '<script>alert(1)</script><a href="javascript:alert(1)">x</a>';
+
+        $result = Filter::sanitizeComment($html);
+
+        $this->assertSame('<p>text</p><a rel="noopener noreferrer nofollow">x</a>', $result);
+    }
+
+    public function testSanitizeCommentKeepsPlainTextComments(): void
+    {
+        $plain = nl2br(strip_tags(Filter::filterVar("Tom &amp; <Jerry>\nline 2", FILTER_SANITIZE_SPECIAL_CHARS, '')));
+
+        $this->assertSame(Filter::sanitizeComment($plain), Filter::sanitizeComment(Filter::sanitizeComment($plain)));
+        $this->assertStringContainsString('<br />', Filter::sanitizeComment($plain));
+    }
+
     public function testRemoveAttributesWithBrokenStuff(): void
     {
         $html = 'Content with&#13;broken stuff';

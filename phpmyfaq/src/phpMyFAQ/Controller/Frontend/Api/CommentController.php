@@ -130,8 +130,8 @@ final class CommentController extends AbstractController
         // Sanitize comment text based on user status and configuration
         $commentText = Filter::filterVar($data->comment_text, FILTER_SANITIZE_SPECIAL_CHARS, '');
         if ($enableCommentEditor && $isLoggedIn) {
-            // Allow HTML for logged-in users when editor is enabled, using Symfony HtmlSanitizer
-            $commentText = Filter::removeAttributes((string) $data->comment_text);
+            // Allow the editor's formatting for logged-in users, but no layout markup or classes
+            $commentText = Filter::sanitizeComment((string) $data->comment_text);
         }
 
         $commentId = match ($type) {

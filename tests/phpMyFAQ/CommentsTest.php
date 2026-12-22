@@ -76,6 +76,31 @@ class CommentsTest extends TestCase
         $this->assertCount(1, $this->comments->getCommentsData(1, CommentType::FAQ));
     }
 
+    public function testGetCommentsDataStripsLayoutMarkupFromStoredComments(): void
+    {
+        $comment = $this->getComment();
+        $comment->setComment('<div class="modal-backdrop show"></div><p class="alert" id="x">Hello</p>');
+        $this->comments->create($comment);
+
+        $comments = $this->comments->getCommentsData(1, CommentType::FAQ);
+
+        $this->assertSame('<p>Hello</p>', $comments[0]->getComment());
+    }
+
+    public function testGetAllCommentsStripsLayoutMarkupFromStoredComments(): void
+    {
+        $comment = $this->getComment();
+        $comment->setComment('<div class="position-fixed top-0 w-100 vh-100">Moved</div>');
+        $this->comments->create($comment);
+
+        $comments = array_values(array_filter(
+            $this->comments->getAllComments(CommentType::FAQ),
+            static fn(Comment $c): bool => $c->getRecordId() === 1,
+        ));
+
+        $this->assertSame('Moved', $comments[0]->getComment());
+    }
+
     public function testDelete(): void
     {
         $comment = $this->getComment();

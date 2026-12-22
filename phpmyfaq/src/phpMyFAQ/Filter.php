@@ -226,6 +226,33 @@ class Filter
     }
 
     /**
+     * Sanitizes user comments with a strict allow-list: only the inline formatting, lists and
+     * links the comment editor produces survive. Layout elements and the class, id and style
+     * attributes are dropped, so a comment cannot use the site's CSS framework to overlay or
+     * imitate the page (e.g. Bootstrap modal or alert classes).
+     */
+    public static function sanitizeComment(string $html): string
+    {
+        $config = new HtmlSanitizerConfig()
+            ->withMaxInputLength(-1)
+            ->allowRelativeLinks()
+            ->allowElement('a', ['href', 'title'])
+            ->forceAttribute('a', 'rel', 'noopener noreferrer nofollow');
+
+        foreach (['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'ul', 'ol', 'li'] as $element) {
+            $config = $config->allowElement($element);
+        }
+
+        // Unwrap layout and text containers (e.g. from pasted content) but keep their text
+        $containers = ['div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'small', 'font', 'center', 'blockquote'];
+        foreach ($containers as $element) {
+            $config = $config->blockElement($element);
+        }
+
+        return new HtmlSanitizer($config)->sanitize(str_replace(search: '&#13;', replace: '', subject: $html));
+    }
+
+    /**
      * Shared HtmlSanitizer configuration: safe elements only, no form controls.
      * The input length limit is lifted so large FAQ answers stay intact when saving.
      */
