@@ -106,6 +106,29 @@ class CommentsTest extends TestCase
         $this->assertSame('faq', $comments[0]->getType());
     }
 
+    public function testStoredCommentsAreSanitizedOnRead(): void
+    {
+        $this->createCommentWithData(
+            1,
+            '<div class="modal-backdrop show"></div><p class="alert">Hi <a href="https://example.com/" class="btn">x</a></p>',
+            'overlay@example.org',
+            'overlayUser',
+            100,
+        );
+        $expected = '<p>Hi <a href="https://example.com/" rel="nofollow noopener noreferrer ugc">x</a></p>';
+
+        $this->assertSame($expected, $this->comments->getCommentsData(1, CommentType::FAQ)[0]->getComment());
+        $this->assertSame(
+            $expected,
+            $this->comments->getCommentsDataPaginated(1, CommentType::FAQ, 10, 0)[0]->getComment(),
+        );
+        $all = array_values(array_filter(
+            $this->comments->getAllComments(CommentType::FAQ),
+            static fn(Comment $comment): bool => $comment->getUsername() === 'overlayUser',
+        ));
+        $this->assertSame($expected, $all[0]->getComment());
+    }
+
     public function testGetCommentsDataPaginatedFallsBackToSafeSortOptions(): void
     {
         $this->createCommentWithData(1, 'First comment', 'first@example.org', 'firstUser', 100);

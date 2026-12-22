@@ -62,7 +62,7 @@ class Comments
             $comment
                 ->setId((int) $row->id_comment)
                 ->setRecordId((int) $row->id)
-                ->setComment((string) $row->comment)
+                ->setComment(Filter::sanitizeComment((string) $row->comment))
                 ->setDate(Date::createIsoDateFromUnixTimestamp((int) $row->datum, DateTimeInterface::ATOM))
                 ->setUsername((string) $row->usr)
                 ->setEmail((string) $row->email)
@@ -102,7 +102,7 @@ class Comments
             $comment
                 ->setId((int) $row->id_comment)
                 ->setRecordId((int) $row->id)
-                ->setComment((string) $row->comment)
+                ->setComment(Filter::sanitizeComment((string) $row->comment))
                 ->setDate(Date::createIsoDateFromUnixTimestamp((int) $row->datum, DateTimeInterface::ATOM))
                 ->setUsername((string) $row->usr)
                 ->setEmail((string) $row->email)
@@ -200,7 +200,7 @@ class Comments
                 ->setId((int) $row->comment_id)
                 ->setRecordId((int) $row->record_id)
                 ->setType($type)
-                ->setComment((string) $row->comment)
+                ->setComment(Filter::sanitizeComment((string) $row->comment))
                 ->setDate((string) $row->comment_date)
                 ->setUsername((string) $row->username)
                 ->setEmail((string) $row->email);

@@ -226,6 +226,73 @@ class Filter
     }
 
     /**
+     * Sanitizes the HTML of a user comment. Only the markup of the comment editor survives
+     * (paragraphs, line breaks, bold, italic, underline, strikethrough, lists and links) and
+     * no element keeps a class, id or style attribute: the page's Bootstrap CSS would otherwise
+     * let a commenter lay a fake dialog or a full-page overlay over the FAQ. Links are marked
+     * as user-generated and cannot open in another browsing context.
+     */
+    public static function sanitizeComment(string $html): string
+    {
+        $config = new HtmlSanitizerConfig()
+            ->withMaxInputLength(-1)
+            ->allowLinkSchemes(['http', 'https', 'mailto'])
+            ->allowRelativeLinks()
+            ->allowElement('a', ['href', 'title'])
+            ->forceAttribute('a', 'rel', 'nofollow noopener noreferrer ugc');
+
+        foreach (['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike', 'del', 'ul', 'ol', 'li'] as $element) {
+            $config = $config->allowElement($element);
+        }
+
+        // Unwrap layout and other formatting elements, keeping their text
+        $unwrapped = [
+            'div',
+            'span',
+            'section',
+            'article',
+            'header',
+            'footer',
+            'aside',
+            'nav',
+            'main',
+            'font',
+            'h1',
+            'h2',
+            'h3',
+            'h4',
+            'h5',
+            'h6',
+            'small',
+            'big',
+            'mark',
+            'sub',
+            'sup',
+            'code',
+            'pre',
+            'blockquote',
+            'table',
+            'thead',
+            'tbody',
+            'tfoot',
+            'tr',
+            'th',
+            'td',
+            'caption',
+            'dl',
+            'dt',
+            'dd',
+            'figure',
+            'figcaption',
+        ];
+        foreach ($unwrapped as $element) {
+            $config = $config->blockElement($element);
+        }
+
+        return new HtmlSanitizer($config)->sanitize(str_replace(search: '&#13;', replace: '', subject: $html));
+    }
+
+    /**
      * Shared HtmlSanitizer configuration: safe elements only, no form controls.
      * The input length limit is lifted so large FAQ answers stay intact when saving.
      */

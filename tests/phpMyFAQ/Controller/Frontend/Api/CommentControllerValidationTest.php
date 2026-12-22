@@ -682,7 +682,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             ->expects($this->once())
             ->method('create')
             ->with($this->callback(static function ($comment): bool {
-                return $comment->getComment() === '<a title="safe">Click</a><strong>OK</strong>';
+                return $comment->getComment() === '<a title="safe" rel="nofollow noopener noreferrer ugc">Click</a><strong>OK</strong>';
             }))
             ->willReturn(true);
 
@@ -718,7 +718,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             'id' => 1,
             'user' => 'Test User',
             'mail' => 'test@example.com',
-            'comment_text' => '<a href="javascript:alert(1)" title="safe" onclick="evil()">Click</a><strong>OK</strong>',
+            'comment_text' => '<a href="javascript:alert(1)" title="safe" onclick="evil()">Click</a><strong class="modal-backdrop show" id="x">OK</strong>',
             'captcha' => 'ignored-for-logged-in-user',
         ], JSON_THROW_ON_ERROR));
 
@@ -726,7 +726,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertSame('<a title="safe">Click</a><strong>OK</strong>', $payload['commentData']['comment']);
+        self::assertSame('<a title="safe" rel="nofollow noopener noreferrer ugc">Click</a><strong>OK</strong>', $payload['commentData']['comment']);
         self::assertArrayHasKey('success', $payload);
     }
 

@@ -335,6 +335,63 @@ class FilterTest extends TestCase
         $this->assertStringContainsString('Content', $result);
     }
 
+    public function testSanitizeCommentStripsClassAndIdAttributes(): void
+    {
+        $html = '<div class="modal-backdrop show"></div><div class="modal show d-block" id="login">'
+            . '<a href="https://attacker.example.com/phish" class="btn btn-primary w-100">Sign in</a></div>';
+        $result = Filter::sanitizeComment($html);
+
+        $this->assertStringNotContainsString('class=', $result);
+        $this->assertStringNotContainsString('id=', $result);
+        $this->assertStringNotContainsString('modal', $result);
+        $this->assertStringNotContainsString('<div', $result);
+        $this->assertStringContainsString('Sign in', $result);
+    }
+
+    public function testSanitizeCommentKeepsEditorFormatting(): void
+    {
+        $html = '<p><strong>bold</strong> <em>italic</em> <u>under</u> <s>strike</s></p>'
+            . '<ul><li>one</li></ul><ol><li>two</li></ol><p>line<br>break</p>';
+        $result = Filter::sanitizeComment($html);
+
+        foreach (['<p>', '<strong>', '<em>', '<u>', '<s>', '<ul>', '<ol>', '<li>', '<br />'] as $tag) {
+            $this->assertStringContainsString($tag, $result);
+        }
+    }
+
+    public function testSanitizeCommentHardensLinks(): void
+    {
+        $result = Filter::sanitizeComment(
+            '<a href="https://example.com/" title="Example" target="_top">x</a>'
+            . '<a href="javascript:alert(1)">y</a>',
+        );
+
+        $this->assertStringContainsString('href="https://example.com/"', $result);
+        $this->assertStringContainsString('title="Example"', $result);
+        $this->assertStringContainsString('rel="nofollow noopener noreferrer ugc"', $result);
+        $this->assertStringNotContainsString('target', $result);
+        $this->assertStringNotContainsString('javascript', $result);
+    }
+
+    public function testSanitizeCommentRemovesStylesImagesAndScripts(): void
+    {
+        $html = '<p style="position:fixed">a</p><img src="https://example.com/a.png"><script>alert(1)</script>'
+            . '<h1>b</h1><table><tr><td>c</td></tr></table>';
+        $result = Filter::sanitizeComment($html);
+
+        $this->assertStringNotContainsString('style', $result);
+        $this->assertStringNotContainsString('<img', $result);
+        $this->assertStringNotContainsString('script', $result);
+        $this->assertStringNotContainsString('<h1', $result);
+        $this->assertStringNotContainsString('<table', $result);
+        $this->assertStringContainsString('b', $result);
+    }
+
+    public function testSanitizeCommentKeepsPlainTextComments(): void
+    {
+        $this->assertSame('Hello &amp; welcome<br />second line', Filter::sanitizeComment('Hello &amp; welcome<br />second line'));
+    }
+
     public function testRemoveAttributesWithBrokenStuff(): void
     {
         $html = 'Content with&#13;broken stuff';
