@@ -225,7 +225,7 @@ final class AuthenticationControllerWebTest extends ControllerWebTestCase
 
     public function testLogoutWithInvalidCsrfRedirectsHome(): void
     {
-        $response = $this->requestPublic('GET', '/logout', ['csrf' => 'invalid']);
+        $response = $this->requestPublic('POST', '/logout', ['csrf' => 'invalid']);
 
         self::assertResponseStatusCodeSame(302, $response);
         self::assertNotNull($response->headers->get('Location'));

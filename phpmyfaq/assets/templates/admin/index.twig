@@ -127,7 +127,12 @@
       <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
         <li><a class="dropdown-item" href="./password/change">{{ msgChangePassword }}</a></li>
         <li><hr class="dropdown-divider"></li>
-        <li><a class="dropdown-item" href="./logout?csrf={{ csrfTokenLogout }}">{{ msgLogout }}</a></li>
+        <li>
+          <form method="post" action="./logout">
+            <input type="hidden" name="csrf" value="{{ csrfTokenLogout }}">
+            <button type="submit" class="dropdown-item">{{ msgLogout }}</button>
+          </form>
+        </li>
       </ul>
     </li>
   </ul>

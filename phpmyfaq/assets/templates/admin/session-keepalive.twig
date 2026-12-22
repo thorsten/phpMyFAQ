@@ -18,12 +18,28 @@
       showWarning.dataset.value = 'show';
     };
 
+    let isLoggingOut = false;
+
     const sessionTimeoutClock = (topRef, sessionStart, expire) => {
+      if (isLoggingOut) {
+        return;
+      }
+
       expire.setSeconds(expire.getSeconds() - 1);
       const duration = expire - sessionStart;
 
       if (duration <= 0) {
-        parent.location.href = './logout?csrf={{ csrfToken }}';
+        isLoggingOut = true;
+        const logoutForm = parent.document.createElement('form');
+        logoutForm.method = 'post';
+        logoutForm.action = './logout';
+        const csrfInput = parent.document.createElement('input');
+        csrfInput.type = 'hidden';
+        csrfInput.name = 'csrf';
+        csrfInput.value = '{{ csrfToken }}';
+        logoutForm.appendChild(csrfInput);
+        parent.document.body.appendChild(logoutForm);
+        logoutForm.submit();
         return;
       }
 

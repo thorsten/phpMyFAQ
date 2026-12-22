@@ -209,7 +209,7 @@ final class AuthenticationControllerTest extends TestCase
      */
     public function testLogoutRequiresAuthentication(): void
     {
-        $request = new Request(['csrf' => 'test-token']);
+        $request = new Request([], ['csrf' => 'test-token']);
         $controller = $this->createController();
 
         $this->expectException(UnauthorizedHttpException::class);
@@ -235,10 +235,35 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame($this->configuration->getDefaultUrl() . 'admin/login', $response->getTargetUrl());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testLogoutIgnoresCsrfTokenInQueryString(): void
+    {
+        $currentUser = $this->createLoggedInCurrentUser();
+        $currentUser->expects(self::never())->method('deleteFromSession');
+
+        $session = new Session(new MockArraySessionStorage());
+        $csrfToken = $this->seedAdminLogoutToken($session);
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createControllerContainer(
+            currentUser: $currentUser,
+            configurationValues: [],
+            session: $session,
+        ));
+
+        ob_start();
+        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        ob_end_clean();
+
         self::assertSame($this->configuration->getDefaultUrl() . 'admin/login', $response->getTargetUrl());
     }
 
@@ -264,7 +289,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -290,7 +315,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -316,7 +341,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -342,7 +367,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -368,7 +393,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -394,7 +419,7 @@ final class AuthenticationControllerTest extends TestCase
         ));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => $csrfToken]));
+        $response = $controller->logout(new Request([], ['csrf' => $csrfToken]));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
@@ -894,7 +919,7 @@ final class AuthenticationControllerTest extends TestCase
         $controller->setContainer($this->createControllerContainer(currentUser: $currentUser, configurationValues: []));
 
         ob_start();
-        $response = $controller->logout(new Request(['csrf' => 'invalid-token']));
+        $response = $controller->logout(new Request([], ['csrf' => 'invalid-token']));
         ob_end_clean();
 
         self::assertInstanceOf(RedirectResponse::class, $response);
