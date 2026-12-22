@@ -687,6 +687,23 @@ final class ApiKeyControllerTest extends TestCase
         self::assertSame('delete failed', $payload['error']);
     }
 
+    /**
+     * @throws \Exception
+     */
+    public function testDeleteRejectsCsrfTokenInQueryString(): void
+    {
+        $controller = $this->createController();
+        $container = $this->createAuthenticatedContainerWithDb($this->createStub(DatabaseDriver::class));
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'api-key-delete');
+        $controller->setContainer($container);
+
+        $response = $controller->delete(new Request(['csrf' => $token], [], ['id' => 1]));
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+    }
+
     private function seedApiKeyRow(): void
     {
         $this->dbHandle->query('DELETE FROM faqapi_keys');

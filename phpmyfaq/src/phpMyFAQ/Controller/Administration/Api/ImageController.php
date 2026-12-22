@@ -69,7 +69,8 @@ final class ImageController extends AbstractController
         $validFileExtensions = array_keys(self::ALLOWED_MIME_TYPES);
         $timestamp = time();
 
-        if (!Token::getInstance($this->session)->verifyToken('pmf-csrf-token', $request->query->get('csrf'))) {
+        $csrfToken = $request->headers->get('X-CSRF-Token');
+        if (!Token::getInstance($this->session)->verifyToken('pmf-csrf-token', $csrfToken)) {
             return $this->json([
                 'success' => false,
                 'data' => ['code' => Response::HTTP_UNAUTHORIZED],

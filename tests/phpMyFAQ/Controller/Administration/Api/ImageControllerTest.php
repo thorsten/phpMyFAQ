@@ -119,7 +119,8 @@ final class ImageControllerTest extends TestCase
         $controller = new ImageController();
         $controller->setContainer($this->createAuthenticatedContainer());
 
-        $request = new Request(['csrf' => 'invalid-token']);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', 'invalid-token');
         $request->files->set('files', []);
 
         $response = $controller->upload($request);
@@ -188,7 +189,8 @@ final class ImageControllerTest extends TestCase
         $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
         $controller->setContainer($container);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', []);
 
         $response = $controller->upload($request);
@@ -197,6 +199,26 @@ final class ImageControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertTrue($payload['success']);
         self::assertSame([], $payload['data']['files']);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testUploadRejectsCsrfTokenInQueryString(): void
+    {
+        $controller = new ImageController();
+        $container = $this->createAuthenticatedContainer();
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'pmf-csrf-token');
+        $controller->setContainer($container);
+
+        $request = new Request(['csrf' => $token]);
+        $request->files->set('files', []);
+
+        $response = $controller->upload($request);
+
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
     }
 
     /**
@@ -216,7 +238,8 @@ final class ImageControllerTest extends TestCase
         $file->method('getClientOriginalName')->willReturn('../bad.png');
         $file->method('getClientOriginalExtension')->willReturn('png');
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -244,7 +267,8 @@ final class ImageControllerTest extends TestCase
         $file->method('getClientOriginalName')->willReturn('payload.exe');
         $file->method('getClientOriginalExtension')->willReturn('exe');
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -282,7 +306,7 @@ final class ImageControllerTest extends TestCase
         $file = new UploadedFile($tmpFile, 'hero image.png', 'image/png', null, true);
 
         $request = new Request(
-            ['csrf' => $token],
+            [],
             [],
             [],
             [],
@@ -291,6 +315,7 @@ final class ImageControllerTest extends TestCase
                 'HTTP_ORIGIN' => rtrim($this->configuration->getDefaultUrl(), '/'),
             ],
         );
+        $request->headers->set('X-CSRF-Token', $token);
 
         $response = $controller->upload($request);
         $payload = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -353,7 +378,8 @@ final class ImageControllerTest extends TestCase
         ];
 
         $file = new UploadedFile($tmpFile, 'global upload.png', 'image/png', null, true);
-        $request = new Request(['csrf' => $token], [], [], [], ['files' => [$file]]);
+        $request = new Request([], [], [], [], ['files' => [$file]]);
+        $request->headers->set('X-CSRF-Token', $token);
 
         try {
             $response = $controller->upload($request);
@@ -391,7 +417,8 @@ final class ImageControllerTest extends TestCase
 
         $file = new UploadedFile($tmpFile, 'evil.jpg', 'image/jpeg', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -422,7 +449,8 @@ final class ImageControllerTest extends TestCase
         $invalidFile->method('isValid')->willReturn(false);
         $invalidFile->expects($this->never())->method('move');
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', $invalidFile);
 
         $response = $controller->upload($request);
@@ -455,7 +483,8 @@ final class ImageControllerTest extends TestCase
         file_put_contents($tmpFile, '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>');
         $file = new UploadedFile($tmpFile, 'safe.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -496,7 +525,8 @@ final class ImageControllerTest extends TestCase
         );
         $file = new UploadedFile($tmpFile, 'onload.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -540,7 +570,8 @@ final class ImageControllerTest extends TestCase
         );
         $file = new UploadedFile($tmpFile, 'styled.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -585,7 +616,8 @@ final class ImageControllerTest extends TestCase
         );
         $file = new UploadedFile($tmpFile, 'external.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -630,7 +662,8 @@ final class ImageControllerTest extends TestCase
         );
         $file = new UploadedFile($tmpFile, 'evil.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -664,7 +697,8 @@ final class ImageControllerTest extends TestCase
         file_put_contents($tmpFile, '<svg xmlns="http://www.w3.org/2000/svg"><g><circle r="1"></svg>');
         $file = new UploadedFile($tmpFile, 'malformed.svg', 'image/svg+xml', null, true);
 
-        $request = new Request(['csrf' => $token]);
+        $request = new Request();
+        $request->headers->set('X-CSRF-Token', $token);
         $request->files->set('files', [$file]);
 
         $response = $controller->upload($request);
@@ -697,9 +731,10 @@ final class ImageControllerTest extends TestCase
         imagepng($img, $tmpFile);
         unset($img);
 
-        $request = new Request(['csrf' => $token], [], [], [], [
+        $request = new Request([], [], [], [], [
             'files' => [new UploadedFile($tmpFile, 'client.png', 'image/png', null, true)],
         ]);
+        $request->headers->set('X-CSRF-Token', $token);
 
         try {
             $response = $controller->upload($request);

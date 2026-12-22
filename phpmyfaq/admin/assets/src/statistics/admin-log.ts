@@ -93,9 +93,9 @@ export const handleVerifyAdminLog = async (): Promise<void> => {
         throw new Error('CSRF Token not found');
       }
 
-      const response = await fetch(`./api/statistics/admin-log/verify?csrf=${csrfToken}`, {
+      const response = await fetch('./api/statistics/admin-log/verify', {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'X-CSRF-Token': csrfToken },
       });
 
       const data = await response.json();

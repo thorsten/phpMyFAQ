@@ -134,8 +134,9 @@ export const handleMarkdownForm = (): void => {
         }
 
         try {
-          const response = await fetch('./api/content/images?csrf=' + csrfToken, {
+          const response = await fetch('./api/content/images', {
             method: 'POST',
+            headers: { 'X-CSRF-Token': csrfToken },
             body: formData,
           });
 

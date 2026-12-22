@@ -458,9 +458,9 @@ describe('Admin Log Functions', () => {
 
       await flushPromises();
 
-      expect(mockFetch).toHaveBeenCalledWith('./api/statistics/admin-log/verify?csrf=my-csrf-token', {
+      expect(mockFetch).toHaveBeenCalledWith('./api/statistics/admin-log/verify', {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', 'X-CSRF-Token': 'my-csrf-token' },
       });
     });
   });

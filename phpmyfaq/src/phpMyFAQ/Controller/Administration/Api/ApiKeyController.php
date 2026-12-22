@@ -210,7 +210,7 @@ final class ApiKeyController extends AbstractAdministrationApiController
     {
         $this->userHasPermission(PermissionType::USER_EDIT);
 
-        $csrf = $request->headers->get('X-CSRF-Token') ?? $request->query->get('csrf');
+        $csrf = $request->headers->get('X-CSRF-Token');
 
         if ($csrf === null) {
             $csrf = $this->decodeJsonObject($request)->csrf ?? null;
