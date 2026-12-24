@@ -200,8 +200,8 @@ importers:
         specifier: 11.13.0
         version: 11.13.0
       jodit:
-        specifier: 4.22.1
-        version: 4.22.1
+        specifier: 4.22.3
+        version: 4.22.3
       masonry-layout:
         specifier: 4.2.2
         version: 4.2.2
@@ -1828,8 +1828,8 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
-  jodit@4.22.1:
-    resolution: {integrity: sha512-UEMDYT3oMwZzuJaLDGFhsrYiHa/c219g57MEmWkzEspSj6evcrmNNm9xEGH3JWAQB2MvCugMcb7f3wRm70f39w==}
+  jodit@4.22.3:
+    resolution: {integrity: sha512-Xw0P/fn0b5u4Wayu4F//ZJR8jB/XR+P0Tv/rQF5+qIz0HpOWdXWYzI+zr+r7E8/pAZkwdWghCCiopHKy2bD8aw==}
 
   js-tokens@10.0.2:
     resolution: {integrity: sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==}
@@ -3821,7 +3821,7 @@ snapshots:
 
   jiti@2.7.0: {}
 
-  jodit@4.22.1: {}
+  jodit@4.22.3: {}
 
   js-tokens@10.0.2: {}
 
