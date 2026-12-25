@@ -68,9 +68,65 @@ readonly class Revision
             $this->configuration->getDb()->escape($faqLanguage),
         );
 
-        $this->configuration->getDb()->query($query);
+        $copied = $this->configuration->getDb()->query($query);
+
+        // The copy is written first, and only a stored copy discards anything: should the
+        // discarding fail the FAQ keeps more history than configured, and a copy that never
+        // arrived must not cost the FAQ its oldest revision either.
+        if ($copied !== false) {
+            $this->discardRevisionsAboveMaximum($faqId, $faqLanguage);
+        }
 
         return true;
+    }
+
+    /**
+     * Keeps the newest records.numberMaxStoredRevisions revisions of this FAQ and language and
+     * discards the older ones. A value below one, and a configuration that does not carry the
+     * setting at all, keep every revision.
+     */
+    private function discardRevisionsAboveMaximum(int $faqId, string $faqLanguage): void
+    {
+        $maximum = (int) $this->configuration->get(item: 'records.numberMaxStoredRevisions');
+        if ($maximum < 1) {
+            return;
+        }
+
+        $database = $this->configuration->getDb();
+        $language = $database->escape($faqLanguage);
+
+        $result = $database->query(sprintf(
+            "SELECT revision_id FROM %sfaqdata_revisions
+            WHERE id = %d AND lang = '%s' ORDER BY revision_id DESC",
+            Database::getTablePrefix(),
+            $faqId,
+            $language,
+        ));
+
+        $revisionIds = [];
+        while (true) {
+            $row = $database->fetchObject($result);
+            if ($row === false || $row === null) {
+                break;
+            }
+
+            $revisionIds[] = (int) $row->revision_id;
+        }
+
+        // The ids to drop are listed one by one: a LIMIT inside the sub-query of a DELETE is
+        // not portable across the databases phpMyFAQ supports.
+        $obsolete = array_slice($revisionIds, $maximum);
+        if ($obsolete === []) {
+            return;
+        }
+
+        $database->query(sprintf(
+            "DELETE FROM %sfaqdata_revisions WHERE id = %d AND lang = '%s' AND revision_id IN (%s)",
+            Database::getTablePrefix(),
+            $faqId,
+            $language,
+            implode(separator: ', ', array: $obsolete),
+        ));
     }
 
     /**
