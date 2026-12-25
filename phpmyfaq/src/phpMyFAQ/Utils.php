@@ -244,7 +244,7 @@ class Utils
                 preg_replace_callback(
                     $pattern,
                     static function (array $matches): string {
-                        $text = htmlspecialchars($matches[0], ENT_QUOTES, encoding: 'UTF-8');
+                        $text = htmlspecialchars($matches[0], ENT_QUOTES, encoding: 'UTF-8', double_encode: false);
                         $href = preg_match('/^https?:\/\//i', $matches[0]) === 1 ? $text : 'https://' . $text;
                         return '<a href="' . $href . '">' . $text . '</a>';
                     },
