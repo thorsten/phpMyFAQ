@@ -170,8 +170,11 @@ class Pagination
 
         $urlToParse = '%s%s%s=%d';
         $replacedUrl = Strings::preg_replace(
-            ['/[?&](amp;|)' . $this->urlConfig->pageParamName . '=(\d+)/'],
-            replacement: '',
+            [
+                '/([?&])(?:amp;)?' . $this->urlConfig->pageParamName . '=\d+(?:&amp;|&)/',
+                '/[?&](amp;|)' . $this->urlConfig->pageParamName . '=(\d+)/',
+            ],
+            replacement: ['$1', ''],
             subject: $url,
         );
         $cleanedUrl = is_string($replacedUrl) ? $replacedUrl : $url;

@@ -175,4 +175,21 @@ class PaginationTest extends TestCase
             $this->assertStringNotContainsString('page=' . $page . '">' . $page . '</a>', $output);
         }
     }
+
+    public function testRenderKeepsQueryStringWhenPageIsTheFirstParameter(): void
+    {
+        $pagination = new Pagination(
+            baseUrl: 'http://example.com/admin/statistics?page=2&sort=asc',
+            total: 30,
+            perPage: 10,
+        );
+
+        $output = $pagination->render();
+
+        $this->assertStringContainsString(
+            '<a class="page-link" href="http://example.com/admin/statistics?sort=asc&page=3">3</a>',
+            $output,
+        );
+        $this->assertStringNotContainsString('statistics&sort', $output);
+    }
 }
