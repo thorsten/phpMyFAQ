@@ -9,6 +9,7 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\BasicPermission;
+use phpMyFAQ\Tags;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -40,8 +41,12 @@ class FaqControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function buildController(Faq $faq, bool $authorVisible = true, bool $canApprove = true): FaqController
-    {
+    private function buildController(
+        Faq $faq,
+        bool $authorVisible = true,
+        bool $canApprove = true,
+        ?Tags $tags = null,
+    ): FaqController {
         $reflection = new ReflectionClass(FaqController::class);
         $controller = $reflection->newInstanceWithoutConstructor();
 
@@ -75,6 +80,7 @@ class FaqControllerTest extends TestCase
             ->method('get')
             ->willReturnCallback(static fn(string $id) => match ($id) {
                 'phpmyfaq.faq' => $faq,
+                'phpmyfaq.tags' => $tags,
                 default => null,
             });
 
@@ -125,6 +131,27 @@ class FaqControllerTest extends TestCase
         $faq->method('isFaqEditableForUser')->willReturn(true);
 
         return $faq;
+    }
+
+    /**
+     * Security regression: the tag lookup has to be limited to the FAQs the requester may read.
+     */
+    public function testGetByTagIdLimitsTagLookupToCurrentUser(): void
+    {
+        $faq = $this->writableFaq();
+        $faq->method('getFaqsByIds')->willReturn([]);
+
+        $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(self::EDITOR_ID)->willReturnSelf();
+        $tags->expects($this->once())->method('setGroups')->with([-1])->willReturnSelf();
+        $tags->expects($this->once())->method('getFaqsByTagId')->with(7)->willReturn([]);
+
+        $request = Request::create('/api/v3.1/faqs/tags/7');
+        $request->attributes->set('tagId', 7);
+
+        $response = $this->buildController($faq, tags: $tags)->getByTagId($request);
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     /**

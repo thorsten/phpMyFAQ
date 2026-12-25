@@ -45,6 +45,12 @@ class TagsTest extends TestCase
     {
         $this->dbHandle->query('DELETE FROM faqdata_tags');
         $this->dbHandle->query('DELETE FROM faqtags');
+        $this->dbHandle->query('DELETE FROM faqdata WHERE id >= 9200 AND id < 9300');
+        $this->dbHandle->query('DELETE FROM faqdata_user WHERE record_id >= 9200 AND record_id < 9300');
+        $this->dbHandle->query('DELETE FROM faqdata_group WHERE record_id >= 9200 AND record_id < 9300');
+        $this->dbHandle->query('DELETE FROM faqcategoryrelations WHERE record_id >= 9200 AND record_id < 9300');
+        $this->dbHandle->query('DELETE FROM faqcategory_user WHERE category_id = 9290');
+        $this->dbHandle->query('DELETE FROM faqcategory_group WHERE category_id = 9290');
         $this->configuration->set('security.permLevel', 'basic');
         $_SERVER['HTTP_HOST'] = 'localhost';
     }
@@ -112,10 +118,192 @@ class TagsTest extends TestCase
     {
         $this->assertEmpty($this->tags->getFaqsByTagId(1));
 
-        $testData = ['Foo', 'Bar', 'Baz'];
-        $this->tags->create(1, $testData);
+        $this->insertFaq(9200);
+        $this->insertTag(1, 'Foo', [9200]);
 
-        $this->assertCount(1, $this->tags->getFaqsByTagId(1));
+        $this->assertEquals([9200], $this->tags->getFaqsByTagId(1));
+    }
+
+    public function testGetFaqsByTagIdHidesUnpublishedFaqsFromGuests(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, active: 'no');
+        $this->insertFaq(9202, dateStart: '99990101000000');
+        $this->insertFaq(9203, dateEnd: '20200101000000');
+        $this->insertTag(1, 'Foo', [9200, 9201, 9202, 9203]);
+
+        $this->assertEquals([9200], $this->tags->getFaqsByTagId(1));
+    }
+
+    public function testGetFaqsByTagIdHidesRestrictedFaqsFromGuests(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, users: [42]);
+        $this->insertFaq(9202, groups: [5]);
+        $this->insertFaq(9203, categoryId: 9290);
+        $this->restrictCategoryToUser(9290, 42);
+        $this->insertTag(1, 'Foo', [9200, 9201, 9202, 9203]);
+
+        $this->assertEquals([9200], $this->tags->getFaqsByTagId(1));
+    }
+
+    public function testGetFaqsByTagIdShowsRestrictedFaqsToPermittedUser(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, users: [42]);
+        $this->insertFaq(9202, groups: [-1, 5]);
+        $this->insertFaq(9203, categoryId: 9290);
+        $this->restrictCategoryToUser(9290, 42);
+        $this->insertTag(1, 'Foo', [9200, 9201, 9202, 9203]);
+
+        $this->tags->setUser(42)->setGroups([-1, 5]);
+
+        $this->assertEquals([9200, 9201, 9202, 9203], $this->tags->getFaqsByTagId(1));
+    }
+
+    public function testGetFaqsByIntersectionTagsHidesUnpublishedFaqsFromGuests(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, active: 'no');
+        $this->insertFaq(9202, dateStart: '99990101000000');
+        $this->insertFaq(9203, dateEnd: '20200101000000');
+        $this->insertTag(1, 'Foo', [9200, 9201, 9202, 9203]);
+
+        $this->assertEquals([9200], $this->tags->getFaqsByIntersectionTags([1 => 'Foo']));
+    }
+
+    public function testGetFaqsByIntersectionTagsHidesRestrictedFaqsFromGuests(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, users: [42]);
+        $this->insertFaq(9202, groups: [5]);
+        $this->insertFaq(9203, categoryId: 9290);
+        $this->restrictCategoryToUser(9290, 42);
+        $this->insertTag(1, 'Foo', [9200, 9201, 9202, 9203]);
+
+        $this->assertEquals([9200], $this->tags->getFaqsByIntersectionTags([1 => 'Foo']));
+    }
+
+    public function testGetFaqsByIntersectionTagsShowsRestrictedFaqsToPermittedUser(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9201, users: [42]);
+        $this->insertFaq(9203, categoryId: 9290);
+        $this->restrictCategoryToUser(9290, 42);
+        $this->insertTag(1, 'Foo', [9200, 9201, 9203]);
+
+        $this->tags->setUser(42)->setGroups([-1]);
+
+        $this->assertEquals([9200, 9201, 9203], $this->tags->getFaqsByIntersectionTags([1 => 'Foo']));
+    }
+
+    public function testGetFaqsByIntersectionTagsRequiresAllTagsWithMultiplePermissionRows(): void
+    {
+        // 9200 carries both tags, 9201 only one of them but matches two group permission rows
+        $this->insertFaq(9200, groups: [-1, 5]);
+        $this->insertFaq(9201, groups: [-1, 5]);
+        $this->insertTag(1, 'Foo', [9200, 9201]);
+        $this->insertTag(2, 'Bar', [9200]);
+
+        $this->tags->setUser(42)->setGroups([-1, 5]);
+
+        $this->assertEquals([9200], $this->tags->getFaqsByIntersectionTags([1 => 'Foo', 2 => 'Bar']));
+    }
+
+    public function testGetPopularTagsHidesCategoryRestrictedFaqsFromGuests(): void
+    {
+        $this->insertFaq(9200);
+        $this->insertFaq(9203, categoryId: 9290);
+        $this->restrictCategoryToUser(9290, 42);
+        $this->insertTag(1, 'Foo', [9200]);
+        $this->insertTag(2, 'Secret', [9203]);
+
+        $this->assertEquals([1], array_keys($this->tags->getPopularTags()));
+        $this->assertEquals([1 => 'Foo'], $this->tags->getAllTags());
+    }
+
+    /**
+     * @param array<int> $users
+     * @param array<int> $groups
+     */
+    private function insertFaq(
+        int $id,
+        string $active = 'yes',
+        string $dateStart = '00000000000000',
+        string $dateEnd = '99991231235959',
+        array $users = [-1],
+        array $groups = [-1],
+        ?int $categoryId = null,
+    ): void {
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata '
+            . '(id, lang, solution_id, sticky, thema, content, keywords, active, author, email, updated, '
+            . 'date_start, date_end) VALUES '
+            . "(%d, 'en', %d, 0, 'question', 'answer', '', '%s', 'Author', 'test@example.org', 'date', '%s', '%s')",
+            $id,
+            $id,
+            $active,
+            $dateStart,
+            $dateEnd,
+        ));
+
+        foreach ($users as $user) {
+            $this->dbHandle->query(sprintf(
+                'INSERT INTO faqdata_user (record_id, user_id) VALUES (%d, %d)',
+                $id,
+                $user,
+            ));
+        }
+
+        foreach ($groups as $group) {
+            $this->dbHandle->query(sprintf(
+                'INSERT INTO faqdata_group (record_id, group_id) VALUES (%d, %d)',
+                $id,
+                $group,
+            ));
+        }
+
+        if (null !== $categoryId) {
+            $this->dbHandle->query(sprintf(
+                'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) '
+                . "VALUES (%d, 'en', %d, 'en')",
+                $categoryId,
+                $id,
+            ));
+        }
+    }
+
+    /**
+     * @param array<int> $recordIds
+     */
+    private function insertTag(int $tagId, string $name, array $recordIds): void
+    {
+        $this->dbHandle->query(sprintf(
+            "INSERT INTO faqtags (tagging_id, tagging_name) VALUES (%d, '%s')",
+            $tagId,
+            $name,
+        ));
+
+        foreach ($recordIds as $recordId) {
+            $this->dbHandle->query(sprintf(
+                'INSERT INTO faqdata_tags (record_id, tagging_id) VALUES (%d, %d)',
+                $recordId,
+                $tagId,
+            ));
+        }
+    }
+
+    private function restrictCategoryToUser(int $categoryId, int $userId): void
+    {
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcategory_user (category_id, user_id) VALUES (%d, %d)',
+            $categoryId,
+            $userId,
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcategory_group (category_id, group_id) VALUES (%d, -1)',
+            $categoryId,
+        ));
     }
 
     public function testSetUserAndGroups(): void

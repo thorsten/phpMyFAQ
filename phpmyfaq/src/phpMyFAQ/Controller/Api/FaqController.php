@@ -225,6 +225,8 @@ final class FaqController extends AbstractController
         $tagId = (int) Filter::filterVar($request->attributes->get(key: 'tagId'), FILTER_VALIDATE_INT);
 
         $tags = $this->container->get(id: 'phpmyfaq.tags');
+        $tags->setUser($currentUser);
+        $tags->setGroups($currentGroups);
         $recordIds = $tags->getFaqsByTagId($tagId);
 
         try {

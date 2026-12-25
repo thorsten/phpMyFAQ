@@ -124,6 +124,8 @@ if ('' !== $inputTag) {
     $searchResults = [];
     if (0 === (is_countable($recordIds) ? count($recordIds) : 0)) {
         $searchResult = '';
+        // Don't disclose the names of tags that are only used by FAQs the user isn't allowed to read
+        $tags = [];
     } else {
         $relatedTags = [];
 

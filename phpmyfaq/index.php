@@ -456,7 +456,8 @@ if ($solutionId) {
 // Handle the Tagging ID
 //
 $taggingId = Filter::filterVar($request->query->get('tagging_id'), FILTER_VALIDATE_INT);
-if (!is_null($taggingId)) {
+// Don't disclose the names of tags that are only used by FAQs the user isn't allowed to read
+if (!is_null($taggingId) && $oTag->getFaqsByTagId($taggingId) !== []) {
     $title = ' - ' . $oTag->getTagNameById($taggingId);
 }
 

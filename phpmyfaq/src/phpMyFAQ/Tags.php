@@ -335,7 +335,8 @@ class Tags
     }
 
     /**
-     * Returns the FAQ record IDs where all tags are included.
+     * Returns the FAQ record IDs where all tags are included. Only published FAQs the current user
+     * may read are returned, see setUser() and setGroups().
      *
      * @param array<int, int> $arrayOfTags Array of Tags
      * @return array<int, int>
@@ -345,6 +346,7 @@ class Tags
         $db = $this->configuration->getDb();
         $escapedTags = array_map(static fn($tag): string => $db->escape((string) $tag), $arrayOfTags);
 
+        // DISTINCT, because the joined permission tables can return more than one row per tag
         $query = sprintf(
             "
             SELECT
@@ -355,19 +357,32 @@ class Tags
                 %sfaqtags t ON (td.tagging_id = t.tagging_id)
             JOIN
                 %sfaqdata d ON (td.record_id = d.id)
+            LEFT JOIN
+                %sfaqdata_user fdu ON d.id = fdu.record_id
+            LEFT JOIN
+                %sfaqdata_group fdg ON d.id = fdg.record_id
             WHERE
                 (t.tagging_name IN ('%s'))
             AND
                 (d.lang = '%s')
+            AND
+                %s
+                %s
             GROUP BY
                 td.record_id
             HAVING
-                COUNT(td.record_id) = %d",
+                COUNT(DISTINCT td.tagging_id) = %d
+            ORDER BY
+                td.record_id",
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             implode("', '", $escapedTags),
             $db->escape($this->configuration->getLanguage()->getLanguage()),
+            QueryHelper::queryPublished(alias: 'd'),
+            $this->buildPermissionCheck(),
             count($arrayOfTags),
         );
 
@@ -381,24 +396,43 @@ class Tags
     }
 
     /**
-     * Returns all FAQ record IDs where all tags are included.
+     * Returns all FAQ record IDs for the given tag. Only published FAQs the current user may read
+     * are returned, see setUser() and setGroups().
      *
      * @param int $tagId Tagging ID
      * @return array<int>
      */
     public function getFaqsByTagId(int $tagId): array
     {
-        $query = sprintf('
+        $query = sprintf(
+            '
             SELECT
-                d.record_id AS record_id
+                dt.record_id AS record_id
             FROM
-                %sfaqdata_tags d, %sfaqtags t
+                %sfaqdata_tags dt
+            JOIN
+                %sfaqdata d ON d.id = dt.record_id
+            LEFT JOIN
+                %sfaqdata_user fdu ON d.id = fdu.record_id
+            LEFT JOIN
+                %sfaqdata_group fdg ON d.id = fdg.record_id
             WHERE
-                t.tagging_id = d.tagging_id
+                dt.tagging_id = %d
             AND
-                t.tagging_id = %d
+                %s
+                %s
             GROUP BY
-                record_id', Database::getTablePrefix(), Database::getTablePrefix(), $tagId);
+                dt.record_id
+            ORDER BY
+                dt.record_id',
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
+            $tagId,
+            QueryHelper::queryPublished(alias: 'd'),
+            $this->buildPermissionCheck(),
+        );
 
         $records = [];
         $result = $this->configuration->getDb()->query($query);
@@ -515,6 +549,16 @@ class Tags
         }
 
         $groupSupport = $this->configuration->get(item: 'security.permLevel') !== 'basic';
+
+        // The permissions of the category override the permissions of the FAQ itself
+        $queryHelper = new QueryHelper($this->user, $this->groups);
+        $categoryCheck = $queryHelper->queryCategoryPermission($groupSupport, relationAlias: null, faqAlias: 'd');
+
+        return $this->buildRecordPermissionCheck($groupSupport) . ' ' . $categoryCheck;
+    }
+
+    private function buildRecordPermissionCheck(bool $groupSupport): string
+    {
         $groupList = $this->normalizePermissionGroups();
 
         if ($groupSupport) {
