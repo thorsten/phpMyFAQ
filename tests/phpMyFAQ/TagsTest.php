@@ -208,6 +208,7 @@ class TagsTest extends TestCase
 
         // A tag only lists FAQs a reader can open, so the tagged record has to exist and be published.
         $this->seedFaqRecord(1);
+        $this->seedPublicRecordAccess(1);
         $testData = ['Foo', 'Bar', 'Baz'];
         $this->tags->create(1, $testData);
 
@@ -218,6 +219,8 @@ class TagsTest extends TestCase
     {
         $this->seedFaqRecord(1);
         $this->seedFaqRecord(2);
+        $this->seedPublicRecordAccess(1);
+        $this->seedPublicRecordAccess(2);
 
         $this->assertEmpty($this->tags->getFaqsByIntersectionTags(['Unknown']));
 
@@ -414,6 +417,80 @@ class TagsTest extends TestCase
         $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Shared']));
         $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Scheduled']));
         $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Expired']));
+    }
+
+    public function testFaqsByTagIdSkipsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->seedFaqRecord(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, 42)');
+        $this->tags->create(1, ['Restricted']);
+        $tagId = (int) array_key_first($this->tags->getAllTagsById(1));
+
+        $this->tags->setUser(-1);
+        $this->tags->setGroups([-1]);
+        $this->assertSame([], $this->tags->getFaqsByTagId($tagId));
+    }
+
+    public function testFaqsByIntersectionTagsSkipsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->seedFaqRecord(1);
+        $this->seedFaqRecord(2);
+        $this->seedPublicRecordAccess(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (2, 42)');
+        $this->tags->create(1, ['Shared']);
+        $this->tags->create(2, ['Shared', 'Restricted']);
+
+        $this->tags->setUser(-1);
+        $this->tags->setGroups([-1]);
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Shared']));
+        $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Shared', 'Restricted']));
+    }
+
+    public function testFaqsByIntersectionTagsSkipsFaqsOfACategoryRestrictedToAnotherGroup(): void
+    {
+        $this->configuration->set('security.permLevel', 'medium');
+        $this->seedFaqRecord(1);
+        $this->seedPublicRecordAccess(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_group (record_id, group_id) VALUES (1, -1)');
+        $this->dbHandle->query(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (777, 'en', 1, 'en')",
+        );
+        $this->dbHandle->query('DELETE FROM faqcategoryrelations WHERE record_id = 1 AND category_id <> 777');
+        $this->dbHandle->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (777, 10)');
+        $this->tags->create(1, ['Confidential']);
+        $tagId = (int) array_key_first($this->tags->getAllTagsById(1));
+
+        $this->tags->setUser(-1);
+        $this->tags->setGroups([-1]);
+        $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Confidential']));
+        $this->assertSame([], $this->tags->getFaqsByTagId($tagId));
+
+        $this->tags->setGroups([-1, 10]);
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Confidential']));
+        $this->assertSame([1], $this->tags->getFaqsByTagId($tagId));
+    }
+
+    /**
+     * Several ACL rows for one FAQ multiply the joined rows; the intersection must still match.
+     */
+    public function testFaqsByIntersectionTagsMatchesFaqsWithSeveralAccessRows(): void
+    {
+        $this->seedFaqRecord(1);
+        $this->seedPublicRecordAccess(1);
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (1, 1)');
+        $this->tags->create(1, ['Shared', 'OnlyOne']);
+
+        $this->tags->setUser(1);
+        $this->tags->setGroups([-1]);
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Shared', 'OnlyOne']));
+    }
+
+    private function seedPublicRecordAccess(int $recordId): void
+    {
+        $this->dbHandle->query(sprintf(
+            'INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (%d, -1)',
+            $recordId,
+        ));
     }
 
     /**

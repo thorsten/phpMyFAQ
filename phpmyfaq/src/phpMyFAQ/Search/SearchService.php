@@ -238,6 +238,12 @@ final class SearchService
             $searchResults = $this->faq->getFaqsDataByIds($paginatedRecordIds, 'fd.id', 'ASC', false);
         }
 
+        // Without a readable match, echoing the names would let anyone enumerate the tags of
+        // drafts and restricted FAQs by their numeric ID.
+        if ($recordIds === []) {
+            $tags = [];
+        }
+
         // Set base URL scheme for tag search
         $baseUrl = sprintf(
             '%ssearch.html?tagging_id=%s&seite=%d%s',

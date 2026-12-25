@@ -403,6 +403,8 @@ class Tags
         $db = $this->configuration->getDb();
         $escapedTags = array_map($db->escape(...), $arrayOfTags);
 
+        // The IDs feed the public tag search (result count, pagination, related tags), so they must
+        // only include FAQs the requester may read. The ACL joins multiply rows, hence the DISTINCT.
         $query = sprintf(
             "
             SELECT
@@ -413,21 +415,29 @@ class Tags
                 %sfaqtags t ON (td.tagging_id = t.tagging_id)
             JOIN
                 %sfaqdata d ON (td.record_id = d.id)
+            LEFT JOIN
+                %sfaqdata_user fdu ON d.id = fdu.record_id
+            LEFT JOIN
+                %sfaqdata_group fdg ON d.id = fdg.record_id
             WHERE
                 (t.tagging_name IN ('%s'))
             AND
                 (d.lang = '%s')
                 %s
+                %s
             GROUP BY
                 td.record_id
             HAVING
-                COUNT(td.record_id) = %d",
+                COUNT(DISTINCT td.tagging_id) = %d",
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             implode("', '", $escapedTags),
             $db->escape($this->configuration->getLanguage()->getLanguage()),
             StatusScope::visibleToReaders()->toSqlFragment('d'),
+            $this->buildPermissionCheck(),
             count($arrayOfTags),
         );
 
@@ -456,7 +466,7 @@ class Tags
     public function getFaqsByTagId(int $tagId): array
     {
         // The IDs are handed to readers (public API), so a tag must not reveal that a draft,
-        // scheduled or expired FAQ carries it.
+        // scheduled, expired or access-restricted FAQ carries it.
         $query = sprintf(
             '
             SELECT
@@ -465,15 +475,23 @@ class Tags
                 %sfaqdata_tags dt
             JOIN
                 %sfaqdata d ON d.id = dt.record_id
+            LEFT JOIN
+                %sfaqdata_user fdu ON d.id = fdu.record_id
+            LEFT JOIN
+                %sfaqdata_group fdg ON d.id = fdg.record_id
             WHERE
                 dt.tagging_id = %d
+                %s
                 %s
             GROUP BY
                 dt.record_id',
             Database::getTablePrefix(),
             Database::getTablePrefix(),
+            Database::getTablePrefix(),
+            Database::getTablePrefix(),
             $tagId,
             StatusScope::visibleToReaders()->toSqlFragment('d'),
+            $this->buildPermissionCheck(),
         );
 
         $records = [];
