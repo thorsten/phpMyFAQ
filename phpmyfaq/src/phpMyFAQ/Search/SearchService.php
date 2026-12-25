@@ -214,6 +214,11 @@ final class SearchService
 
         $recordIds = $this->tags->getFaqsByIntersectionTags($tags);
 
+        // A tag name is shown only through a FAQ the reader may open; the IDs are guessable.
+        if ($recordIds === []) {
+            $tags = [];
+        }
+
         $numOfResults = 0;
         if (count($recordIds) > 0) {
             $relatedTags = $this->calculateRelatedTags($recordIds, $tags);

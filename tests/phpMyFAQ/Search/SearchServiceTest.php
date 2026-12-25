@@ -708,4 +708,39 @@ class SearchServiceTest extends TestCase
         $this->assertSame(22, substr_count($result['relatedTags'], 'tagging_id=13,'));
         $this->assertStringNotContainsString('tagging_id=13,129', $result['relatedTags']);
     }
+
+    /**
+     * @throws Exception
+     * @throws \Exception
+     */
+    public function testProcessSearchHidesTheNamesOfTagsWithoutReadableFaqs(): void
+    {
+        $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
+
+        $tags = $this->createMock(Tags::class);
+        $tags->method('getTagNameById')->willReturnMap([[13, 'Secret project']]);
+        $tags->expects($this->once())->method('getFaqsByIntersectionTags')->willReturn([]);
+        $tags->expects($this->never())->method('getAllTagsById');
+        $tags->method('getPopularTags')->willReturn([]);
+
+        $faq = $this->createMock(Faq::class);
+        $faq->expects($this->never())->method('getFaqsDataByIds');
+
+        $reflection = new \ReflectionClass($searchService);
+        $reflection->getProperty('tags')->setValue($searchService, $tags);
+        $reflection->getProperty('faq')->setValue($searchService, $faq);
+
+        $result = $searchService->processSearch(
+            inputSearchTerm: '',
+            inputTag: '13',
+            inputCategory: 0,
+            allLanguages: false,
+            page: 1,
+        );
+
+        $this->assertTrue($result['tagSearch']);
+        $this->assertSame(0, $result['numberOfSearchResults']);
+        $this->assertStringNotContainsString('Secret project', $result['searchTags']);
+        $this->assertSame('', $result['relatedTags']);
+    }
 }

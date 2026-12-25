@@ -35,6 +35,7 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
@@ -244,6 +245,31 @@ class FaqControllerTest extends TestCase
         $response = $controller->getByTagId($request);
 
         $this->assertInstanceOf(JsonResponse::class, $response);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testGetByTagIdListsTheTaggedFaqsTheCurrentUserMayRead(): void
+    {
+        $request = new Request();
+        $request->attributes->set('tagId', '5');
+
+        $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(7)->willReturnSelf();
+        $tags->expects($this->once())->method('setGroups')->with([-1])->willReturnSelf();
+        $tags->expects($this->once())->method('getFaqsByTagId')->with(5)->willReturn([]);
+
+        $controller = new FaqController(
+            $this->createStub(Faq::class),
+            $tags,
+            $this->createStub(FaqStatistics::class),
+            $this->createStub(FaqMetaData::class),
+            $this->configuration->getLanguage(),
+        );
+        $this->authorizeCurrentUser($controller, 7);
+
+        $this->assertSame(Response::HTTP_OK, $controller->getByTagId($request)->getStatusCode());
     }
 
     /**

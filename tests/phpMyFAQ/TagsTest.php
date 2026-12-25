@@ -208,8 +208,10 @@ class TagsTest extends TestCase
     {
         $this->assertEmpty($this->tags->getFaqsByTagId(1));
 
-        // A tag only lists FAQs a reader can open, so the tagged record has to exist and be published.
+        // A tag only lists FAQs a reader can open, so the tagged record has to exist, be published
+        // and be open to everyone.
         $this->seedFaqRecord(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
         $testData = ['Foo', 'Bar', 'Baz'];
         $this->tags->create(1, $testData);
 
@@ -220,6 +222,8 @@ class TagsTest extends TestCase
     {
         $this->seedFaqRecord(1);
         $this->seedFaqRecord(2);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (2, -1)');
 
         $this->assertEmpty($this->tags->getFaqsByIntersectionTags(['Unknown']));
 
@@ -417,6 +421,82 @@ class TagsTest extends TestCase
         $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Shared']));
         $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Scheduled']));
         $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['Expired']));
+    }
+
+    public function testFaqsByIntersectionTagsSkipsFaqsRestrictedToAnotherUser(): void
+    {
+        $this->seedTaggedFaqsWithRestrictedAccess();
+
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Shared']));
+        $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['UserOnly']));
+    }
+
+    public function testFaqsByIntersectionTagsSkipsFaqsInRestrictedCategories(): void
+    {
+        $this->seedTaggedFaqsWithRestrictedAccess();
+
+        $this->assertSame([], $this->tags->getFaqsByIntersectionTags(['CategoryOnly']));
+    }
+
+    public function testFaqsByIntersectionTagsMatchesAllTagsOfAFaqWithSeveralAccessRows(): void
+    {
+        // FAQ 1 is open to everyone and to user 1 explicitly: two access rows must not double the tag count.
+        $this->seedFaqRecord(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, 1)');
+        $this->tags->create(1, ['Alpha', 'Beta']);
+        $this->tags->setUser(1);
+
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Alpha', 'Beta']));
+        $this->assertSame([1], $this->tags->getFaqsByIntersectionTags(['Alpha']));
+    }
+
+    public function testFaqsByTagIdSkipsFaqsRestrictedToAnotherUserOrCategory(): void
+    {
+        $this->seedTaggedFaqsWithRestrictedAccess();
+        $sharedTagId = (int) array_search('Shared', $this->tags->getAllTagsById(1), strict: true);
+        $userOnlyTagId = (int) array_search('UserOnly', $this->tags->getAllTagsById(2), strict: true);
+        $categoryOnlyTagId = (int) array_search('CategoryOnly', $this->tags->getAllTagsById(3), strict: true);
+
+        $this->assertSame([1], $this->tags->getFaqsByTagId($sharedTagId));
+        $this->assertSame([], $this->tags->getFaqsByTagId($userOnlyTagId));
+        $this->assertSame([], $this->tags->getFaqsByTagId($categoryOnlyTagId));
+    }
+
+    public function testFaqsByTagIdListsAFaqWithSeveralAccessRowsOnce(): void
+    {
+        $this->seedFaqRecord(1);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, 1)');
+        $this->tags->create(1, ['Alpha']);
+        $this->tags->setUser(1);
+
+        $this->assertSame([1], $this->tags->getFaqsByTagId((int) array_key_first($this->tags->getAllTagsById(1))));
+    }
+
+    /**
+     * All three FAQs are published and carry the tag "Shared". FAQ 1 is open to everyone,
+     * FAQ 2 only to user 42, FAQ 3 sits in a category only user 42 may enter.
+     */
+    private function seedTaggedFaqsWithRestrictedAccess(): void
+    {
+        $this->seedFaqRecord(1);
+        $this->seedFaqRecord(2);
+        $this->seedFaqRecord(3);
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (1, -1)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (2, 42)');
+        $this->dbHandle->query('INSERT OR REPLACE INTO faqdata_user (record_id, user_id) VALUES (3, -1)');
+
+        $this->dbHandle->query('DELETE FROM faqcategoryrelations WHERE record_id = 3');
+        $this->dbHandle->query(
+            "INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES (99, 'en', 3, 'en')",
+        );
+        $this->dbHandle->query('DELETE FROM faqcategory_user WHERE category_id = 99');
+        $this->dbHandle->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (99, 42)');
+
+        $this->tags->create(1, ['Shared', 'Open']);
+        $this->tags->create(2, ['Shared', 'UserOnly']);
+        $this->tags->create(3, ['Shared', 'CategoryOnly']);
     }
 
     /**

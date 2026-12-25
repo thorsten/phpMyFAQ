@@ -260,6 +260,8 @@ final class FaqController extends AbstractApiController
 
             $this->faq->setUser($currentUser);
             $this->faq->setGroups($currentGroups);
+            $this->tags->setUser($currentUser);
+            $this->tags->setGroups($currentGroups);
 
             $tagId = (int) Filter::filterVar($request->attributes->get(key: 'tagId'), FILTER_VALIDATE_INT);
 
