@@ -226,6 +226,19 @@ class UtilsTest extends TestCase
         );
     }
 
+    public function testParseUrlDoesNotDoubleEncodeEntitiesOfSanitizedComment(): void
+    {
+        $comment = Filter::sanitizeComment('<p>See https://example.com/?a=1&b=2 now</p>');
+
+        $result = Utils::parseUrl($comment);
+
+        $this->assertSame(
+            '<p>See <a href="https://example.com/?a&#61;1&amp;b&#61;2">https://example.com/?a&#61;1&amp;b&#61;2</a>'
+            . ' now</p>',
+            $result,
+        );
+    }
+
     public function testSetHighlightedStringMarksEveryOccurrenceInText(): void
     {
         $this->assertSame('The <mark class="pmf-highlighted-string">FAQ</mark> of php'
