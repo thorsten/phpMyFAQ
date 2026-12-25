@@ -118,11 +118,11 @@ final class AuthenticationController extends AbstractFrontController
     /**
      * @throws \Exception
      */
-    #[Route(path: '/logout', name: 'public.auth.logout', methods: ['GET'])]
+    #[Route(path: '/logout', name: 'public.auth.logout', methods: ['POST'])]
     #[PublicAccess]
     public function logout(Request $request): RedirectResponse
     {
-        $csrfToken = Filter::filterVar($request->query->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS, '');
+        $csrfToken = Filter::filterVar($request->request->get('csrf'), FILTER_SANITIZE_SPECIAL_CHARS, '');
 
         $redirectResponse = new RedirectResponse(url: $this->configuration->getDefaultUrl());
 

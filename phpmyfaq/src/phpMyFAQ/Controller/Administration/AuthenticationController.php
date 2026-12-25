@@ -169,13 +169,13 @@ final class AuthenticationController extends AbstractAdministrationController im
     /**
      * @throws \Exception
      */
-    #[Route(path: '/logout', name: 'admin.auth.logout', methods: ['GET'])]
+    #[Route(path: '/logout', name: 'admin.auth.logout', methods: ['POST'])]
     #[Authenticated]
     public function logout(Request $request): RedirectResponse
     {
         $redirectResponse = new RedirectResponse(url: $this->configuration->getDefaultUrl() . 'admin/login');
 
-        $csrfToken = Filter::filterVar($request->query->get(key: 'csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
+        $csrfToken = Filter::filterVar($request->request->get(key: 'csrf'), FILTER_SANITIZE_SPECIAL_CHARS);
 
         if (!Token::getInstance($this->session)->verifyToken(page: 'admin-logout', requestToken: $csrfToken)) {
             // @todo add an error message

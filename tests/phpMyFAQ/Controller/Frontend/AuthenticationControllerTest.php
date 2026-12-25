@@ -220,10 +220,36 @@ final class AuthenticationControllerTest extends TestCase
         $controller = $this->createController();
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
-        $response = $controller->logout(new Request(['csrf' => 'invalid-token']));
+        $response = $controller->logout(new Request([], ['csrf' => 'invalid-token']));
 
         self::assertSame($this->configuration->getDefaultUrl(), $response->getTargetUrl());
         self::assertSame(['CSRF Problem detected: invalid-token'], $session->getFlashBag()->get('error'));
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testLogoutIgnoresCsrfTokenInQueryString(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->start();
+        Token::resetInstanceForTests();
+        $token = Token::getInstance($session)->getTokenString('logout');
+        $_COOKIE['pmf-csrf-token-' . substr(md5('logout'), 0, 10)] = $token;
+
+        $currentUser = $this->createLoggedInCurrentUser();
+        $currentUser->expects(self::never())->method('deleteFromSession');
+
+        $controller = $this->createController();
+        $controller->setContainer($this->createControllerContainer($session, $currentUser));
+
+        try {
+            $controller->logout(new Request(['csrf' => $token]));
+        } finally {
+            unset($_COOKIE['pmf-csrf-token-' . substr(md5('logout'), 0, 10)]);
+        }
+
+        self::assertNotEmpty($session->getFlashBag()->get('error'));
     }
 
     /**
@@ -245,7 +271,7 @@ final class AuthenticationControllerTest extends TestCase
             'security.enableSignInWithMicrosoft' => true,
         ]));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame($this->configuration->getDefaultUrl() . 'auth/azure/logout', $response->getTargetUrl());
         self::assertNotEmpty($session->getFlashBag()->get('success'));
@@ -265,7 +291,7 @@ final class AuthenticationControllerTest extends TestCase
         $controller = $this->createController();
         $controller->setContainer($this->createControllerContainer($session, $this->createLoggedOutCurrentUser()));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame($this->configuration->getDefaultUrl(), $response->getTargetUrl());
     }
@@ -289,7 +315,7 @@ final class AuthenticationControllerTest extends TestCase
             'keycloak.enable' => true,
         ]));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame($this->configuration->getDefaultUrl() . 'auth/keycloak/logout', $response->getTargetUrl());
         self::assertNotEmpty($session->getFlashBag()->get('success'));
@@ -314,7 +340,7 @@ final class AuthenticationControllerTest extends TestCase
             'oidc.enable' => true,
         ]));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame($this->configuration->getDefaultUrl() . 'auth/oidc/logout', $response->getTargetUrl());
         self::assertNotEmpty($session->getFlashBag()->get('success'));
@@ -337,7 +363,7 @@ final class AuthenticationControllerTest extends TestCase
         $controller = $this->createController();
         $controller->setContainer($this->createControllerContainer($session, $currentUser));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame($this->configuration->getDefaultUrl(), $response->getTargetUrl());
         self::assertNotEmpty($session->getFlashBag()->get('success'));
@@ -363,7 +389,7 @@ final class AuthenticationControllerTest extends TestCase
             'security.ssoLogoutRedirect' => 'https://sso.example/logout',
         ]));
 
-        $response = $controller->logout(new Request(['csrf' => $token]));
+        $response = $controller->logout(new Request([], ['csrf' => $token]));
 
         self::assertSame('https://sso.example/logout', $response->getTargetUrl());
         self::assertNotEmpty($session->getFlashBag()->get('success'));

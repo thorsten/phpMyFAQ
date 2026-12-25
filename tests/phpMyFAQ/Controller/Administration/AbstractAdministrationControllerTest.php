@@ -304,6 +304,22 @@ final class AbstractAdministrationControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testHeaderOmitsTheOnlineUpdateEntryOnATenantInstance(): void
+    {
+        $controller = new AbstractAdministrationControllerTestStub();
+        $controller->setContainer($this->createControllerContainer(configurationValues: [
+            'upgrade.onlineUpdateEnabled' => true,
+        ], isMasterInstance: false));
+
+        $header = $controller->fetchHeader(new Request(attributes: ['_route' => 'admin.group']));
+
+        self::assertStringNotContainsString('[update]', $header['secondLevelEntries']['config']);
+        self::assertStringContainsString('[plugins]', $header['secondLevelEntries']['config']);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testHeaderForcesTheConfiguredLayoutMode(): void
     {
         $controller = new AbstractAdministrationControllerTestStub();
@@ -501,6 +517,7 @@ final class AbstractAdministrationControllerTest extends TestCase
         ?Kernel $kernel = null,
         ?\Closure $registrations = null,
         bool $superAdmin = true,
+        bool $isMasterInstance = true,
     ): ContainerInterface {
         $this->overrideConfigurationValues($configurationValues);
 
@@ -543,7 +560,7 @@ final class AbstractAdministrationControllerTest extends TestCase
             });
 
         $system = $this->createStub(System::class);
-        $system->method('isMasterInstance')->willReturn(true);
+        $system->method('isMasterInstance')->willReturn($isMasterInstance);
 
         $container = $this->createStub(ContainerInterface::class);
         $container->method('has')->willReturnCallback(static fn(string $id): bool => (
