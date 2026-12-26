@@ -17,9 +17,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class SearchFactoryTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class SearchFactoryTest extends TestCase
 {

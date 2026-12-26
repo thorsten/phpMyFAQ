@@ -127,8 +127,6 @@ class CurrentUser extends User
     private int $lockoutTime = 600;
 
     /**
-     * Constructor.
-     *
      * @throws Exception
      * @throws \Exception
      */

@@ -37,9 +37,6 @@ class Database
      */
     private static ?DriverInterface $driver = null;
 
-    /**
-     * Constructor.
-     */
     private function __construct(
         protected Configuration $configuration,
     ) {

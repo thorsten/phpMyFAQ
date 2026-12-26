@@ -625,9 +625,6 @@ class SearchHelperTest extends TestCase
         $this->assertEquals(5, $listItemCount);
     }
 
-    /**
-     * Test inheritance from AbstractHelper
-     */
     public function testInheritanceFromAbstractHelper(): void
     {
         $this->assertInstanceOf(AbstractHelper::class, $this->searchHelper);
@@ -635,9 +632,6 @@ class SearchHelperTest extends TestCase
         $this->assertTrue(method_exists($this->searchHelper, 'getCategory'));
     }
 
-    /**
-     * Test all public methods exist
-     */
     public function testAllPublicMethodsExist(): void
     {
         $expectedMethods = [
@@ -654,9 +648,6 @@ class SearchHelperTest extends TestCase
         }
     }
 
-    /**
-     * Test method return types
-     */
     public function testMethodReturnTypes(): void
     {
         $this->searchResultSetMock->method('getNumberOfResults')->willReturn(0);

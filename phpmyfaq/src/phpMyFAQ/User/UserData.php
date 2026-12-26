@@ -48,14 +48,8 @@ class UserData
      */
     private array $data = [];
 
-    /**
-     * User-ID.
-     */
     private int $userId = 0;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

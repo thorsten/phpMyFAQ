@@ -52,9 +52,6 @@ abstract class AbstractAttachment implements AttachmentInterface
      */
     protected DatabaseDriver $databaseDriver;
 
-    /**
-     * Record ID.
-     */
     protected ?int $recordId = null;
 
     /**
@@ -78,14 +75,8 @@ abstract class AbstractAttachment implements AttachmentInterface
      */
     protected int $filesize = 0;
 
-    /**
-     * Filename.
-     */
     protected string $filename = '';
 
-    /**
-     * Encrypted.
-     */
     protected ?bool $encrypted = null;
 
     /**
@@ -101,8 +92,6 @@ abstract class AbstractAttachment implements AttachmentInterface
     private ?TenantQuotaEnforcer $tenantQuotaEnforcer = null;
 
     /**
-     * Constructor.
-     *
      * @param int|null $attachmentId attachment id
      */
     public function __construct(?int $attachmentId = null)
@@ -249,8 +238,6 @@ abstract class AbstractAttachment implements AttachmentInterface
     }
 
     /**
-     * Set record id.
-     *
      * @param int $recordId record id
      */
     public function setRecordId(int $recordId): void

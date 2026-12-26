@@ -4,9 +4,6 @@ namespace phpMyFAQ\Entity;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class CategoryEntityTest
- */
 class CategoryEntityTest extends TestCase
 {
     private CategoryEntity $categoryEntity;
@@ -16,9 +13,6 @@ class CategoryEntityTest extends TestCase
         $this->categoryEntity = new CategoryEntity();
     }
 
-    /**
-     * Test CategoryEntity instantiation
-     */
     public function testCategoryEntityInstantiation(): void
     {
         $this->assertInstanceOf(CategoryEntity::class, $this->categoryEntity);
@@ -40,9 +34,6 @@ class CategoryEntityTest extends TestCase
         $this->assertEquals('', $this->categoryEntity->getImage());
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setId(42);
@@ -51,9 +42,6 @@ class CategoryEntityTest extends TestCase
         $this->assertSame(42, $this->categoryEntity->getId());
     }
 
-    /**
-     * Test lang getter and setter
-     */
     public function testLangGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setLang('en');
@@ -62,9 +50,6 @@ class CategoryEntityTest extends TestCase
         $this->assertEquals('en', $this->categoryEntity->getLang());
     }
 
-    /**
-     * Test parentId getter and setter
-     */
     public function testParentIdGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setParentId(7);
@@ -73,9 +58,6 @@ class CategoryEntityTest extends TestCase
         $this->assertSame(7, $this->categoryEntity->getParentId());
     }
 
-    /**
-     * Test name getter and setter
-     */
     public function testNameGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setName('General');
@@ -92,9 +74,6 @@ class CategoryEntityTest extends TestCase
         $this->assertEquals('', $this->categoryEntity->getName());
     }
 
-    /**
-     * Test description getter and setter
-     */
     public function testDescriptionGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setDescription('A category description');
@@ -103,18 +82,12 @@ class CategoryEntityTest extends TestCase
         $this->assertEquals('A category description', $this->categoryEntity->getDescription());
     }
 
-    /**
-     * Test description accepts null
-     */
     public function testDescriptionAcceptsNull(): void
     {
         $this->categoryEntity->setDescription(null);
         $this->assertNull($this->categoryEntity->getDescription());
     }
 
-    /**
-     * Test userId getter and setter
-     */
     public function testUserIdGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setUserId(99);
@@ -123,9 +96,6 @@ class CategoryEntityTest extends TestCase
         $this->assertSame(99, $this->categoryEntity->getUserId());
     }
 
-    /**
-     * Test groupId getter and setter
-     */
     public function testGroupIdGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setGroupId(5);
@@ -134,9 +104,6 @@ class CategoryEntityTest extends TestCase
         $this->assertSame(5, $this->categoryEntity->getGroupId());
     }
 
-    /**
-     * Test active getter and setter
-     */
     public function testActiveGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setActive(true);
@@ -148,9 +115,6 @@ class CategoryEntityTest extends TestCase
         $this->assertFalse($this->categoryEntity->getActive());
     }
 
-    /**
-     * Test image getter and setter
-     */
     public function testImageGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setImage('image.png');
@@ -159,18 +123,12 @@ class CategoryEntityTest extends TestCase
         $this->assertEquals('image.png', $this->categoryEntity->getImage());
     }
 
-    /**
-     * Test image accepts null
-     */
     public function testImageAcceptsNull(): void
     {
         $this->categoryEntity->setImage(null);
         $this->assertNull($this->categoryEntity->getImage());
     }
 
-    /**
-     * Test showHome getter and setter
-     */
     public function testShowHomeGetterAndSetter(): void
     {
         $result = $this->categoryEntity->setShowHome(true);

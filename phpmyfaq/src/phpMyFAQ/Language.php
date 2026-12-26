@@ -42,9 +42,6 @@ class Language
      */
     private LanguageDetector $languageDetector;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly SessionInterface $session,

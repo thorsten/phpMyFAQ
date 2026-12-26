@@ -37,14 +37,8 @@ use stdClass;
  */
 class SearchHelper extends AbstractHelper
 {
-    /**
-     * Search term.
-     */
     private string $searchTerm = '';
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->configuration = $configuration;

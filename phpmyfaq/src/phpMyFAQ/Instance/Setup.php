@@ -32,9 +32,6 @@ class Setup
 {
     private string $rootDir;
 
-    /**
-     * Setup constructor.
-     */
     public function __construct()
     {
         $this->setRootDir(PMF_SRC_DIR);

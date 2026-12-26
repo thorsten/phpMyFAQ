@@ -35,14 +35,8 @@ readonly class Rating
      */
     private Plurals $plurals;
 
-    /**
-     * Rating repository.
-     */
     private RatingRepository $ratingRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->plurals = new Plurals();

@@ -5,9 +5,6 @@ namespace phpMyFAQ\Entity;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class ChatMessageTest
- */
 class ChatMessageTest extends TestCase
 {
     private ChatMessage $chatMessage;
@@ -25,9 +22,6 @@ class ChatMessageTest extends TestCase
         $this->assertInstanceOf(ChatMessage::class, $this->chatMessage);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -37,9 +31,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals($id, $this->chatMessage->getId());
     }
 
-    /**
-     * Test senderId getter and setter
-     */
     public function testSenderIdGetterAndSetter(): void
     {
         $senderId = 10;
@@ -49,9 +40,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals($senderId, $this->chatMessage->getSenderId());
     }
 
-    /**
-     * Test recipientId getter and setter
-     */
     public function testRecipientIdGetterAndSetter(): void
     {
         $recipientId = 20;
@@ -61,9 +49,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals($recipientId, $this->chatMessage->getRecipientId());
     }
 
-    /**
-     * Test message getter and setter
-     */
     public function testMessageGetterAndSetter(): void
     {
         $message = 'Hello, this is a chat message.';
@@ -73,9 +58,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals($message, $this->chatMessage->getMessage());
     }
 
-    /**
-     * Test isRead getter and setter
-     */
     public function testIsReadGetterAndSetter(): void
     {
         $result = $this->chatMessage->setIsRead(true);
@@ -87,9 +69,6 @@ class ChatMessageTest extends TestCase
         $this->assertFalse($this->chatMessage->isRead());
     }
 
-    /**
-     * Test createdAt getter and setter
-     */
     public function testCreatedAtGetterAndSetter(): void
     {
         $createdAt = new DateTimeImmutable('2026-01-19 12:00:00');
@@ -124,9 +103,6 @@ class ChatMessageTest extends TestCase
         $this->assertSame($createdAt, $this->chatMessage->getCreatedAt());
     }
 
-    /**
-     * Test zero values
-     */
     public function testZeroValues(): void
     {
         $this->chatMessage->setId(0)->setSenderId(0)->setRecipientId(0);
@@ -136,9 +112,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals(0, $this->chatMessage->getRecipientId());
     }
 
-    /**
-     * Test negative values
-     */
     public function testNegativeValues(): void
     {
         $this->chatMessage->setId(-1)->setSenderId(-10)->setRecipientId(-20);
@@ -148,9 +121,6 @@ class ChatMessageTest extends TestCase
         $this->assertEquals(-20, $this->chatMessage->getRecipientId());
     }
 
-    /**
-     * Test integer boundaries
-     */
     public function testIntegerBoundaries(): void
     {
         $this->chatMessage->setId(PHP_INT_MAX);
@@ -160,18 +130,12 @@ class ChatMessageTest extends TestCase
         $this->assertEquals(PHP_INT_MIN, $this->chatMessage->getId());
     }
 
-    /**
-     * Test empty string message
-     */
     public function testEmptyStringMessage(): void
     {
         $this->chatMessage->setMessage('');
         $this->assertEquals('', $this->chatMessage->getMessage());
     }
 
-    /**
-     * Test message with special characters
-     */
     public function testMessageWithSpecialCharacters(): void
     {
         $message = "Multi\nline message with äöü, emojis 🚀 and <html> & \"quotes\"";

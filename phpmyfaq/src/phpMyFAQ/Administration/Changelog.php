@@ -30,9 +30,6 @@ use Symfony\Component\HttpFoundation\Request;
  */
 readonly class Changelog
 {
-    /**
-     * Changelog constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

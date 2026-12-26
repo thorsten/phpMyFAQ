@@ -41,9 +41,6 @@ class MetaData
     /** @var int[]|null */
     private ?array $categories = null;
 
-    /**
-     * FaqPermission constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

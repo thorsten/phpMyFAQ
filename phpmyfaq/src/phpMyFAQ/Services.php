@@ -26,9 +26,6 @@ namespace phpMyFAQ;
  */
 class Services
 {
-    /**
-     * FAQ ID.
-     */
     protected int $faqId;
 
     /**
@@ -36,9 +33,6 @@ class Services
      */
     protected int $categoryId;
 
-    /**
-     * Language.
-     */
     protected string $language;
 
     /**
@@ -46,9 +40,6 @@ class Services
      */
     protected string $question;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

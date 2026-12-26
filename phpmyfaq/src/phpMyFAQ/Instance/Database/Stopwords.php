@@ -3329,9 +3329,6 @@ class Stopwords
         "INSERT INTO %sfaqstopwords (id, lang, stopword) VALUES (3295, 'lt', 'viskas')",
     ];
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

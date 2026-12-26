@@ -70,9 +70,6 @@ function pg_close(mixed $connection): bool
     return $GLOBALS['pmfPgsqlTestState']['close_result'] ?? true;
 }
 
-/**
- * Class PgsqlTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class PgsqlTest extends TestCase
 {

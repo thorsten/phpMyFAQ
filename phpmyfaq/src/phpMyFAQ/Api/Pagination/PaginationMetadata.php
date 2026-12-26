@@ -45,8 +45,6 @@ class PaginationMetadata
     private array $links;
 
     /**
-     * Constructor
-     *
      * @param int $total Total number of items across all pages
      * @param PaginationRequest $request The pagination request
      * @param string $baseUrl Base URL for generating pagination links

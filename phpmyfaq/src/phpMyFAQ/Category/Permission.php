@@ -32,9 +32,6 @@ class Permission
 
     final public const string GROUP = 'group';
 
-    /**
-     * FaqPermission constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

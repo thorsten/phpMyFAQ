@@ -395,9 +395,6 @@ class PdoPgsql extends Database implements DriverInterface
         'faqchat_messages_idx_created' => 'CREATE INDEX idx_chat_created_%s ON %sfaqchat_messages (created_at)',
     ];
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->configuration = $configuration;

@@ -20,9 +20,6 @@ use DateTime;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class VoteTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class VoteTest extends TestCase
 {
@@ -41,9 +38,6 @@ class VoteTest extends TestCase
         $this->assertInstanceOf(Vote::class, $this->vote);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -53,9 +47,6 @@ class VoteTest extends TestCase
         $this->assertEquals($id, $this->vote->getId());
     }
 
-    /**
-     * Test faqId getter and setter
-     */
     public function testFaqIdGetterAndSetter(): void
     {
         $faqId = 456;
@@ -65,9 +56,6 @@ class VoteTest extends TestCase
         $this->assertEquals($faqId, $this->vote->getFaqId());
     }
 
-    /**
-     * Test vote getter and setter
-     */
     public function testVoteGetterAndSetter(): void
     {
         $vote = 5;
@@ -77,9 +65,6 @@ class VoteTest extends TestCase
         $this->assertEquals($vote, $this->vote->getVote());
     }
 
-    /**
-     * Test users getter and setter
-     */
     public function testUsersGetterAndSetter(): void
     {
         $users = 10;
@@ -89,9 +74,6 @@ class VoteTest extends TestCase
         $this->assertEquals($users, $this->vote->getUsers());
     }
 
-    /**
-     * Test createdAt getter and setter
-     */
     public function testCreatedAtGetterAndSetter(): void
     {
         $dateTime = new DateTime('2025-08-09 12:00:00');
@@ -102,9 +84,6 @@ class VoteTest extends TestCase
         $this->assertInstanceOf(DateTime::class, $this->vote->getCreatedAt());
     }
 
-    /**
-     * Test ip getter and setter
-     */
     public function testIpGetterAndSetter(): void
     {
         $ip = '192.168.1.1';
@@ -138,9 +117,6 @@ class VoteTest extends TestCase
         $this->assertEquals('10.0.0.1', $this->vote->getIp());
     }
 
-    /**
-     * Test vote with negative values
-     */
     public function testVoteWithNegativeValues(): void
     {
         $this->vote->setVote(-1);
@@ -188,9 +164,6 @@ class VoteTest extends TestCase
         }
     }
 
-    /**
-     * Test vote value boundaries
-     */
     public function testVoteValueBoundaries(): void
     {
         // Test minimum and maximum integer values
@@ -207,9 +180,6 @@ class VoteTest extends TestCase
         }
     }
 
-    /**
-     * Test complete vote scenario
-     */
     public function testCompleteVoteScenario(): void
     {
         $voteId = 42;
@@ -245,9 +215,6 @@ class VoteTest extends TestCase
         $this->assertEquals('', $this->vote->getIp());
     }
 
-    /**
-     * Test zero values
-     */
     public function testZeroValues(): void
     {
         $this->vote->setId(0)->setFaqId(0)->setVote(0)->setUsers(0);
@@ -258,9 +225,6 @@ class VoteTest extends TestCase
         $this->assertEquals(0, $this->vote->getUsers());
     }
 
-    /**
-     * Test object state consistency
-     */
     public function testObjectStateConsistency(): void
     {
         $originalVote = new Vote();

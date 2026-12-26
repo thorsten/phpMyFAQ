@@ -26,9 +26,6 @@ use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
-/**
- * Class SMTP
- */
 class Smtp implements MailUserAgentInterface
 {
     private string $user;

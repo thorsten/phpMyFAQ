@@ -33,9 +33,6 @@ class Mbstring extends AbstractString
      */
     private static ?Mbstring $mbstring = null;
 
-    /**
-     * Constructor.
-     */
     final private function __construct()
     {
     }

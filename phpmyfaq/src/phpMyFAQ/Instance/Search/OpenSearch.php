@@ -46,8 +46,6 @@ readonly class OpenSearch
     private OpenSearchConfiguration $openSearchConfiguration;
 
     /**
-     * Constructor.
-     *
      * @param Client|null $client Client to use instead of the one of the Configuration
      * @throws Exception
      */

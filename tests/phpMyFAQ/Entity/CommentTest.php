@@ -19,9 +19,6 @@ namespace phpMyFAQ\Entity;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class CommentTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class CommentTest extends TestCase
 {
@@ -40,9 +37,6 @@ class CommentTest extends TestCase
         $this->assertInstanceOf(Comment::class, $this->comment);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -52,9 +46,6 @@ class CommentTest extends TestCase
         $this->assertEquals($id, $this->comment->getId());
     }
 
-    /**
-     * Test recordId getter and setter
-     */
     public function testRecordIdGetterAndSetter(): void
     {
         $recordId = 456;
@@ -64,9 +55,6 @@ class CommentTest extends TestCase
         $this->assertEquals($recordId, $this->comment->getRecordId());
     }
 
-    /**
-     * Test categoryId getter and setter
-     */
     public function testCategoryIdGetterAndSetter(): void
     {
         $categoryId = 789;
@@ -76,9 +64,6 @@ class CommentTest extends TestCase
         $this->assertEquals($categoryId, $this->comment->getCategoryId());
     }
 
-    /**
-     * Test type getter and setter
-     */
     public function testTypeGetterAndSetter(): void
     {
         $type = 'faq';
@@ -88,9 +73,6 @@ class CommentTest extends TestCase
         $this->assertEquals($type, $this->comment->getType());
     }
 
-    /**
-     * Test username getter and setter
-     */
     public function testUsernameGetterAndSetter(): void
     {
         $username = 'john_doe';
@@ -100,9 +82,6 @@ class CommentTest extends TestCase
         $this->assertEquals($username, $this->comment->getUsername());
     }
 
-    /**
-     * Test email getter and setter
-     */
     public function testEmailGetterAndSetter(): void
     {
         $email = 'john@example.com';
@@ -112,9 +91,6 @@ class CommentTest extends TestCase
         $this->assertEquals($email, $this->comment->getEmail());
     }
 
-    /**
-     * Test comment getter and setter
-     */
     public function testCommentGetterAndSetter(): void
     {
         $commentText = 'This is a test comment with useful information.';
@@ -124,9 +100,6 @@ class CommentTest extends TestCase
         $this->assertEquals($commentText, $this->comment->getComment());
     }
 
-    /**
-     * Test date getter and setter
-     */
     public function testDateGetterAndSetter(): void
     {
         $date = '2025-08-09 15:30:00';
@@ -136,9 +109,6 @@ class CommentTest extends TestCase
         $this->assertEquals($date, $this->comment->getDate());
     }
 
-    /**
-     * Test helped getter and setter
-     */
     public function testHelpedGetterAndSetter(): void
     {
         // Test true value
@@ -182,9 +152,6 @@ class CommentTest extends TestCase
         $this->assertTrue($this->comment->hasHelped());
     }
 
-    /**
-     * Test comment with various email formats
-     */
     public function testCommentWithVariousEmailFormats(): void
     {
         $emails = [
@@ -201,9 +168,6 @@ class CommentTest extends TestCase
         }
     }
 
-    /**
-     * Test comment with different types
-     */
     public function testCommentWithDifferentTypes(): void
     {
         $types = ['faq', 'news', 'article', 'question'];
@@ -214,9 +178,6 @@ class CommentTest extends TestCase
         }
     }
 
-    /**
-     * Test comment with various usernames
-     */
     public function testCommentWithVariousUsernames(): void
     {
         $usernames = [
@@ -234,9 +195,6 @@ class CommentTest extends TestCase
         }
     }
 
-    /**
-     * Test comment with long text
-     */
     public function testCommentWithLongText(): void
     {
         $longComment = str_repeat('This is a very long comment text. ', 100);
@@ -244,9 +202,6 @@ class CommentTest extends TestCase
         $this->assertEquals($longComment, $this->comment->getComment());
     }
 
-    /**
-     * Test comment with special characters
-     */
     public function testCommentWithSpecialCharacters(): void
     {
         $specialComment = 'Comment with special chars: äöü ßñ 中文 🙂 & < > " \'';
@@ -254,9 +209,6 @@ class CommentTest extends TestCase
         $this->assertEquals($specialComment, $this->comment->getComment());
     }
 
-    /**
-     * Test comment with HTML content
-     */
     public function testCommentWithHtmlContent(): void
     {
         $htmlComment = 'Comment with <strong>HTML</strong> and <em>formatting</em>.';
@@ -264,9 +216,6 @@ class CommentTest extends TestCase
         $this->assertEquals($htmlComment, $this->comment->getComment());
     }
 
-    /**
-     * Test date with different formats
-     */
     public function testDateWithDifferentFormats(): void
     {
         $dates = [
@@ -294,9 +243,6 @@ class CommentTest extends TestCase
         $this->assertEquals(0, $this->comment->getCategoryId());
     }
 
-    /**
-     * Test empty string values
-     */
     public function testEmptyStringValues(): void
     {
         $this->comment
@@ -313,9 +259,6 @@ class CommentTest extends TestCase
         $this->assertEquals('', $this->comment->getDate());
     }
 
-    /**
-     * Test complete comment scenario
-     */
     public function testCompleteCommentScenario(): void
     {
         $commentData = [
@@ -353,9 +296,6 @@ class CommentTest extends TestCase
         $this->assertEquals($commentData['helped'], $this->comment->hasHelped());
     }
 
-    /**
-     * Test object independence
-     */
     public function testObjectIndependence(): void
     {
         $comment1 = new Comment();

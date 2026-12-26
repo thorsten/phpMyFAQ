@@ -297,10 +297,6 @@ class AuthEntraId extends Auth implements AuthDriverInterface
         return $expected !== '' && hash_equals($expected, $state);
     }
 
-    /**
-     * Logout
-     *
-     */
     public function logout(): RedirectResponse
     {
         return new RedirectResponse(self::ENTRAID_LOGOUT_URL);

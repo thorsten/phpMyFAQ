@@ -10,9 +10,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use stdClass;
 
-/**
- * Class MysqliTest
- */
 #[AllowMockObjectsWithoutExpectations]
 #[RequiresPhpExtension('mysqli')]
 class MysqliTest extends TestCase

@@ -33,8 +33,6 @@ abstract class AbstractTranslationProvider implements TranslationProviderInterfa
     protected HtmlPreserver $htmlPreserver;
 
     /**
-     * Constructor.
-     *
      * @param Configuration $configuration phpMyFAQ configuration
      * @param HttpClientInterface $httpClient HTTP client for API requests
      */
