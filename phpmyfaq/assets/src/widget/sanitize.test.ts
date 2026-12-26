@@ -102,20 +102,32 @@ describe('sanitizeAnswer', () => {
     expect(html('<p is="x-evil">t</p>')).toBe('<p>t</p>');
   });
 
-  test('handles 100000 siblings at body level', () => {
-    const host = document.createElement('div');
-    host.append(sanitizeAnswer('<br>'.repeat(100000)));
+  // 100000 nodes are needed to prove the stack holds; jsdom takes about a second for them, many
+  // more when the git hooks run the PHP and JS pipelines side by side.
+  const LARGE_TREE_TIMEOUT = 30_000;
 
-    expect(host.querySelectorAll('br')).toHaveLength(100000);
-  });
+  test(
+    'handles 100000 siblings at body level',
+    () => {
+      const host = document.createElement('div');
+      host.append(sanitizeAnswer('<br>'.repeat(100000)));
 
-  test('handles 100000 siblings inside an unwrapped element', () => {
-    const host = document.createElement('div');
-    host.append(sanitizeAnswer('<article>' + '<br>'.repeat(100000) + '</article>'));
+      expect(host.querySelectorAll('br')).toHaveLength(100000);
+    },
+    LARGE_TREE_TIMEOUT
+  );
 
-    expect(host.querySelectorAll('br')).toHaveLength(100000);
-    expect(host.querySelector('article')).toBeNull();
-  });
+  test(
+    'handles 100000 siblings inside an unwrapped element',
+    () => {
+      const host = document.createElement('div');
+      host.append(sanitizeAnswer('<article>' + '<br>'.repeat(100000) + '</article>'));
+
+      expect(host.querySelectorAll('br')).toHaveLength(100000);
+      expect(host.querySelector('article')).toBeNull();
+    },
+    LARGE_TREE_TIMEOUT
+  );
 
   test('removes comments', () => {
     expect(html('<p>A</p><!-- secret -->')).toBe('<p>A</p>');
