@@ -11,9 +11,6 @@ use ReflectionMethod;
 use ReflectionProperty;
 use stdClass;
 
-/**
- * Class PdoSqlsrvTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class PdoSqlsrvTest extends TestCase
 {

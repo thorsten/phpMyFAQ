@@ -31,7 +31,6 @@ final class CategoryPermissionContext
     private int $user = -1;
 
     /**
-     * Groups.
      * @var int[]
      */
     private array $groups = [-1];

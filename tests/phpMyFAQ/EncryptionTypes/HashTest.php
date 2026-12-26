@@ -22,9 +22,6 @@ use phpMyFAQ\Encryption;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class HashTest
- */
 #[CoversClass(Hash::class)]
 #[CoversClass(Encryption::class)]
 class HashTest extends TestCase

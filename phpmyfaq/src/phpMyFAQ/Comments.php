@@ -35,9 +35,6 @@ class Comments
 
     private CommentEvents $commentEvents;
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration, ?CommentsRepository $commentsRepository = null)
     {
         $this->commentEvents = new CommentEvents($configuration);

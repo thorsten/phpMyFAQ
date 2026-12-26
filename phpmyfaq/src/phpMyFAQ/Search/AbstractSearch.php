@@ -35,9 +35,6 @@ abstract class AbstractSearch
      */
     protected mixed $resultSet;
 
-    /**
-     * AbstractSearch constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

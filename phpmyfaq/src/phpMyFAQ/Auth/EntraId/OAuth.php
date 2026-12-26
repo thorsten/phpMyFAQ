@@ -49,9 +49,6 @@ class OAuth
 
     private ?string $accessToken = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly EntraIdSession $entraIdSession,

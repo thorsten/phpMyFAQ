@@ -165,8 +165,6 @@ class User
     ];
 
     /**
-     * Constructor.
-     *
      * @throws Core\Exception
      */
     public function __construct(

@@ -58,9 +58,6 @@ class Client extends Instance
 
     private string $clientTemplateSet = 'default';
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         parent::__construct($configuration);

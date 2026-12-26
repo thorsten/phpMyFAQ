@@ -30,9 +30,6 @@ use stdClass;
  */
 readonly class Order
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

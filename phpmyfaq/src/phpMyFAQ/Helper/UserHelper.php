@@ -28,9 +28,6 @@ use phpMyFAQ\User;
  */
 readonly class UserHelper
 {
-    /**
-     * UserHelper constructor.
-     */
     public function __construct(
         private User $user,
     ) {

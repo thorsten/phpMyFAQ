@@ -101,9 +101,6 @@ class BuiltinCaptcha implements CaptchaInterface
 
     private readonly string $ip;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {
@@ -167,8 +164,6 @@ class BuiltinCaptcha implements CaptchaInterface
     }
 
     /**
-     * Create the background.
-     *
      * @throws Exception
      */
     private function createBackground(): void
@@ -248,8 +243,6 @@ class BuiltinCaptcha implements CaptchaInterface
     }
 
     /**
-     * Generate a Captcha Code.
-     *
      * Start garbage collector for removing old (==unresolved) captcha codes
      * Note that we would like to avoid performing any garbaging of old records
      * because these data could be used as a database for collecting ip addresses,
@@ -338,9 +331,6 @@ class BuiltinCaptcha implements CaptchaInterface
         $db->query($delete);
     }
 
-    /**
-     * Save the Captcha.
-     */
     private function saveCaptcha(): bool
     {
         $db = $this->configuration->getDb();
@@ -387,8 +377,6 @@ class BuiltinCaptcha implements CaptchaInterface
     }
 
     /**
-     * Draw the Text.
-     *
      * @throws Exception
      */
     private function drawText(): void
@@ -509,8 +497,6 @@ class BuiltinCaptcha implements CaptchaInterface
     }
 
     /**
-     * Remove the Captcha.
-     *
      * @param string|null $captchaCode Captcha code
      */
     private function removeCaptcha(?string $captchaCode = null): void

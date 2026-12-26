@@ -20,9 +20,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * Class CommentTypeTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class CommentTypeTest extends TestCase
 {
@@ -52,18 +49,12 @@ class CommentTypeTest extends TestCase
         $this->assertNotEquals(CommentType::FAQ, CommentType::PAGE);
     }
 
-    /**
-     * Test constants are not empty
-     */
     public function testConstantsAreNotEmpty(): void
     {
         $this->assertNotEmpty(CommentType::FAQ);
         $this->assertNotEmpty(CommentType::PAGE);
     }
 
-    /**
-     * Test constants contain expected values
-     */
     public function testConstantsContainExpectedValues(): void
     {
         $expectedValues = ['faq', 'page'];

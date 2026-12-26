@@ -92,9 +92,6 @@ function sqlsrv_close(mixed $conn): bool
     return true;
 }
 
-/**
- * Class SqlsrvTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class SqlsrvTest extends TestCase
 {

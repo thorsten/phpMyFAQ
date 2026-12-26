@@ -51,8 +51,6 @@ class Elasticsearch
     private array $mappings = [];
 
     /**
-     * Elasticsearch constructor.
-     *
      * @param Client|null $client Client to use instead of the one of the Configuration
      */
     public function __construct(

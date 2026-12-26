@@ -46,8 +46,6 @@ class Image
     private readonly string $uploadDirectory;
 
     /**
-     * Constructor.
-     *
      * @param Configuration       $configuration  Configuration object
      * @param ImageDirectory|null $imageDirectory Image directory, the one of the current instance by default
      */

@@ -9,9 +9,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
-/**
- * Class PermissionTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class PermissionTest extends TestCase
 {

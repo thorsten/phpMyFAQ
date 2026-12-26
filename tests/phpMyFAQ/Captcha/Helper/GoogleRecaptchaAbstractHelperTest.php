@@ -22,9 +22,6 @@ use phpMyFAQ\Configuration;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class GoogleRecaptchaAbstractHelperTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class GoogleRecaptchaAbstractHelperTest extends TestCase
 {
@@ -121,9 +118,6 @@ class GoogleRecaptchaAbstractHelperTest extends TestCase
         $this->assertEmpty($result);
     }
 
-    /**
-     * Test renderCaptcha with empty parameters
-     */
     public function testRenderCaptchaWithEmptyParameters(): void
     {
         $this->configuration
@@ -191,9 +185,6 @@ class GoogleRecaptchaAbstractHelperTest extends TestCase
         $this->assertStringContainsString('async defer', $result);
     }
 
-    /**
-     * Test renderCaptcha with long site key
-     */
     public function testRenderCaptchaWithLongSiteKey(): void
     {
         $longSiteKey = str_repeat('a', 200); // Very long site key
@@ -211,9 +202,6 @@ class GoogleRecaptchaAbstractHelperTest extends TestCase
         $this->assertStringContainsString('g-recaptcha', $result);
     }
 
-    /**
-     * Test renderCaptcha with multilingual labels
-     */
     public function testRenderCaptchaWithMultilingualLabels(): void
     {
         $this->configuration

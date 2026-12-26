@@ -22,9 +22,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class EncryptionTest
- */
 #[CoversClass(Encryption::class)]
 #[CoversClass(Bcrypt::class)]
 #[AllowMockObjectsWithoutExpectations]
@@ -130,9 +127,6 @@ class EncryptionTest extends TestCase
         }
     }
 
-    /**
-     * Test getInstance with case variations
-     */
     public function testGetInstanceWithCaseVariations(): void
     {
         $variations = ['BCRYPT', 'Bcrypt', 'bCrYpT', 'bcrypt'];
@@ -143,9 +137,6 @@ class EncryptionTest extends TestCase
         }
     }
 
-    /**
-     * Test error method returns string
-     */
     public function testErrorMethodReturnsString(): void
     {
         $encryption = Encryption::getInstance('invalid', $this->config);
@@ -155,9 +146,6 @@ class EncryptionTest extends TestCase
         $this->assertStringContainsString('EncryptionTypes method could not be found', $error);
     }
 
-    /**
-     * Test error method with no errors
-     */
     public function testErrorMethodWithNoErrors(): void
     {
         $encryption = Encryption::getInstance('bcrypt', $this->config);
@@ -237,9 +225,6 @@ class EncryptionTest extends TestCase
         $this->assertTrue($constructor->isPrivate());
     }
 
-    /**
-     * Test getInstance with empty string
-     */
     public function testGetInstanceWithEmptyString(): void
     {
         $encryption = Encryption::getInstance('', $this->config);
@@ -274,9 +259,6 @@ class EncryptionTest extends TestCase
         $this->assertNotEmpty($hashedPassword);
     }
 
-    /**
-     * Test error array is accessible
-     */
     public function testErrorArrayIsAccessible(): void
     {
         $encryption = Encryption::getInstance('invalid', $this->config);
@@ -286,9 +268,6 @@ class EncryptionTest extends TestCase
         $this->assertContains('EncryptionTypes method could not be found.', $encryption->errors);
     }
 
-    /**
-     * Test getInstance with numeric string
-     */
     public function testGetInstanceWithNumericString(): void
     {
         $encryption = Encryption::getInstance('123', $this->config);

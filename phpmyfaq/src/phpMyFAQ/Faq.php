@@ -86,8 +86,6 @@ class Faq
     private int $user = -1;
 
     /**
-     * Groups.
-     *
      * @var int[]
      */
     private array $groups = [-1];
@@ -102,9 +100,6 @@ class Faq
 
     private readonly FaqRepository $faqRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

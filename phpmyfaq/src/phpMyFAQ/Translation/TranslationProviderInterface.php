@@ -74,8 +74,6 @@ interface TranslationProviderInterface
     public function getSupportedLanguages(): array;
 
     /**
-     * Get the provider name.
-     *
      * @return string Provider name (e.g., "Google Cloud Translation", "DeepL")
      */
     public function getProviderName(): string;

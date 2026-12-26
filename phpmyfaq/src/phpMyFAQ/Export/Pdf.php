@@ -47,8 +47,6 @@ class Pdf extends Export
     private readonly CommonMarkConverter $commonMarkConverter;
 
     /**
-     * Constructor.
-     *
      * @param  Faq           $faq           FaqHelper object
      * @param  Category      $category      Entity object
      * @param  Configuration $configuration Configuration

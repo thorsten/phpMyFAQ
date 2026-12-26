@@ -37,9 +37,6 @@ class BuiltinCaptchaAbstractHelper extends AbstractHelper implements CaptchaHelp
 
     private const string FORM_BUTTON = 'captcha-button';
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

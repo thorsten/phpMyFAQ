@@ -8,9 +8,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
-/**
- * Class OrderTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class OrderTest extends TestCase
 {

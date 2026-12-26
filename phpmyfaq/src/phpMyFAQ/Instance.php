@@ -41,9 +41,6 @@ class Instance
      */
     protected array $instanceConfig = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

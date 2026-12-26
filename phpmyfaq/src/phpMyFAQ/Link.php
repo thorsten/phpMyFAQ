@@ -186,14 +186,8 @@ class Link
      */
     public string $text = '';
 
-    /**
-     * Tooltip.
-     */
     public ?string $tooltip = '';
 
-    /**
-     * Target.
-     */
     public string $target = '';
 
     /**
@@ -220,8 +214,6 @@ class Link
     private StrategyRegistry $strategyRegistry;
 
     /**
-     * Constructor.
-     *
      * @param string $url URL
      */
     public function __construct(

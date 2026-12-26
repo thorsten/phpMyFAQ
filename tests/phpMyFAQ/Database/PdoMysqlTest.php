@@ -12,9 +12,6 @@ use ReflectionMethod;
 use ReflectionProperty;
 use stdClass;
 
-/**
- * Class PdoMysqlTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class PdoMysqlTest extends TestCase
 {

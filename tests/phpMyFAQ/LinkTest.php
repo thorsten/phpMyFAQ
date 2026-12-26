@@ -9,9 +9,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-/**
- * Class LinkTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class LinkTest extends TestCase
 {

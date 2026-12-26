@@ -7,9 +7,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
-/**
- * Class Sqlite3Test
- */
 #[AllowMockObjectsWithoutExpectations]
 class Sqlite3Test extends TestCase
 {

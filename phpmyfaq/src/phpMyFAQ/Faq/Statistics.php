@@ -34,7 +34,6 @@ use stdClass;
 
 class Statistics
 {
-    /** User */
     private int $user = -1;
 
     /** @var int[] Groups */

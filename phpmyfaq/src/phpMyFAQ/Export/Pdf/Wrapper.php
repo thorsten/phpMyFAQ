@@ -59,8 +59,6 @@ class Wrapper
     public bool $isFullExport = false;
 
     /**
-     * Categories.
-     *
      * @var array<int, array<string, mixed>>
      */
     public array $categories = [];
@@ -93,14 +91,8 @@ class Wrapper
         );
     }
 
-    /**
-     * Question.
-     */
     private string $question = '';
 
-    /**
-     * Font files.
-     */
     private array $fontFiles = [
         'zh' => 'cid0cs',
         'zh_tw' => 'cid0ct',
@@ -114,9 +106,6 @@ class Wrapper
         'default' => 'dejavusans',
     ];
 
-    /**
-     * Current font.
-     */
     private string $currentFont = 'dejavusans';
 
     private string $customHeader = '';
@@ -127,9 +116,6 @@ class Wrapper
 
     private readonly ExternalImageFetcher $externalImageFetcher;
 
-    /**
-     * Constructor.
-     */
     public function __construct(?PdfEngineInterface $engine = null, ?ExternalImageFetcher $externalImageFetcher = null)
     {
         $this->engine = $engine ?? new TcpdfEngine();

@@ -29,9 +29,6 @@ use phpMyFAQ\Database;
  */
 readonly class Revision
 {
-    /**
-     * Revision constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

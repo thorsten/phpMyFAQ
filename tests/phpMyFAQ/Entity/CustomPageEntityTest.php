@@ -22,9 +22,6 @@ use phpMyFAQ\Enums\PageType;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class CustomPageEntityTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class CustomPageEntityTest extends TestCase
 {
@@ -43,9 +40,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertInstanceOf(CustomPageEntity::class, $this->customPage);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -55,9 +49,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($id, $this->customPage->getId());
     }
 
-    /**
-     * Test language getter and setter
-     */
     public function testLanguageGetterAndSetter(): void
     {
         $language = 'en';
@@ -67,9 +58,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($language, $this->customPage->getLanguage());
     }
 
-    /**
-     * Test pageTitle getter and setter
-     */
     public function testPageTitleGetterAndSetter(): void
     {
         $title = 'Privacy Policy';
@@ -79,9 +67,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($title, $this->customPage->getPageTitle());
     }
 
-    /**
-     * Test slug getter and setter
-     */
     public function testSlugGetterAndSetter(): void
     {
         $slug = 'privacy-policy';
@@ -91,9 +76,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($slug, $this->customPage->getSlug());
     }
 
-    /**
-     * Test content getter and setter
-     */
     public function testContentGetterAndSetter(): void
     {
         $content = '<p>This is the privacy policy content.</p>';
@@ -103,9 +85,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($content, $this->customPage->getContent());
     }
 
-    /**
-     * Test authorName getter and setter
-     */
     public function testAuthorNameGetterAndSetter(): void
     {
         $authorName = 'John Doe';
@@ -115,9 +94,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($authorName, $this->customPage->getAuthorName());
     }
 
-    /**
-     * Test authorEmail getter and setter
-     */
     public function testAuthorEmailGetterAndSetter(): void
     {
         $email = 'john@example.com';
@@ -127,9 +103,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($email, $this->customPage->getAuthorEmail());
     }
 
-    /**
-     * Test active getter and setter
-     */
     public function testActiveGetterAndSetter(): void
     {
         $result = $this->customPage->setActive(true);
@@ -141,9 +114,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertFalse($this->customPage->isActive());
     }
 
-    /**
-     * Test created getter and setter
-     */
     public function testCreatedGetterAndSetter(): void
     {
         $date = new DateTime('2026-01-12 12:00:00');
@@ -153,9 +123,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($date, $this->customPage->getCreated());
     }
 
-    /**
-     * Test updated getter and setter
-     */
     public function testUpdatedGetterAndSetter(): void
     {
         $date = new DateTime('2026-01-13 12:00:00');
@@ -165,17 +132,11 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($date, $this->customPage->getUpdated());
     }
 
-    /**
-     * Test updated returns null when not set
-     */
     public function testUpdatedReturnsNullWhenNotSet(): void
     {
         $this->assertNull($this->customPage->getUpdated());
     }
 
-    /**
-     * Test seoTitle getter and setter
-     */
     public function testSeoTitleGetterAndSetter(): void
     {
         $seoTitle = 'SEO Title for Test Page';
@@ -185,17 +146,11 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($seoTitle, $this->customPage->getSeoTitle());
     }
 
-    /**
-     * Test seoTitle returns null when not set
-     */
     public function testSeoTitleReturnsNullWhenNotSet(): void
     {
         $this->assertNull($this->customPage->getSeoTitle());
     }
 
-    /**
-     * Test seoDescription getter and setter
-     */
     public function testSeoDescriptionGetterAndSetter(): void
     {
         $seoDescription = 'SEO Description for Test Page';
@@ -205,17 +160,11 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($seoDescription, $this->customPage->getSeoDescription());
     }
 
-    /**
-     * Test seoDescription returns null when not set
-     */
     public function testSeoDescriptionReturnsNullWhenNotSet(): void
     {
         $this->assertNull($this->customPage->getSeoDescription());
     }
 
-    /**
-     * Test seoRobots getter and setter
-     */
     public function testSeoRobotsGetterAndSetter(): void
     {
         $seoRobots = 'noindex,nofollow';
@@ -225,9 +174,6 @@ class CustomPageEntityTest extends TestCase
         $this->assertEquals($seoRobots, $this->customPage->getSeoRobots());
     }
 
-    /**
-     * Test seoRobots has default value
-     */
     public function testSeoRobotsHasDefaultValue(): void
     {
         $this->assertEquals('index,follow', $this->customPage->getSeoRobots());

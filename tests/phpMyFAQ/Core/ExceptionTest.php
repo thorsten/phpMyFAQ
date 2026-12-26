@@ -19,9 +19,6 @@ namespace phpMyFAQ\Core;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class ExceptionTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class ExceptionTest extends TestCase
 {
@@ -80,9 +77,6 @@ class ExceptionTest extends TestCase
         $this->assertStringContainsString('Stack trace:', $stringRepresentation);
     }
 
-    /**
-     * Test __toString with multiline message
-     */
     public function testToStringWithMultilineMessage(): void
     {
         $message = "Line 1\nLine 2\nLine 3";
@@ -94,9 +88,6 @@ class ExceptionTest extends TestCase
         $this->assertStringContainsString('Exception phpMyFAQ\Core\Exception', $stringRepresentation);
     }
 
-    /**
-     * Test __toString with special characters
-     */
     public function testToStringWithSpecialCharacters(): void
     {
         $message = 'Special chars: äöü ß & < > " \'';
@@ -107,9 +98,6 @@ class ExceptionTest extends TestCase
         $this->assertStringContainsString($message, $stringRepresentation);
     }
 
-    /**
-     * Test exception inheritance
-     */
     public function testExceptionInheritance(): void
     {
         $exception = new Exception('Test');
@@ -130,9 +118,6 @@ class ExceptionTest extends TestCase
         throw new Exception('Test thrown exception');
     }
 
-    /**
-     * Test exception with empty message
-     */
     public function testExceptionWithEmptyMessage(): void
     {
         $exception = new Exception('');

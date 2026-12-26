@@ -36,14 +36,8 @@ class Encryption
      */
     public array $errors = [];
 
-    /**
-     * Salt.
-     */
     protected string $salt = '';
 
-    /**
-     * Constructor.
-     */
     final private function __construct(
         protected Configuration $configuration,
     ) {

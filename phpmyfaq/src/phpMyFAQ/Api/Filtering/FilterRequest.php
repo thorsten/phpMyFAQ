@@ -33,8 +33,6 @@ use Symfony\Component\HttpFoundation\Request;
 class FilterRequest
 {
     /**
-     * Constructor
-     *
      * @param array $filters Parsed and validated filters
      */
     private function __construct(

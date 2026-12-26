@@ -182,8 +182,6 @@ class AuthLdap extends Auth implements AuthDriverInterface
     }
 
     /**
-     * Extract group name from DN
-     *
      * @param string $dn Group DN
      * @return string Group name
      */

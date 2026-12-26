@@ -15,9 +15,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * Class ClientTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class ClientTest extends TestCase
 {

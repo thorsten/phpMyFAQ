@@ -32,9 +32,6 @@ readonly class Question
 {
     private QuestionRepository $questionRepository;
 
-    /**
-     * Question constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

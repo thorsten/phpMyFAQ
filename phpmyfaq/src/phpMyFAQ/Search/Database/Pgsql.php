@@ -39,9 +39,6 @@ class Pgsql extends SearchDatabase implements DatabaseInterface
      */
     private array $addedRelevanceColumns = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         parent::__construct($configuration);
