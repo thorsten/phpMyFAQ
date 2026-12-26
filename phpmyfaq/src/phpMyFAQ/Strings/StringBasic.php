@@ -38,9 +38,6 @@ class StringBasic extends AbstractString
      */
     private static ?StringBasic $stringBasic = null;
 
-    /**
-     * Constructor.
-     */
     final private function __construct()
     {
     }

@@ -10,9 +10,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use stdClass;
 
-/**
- * Class PdoPgsqlTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class PdoPgsqlTest extends TestCase
 {

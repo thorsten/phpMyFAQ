@@ -9,9 +9,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-/**
- * Class ImageTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class ImageTest extends TestCase
 {

@@ -34,8 +34,6 @@ use Symfony\Component\HttpFoundation\Request;
 class Installer extends Setup
 {
     /**
-     * Constructor.
-     *
      * @throws \Exception
      */
     public function __construct(

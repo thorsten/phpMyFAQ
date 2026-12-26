@@ -8,9 +8,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class CategoryTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class CategoryTest extends TestCase
 {

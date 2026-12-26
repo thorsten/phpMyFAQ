@@ -264,8 +264,6 @@ class AmazonTranslationProvider extends AbstractTranslationProvider
     }
 
     /**
-     * Get the provider name.
-     *
      * @return string Provider name
      */
     public function getProviderName(): string

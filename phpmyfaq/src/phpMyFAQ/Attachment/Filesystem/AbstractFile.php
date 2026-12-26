@@ -42,8 +42,6 @@ abstract class AbstractFile extends AbstractEntry
     public const string MODE_WRITE = 'wb';
 
     /**
-     * Constructor.
-     *
      * @param string $filepath path to file
      * @param string $mode     mode for fopen
      * @throws FileException

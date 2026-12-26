@@ -59,9 +59,6 @@ readonly class Backup
 
     private BackupRepository $backupRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
         private DatabaseHelper $databaseHelper,

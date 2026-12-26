@@ -40,8 +40,6 @@ readonly class Notification
     private Category $category;
 
     /**
-     * Constructor.
-     *
      * @throws Core\Exception
      */
     public function __construct(

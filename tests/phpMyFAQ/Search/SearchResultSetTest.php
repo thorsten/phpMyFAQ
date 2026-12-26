@@ -16,9 +16,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
-/**
- * Class SearchResultSetTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class SearchResultSetTest extends TestCase
 {

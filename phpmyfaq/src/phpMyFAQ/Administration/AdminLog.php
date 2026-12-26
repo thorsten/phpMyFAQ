@@ -40,9 +40,6 @@ readonly class AdminLog
 
     private AdminLogRepository $adminLogRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

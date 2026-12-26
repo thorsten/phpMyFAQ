@@ -31,9 +31,6 @@ use Symfony\Component\HttpFoundation\IpUtils;
  */
 readonly class Network
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

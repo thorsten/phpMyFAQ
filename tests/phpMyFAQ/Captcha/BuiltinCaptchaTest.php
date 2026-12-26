@@ -110,9 +110,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertTrue($this->captcha->checkCaptchaCode('123456'));
     }
 
-    /**
-     * Test constructor initialization
-     */
     public function testConstructorInitialization(): void
     {
         $this->assertInstanceOf(BuiltinCaptcha::class, $this->captcha);
@@ -152,9 +149,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertStringContainsString('alt=', $output);
     }
 
-    /**
-     * Test validateCaptchaCode with various inputs
-     */
     public function testValidateCaptchaCodeWithVariousInputs(): void
     {
         // Test empty string
@@ -196,9 +190,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertTrue($this->captcha->checkCaptchaCode('invalid'));
     }
 
-    /**
-     * Test user login status methods
-     */
     public function testUserLoginStatusMethods(): void
     {
         // Default state
@@ -214,9 +205,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertFalse($this->captcha->isUserIsLoggedIn());
     }
 
-    /**
-     * Test fluent interface
-     */
     public function testFluentInterface(): void
     {
         $result = $this->captcha->setUserIsLoggedIn(true)->setUserIsLoggedIn(false);
@@ -225,9 +213,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertFalse($this->captcha->isUserIsLoggedIn());
     }
 
-    /**
-     * Test captcha with different server variables
-     */
     public function testCaptchaWithDifferentServerVariables(): void
     {
         // Test with different user agent
@@ -241,9 +226,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertInstanceOf(BuiltinCaptcha::class, $captcha);
     }
 
-    /**
-     * Test captcha security features
-     */
     public function testCaptchaSecurityFeatures(): void
     {
         // Test that empty codes are always rejected
@@ -272,9 +254,6 @@ class BuiltinCaptchaTest extends TestCase
         }
     }
 
-    /**
-     * Test captcha image output structure
-     */
     public function testCaptchaImageOutputStructure(): void
     {
         $output = $this->captcha->renderCaptchaImage();
@@ -289,9 +268,6 @@ class BuiltinCaptchaTest extends TestCase
         $this->assertStringContainsString('alt="', $output);
     }
 
-    /**
-     * Test captcha configuration integration
-     */
     public function testCaptchaConfigurationIntegration(): void
     {
         // Test that captcha uses the provided configuration
@@ -380,9 +356,6 @@ class BuiltinCaptchaTest extends TestCase
         Database::setTablePrefix('');
     }
 
-    /**
-     * Test captcha with missing server variables
-     */
     public function testCaptchaWithMissingServerVariables(): void
     {
         // Backup original values
@@ -408,9 +381,6 @@ class BuiltinCaptchaTest extends TestCase
         }
     }
 
-    /**
-     * Test captcha consistency
-     */
     public function testCaptchaConsistency(): void
     {
         // Test that multiple calls to renderCaptchaImage return consistent output
@@ -520,9 +490,6 @@ class BuiltinCaptchaTest extends TestCase
         self::assertFalse($this->captcha->validateCaptchaCode('A!B@C#'));
     }
 
-    /**
-     * Test validateCaptchaCode returns false when code not in DB.
-     */
     public function testValidateCaptchaCodeReturnsFalseWhenCodeNotInDb(): void
     {
         $this->configuration->getDb()->query('DELETE FROM faqcaptcha');

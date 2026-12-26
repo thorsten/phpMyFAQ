@@ -31,9 +31,6 @@ use phpMyFAQ\Strings;
  */
 readonly class DatabaseHelper
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

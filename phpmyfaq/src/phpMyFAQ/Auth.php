@@ -59,9 +59,6 @@ class Auth
      */
     private bool $readOnly = false;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

@@ -128,9 +128,6 @@ class FormsTest extends TestCase
         }
     }
 
-    /**
-     * Test getFormData with non-existent form ID
-     */
     public function testGetFormDataWithNonExistentFormId(): void
     {
         $formData = $this->forms->getFormData(999999);
@@ -154,9 +151,6 @@ class FormsTest extends TestCase
         }
     }
 
-    /**
-     * Test getTranslatedLanguages with non-existent input
-     */
     public function testGetTranslatedLanguagesWithNonExistentInput(): void
     {
         $languages = $this->forms->getTranslatedLanguages(999, 999);
@@ -265,9 +259,6 @@ class FormsTest extends TestCase
         );
     }
 
-    /**
-     * Test editTranslation with special characters
-     */
     public function testEditTranslationWithSpecialCharacters(): void
     {
         $specialLabel = 'Tëst Lábel wíth ßpëcíàl châräctërs & symbols <>';
@@ -287,9 +278,6 @@ class FormsTest extends TestCase
         $this->assertTrue($result);
     }
 
-    /**
-     * Test constructor creates Translation instance
-     */
     public function testConstructorCreatesTranslationInstance(): void
     {
         // Verify that Forms can be instantiated
@@ -407,9 +395,6 @@ class FormsTest extends TestCase
         Database::setTablePrefix('');
     }
 
-    /**
-     * Test Forms with different languages
-     */
     public function testFormsWithDifferentLanguages(): void
     {
         // Test with different language settings
@@ -424,9 +409,6 @@ class FormsTest extends TestCase
         }
     }
 
-    /**
-     * Test saveActivateInputStatus with invalid data
-     */
     public function testSaveActivateInputStatusWithInvalidData(): void
     {
         // Test with non-existent form/input combination
@@ -436,9 +418,6 @@ class FormsTest extends TestCase
         $this->assertTrue($result);
     }
 
-    /**
-     * Test saveRequiredInputStatus with invalid data
-     */
     public function testSaveRequiredInputStatusWithInvalidData(): void
     {
         // Test with non-existent form/input combination
@@ -467,9 +446,6 @@ class FormsTest extends TestCase
         }
     }
 
-    /**
-     * Test editTranslation with empty label
-     */
     public function testEditTranslationWithEmptyLabel(): void
     {
         $result = $this->forms->editTranslation('', 1, 1, 'en');

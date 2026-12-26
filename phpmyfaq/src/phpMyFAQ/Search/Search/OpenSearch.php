@@ -42,9 +42,6 @@ class OpenSearch extends AbstractSearch implements SearchInterface
     /** @var int[] */
     private array $categoryIds = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         Configuration $configuration,
         ?Client $client = null,

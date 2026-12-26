@@ -49,8 +49,6 @@ class FileDownloader
     private Response $response;
 
     /**
-     * Constructor.
-     *
      * @param string $type Type
      * @param string $content Content
      */

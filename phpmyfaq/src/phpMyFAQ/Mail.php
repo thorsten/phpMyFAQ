@@ -65,19 +65,10 @@ class Mail
      */
     public string $body = '';
 
-    /**
-     * Boundary.
-     */
     public string $boundary = '----------';
 
-    /**
-     * Charset.
-     */
     public string $charset = 'utf-8';
 
-    /**
-     * Content disposition.
-     */
     public string $contentDisposition = 'inline';
 
     /**
@@ -86,9 +77,6 @@ class Mail
      */
     public string $contentType = 'text/plain';
 
-    /**
-     * Content transfer encoding.
-     */
     public string $contentTransferEncoding = '8bit';
 
     /**
@@ -203,7 +191,6 @@ class Mail
     private readonly Configuration $configuration;
 
     /**
-     * Default constructor.
      * Note: any email will be sent from the PMF administrator, use unsetFrom
      * before using setFrom.
      */

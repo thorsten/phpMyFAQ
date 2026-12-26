@@ -32,9 +32,6 @@ class GoogleRecaptcha implements CaptchaInterface
 
     private readonly HttpClientInterface $httpClient;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
         ?HttpClientInterface $httpClient = null,

@@ -15,9 +15,6 @@ use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-/**
- * Class ConfigurationTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class ConfigurationTest extends TestCase
 {
@@ -305,9 +302,6 @@ class ConfigurationTest extends TestCase
         $this->assertEquals($expected, $this->configuration->getLdapServer());
     }
 
-    /**
-     * Test database operations
-     */
     public function testDatabaseOperations(): void
     {
         $db = $this->configuration->getDb();
@@ -320,9 +314,6 @@ class ConfigurationTest extends TestCase
         $this->assertSame($newDb, $this->configuration->getDb());
     }
 
-    /**
-     * Test language configuration
-     */
     public function testLanguageConfiguration(): void
     {
         $language = new Language($this->configuration, $this->createStub(Session::class));

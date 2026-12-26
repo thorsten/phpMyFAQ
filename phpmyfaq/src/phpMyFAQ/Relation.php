@@ -29,9 +29,6 @@ use phpMyFAQ\Search\SearchFactory;
  */
 readonly class Relation
 {
-    /**
-     * Relation constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

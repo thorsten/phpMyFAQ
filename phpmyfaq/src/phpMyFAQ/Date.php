@@ -30,9 +30,6 @@ use Exception;
  */
 readonly class Date
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

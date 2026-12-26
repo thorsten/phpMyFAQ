@@ -30,9 +30,6 @@ use phpMyFAQ\Search\SearchDatabase;
  */
 class PdoMysql extends SearchDatabase implements DatabaseInterface
 {
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         parent::__construct($configuration);

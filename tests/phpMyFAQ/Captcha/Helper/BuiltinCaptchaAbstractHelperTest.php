@@ -22,9 +22,6 @@ use phpMyFAQ\Configuration;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class BuiltinCaptchaAbstractHelperTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class BuiltinCaptchaAbstractHelperTest extends TestCase
 {
@@ -108,9 +105,6 @@ class BuiltinCaptchaAbstractHelperTest extends TestCase
         $this->assertEmpty($result);
     }
 
-    /**
-     * Test renderCaptcha with empty parameters
-     */
     public function testRenderCaptchaWithEmptyParameters(): void
     {
         $this->configuration->method('get')->willReturn(true);

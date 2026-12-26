@@ -23,9 +23,6 @@ use phpMyFAQ\Bookmark\BookmarkFormatter;
 use phpMyFAQ\Bookmark\BookmarkRepository;
 use phpMyFAQ\User\CurrentUser;
 
-/**
- * Class Bookmark
- */
 class Bookmark
 {
     /**
@@ -38,8 +35,6 @@ class Bookmark
     private readonly BookmarkFormatter $bookmarkFormatter;
 
     /**
-     * Constructor.
-     *
      * @param Configuration $configuration Configuration object
      * @param CurrentUser $currentUser CurrentUser object
      */

@@ -44,9 +44,6 @@ class CategoryHelperTest extends TestCase
         $this->categoryHelper->method('getConfiguration')->willReturn($this->mockConfiguration);
     }
 
-    /**
-     * Test renderCategoryTree without categories
-     */
     public function testRenderCategoryTreeWithoutCategories(): void
     {
         $this->mockCategory->method('getOrderedCategories')->willReturn([]);
@@ -141,9 +138,6 @@ class CategoryHelperTest extends TestCase
         $this->assertEquals(3, $result[2]['faqs']);
     }
 
-    /**
-     * Test normalizeCategoryTree with missing FAQ numbers
-     */
     public function testNormalizeCategoryTreeWithMissingFaqNumbers(): void
     {
         $categoryTree = [

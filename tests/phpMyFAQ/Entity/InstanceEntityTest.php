@@ -4,9 +4,6 @@ namespace phpMyFAQ\Entity;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class InstanceEntityTest
- */
 class InstanceEntityTest extends TestCase
 {
     private InstanceEntity $instanceEntity;
@@ -16,17 +13,11 @@ class InstanceEntityTest extends TestCase
         $this->instanceEntity = new InstanceEntity();
     }
 
-    /**
-     * Test InstanceEntity instantiation
-     */
     public function testInstanceEntityInstantiation(): void
     {
         $this->assertInstanceOf(InstanceEntity::class, $this->instanceEntity);
     }
 
-    /**
-     * Test url getter and setter
-     */
     public function testUrlGetterAndSetter(): void
     {
         $url = 'https://www.example.com';
@@ -36,9 +27,6 @@ class InstanceEntityTest extends TestCase
         $this->assertEquals($url, $this->instanceEntity->getUrl());
     }
 
-    /**
-     * Test instance getter and setter
-     */
     public function testInstanceGetterAndSetter(): void
     {
         $instance = 'my-instance';
@@ -48,9 +36,6 @@ class InstanceEntityTest extends TestCase
         $this->assertEquals($instance, $this->instanceEntity->getInstance());
     }
 
-    /**
-     * Test comment getter and setter
-     */
     public function testCommentGetterAndSetter(): void
     {
         $comment = 'This is a comment.';
@@ -76,9 +61,6 @@ class InstanceEntityTest extends TestCase
         $this->assertEquals('Primary instance', $this->instanceEntity->getComment());
     }
 
-    /**
-     * Test empty string values
-     */
     public function testEmptyStringValues(): void
     {
         $this->instanceEntity->setUrl('')->setInstance('')->setComment('');

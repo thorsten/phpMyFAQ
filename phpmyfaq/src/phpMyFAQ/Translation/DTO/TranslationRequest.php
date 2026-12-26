@@ -27,8 +27,6 @@ namespace phpMyFAQ\Translation\DTO;
 readonly class TranslationRequest
 {
     /**
-     * Constructor.
-     *
      * @param string $contentType Content type ('faq', 'customPage', 'category')
      * @param string $sourceLang Source language code (ISO 639-1)
      * @param string $targetLang Target language code (ISO 639-1)
@@ -43,8 +41,6 @@ readonly class TranslationRequest
     }
 
     /**
-     * Get content type.
-     *
      * @return string
      */
     public function getContentType(): string

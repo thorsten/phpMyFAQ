@@ -61,8 +61,6 @@ class SearchResultSet
     protected int $numberOfResults = 0;
 
     /**
-     * Constructor.
-     *
      * @param CurrentUser $currentUser User object
      * @param Configuration $configuration Configuration object
      */

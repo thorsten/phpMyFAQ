@@ -34,9 +34,6 @@ class Relation
     /** @var int[] */
     private array $groups;
 
-    /**
-     * CategoryRelation constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly Category $category,

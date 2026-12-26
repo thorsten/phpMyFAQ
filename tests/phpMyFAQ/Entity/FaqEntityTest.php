@@ -7,9 +7,6 @@ use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\PublicationWindow;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class FaqEntityTest
- */
 class FaqEntityTest extends TestCase
 {
     private FaqEntity $faqEntity;
@@ -19,17 +16,11 @@ class FaqEntityTest extends TestCase
         $this->faqEntity = new FaqEntity();
     }
 
-    /**
-     * Test FaqEntity instantiation
-     */
     public function testFaqEntityInstantiation(): void
     {
         $this->assertInstanceOf(FaqEntity::class, $this->faqEntity);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $result = $this->faqEntity->setId(101);
@@ -38,17 +29,11 @@ class FaqEntityTest extends TestCase
         $this->assertSame(101, $this->faqEntity->getId());
     }
 
-    /**
-     * Test id defaults to null
-     */
     public function testIdDefaultsToNull(): void
     {
         $this->assertNull($this->faqEntity->getId());
     }
 
-    /**
-     * Test language getter and setter
-     */
     public function testLanguageGetterAndSetter(): void
     {
         $result = $this->faqEntity->setLanguage('en');
@@ -57,9 +42,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('en', $this->faqEntity->getLanguage());
     }
 
-    /**
-     * Test solutionId getter and setter
-     */
     public function testSolutionIdGetterAndSetter(): void
     {
         $result = $this->faqEntity->setSolutionId(9000);
@@ -68,17 +50,11 @@ class FaqEntityTest extends TestCase
         $this->assertSame(9000, $this->faqEntity->getSolutionId());
     }
 
-    /**
-     * Test solutionId defaults to null
-     */
     public function testSolutionIdDefaultsToNull(): void
     {
         $this->assertNull($this->faqEntity->getSolutionId());
     }
 
-    /**
-     * Test revisionId getter and setter
-     */
     public function testRevisionIdGetterAndSetter(): void
     {
         $result = $this->faqEntity->setRevisionId(3);
@@ -87,9 +63,6 @@ class FaqEntityTest extends TestCase
         $this->assertSame(3, $this->faqEntity->getRevisionId());
     }
 
-    /**
-     * Test status getter and setter
-     */
     public function testStatusGetterAndSetter(): void
     {
         $result = $this->faqEntity->setStatus(FaqStatus::Published);
@@ -101,17 +74,11 @@ class FaqEntityTest extends TestCase
         $this->assertSame(FaqStatus::Draft, $this->faqEntity->getStatus());
     }
 
-    /**
-     * Test a new entity starts as draft
-     */
     public function testANewEntityStartsAsDraft(): void
     {
         $this->assertSame(FaqStatus::Draft, new FaqEntity()->getStatus());
     }
 
-    /**
-     * Test sticky getter and setter
-     */
     public function testStickyGetterAndSetter(): void
     {
         $result = $this->faqEntity->setSticky(true);
@@ -123,9 +90,6 @@ class FaqEntityTest extends TestCase
         $this->assertFalse($this->faqEntity->isSticky());
     }
 
-    /**
-     * Test keywords getter and setter
-     */
     public function testKeywordsGetterAndSetter(): void
     {
         $result = $this->faqEntity->setKeywords('php, faq, test');
@@ -134,9 +98,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('php, faq, test', $this->faqEntity->getKeywords());
     }
 
-    /**
-     * Test question getter and setter
-     */
     public function testQuestionGetterAndSetter(): void
     {
         $result = $this->faqEntity->setQuestion('What is phpMyFAQ?');
@@ -145,9 +106,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('What is phpMyFAQ?', $this->faqEntity->getQuestion());
     }
 
-    /**
-     * Test answer getter and setter
-     */
     public function testAnswerGetterAndSetter(): void
     {
         $result = $this->faqEntity->setAnswer('A FAQ system.');
@@ -156,9 +114,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('A FAQ system.', $this->faqEntity->getAnswer());
     }
 
-    /**
-     * Test author getter and setter
-     */
     public function testAuthorGetterAndSetter(): void
     {
         $result = $this->faqEntity->setAuthor('Thorsten Rinne');
@@ -167,9 +122,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('Thorsten Rinne', $this->faqEntity->getAuthor());
     }
 
-    /**
-     * Test email getter and setter
-     */
     public function testEmailGetterAndSetter(): void
     {
         $result = $this->faqEntity->setEmail('thorsten@phpmyfaq.de');
@@ -178,9 +130,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('thorsten@phpmyfaq.de', $this->faqEntity->getEmail());
     }
 
-    /**
-     * Test comment getter and setter
-     */
     public function testCommentGetterAndSetter(): void
     {
         $result = $this->faqEntity->setComment(true);
@@ -192,9 +141,6 @@ class FaqEntityTest extends TestCase
         $this->assertFalse($this->faqEntity->isComment());
     }
 
-    /**
-     * Test notes getter and setter
-     */
     public function testNotesGetterAndSetter(): void
     {
         $result = $this->faqEntity->setNotes('Internal notes');
@@ -203,9 +149,6 @@ class FaqEntityTest extends TestCase
         $this->assertEquals('Internal notes', $this->faqEntity->getNotes());
     }
 
-    /**
-     * Test publicationWindow getter and setter
-     */
     public function testPublicationWindowGetterAndSetter(): void
     {
         $publicationWindow = PublicationWindow::fromInput('2026-01-01T00:00', '2026-12-31T23:59:59');
@@ -224,9 +167,6 @@ class FaqEntityTest extends TestCase
         $this->assertNull($this->faqEntity->getPublicationWindow());
     }
 
-    /**
-     * Test createdDate getter and setter
-     */
     public function testCreatedDateGetterAndSetter(): void
     {
         $dateTime = new DateTime('2026-06-28 12:00:00');
@@ -244,9 +184,6 @@ class FaqEntityTest extends TestCase
         $this->assertInstanceOf(DateTime::class, $this->faqEntity->getCreatedDate());
     }
 
-    /**
-     * Test updatedDate getter and setter
-     */
     public function testUpdatedDateGetterAndSetter(): void
     {
         $dateTime = new DateTime('2026-06-28 15:30:00');
@@ -256,9 +193,6 @@ class FaqEntityTest extends TestCase
         $this->assertSame($dateTime, $this->faqEntity->getUpdatedDate());
     }
 
-    /**
-     * Test updatedDate defaults to null
-     */
     public function testUpdatedDateDefaultsToNull(): void
     {
         $this->assertNull($this->faqEntity->getUpdatedDate());

@@ -38,14 +38,8 @@ abstract class AbstractString
      */
     public const string DEFAULT_LANGUAGE = 'en';
 
-    /**
-     * Encoding.
-     */
     protected string $encoding = self::DEFAULT_ENCODING;
 
-    /**
-     * Language.
-     */
     protected string $language = self::DEFAULT_LANGUAGE;
 
     /**

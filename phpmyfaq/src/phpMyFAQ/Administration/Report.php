@@ -34,9 +34,6 @@ readonly class Report
 {
     private ReportRepository $reportRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->reportRepository = new ReportRepository($configuration);

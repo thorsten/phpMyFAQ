@@ -31,8 +31,6 @@ use Symfony\Component\HttpFoundation\Request;
 class PaginationRequest
 {
     /**
-     * Constructor
-     *
      * @param int $limit Items per page
      * @param int $offset Starting offset
      * @param int $page Current page number

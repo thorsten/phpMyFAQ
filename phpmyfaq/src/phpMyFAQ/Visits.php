@@ -32,9 +32,6 @@ readonly class Visits
 {
     private VisitsRepositoryInterface $visitsRepository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

@@ -41,9 +41,6 @@ class AttachmentFactory
      */
     private static ?string $defaultKey = null;
 
-    /**
-     * Storage type.
-     */
     private static ?int $storageType = 0;
 
     /**

@@ -185,9 +185,6 @@ class StringsTest extends TestCase
         $this->assertStringContainsString('alert', $encoded);
     }
 
-    /**
-     * Test preg_replace with arrays
-     */
     public function testPregReplaceWithArrays(): void
     {
         $patterns = ['/hello/', '/world/'];
@@ -227,9 +224,6 @@ class StringsTest extends TestCase
         $this->assertEquals('örld', Strings::strstr($text, 'ö'));
     }
 
-    /**
-     * Test substr with negative values
-     */
     public function testSubstrWithNegativeValues(): void
     {
         $text = 'Hello World';
@@ -244,9 +238,6 @@ class StringsTest extends TestCase
         $this->assertEquals('Wor', Strings::substr($text, -5, -2));
     }
 
-    /**
-     * Test case conversion with mixed scripts
-     */
     public function testCaseConversionMixedScripts(): void
     {
         // Test with mixed Latin and special characters
@@ -343,9 +334,6 @@ class StringsTest extends TestCase
         $this->assertEquals(['2023', '2024'], $matches[1]);
     }
 
-    /**
-     * Test regex with Unicode properties
-     */
     public function testRegexWithUnicodeProperties(): void
     {
         $text = 'Hello123Wörld456';
