@@ -29,9 +29,6 @@ use phpMyFAQ\Database;
  */
 class AttachmentCollection
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

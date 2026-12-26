@@ -168,9 +168,6 @@ class DatabaseTest extends TestCase
         $this->assertNotFalse($result);
     }
 
-    /**
-     * Test data insertion and retrieval
-     */
     public function testDataInsertionAndRetrieval(): void
     {
         $db = new Sqlite3();

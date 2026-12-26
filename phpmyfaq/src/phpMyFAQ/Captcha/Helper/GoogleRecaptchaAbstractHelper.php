@@ -25,9 +25,6 @@ use phpMyFAQ\Helper\AbstractHelper;
 
 class GoogleRecaptchaAbstractHelper extends AbstractHelper implements CaptchaHelperInterface
 {
-    /**
-     * Constructor.
-     */
     public function __construct(
         protected Configuration $configuration,
     ) {

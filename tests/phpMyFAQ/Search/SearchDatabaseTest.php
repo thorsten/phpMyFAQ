@@ -8,9 +8,6 @@ use phpMyFAQ\Strings;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class SearchDatabaseTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class SearchDatabaseTest extends TestCase
 {

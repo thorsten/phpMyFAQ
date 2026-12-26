@@ -21,9 +21,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class NetworkTest
- */
 #[CoversClass(Network::class)]
 #[AllowMockObjectsWithoutExpectations]
 class NetworkTest extends TestCase
@@ -65,9 +62,6 @@ class NetworkTest extends TestCase
         $this->assertTrue($result);
     }
 
-    /**
-     * Test isBanned with IPv6 addresses
-     */
     public function testIsBannedWithIpv6Addresses(): void
     {
         $this->config->method('get')->willReturn('2001:db8::1 fe80::1 ::1');
@@ -142,9 +136,6 @@ class NetworkTest extends TestCase
         $this->assertFalse($this->network->isBanned('192.168.1.1'));
     }
 
-    /**
-     * Test isBanned with localhost addresses
-     */
     public function testIsBannedWithLocalhostAddresses(): void
     {
         $this->config->method('get')->willReturn('127.0.0.1 ::1');
@@ -159,9 +150,6 @@ class NetworkTest extends TestCase
         $this->assertFalse($this->network->isBanned('127.0.0.2'));
     }
 
-    /**
-     * Test isBanned with private IP ranges
-     */
     public function testIsBannedWithPrivateIpRanges(): void
     {
         $this->config->method('get')->willReturn('10.0.0.0/8 172.16.0.0/12 192.168.0.0/16');
@@ -181,9 +169,6 @@ class NetworkTest extends TestCase
         $this->assertFalse($this->network->isBanned('1.1.1.1'));
     }
 
-    /**
-     * Test isBanned with malformed IP addresses
-     */
     public function testIsBannedWithMalformedIpAddresses(): void
     {
         $this->config->method('get')->willReturn('192.168.1.1');
@@ -216,9 +201,6 @@ class NetworkTest extends TestCase
         $this->assertFalse($this->network->isBanned('2002::1'));
     }
 
-    /**
-     * Test isBanned with edge case IP addresses
-     */
     public function testIsBannedWithEdgeCaseIpAddresses(): void
     {
         $this->config->method('get')->willReturn('0.0.0.0 255.255.255.255 :: ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff');

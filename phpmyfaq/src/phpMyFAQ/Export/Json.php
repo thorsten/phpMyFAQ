@@ -34,8 +34,6 @@ use phpMyFAQ\Strings;
 class Json extends Export
 {
     /**
-     * Constructor.
-     *
      * @param Faq           $faq           FaqHelper object
      * @param Category      $category      Entity object
      * @param Configuration $configuration Configuration

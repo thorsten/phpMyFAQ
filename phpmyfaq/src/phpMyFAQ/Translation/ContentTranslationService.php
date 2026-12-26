@@ -34,8 +34,6 @@ class ContentTranslationService
     private ?TranslationProviderInterface $provider = null;
 
     /**
-     * Constructor.
-     *
      * @param Configuration $configuration phpMyFAQ configuration
      */
     public function __construct(

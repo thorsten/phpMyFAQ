@@ -32,9 +32,6 @@ use phpMyFAQ\Search\SearchDatabase;
  */
 class Mysqli extends SearchDatabase implements DatabaseInterface
 {
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         parent::__construct($configuration);

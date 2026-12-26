@@ -45,9 +45,6 @@ class RemoteApiClient
 
     private HttpClientInterface $httpClient;
 
-    /**
-     * Api constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
         private readonly System $system,

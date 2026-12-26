@@ -4,9 +4,6 @@ namespace phpMyFAQ\Entity;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class QuestionEntityTest
- */
 class QuestionEntityTest extends TestCase
 {
     private QuestionEntity $question;
@@ -16,17 +13,11 @@ class QuestionEntityTest extends TestCase
         $this->question = new QuestionEntity();
     }
 
-    /**
-     * Test QuestionEntity instantiation
-     */
     public function testQuestionEntityInstantiation(): void
     {
         $this->assertInstanceOf(QuestionEntity::class, $this->question);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -36,9 +27,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($id, $this->question->getId());
     }
 
-    /**
-     * Test language getter and setter
-     */
     public function testLanguageGetterAndSetter(): void
     {
         $language = 'en';
@@ -48,9 +36,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($language, $this->question->getLanguage());
     }
 
-    /**
-     * Test username getter and setter
-     */
     public function testUsernameGetterAndSetter(): void
     {
         $username = 'john.doe';
@@ -60,9 +45,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($username, $this->question->getUsername());
     }
 
-    /**
-     * Test email getter and setter
-     */
     public function testEmailGetterAndSetter(): void
     {
         $email = 'john.doe@example.com';
@@ -72,9 +54,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($email, $this->question->getEmail());
     }
 
-    /**
-     * Test categoryId getter and setter
-     */
     public function testCategoryIdGetterAndSetter(): void
     {
         $categoryId = 7;
@@ -84,9 +63,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($categoryId, $this->question->getCategoryId());
     }
 
-    /**
-     * Test question getter and setter
-     */
     public function testQuestionGetterAndSetter(): void
     {
         $questionText = 'How do I reset my password?';
@@ -96,9 +72,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($questionText, $this->question->getQuestion());
     }
 
-    /**
-     * Test created getter and setter
-     */
     public function testCreatedGetterAndSetter(): void
     {
         $created = '2026-06-28 10:15:00';
@@ -108,9 +81,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($created, $this->question->getCreated());
     }
 
-    /**
-     * Test answerId getter and setter
-     */
     public function testAnswerIdGetterAndSetter(): void
     {
         $answerId = 99;
@@ -120,9 +90,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($answerId, $this->question->getAnswerId());
     }
 
-    /**
-     * Test isVisible getter and setter
-     */
     public function testIsVisibleGetterAndSetter(): void
     {
         $result = $this->question->setIsVisible(true);
@@ -162,9 +129,6 @@ class QuestionEntityTest extends TestCase
         $this->assertTrue($this->question->isVisible());
     }
 
-    /**
-     * Test zero values
-     */
     public function testZeroValues(): void
     {
         $this->question->setId(0)->setCategoryId(0)->setAnswerId(0);
@@ -174,9 +138,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals(0, $this->question->getAnswerId());
     }
 
-    /**
-     * Test negative values
-     */
     public function testNegativeValues(): void
     {
         $this->question->setId(-1)->setCategoryId(-3)->setAnswerId(-99);
@@ -186,9 +147,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals(-99, $this->question->getAnswerId());
     }
 
-    /**
-     * Test integer boundaries
-     */
     public function testIntegerBoundaries(): void
     {
         $this->question->setId(PHP_INT_MAX);
@@ -198,9 +156,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals(PHP_INT_MIN, $this->question->getId());
     }
 
-    /**
-     * Test empty string values
-     */
     public function testEmptyStringValues(): void
     {
         $this->question
@@ -227,9 +182,6 @@ class QuestionEntityTest extends TestCase
         $this->assertEquals($questionText, $this->question->getQuestion());
     }
 
-    /**
-     * Test various language codes
-     */
     public function testVariousLanguageCodes(): void
     {
         $languages = ['en', 'de', 'fr', 'es', 'pt-br', 'zh'];
@@ -240,9 +192,6 @@ class QuestionEntityTest extends TestCase
         }
     }
 
-    /**
-     * Test isVisible toggling
-     */
     public function testIsVisibleToggling(): void
     {
         $this->question->setIsVisible(false);

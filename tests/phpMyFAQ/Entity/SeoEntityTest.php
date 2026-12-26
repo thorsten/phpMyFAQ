@@ -6,9 +6,6 @@ use DateTime;
 use phpMyFAQ\Enums\SeoType;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class SeoEntityTest
- */
 class SeoEntityTest extends TestCase
 {
     private SeoEntity $seoEntity;
@@ -18,17 +15,11 @@ class SeoEntityTest extends TestCase
         $this->seoEntity = new SeoEntity();
     }
 
-    /**
-     * Test SeoEntity instantiation
-     */
     public function testSeoEntityInstantiation(): void
     {
         $this->assertInstanceOf(SeoEntity::class, $this->seoEntity);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -38,9 +29,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($id, $this->seoEntity->getId());
     }
 
-    /**
-     * Test seoType getter and setter
-     */
     public function testSeoTypeGetterAndSetter(): void
     {
         $seoType = SeoType::FAQ;
@@ -50,9 +38,6 @@ class SeoEntityTest extends TestCase
         $this->assertSame($seoType, $this->seoEntity->getSeoType());
     }
 
-    /**
-     * Test referenceId getter and setter
-     */
     public function testReferenceIdGetterAndSetter(): void
     {
         $referenceId = 456;
@@ -62,9 +47,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($referenceId, $this->seoEntity->getReferenceId());
     }
 
-    /**
-     * Test referenceLanguage getter and setter
-     */
     public function testReferenceLanguageGetterAndSetter(): void
     {
         $referenceLanguage = 'en';
@@ -74,9 +56,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($referenceLanguage, $this->seoEntity->getReferenceLanguage());
     }
 
-    /**
-     * Test title getter and setter
-     */
     public function testTitleGetterAndSetter(): void
     {
         $title = 'My SEO Title';
@@ -86,9 +65,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($title, $this->seoEntity->getTitle());
     }
 
-    /**
-     * Test description getter and setter
-     */
     public function testDescriptionGetterAndSetter(): void
     {
         $description = 'My SEO description text.';
@@ -98,9 +74,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($description, $this->seoEntity->getDescription());
     }
 
-    /**
-     * Test slug getter and setter
-     */
     public function testSlugGetterAndSetter(): void
     {
         $slug = 'my-seo-slug';
@@ -110,9 +83,6 @@ class SeoEntityTest extends TestCase
         $this->assertEquals($slug, $this->seoEntity->getSlug());
     }
 
-    /**
-     * Test created getter and setter
-     */
     public function testCreatedGetterAndSetter(): void
     {
         $created = new DateTime('2026-01-15 10:00:00');

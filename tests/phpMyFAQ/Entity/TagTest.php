@@ -4,9 +4,6 @@ namespace phpMyFAQ\Entity;
 
 use PHPUnit\Framework\TestCase;
 
-/**
- * Class TagTest
- */
 class TagTest extends TestCase
 {
     private Tag $tag;
@@ -24,9 +21,6 @@ class TagTest extends TestCase
         $this->assertInstanceOf(Tag::class, $this->tag);
     }
 
-    /**
-     * Test id getter and setter
-     */
     public function testIdGetterAndSetter(): void
     {
         $id = 123;
@@ -36,9 +30,6 @@ class TagTest extends TestCase
         $this->assertEquals($id, $this->tag->getId());
     }
 
-    /**
-     * Test name getter and setter
-     */
     public function testNameGetterAndSetter(): void
     {
         $name = 'php';
@@ -78,9 +69,6 @@ class TagTest extends TestCase
         $this->assertEquals(-5, $this->tag->getId());
     }
 
-    /**
-     * Test id value boundaries
-     */
     public function testIdValueBoundaries(): void
     {
         $this->tag->setId(PHP_INT_MIN);
@@ -90,18 +78,12 @@ class TagTest extends TestCase
         $this->assertEquals(PHP_INT_MAX, $this->tag->getId());
     }
 
-    /**
-     * Test empty string name
-     */
     public function testEmptyStringName(): void
     {
         $this->tag->setName('');
         $this->assertEquals('', $this->tag->getName());
     }
 
-    /**
-     * Test name with various values
-     */
     public function testNameWithVariousValues(): void
     {
         $names = [

@@ -32,9 +32,6 @@ use SensitiveParameter;
  */
 class Ldap
 {
-    /**
-     * Error.
-     */
     public ?string $error = null;
 
     /**
@@ -54,9 +51,6 @@ class Ldap
      */
     private ?string $base = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

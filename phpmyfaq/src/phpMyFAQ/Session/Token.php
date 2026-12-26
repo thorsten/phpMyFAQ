@@ -40,9 +40,6 @@ class Token
 
     private static ?Token $token = null;
 
-    /**
-     * Constructor.
-     */
     final private function __construct(
         private readonly SessionInterface $session,
     ) {

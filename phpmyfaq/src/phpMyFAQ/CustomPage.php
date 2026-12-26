@@ -37,9 +37,6 @@ readonly class CustomPage
 {
     private CustomPageRepositoryInterface $repository;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private Configuration $configuration,
         ?CustomPageRepositoryInterface $repository = null,

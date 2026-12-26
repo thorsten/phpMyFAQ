@@ -47,9 +47,6 @@ class Search
 
     private readonly string $table;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

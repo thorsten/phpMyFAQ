@@ -47,9 +47,6 @@ class Tags
     /** Resolved by setUser(); null leaves the read gate off, as for anonymous requesters. */
     private ?ReadScope $readScope = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

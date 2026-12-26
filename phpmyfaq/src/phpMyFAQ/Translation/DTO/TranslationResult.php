@@ -27,8 +27,6 @@ namespace phpMyFAQ\Translation\DTO;
 readonly class TranslationResult
 {
     /**
-     * Constructor.
-     *
      * @param array<string, string> $translatedFields Translated fields (fieldName => translatedValue)
      * @param bool $success Whether translation was successful
      * @param string|null $error Error message if translation failed
@@ -41,8 +39,6 @@ readonly class TranslationResult
     }
 
     /**
-     * Get translated fields.
-     *
      * @return array<string, string>
      */
     public function getTranslatedFields(): array

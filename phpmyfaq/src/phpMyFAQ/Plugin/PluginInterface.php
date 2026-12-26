@@ -59,9 +59,6 @@ interface PluginInterface
      */
     public function getConfig(): ?PluginConfigurationInterface;
 
-    /**
-     * Register the events
-     */
     public function registerEvents(EventDispatcherInterface $eventDispatcher): void;
 
     /**

@@ -37,9 +37,6 @@ readonly class MailHelper
 {
     private Mail $mail;
 
-    /**
-     * MailHelper constructor.
-     */
     public function __construct(
         private Configuration $configuration,
     ) {

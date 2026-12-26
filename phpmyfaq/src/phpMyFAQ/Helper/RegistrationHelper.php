@@ -37,9 +37,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
  */
 class RegistrationHelper extends AbstractHelper
 {
-    /**
-     * RegistrationHelper constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->configuration = $configuration;

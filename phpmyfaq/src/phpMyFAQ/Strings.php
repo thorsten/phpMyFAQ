@@ -34,21 +34,13 @@ use phpMyFAQ\Strings\StringBasic;
  */
 class Strings
 {
-    /**
-     * Instance.
-     */
     private static Mbstring|StringBasic|null $instance = null;
 
-    /**
-     * Constructor.
-     */
     final private function __construct()
     {
     }
 
     /**
-     * Init.
-     *
      * @param string $language Language
      */
     public static function init(string $language = 'en'): void

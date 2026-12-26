@@ -23,9 +23,6 @@ namespace phpMyFAQ;
 use phpMyFAQ\Pagination\PaginationTemplates;
 use phpMyFAQ\Pagination\UrlConfig;
 
-/**
- * Class Pagination
- */
 class Pagination
 {
     private const string TPL_VAR_LINK_URL = '{LINK_URL}';

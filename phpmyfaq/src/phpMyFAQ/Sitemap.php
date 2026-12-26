@@ -36,14 +36,9 @@ use stdClass;
  */
 class Sitemap
 {
-    /**
-     * User
-     */
     private int $user = -1;
 
     /**
-     * Groups.
-     *
      * @var int[]
      */
     private array $groups = [];
@@ -58,9 +53,6 @@ class Sitemap
      */
     private ?ReadScope $readScope = null;
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         private readonly Configuration $configuration,
     ) {

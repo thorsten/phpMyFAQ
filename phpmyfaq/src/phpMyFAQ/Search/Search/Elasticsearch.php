@@ -43,9 +43,6 @@ class Elasticsearch extends AbstractSearch implements SearchInterface
     /** @var int[] */
     private array $categoryIds = [];
 
-    /**
-     * Constructor.
-     */
     public function __construct(
         Configuration $configuration,
         ?object $client = null,

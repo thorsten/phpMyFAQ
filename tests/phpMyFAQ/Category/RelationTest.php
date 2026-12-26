@@ -11,9 +11,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
-/**
- * Class RelationTest
- */
 #[AllowMockObjectsWithoutExpectations]
 class RelationTest extends TestCase
 {

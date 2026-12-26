@@ -43,9 +43,6 @@ use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\UrlAttributeSanit
  */
 class FaqHelper extends AbstractHelper
 {
-    /**
-     * Constructor.
-     */
     public function __construct(Configuration $configuration)
     {
         $this->configuration = $configuration;

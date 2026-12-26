@@ -36,8 +36,6 @@ class Faq
     }
 
     /**
-     * Get all FAQs by category
-     *
      * @return list<array{
      *     id: int,
      *     language: string,
