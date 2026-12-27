@@ -120,12 +120,14 @@ if (!is_null($selectedCategoryId)) {
         $categoryImage = $faqConfig->getDefaultUrl() . CategoryImage::urlPath((string) $categoryData->getImage());
     }
 
-    $categoryHeader = Translation::get(key: 'msgEntriesIn') . $categoryData->getName();
+    // Names are stored entity-encoded, the Twig templates escape them on output
+    $categoryName = html_entity_decode((string) $categoryData->getName(), ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+    $categoryHeader = Translation::get(key: 'msgEntriesIn') . $categoryName;
 
     // Twig template variables
     $templateVars = [
         ...$templateVars,
-        'categoryFaqsHeader' => $categoryData->getName(),
+        'categoryFaqsHeader' => $categoryName,
         'categoryDescription' => $categoryData->getDescription() ?? '',
         'categorySubsHeader' => Translation::get(key: 'msgSubCategories'),
         'categoryImage' => $categoryImage ?? null,
