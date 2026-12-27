@@ -35,7 +35,7 @@
         {% if categoryImage is not empty %}
         <img src="{{ categoryImage }}" alt="{{ categoryFaqsHeader }}" class="rounded img-fluid float-end m-1">
         {% endif %}
-        <h4 class="pmf-sidebar-card-title">{{ categoryFaqsHeader | raw }}</h4>
+        <h4 class="pmf-sidebar-card-title">{{ categoryFaqsHeader }}</h4>
         <p class="mb-0 small">{{ categoryDescription | raw }}</p>
       </div>
       {% endif %}
