@@ -8856,33 +8856,32 @@
         },
         {
             "name": "tecnickcom/tcpdf",
-            "version": "7.0.33",
+            "version": "7.0.34",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "670a665e7a25e0bb719546ec8762c4fd16eb7b3d"
+                "reference": "e31fb6cb1f53af21ae7ad9f2d06f74e5fe3eb5b0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/670a665e7a25e0bb719546ec8762c4fd16eb7b3d",
-                "reference": "670a665e7a25e0bb719546ec8762c4fd16eb7b3d",
+                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/e31fb6cb1f53af21ae7ad9f2d06f74e5fe3eb5b0",
+                "reference": "e31fb6cb1f53af21ae7ad9f2d06f74e5fe3eb5b0",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "php": ">=8.2",
-                "tecnickcom/tc-lib-pdf": "^8.93"
+                "tecnickcom/tc-lib-pdf": "~8.93.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.65.1",
-                "pdepend/pdepend": "^3.1",
-                "phpunit/phpunit": "^11.5 || ^12.5 || ^13.5"
+                "carthage-software/mago": "1.67.0",
+                "pdepend/pdepend": "~3.1.0",
+                "phpunit/phpunit": "~11.5.58 || ~12.5.50 || ~13.5.4"
             },
             "suggest": {
                 "ext-gd": "Enables additional image handling in some workflows.",
                 "ext-imagick": "Enables additional image format support when available.",
-                "ext-zlib": "Recommended for compressed streams and related features.",
-                "tecnickcom/tc-lib-pdf": "Modern replacement for TCPDF for new projects."
+                "ext-zlib": "Recommended for compressed streams and related features."
             },
             "type": "library",
             "autoload": {
@@ -8923,7 +8922,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-13T20:35:22+00:00"
+            "time": "2026-12-19T10:57:29+00:00"
         },
         {
             "name": "tivie/htaccess-parser",
