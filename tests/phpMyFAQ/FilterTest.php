@@ -153,6 +153,15 @@ class FilterTest extends TestCase
         $this->assertSame('', $result);
     }
 
+    public function testGetFilteredQueryStringAcceptsNumericKeys(): void
+    {
+        $_SERVER['QUERY_STRING'] = '0=<b>first</b>&name=John';
+
+        $result = Filter::getFilteredQueryString();
+
+        $this->assertSame('0=first&name=John', $result);
+    }
+
     public function testGetFilteredQueryStringSanitizesArrayValues(): void
     {
         $_SERVER['QUERY_STRING'] = 'tags[0]=<b>first</b>&tags[1]=<script>second</script>&plain=<i>value</i>';

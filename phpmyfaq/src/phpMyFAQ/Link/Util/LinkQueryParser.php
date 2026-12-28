@@ -48,7 +48,7 @@ final class LinkQueryParser
                     continue;
                 }
 
-                $parameters[$k] = $v;
+                $parameters[(string) $k] = $v;
             }
         }
 
