@@ -608,7 +608,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(2);
 
-        $this->assertSame(2, count($actualSearches));
+        $this->assertCount(2, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -621,7 +621,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(1);
 
-        $this->assertSame(1, count($actualSearches));
+        $this->assertCount(1, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -635,7 +635,7 @@ class SearchTest extends TestCase
         // Test existing signature still works (backward compatibility)
         $actualSearches = $this->search->getMostPopularSearches(2, false);
 
-        $this->assertSame(2, count($actualSearches));
+        $this->assertCount(2, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }

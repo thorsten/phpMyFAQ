@@ -105,7 +105,7 @@ class DefaultDataSeederTest extends TestCase
     {
         $rights = $this->seeder->getMainRights();
         $this->assertNotEmpty($rights);
-        $this->assertSame(52, count($rights));
+        $this->assertCount(52, $rights);
     }
 
     public function testGetMainRightsHasTheFourRightsToManagePlugins(): void
