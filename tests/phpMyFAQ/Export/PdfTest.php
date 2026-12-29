@@ -290,7 +290,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-15 10:30:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData);
 
         self::assertStringStartsWith('%PDF', $result);
@@ -315,7 +315,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-01 00:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData, 'custom-file.pdf');
 
         self::assertStringStartsWith('%PDF', $result);
@@ -340,7 +340,7 @@ final class PdfTest extends TestCase
             'date' => '2026-02-01 12:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData, null);
 
         self::assertStringStartsWith('%PDF', $result);
@@ -365,7 +365,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-01 00:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData, '');
 
         self::assertStringStartsWith('%PDF', $result);
@@ -394,7 +394,7 @@ final class PdfTest extends TestCase
             ],
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData);
 
         self::assertStringStartsWith('%PDF', $result);
@@ -419,7 +419,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-01 00:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData);
 
         self::assertStringStartsWith('%PDF', $result);
@@ -499,7 +499,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-01 00:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
 
         self::assertStringStartsWith('%PDF', $pdf->generateFile($faqData));
     }
@@ -527,7 +527,7 @@ final class PdfTest extends TestCase
             ],
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
 
         self::assertStringStartsWith('%PDF', $pdf->generateFile($faqData));
     }
@@ -556,7 +556,7 @@ final class PdfTest extends TestCase
             'date' => '2026-01-01 00:00:00',
         ];
 
-        $pdf = new Pdf($this->createMock(Faq::class), $category, $config);
+        $pdf = new Pdf($this->createStub(Faq::class), $category, $config);
         $result = $pdf->generateFile($faqData);
 
         self::assertStringStartsWith('%PDF', $result);

@@ -344,7 +344,7 @@ class StatisticsTest extends TestCase
             ->expects($this->once())
             ->method('query')
             ->with($this->stringContains($escapedLanguage))
-            ->willReturn($this->createMock(\SQLite3Result::class));
+            ->willReturn($this->createStub(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 

@@ -95,7 +95,7 @@ final class CategoryControllerTest extends TestCase
     public function testBuildParentNavigationLinkReturnsEmptyStringForRootCategory(): void
     {
         $controller = $this->createController();
-        $category = $this->createMock(Category::class);
+        $category = $this->createStub(Category::class);
         $entity = new CategoryEntity()
             ->setId(0)
             ->setParentId(0)
@@ -333,7 +333,7 @@ final class CategoryControllerTest extends TestCase
 
     private function createController(): CategoryController
     {
-        return new CategoryController($this->createMock(Category::class), $this->createMock(Faq::class));
+        return new CategoryController($this->createStub(Category::class), $this->createStub(Faq::class));
     }
 
     /**

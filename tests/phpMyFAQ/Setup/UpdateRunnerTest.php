@@ -16,7 +16,7 @@ class UpdateRunnerTest extends TestCase
 {
     private function createRunner(): UpdateRunner
     {
-        return new UpdateRunner($this->createMock(Configuration::class), new System());
+        return new UpdateRunner($this->createStub(Configuration::class), new System());
     }
 
     public function testClassNamespaceAndConstruction(): void

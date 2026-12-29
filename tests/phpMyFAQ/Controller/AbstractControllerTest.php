@@ -995,7 +995,7 @@ class AbstractControllerTest extends TestCase
     {
         \phpMyFAQ\Session\Token::resetInstanceForTests();
         try {
-            $storedToken = \phpMyFAQ\Session\Token::getInstance($this->createMock(
+            $storedToken = \phpMyFAQ\Session\Token::getInstance($this->createStub(
                 \Symfony\Component\HttpFoundation\Session\SessionInterface::class,
             ))
                 ->setPage('faq')

@@ -29,7 +29,7 @@ class AuthorizationServerTest extends TestCase
 
     public function testIssueTokenUsesConfiguredIssuer(): void
     {
-        $server = new AuthorizationServer($this->createMock(Configuration::class));
+        $server = new AuthorizationServer($this->createStub(Configuration::class));
 
         $server->setTokenIssuer(static fn(Request $request): array => [
             'body' => ['access_token' => 'token-123', 'token_type' => 'Bearer'],
@@ -93,7 +93,7 @@ class AuthorizationServerTest extends TestCase
 
     public function testCompleteAuthorizationUsesConfiguredCompleter(): void
     {
-        $server = new AuthorizationServer($this->createMock(Configuration::class));
+        $server = new AuthorizationServer($this->createStub(Configuration::class));
 
         $server->setAuthorizationCompleter(static fn(Request $request, string $userId, bool $approved): array => [
             'body' => ['code' => 'auth-code', 'user_id' => $userId, 'approved' => $approved],
@@ -163,7 +163,7 @@ class AuthorizationServerTest extends TestCase
 
     public function testToPsr7RequestCopiesHeadersBodyAndParameters(): void
     {
-        $server = new AuthorizationServer($this->createMock(Configuration::class));
+        $server = new AuthorizationServer($this->createStub(Configuration::class));
         $reflection = new ReflectionClass($server);
         $method = $reflection->getMethod('toPsr7Request');
 
@@ -200,7 +200,7 @@ class AuthorizationServerTest extends TestCase
                 ['oauth2.refreshTokenTTL', 'P1M'],
                 ['oauth2.authCodeTTL',     'PT10M'],
             ]);
-        $configuration->method('getLogger')->willReturn($this->createMock(\Monolog\Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(\Monolog\Logger::class));
 
         $server = new AuthorizationServer($configuration);
         $reflection = new ReflectionClass($server);
@@ -226,7 +226,7 @@ class AuthorizationServerTest extends TestCase
                 ['oauth2.refreshTokenTTL', 'P1M'],
                 ['oauth2.authCodeTTL',     'PT10M'],
             ]);
-        $configuration->method('getLogger')->willReturn($this->createMock(\Monolog\Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(\Monolog\Logger::class));
 
         $server = new AuthorizationServer($configuration);
         $result = $server->issueToken(Request::create('https://localhost/token', 'POST'));
@@ -273,7 +273,7 @@ class AuthorizationServerTest extends TestCase
                 ['oauth2.refreshTokenTTL', 'P1M'],
                 ['oauth2.authCodeTTL',     'PT10M'],
             ]);
-        $configuration->method('getLogger')->willReturn($this->createMock(\Monolog\Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(\Monolog\Logger::class));
 
         $server = new AuthorizationServer($configuration);
         $result = $server->completeAuthorization(Request::create('https://localhost/authorize', 'GET'), '123', true);

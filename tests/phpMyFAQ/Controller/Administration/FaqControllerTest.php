@@ -758,7 +758,7 @@ final class FaqControllerTest extends TestCase
      */
     public function testEditReturnsForbiddenForRestrictedLanguage(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 1,
             'lang' => 'fr',

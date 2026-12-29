@@ -123,7 +123,7 @@ class RegistrationHelperTest extends TestCase
                 'security.permLevel' => 'basic',
                 default => null,
             });
-        $this->configurationMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $this->configurationMock->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $result = $this->registrationHelper->createUser($userName, 'Full Name', $email, false);
 

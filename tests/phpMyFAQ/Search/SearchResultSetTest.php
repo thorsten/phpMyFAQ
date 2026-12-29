@@ -30,7 +30,7 @@ class SearchResultSetTest extends TestCase
         $dbHandle = new Sqlite3();
         $configuration = new Configuration($dbHandle);
 
-        $this->searchResultSet = new SearchResultSet($this->createMock(CurrentUser::class), $this->createMock(Permission::class), $configuration);
+        $this->searchResultSet = new SearchResultSet($this->createStub(CurrentUser::class), $this->createStub(Permission::class), $configuration);
     }
 
     /**

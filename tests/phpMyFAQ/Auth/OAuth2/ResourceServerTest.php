@@ -37,7 +37,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullWithoutBearerHeader(): void
     {
-        $server = new ResourceServer($this->createMock(Configuration::class));
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $this->assertNull($server->authenticate(new Request()));
     }
@@ -81,7 +81,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateUsesConfiguredValidator(): void
     {
-        $server = new ResourceServer($this->createMock(Configuration::class));
+        $server = new ResourceServer($this->createStub(Configuration::class));
         $server->setTokenValidator(static fn(Request $request): ?int => 123);
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => 'Bearer oauth-access-token']);
@@ -155,7 +155,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullForEmptyAuthorizationHeader(): void
     {
-        $server = new ResourceServer($this->createMock(Configuration::class));
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => '']);
 
@@ -164,7 +164,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullForBasicAuthHeader(): void
     {
-        $server = new ResourceServer($this->createMock(Configuration::class));
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => 'Basic dXNlcjpwYXNz']);
 

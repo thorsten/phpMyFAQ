@@ -66,7 +66,7 @@ class FaqTest extends TestCase
     public function testGetAllFaqsByCategoryReturnsFaqData(): void
     {
         // Simulate a single database result object (row)
-        $mockResult = $this->createMock(stdClass::class);
+        $mockResult = $this->createStub(stdClass::class);
         $mockResult->id = 1;
         $mockResult->lang = 'en';
         $mockResult->solution_id = 101;

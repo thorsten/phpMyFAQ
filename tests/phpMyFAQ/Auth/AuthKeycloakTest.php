@@ -72,7 +72,7 @@ final class AuthKeycloakTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserWithoutStoredSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -94,7 +94,7 @@ final class AuthKeycloakTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserLinkedToAnotherSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -124,7 +124,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -188,7 +188,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'basic',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(false);
@@ -234,7 +234,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('createUser')->with('john', '', '')->willReturn(true);
@@ -303,7 +303,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('createUser')->with('john', '', '')->willReturn(true);
