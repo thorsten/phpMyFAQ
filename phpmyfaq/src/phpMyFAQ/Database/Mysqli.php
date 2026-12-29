@@ -350,7 +350,7 @@ class Mysqli implements DatabaseDriver
         try {
             $result = $this->connection()->query($query);
         } catch (mysqli_sql_exception $mysqlisqlexception) {
-            throw new Exception($mysqlisqlexception->getMessage());
+            throw new Exception($mysqlisqlexception->getMessage(), previous: $mysqlisqlexception);
         }
 
         if (false === $result) {
@@ -377,7 +377,7 @@ class Mysqli implements DatabaseDriver
         try {
             return $this->conn->execute_query($query, $params);
         } catch (mysqli_sql_exception $mysqlisqlexception) {
-            throw new Exception($mysqlisqlexception->getMessage());
+            throw new Exception($mysqlisqlexception->getMessage(), previous: $mysqlisqlexception);
         }
     }
 

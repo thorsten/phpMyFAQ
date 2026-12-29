@@ -190,7 +190,10 @@ class Upgrade extends AbstractSetup
 
                 // After the last attempt, throw the exception outward
                 if ($i === ($attempts - 1)) {
-                    throw new Exception('Download failed after ' . $attempts . ' attempts: ' . $lastExceptionMessage);
+                    throw new Exception(
+                        'Download failed after ' . $attempts . ' attempts: ' . $lastExceptionMessage,
+                        previous: $exception,
+                    );
                 }
 
                 // Short sleep to mitigate transient network issues

@@ -261,7 +261,10 @@ class InstallationRunner
             $this->db = Database::factory((string) ($input->dbSetup['dbType'] ?? ''));
         } catch (Exception $exception) {
             Installer::cleanFailedInstallationFiles();
-            throw new Exception(sprintf('Database Installation Error: %s', $exception->getMessage()));
+            throw new Exception(
+                sprintf('Database Installation Error: %s', $exception->getMessage()),
+                previous: $exception,
+            );
         }
 
         try {
@@ -300,7 +303,10 @@ class InstallationRunner
             $result = $databaseInstaller->createTables((string) ($input->dbSetup['dbPrefix'] ?? ''));
         } catch (Exception $exception) {
             Installer::cleanFailedInstallationFiles();
-            throw new Exception(sprintf('Database Installation Error: %s', $exception->getMessage()));
+            throw new Exception(
+                sprintf('Database Installation Error: %s', $exception->getMessage()),
+                previous: $exception,
+            );
         }
 
         if (!$result) {
@@ -338,7 +344,10 @@ class InstallationRunner
         try {
             $salt = bin2hex(random_bytes(32));
         } catch (\Random\RandomException $e) {
-            throw new Exception(sprintf('Installation Error: Could not generate security salt: %s', $e->getMessage()));
+            throw new Exception(
+                sprintf('Installation Error: Could not generate security salt: %s', $e->getMessage()),
+                previous: $e,
+            );
         }
 
         $this->configuration()->add('security.salt', $salt);

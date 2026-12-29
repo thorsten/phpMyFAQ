@@ -89,7 +89,7 @@ class Elasticsearch
         } catch (
             ClientResponseException|MissingParameterException|NoNodeAvailableException|ServerResponseException $e
         ) {
-            throw new Exception($e->getMessage());
+            throw new Exception($e->getMessage(), previous: $e);
         }
     }
 
@@ -269,7 +269,7 @@ class Elasticsearch
         try {
             return $this->client->indices()->getMapping();
         } catch (ClientResponseException|NoNodeAvailableException|ServerResponseException $e) {
-            throw new Exception($e->getMessage());
+            throw new Exception($e->getMessage(), previous: $e);
         }
     }
 
@@ -302,7 +302,7 @@ class Elasticsearch
         } catch (
             ClientResponseException|MissingParameterException|NoNodeAvailableException|ServerResponseException $exception
         ) {
-            throw new Exception($exception->getMessage());
+            throw new Exception($exception->getMessage(), previous: $exception);
         }
     }
 

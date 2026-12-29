@@ -55,8 +55,8 @@ class Database
     {
         try {
             $dialect = DialectFactory::createForType(strtolower($type));
-        } catch (\InvalidArgumentException) {
-            throw new Exception('Invalid Database Type: ' . $type);
+        } catch (\InvalidArgumentException $e) {
+            throw new Exception('Invalid Database Type: ' . $type, previous: $e);
         }
 
         self::$driver = new SchemaInstaller($configuration, $dialect);

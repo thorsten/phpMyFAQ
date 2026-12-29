@@ -463,7 +463,7 @@ class Update extends AbstractSetup
                 $result = $this->configuration->getDb()->query($query);
             } catch (\Throwable $throwable) {
                 // The failing statement is essential for diagnosing update problems
-                throw new Exception(sprintf('%s (Query: %s)', $throwable->getMessage(), $query));
+                throw new Exception(sprintf('%s (Query: %s)', $throwable->getMessage(), $query), previous: $throwable);
             }
 
             // Some drivers (e.g. PostgreSQL) return false instead of throwing
