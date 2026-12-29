@@ -152,7 +152,7 @@ class AuthDatabaseTest extends TestCase
         $password = 'testPassword';
         $this->authDatabase->create($login, $password);
 
-        $this->assertEquals(1, $this->authDatabase->isValidLogin($login));
+        $this->assertSame(1, $this->authDatabase->isValidLogin($login));
     }
 
     /**
@@ -160,7 +160,7 @@ class AuthDatabaseTest extends TestCase
      */
     public function testIsValidLoginReturnsZero(): void
     {
-        $this->assertEquals(0, $this->authDatabase->isValidLogin('nonExistingUser'));
+        $this->assertSame(0, $this->authDatabase->isValidLogin('nonExistingUser'));
     }
 
     /**
@@ -170,7 +170,7 @@ class AuthDatabaseTest extends TestCase
     {
         $this->authDatabase->create('testUser', 'testPassword');
 
-        $this->assertEquals(0, $this->authDatabase->isValidLogin("' OR '1'='1"));
+        $this->assertSame(0, $this->authDatabase->isValidLogin("' OR '1'='1"));
     }
 
     public function testCheckCredentialsIsNotInjectable(): void

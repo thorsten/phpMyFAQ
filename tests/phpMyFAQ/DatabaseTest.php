@@ -104,7 +104,7 @@ class DatabaseTest extends TestCase
         Database::getInstance();
 
         $actualType = Database::getType();
-        $this->assertEquals($expectedType, $actualType);
+        $this->assertSame($expectedType, $actualType);
     }
 
     /**

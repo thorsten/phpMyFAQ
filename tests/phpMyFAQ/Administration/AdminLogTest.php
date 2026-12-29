@@ -56,20 +56,20 @@ class AdminLogTest extends TestCase
         $_SERVER['REQUEST_TIME'] = $this->now - (31 * 86400);
         $this->adminLog->log(new User($this->configuration), 'foo');
         $this->adminLog->log(new User($this->configuration), 'bar');
-        $this->assertEquals(2, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(2, $this->adminLog->getNumberOfEntries());
 
         $_SERVER['REQUEST_TIME'] = $this->now;
         $this->assertTrue($this->adminLog->delete());
-        $this->assertEquals(0, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(0, $this->adminLog->getNumberOfEntries());
     }
 
     public function testGetNumberOfEntries(): void
     {
         $this->adminLog->log(new User($this->configuration), 'foo');
-        $this->assertEquals(1, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(1, $this->adminLog->getNumberOfEntries());
 
         $this->adminLog->log(new User($this->configuration), 'bar');
-        $this->assertEquals(2, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(2, $this->adminLog->getNumberOfEntries());
     }
 
     /**
@@ -90,7 +90,7 @@ class AdminLogTest extends TestCase
         $this->assertInstanceOf(AdminLogEntity::class, $entries[0]);
         $this->assertInstanceOf(AdminLogEntity::class, $entries[1]);
 
-        $this->assertEquals('bar', $entries[1]->getText());
+        $this->assertSame('bar', $entries[1]->getText());
         $this->assertEquals('foo', $entries[0]->getText());
         $this->assertEquals(-1, $entries[0]->getUserId());
         $this->assertEquals('127.0.0.1', $entries[0]->getIp());
@@ -127,7 +127,7 @@ class AdminLogTest extends TestCase
         $this->configuration->set('main.enableAdminLog', false);
         $result = $this->adminLog->log(new User($this->configuration), 'should not log');
         $this->assertFalse($result);
-        $this->assertEquals(0, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(0, $this->adminLog->getNumberOfEntries());
     }
 
     public function testLogCreatesHashChain(): void
@@ -342,8 +342,8 @@ class AdminLogTest extends TestCase
         $hash = $this->adminLog->calculateHash($entity);
 
         $this->assertNotEmpty($hash);
-        $this->assertEquals(64, strlen($hash));
-        $this->assertEquals($entity->calculateHash(), $hash);
+        $this->assertSame(64, strlen($hash));
+        $this->assertSame($entity->calculateHash(), $hash);
     }
 
     public function testCalculateHashIsDeterministic(): void
@@ -358,7 +358,7 @@ class AdminLogTest extends TestCase
         $hash1 = $this->adminLog->calculateHash($entity);
         $hash2 = $this->adminLog->calculateHash($entity);
 
-        $this->assertEquals($hash1, $hash2);
+        $this->assertSame($hash1, $hash2);
     }
 
     public function testCalculateHashDiffersWithDifferentData(): void
@@ -385,11 +385,11 @@ class AdminLogTest extends TestCase
 
         // Add a recent entry
         $this->adminLog->log(new User($this->configuration), 'recent entry');
-        $this->assertEquals(1, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(1, $this->adminLog->getNumberOfEntries());
 
         // Delete should not remove entries less than 30 days old
         $this->assertTrue($this->adminLog->delete());
-        $this->assertEquals(1, $this->adminLog->getNumberOfEntries());
+        $this->assertSame(1, $this->adminLog->getNumberOfEntries());
     }
 
     public function testLogWithEmptyText(): void

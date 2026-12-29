@@ -313,7 +313,7 @@ class TableBuilderTest extends TestCase
         // Should NOT have a duplicate "PRIMARY KEY (id)" clause
         // Count occurrences of "PRIMARY KEY" - should be exactly 1
         $count = substr_count($sql, 'PRIMARY KEY');
-        $this->assertEquals(1, $count, 'Should have exactly one PRIMARY KEY clause, not duplicate');
+        $this->assertSame(1, $count, 'Should have exactly one PRIMARY KEY clause, not duplicate');
     }
 
     public function testAutoIncrementSkipsExplicitPrimaryKey(): void
@@ -328,7 +328,7 @@ class TableBuilderTest extends TestCase
 
         // Should still only have one PRIMARY KEY (from autoIncrement)
         $count = substr_count($sql, 'PRIMARY KEY');
-        $this->assertEquals(1, $count, 'Should skip explicit PRIMARY KEY when AUTO_INCREMENT exists');
+        $this->assertSame(1, $count, 'Should skip explicit PRIMARY KEY when AUTO_INCREMENT exists');
     }
 
     public function testLongTextColumnMysql(): void

@@ -24,7 +24,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setId($id);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->question->getId());
+        $this->assertSame($id, $this->question->getId());
     }
 
     public function testLanguageGetterAndSetter(): void
@@ -33,7 +33,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setLanguage($language);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($language, $this->question->getLanguage());
+        $this->assertSame($language, $this->question->getLanguage());
     }
 
     public function testUsernameGetterAndSetter(): void
@@ -42,7 +42,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setUsername($username);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($username, $this->question->getUsername());
+        $this->assertSame($username, $this->question->getUsername());
     }
 
     public function testEmailGetterAndSetter(): void
@@ -51,7 +51,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setEmail($email);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($email, $this->question->getEmail());
+        $this->assertSame($email, $this->question->getEmail());
     }
 
     public function testCategoryIdGetterAndSetter(): void
@@ -60,7 +60,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setCategoryId($categoryId);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($categoryId, $this->question->getCategoryId());
+        $this->assertSame($categoryId, $this->question->getCategoryId());
     }
 
     public function testQuestionGetterAndSetter(): void
@@ -69,7 +69,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setQuestion($questionText);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($questionText, $this->question->getQuestion());
+        $this->assertSame($questionText, $this->question->getQuestion());
     }
 
     public function testCreatedGetterAndSetter(): void
@@ -78,7 +78,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setCreated($created);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($created, $this->question->getCreated());
+        $this->assertSame($created, $this->question->getCreated());
     }
 
     public function testAnswerIdGetterAndSetter(): void
@@ -87,7 +87,7 @@ class QuestionEntityTest extends TestCase
         $result = $this->question->setAnswerId($answerId);
 
         $this->assertInstanceOf(QuestionEntity::class, $result); // Test fluent interface
-        $this->assertEquals($answerId, $this->question->getAnswerId());
+        $this->assertSame($answerId, $this->question->getAnswerId());
     }
 
     public function testIsVisibleGetterAndSetter(): void
@@ -118,14 +118,14 @@ class QuestionEntityTest extends TestCase
             ->setIsVisible(true);
 
         $this->assertInstanceOf(QuestionEntity::class, $result);
-        $this->assertEquals(1, $this->question->getId());
-        $this->assertEquals('de', $this->question->getLanguage());
-        $this->assertEquals('jane', $this->question->getUsername());
-        $this->assertEquals('jane@example.com', $this->question->getEmail());
-        $this->assertEquals(3, $this->question->getCategoryId());
-        $this->assertEquals('What is phpMyFAQ?', $this->question->getQuestion());
-        $this->assertEquals('2026-01-01 00:00:00', $this->question->getCreated());
-        $this->assertEquals(42, $this->question->getAnswerId());
+        $this->assertSame(1, $this->question->getId());
+        $this->assertSame('de', $this->question->getLanguage());
+        $this->assertSame('jane', $this->question->getUsername());
+        $this->assertSame('jane@example.com', $this->question->getEmail());
+        $this->assertSame(3, $this->question->getCategoryId());
+        $this->assertSame('What is phpMyFAQ?', $this->question->getQuestion());
+        $this->assertSame('2026-01-01 00:00:00', $this->question->getCreated());
+        $this->assertSame(42, $this->question->getAnswerId());
         $this->assertTrue($this->question->isVisible());
     }
 
@@ -133,27 +133,27 @@ class QuestionEntityTest extends TestCase
     {
         $this->question->setId(0)->setCategoryId(0)->setAnswerId(0);
 
-        $this->assertEquals(0, $this->question->getId());
-        $this->assertEquals(0, $this->question->getCategoryId());
-        $this->assertEquals(0, $this->question->getAnswerId());
+        $this->assertSame(0, $this->question->getId());
+        $this->assertSame(0, $this->question->getCategoryId());
+        $this->assertSame(0, $this->question->getAnswerId());
     }
 
     public function testNegativeValues(): void
     {
         $this->question->setId(-1)->setCategoryId(-3)->setAnswerId(-99);
 
-        $this->assertEquals(-1, $this->question->getId());
-        $this->assertEquals(-3, $this->question->getCategoryId());
-        $this->assertEquals(-99, $this->question->getAnswerId());
+        $this->assertSame(-1, $this->question->getId());
+        $this->assertSame(-3, $this->question->getCategoryId());
+        $this->assertSame(-99, $this->question->getAnswerId());
     }
 
     public function testIntegerBoundaries(): void
     {
         $this->question->setId(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->question->getId());
+        $this->assertSame(PHP_INT_MAX, $this->question->getId());
 
         $this->question->setId(PHP_INT_MIN);
-        $this->assertEquals(PHP_INT_MIN, $this->question->getId());
+        $this->assertSame(PHP_INT_MIN, $this->question->getId());
     }
 
     public function testEmptyStringValues(): void
@@ -165,11 +165,11 @@ class QuestionEntityTest extends TestCase
             ->setQuestion('')
             ->setCreated('');
 
-        $this->assertEquals('', $this->question->getLanguage());
-        $this->assertEquals('', $this->question->getUsername());
-        $this->assertEquals('', $this->question->getEmail());
-        $this->assertEquals('', $this->question->getQuestion());
-        $this->assertEquals('', $this->question->getCreated());
+        $this->assertSame('', $this->question->getLanguage());
+        $this->assertSame('', $this->question->getUsername());
+        $this->assertSame('', $this->question->getEmail());
+        $this->assertSame('', $this->question->getQuestion());
+        $this->assertSame('', $this->question->getCreated());
     }
 
     /**
@@ -179,7 +179,7 @@ class QuestionEntityTest extends TestCase
     {
         $questionText = "How do I use äöü?\nAnd <html> & \"quotes\"?";
         $this->question->setQuestion($questionText);
-        $this->assertEquals($questionText, $this->question->getQuestion());
+        $this->assertSame($questionText, $this->question->getQuestion());
     }
 
     public function testVariousLanguageCodes(): void
@@ -188,7 +188,7 @@ class QuestionEntityTest extends TestCase
 
         foreach ($languages as $language) {
             $this->question->setLanguage($language);
-            $this->assertEquals($language, $this->question->getLanguage());
+            $this->assertSame($language, $this->question->getLanguage());
         }
     }
 
@@ -212,12 +212,12 @@ class QuestionEntityTest extends TestCase
         $second = new QuestionEntity();
         $second->setId(2)->setUsername('second')->setCategoryId(20);
 
-        $this->assertEquals(1, $first->getId());
-        $this->assertEquals('first', $first->getUsername());
-        $this->assertEquals(10, $first->getCategoryId());
+        $this->assertSame(1, $first->getId());
+        $this->assertSame('first', $first->getUsername());
+        $this->assertSame(10, $first->getCategoryId());
 
-        $this->assertEquals(2, $second->getId());
-        $this->assertEquals('second', $second->getUsername());
-        $this->assertEquals(20, $second->getCategoryId());
+        $this->assertSame(2, $second->getId());
+        $this->assertSame('second', $second->getUsername());
+        $this->assertSame(20, $second->getCategoryId());
     }
 }

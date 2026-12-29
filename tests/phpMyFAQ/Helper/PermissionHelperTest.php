@@ -29,7 +29,7 @@ class PermissionHelperTest extends TestCase
 
         $options = $this->permissionHelper::permOptions($current);
 
-        $this->assertEquals($expected, $options);
+        $this->assertSame($expected, $options);
     }
 
     public function testPermOptionsWithMediumSelected(): void
@@ -39,7 +39,7 @@ class PermissionHelperTest extends TestCase
 
         $options = $this->permissionHelper::permOptions($current);
 
-        $this->assertEquals($expected, $options);
+        $this->assertSame($expected, $options);
     }
 
     public function testPermOptionsWithInvalidSelected(): void
@@ -49,6 +49,6 @@ class PermissionHelperTest extends TestCase
 
         $options = $this->permissionHelper::permOptions($current);
 
-        $this->assertEquals($expected, $options);
+        $this->assertSame($expected, $options);
     }
 }

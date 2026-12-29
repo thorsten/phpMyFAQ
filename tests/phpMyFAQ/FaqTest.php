@@ -280,7 +280,7 @@ class FaqTest extends TestCase
 
         $this->faq->getFaqBySolutionId(42);
         $this->assertArrayHasKey('solution_id', $this->faq->faqRecord);
-        $this->assertEquals(42, (int) $this->faq->faqRecord['solution_id']);
+        $this->assertSame(42, (int) $this->faq->faqRecord['solution_id']);
     }
 
     public function testGetFaqsDataByCategoryIdReturnsPaginatedItemsAndMetadata(): void

@@ -23,7 +23,7 @@ class LanguageDetectorTest extends TestCase
     {
         $selected = $this->languageDetector->selectLanguage(['config' => 'en', 'detection' => 'de']);
 
-        $this->assertEquals('de', $selected);
+        $this->assertSame('de', $selected);
     }
 
     public function testSelectLanguagePrefersExplicitRequestParameterOverDetection(): void
@@ -34,7 +34,7 @@ class LanguageDetectorTest extends TestCase
             'config' => 'en',
         ]);
 
-        $this->assertEquals('fr', $selected);
+        $this->assertSame('fr', $selected);
     }
 
     public function testSelectLanguagePrefersSessionOverDetection(): void
@@ -45,26 +45,26 @@ class LanguageDetectorTest extends TestCase
             'config' => 'en',
         ]);
 
-        $this->assertEquals('it', $selected);
+        $this->assertSame('it', $selected);
     }
 
     public function testSelectLanguageFallsBackToConfigWithoutDetection(): void
     {
         $selected = $this->languageDetector->selectLanguage(['detection' => null, 'config' => 'de']);
 
-        $this->assertEquals('de', $selected);
+        $this->assertSame('de', $selected);
     }
 
     public function testSelectLanguageSkipsUnsupportedLanguages(): void
     {
         $selected = $this->languageDetector->selectLanguage(['post' => 'xx', 'config' => 'de']);
 
-        $this->assertEquals('de', $selected);
+        $this->assertSame('de', $selected);
     }
 
     public function testSelectLanguageFallsBackToEnglish(): void
     {
-        $this->assertEquals('en', $this->languageDetector->selectLanguage([]));
+        $this->assertSame('en', $this->languageDetector->selectLanguage([]));
     }
 
     public function testDetectAllWithBrowserFallsBackToThePrimarySubtagOfARegionalLanguage(): void

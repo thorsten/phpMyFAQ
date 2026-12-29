@@ -24,7 +24,7 @@ class DeepLTranslationProviderTest extends TestCase
         $httpClient = new MockHttpClient();
         $provider = new DeepLTranslationProvider($this->configuration, $httpClient);
 
-        $this->assertEquals('DeepL', $provider->getProviderName());
+        $this->assertSame('DeepL', $provider->getProviderName());
     }
 
     public function testTranslateSuccess(): void
@@ -47,7 +47,7 @@ class DeepLTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello World', 'en', 'de', false);
 
-        $this->assertEquals('Hallo Welt', $result);
+        $this->assertSame('Hallo Welt', $result);
     }
 
     public function testTranslateWithFreeApi(): void
@@ -126,7 +126,7 @@ class DeepLTranslationProviderTest extends TestCase
 
         $result = $provider->translate('', 'en', 'de', false);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testTranslateWithoutApiKey(): void

@@ -43,7 +43,7 @@ class BackupRepositoryTest extends TestCase
 
         $result = $this->repository->getNumberOfEntries();
 
-        $this->assertEquals(5, $result);
+        $this->assertSame(5, $result);
     }
 
     public function testGetNumberOfEntriesWhenEmpty(): void
@@ -53,7 +53,7 @@ class BackupRepositoryTest extends TestCase
 
         $result = $this->repository->getNumberOfEntries();
 
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testGetAll(): void

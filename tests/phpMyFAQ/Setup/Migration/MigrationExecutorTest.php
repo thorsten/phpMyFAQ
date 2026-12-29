@@ -78,8 +78,8 @@ class MigrationExecutorTest extends TestCase
         $result = $this->executor->executeMigration($migration);
 
         $this->assertInstanceOf(MigrationResult::class, $result);
-        $this->assertEquals('4.0.0', $result->getVersion());
-        $this->assertEquals('Test migration', $result->getDescription());
+        $this->assertSame('4.0.0', $result->getVersion());
+        $this->assertSame('Test migration', $result->getDescription());
     }
 
     public function testExecuteMigrationInDryRunMode(): void
@@ -385,7 +385,7 @@ class MigrationExecutorTest extends TestCase
         $result = $this->executor->executeMigration($migration);
 
         $this->assertFalse($result->isSuccess());
-        $this->assertEquals('Test exception', $result->getErrorMessage());
+        $this->assertSame('Test exception', $result->getErrorMessage());
     }
 
     public function testExecuteMigrationCatchesError(): void
@@ -401,7 +401,7 @@ class MigrationExecutorTest extends TestCase
         $result = $this->executor->executeMigration($migration);
 
         $this->assertFalse($result->isSuccess());
-        $this->assertEquals('Type error occurred', $result->getErrorMessage());
+        $this->assertSame('Type error occurred', $result->getErrorMessage());
     }
 
     public function testExecuteMigrationCatchesThrowable(): void
@@ -417,7 +417,7 @@ class MigrationExecutorTest extends TestCase
         $result = $this->executor->executeMigration($migration);
 
         $this->assertFalse($result->isSuccess());
-        $this->assertEquals('Fatal error', $result->getErrorMessage());
+        $this->assertSame('Fatal error', $result->getErrorMessage());
     }
 
     public function testExecuteMigrationDoesNotTrackOnException(): void

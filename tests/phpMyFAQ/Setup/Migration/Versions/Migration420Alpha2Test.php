@@ -51,7 +51,7 @@ class Migration420Alpha2Test extends TestCase
 
     public function testGetVersion(): void
     {
-        $this->assertEquals('4.2.0-alpha.2', $this->migration->getVersion());
+        $this->assertSame('4.2.0-alpha.2', $this->migration->getVersion());
     }
 
     public function testGetDescriptionMentionsEditorialWorkflowStatus(): void

@@ -45,20 +45,20 @@ class StringBasicTest extends TestCase
     {
         // Test case 1: Check the length of a regular string
         $result = $this->stringBasic->strlen('Hello, World!');
-        $this->assertEquals(13, $result);
+        $this->assertSame(13, $result);
 
         // Test case 2: Check the length of an empty string
         $result = $this->stringBasic->strlen('');
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
 
         // Test case 3: Check the length of a string with German umlauts
         $result = $this->stringBasic->strlen('äöü');
-        $this->assertEquals(6, $result); // 3 characters, 6 bytes
+        $this->assertSame(6, $result); // 3 characters, 6 bytes
     }
 
     public function testSubstr(): void
     {
-        $this->assertEquals('ell', $this->stringBasic->substr('hello', 1, 3));
+        $this->assertSame('ell', $this->stringBasic->substr('hello', 1, 3));
     }
 
     public function testStrpos(): void
@@ -68,12 +68,12 @@ class StringBasicTest extends TestCase
 
     public function testStrtolower(): void
     {
-        $this->assertEquals('hello', $this->stringBasic->strtolower('HELLO'));
+        $this->assertSame('hello', $this->stringBasic->strtolower('HELLO'));
     }
 
     public function testStrtoupper(): void
     {
-        $this->assertEquals('HELLO', $this->stringBasic->strtoupper('hello'));
+        $this->assertSame('HELLO', $this->stringBasic->strtoupper('hello'));
     }
 
     public function testStrstr(): void

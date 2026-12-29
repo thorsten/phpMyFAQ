@@ -104,12 +104,12 @@ class LinkTest extends TestCase
     {
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
 
-        $this->assertEquals('hd-ready', $this->link->getSEOTitle('HD Ready'));
-        $this->assertEquals('hd-ready', $this->link->getSEOTitle('HD Ready                     '));
-        $this->assertEquals('hd_ready', $this->link->getSEOTitle('HD-Ready'));
-        $this->assertEquals('hd-ready', $this->link->getSEOTitle("HD\r\nReady"));
-        $this->assertEquals('hd-ready', $this->link->getSEOTitle('{HD + Ready}'));
-        $this->assertEquals('hd-raedy', $this->link->getSEOTitle('HD Rädy'));
+        $this->assertSame('hd-ready', $this->link->getSEOTitle('HD Ready'));
+        $this->assertSame('hd-ready', $this->link->getSEOTitle('HD Ready                     '));
+        $this->assertSame('hd_ready', $this->link->getSEOTitle('HD-Ready'));
+        $this->assertSame('hd-ready', $this->link->getSEOTitle("HD\r\nReady"));
+        $this->assertSame('hd-ready', $this->link->getSEOTitle('{HD + Ready}'));
+        $this->assertSame('hd-raedy', $this->link->getSEOTitle('HD Rädy'));
     }
 
     /**
@@ -167,7 +167,7 @@ class LinkTest extends TestCase
     public function testGetSystemScheme(): void
     {
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertEquals('https://', $this->link->getSystemScheme());
+        $this->assertSame('https://', $this->link->getSystemScheme());
     }
 
     public function testGetSystemSchemeFollowsTheRequestWhenSslIsNotEnforced(): void
@@ -176,10 +176,10 @@ class LinkTest extends TestCase
         unset($_SERVER['HTTPS']);
 
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertEquals('http://', $this->link->getSystemScheme());
+        $this->assertSame('http://', $this->link->getSystemScheme());
 
         $_SERVER['HTTPS'] = 'on';
-        $this->assertEquals('https://', $this->link->getSystemScheme());
+        $this->assertSame('https://', $this->link->getSystemScheme());
         unset($_SERVER['HTTPS']);
     }
 
@@ -187,7 +187,7 @@ class LinkTest extends TestCase
     {
         $this->link = new Link('http://example.com/my-test-faq/index.php?sid=4711', $this->configuration);
 
-        $this->assertEquals('http://example.com/my-test-faq/index.php?sid=4711', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/index.php?sid=4711', $this->link->toString());
     }
 
     /**
@@ -198,10 +198,10 @@ class LinkTest extends TestCase
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
 
         $_SERVER['SCRIPT_NAME'] = '/my-test-faq/src/Link.php';
-        $this->assertEquals('/my-test-faq', $this->link->getSystemRelativeUri());
+        $this->assertSame('/my-test-faq', $this->link->getSystemRelativeUri());
 
         $_SERVER['SCRIPT_NAME'] = '/my-test-faq/index.php';
-        $this->assertEquals('/my-test-faq', $this->link->getSystemRelativeUri('/index.php'));
+        $this->assertSame('/my-test-faq', $this->link->getSystemRelativeUri('/index.php'));
     }
 
     /**
@@ -213,8 +213,8 @@ class LinkTest extends TestCase
 
         $_SERVER['SCRIPT_NAME'] = '/my-test-faq/index.php';
         $_SERVER['HTTP_HOST'] = 'example.com';
-        $this->assertEquals('https://example.com/my-test-faq/index.php', $this->link->getSystemUri());
-        $this->assertEquals('https://example.com/my-test-faq/', $this->link->getSystemUri('index.php'));
+        $this->assertSame('https://example.com/my-test-faq/index.php', $this->link->getSystemUri());
+        $this->assertSame('https://example.com/my-test-faq/', $this->link->getSystemUri('index.php'));
     }
 
     /**
@@ -226,16 +226,16 @@ class LinkTest extends TestCase
 
         $this->link = new Link($url, $this->configuration);
         $this->link->class = 'pmf-foo';
-        $this->assertEquals(sprintf('<a class="pmf-foo" href="%s">%s</a>', $url, $url), $this->link->toHtmlAnchor());
+        $this->assertSame(sprintf('<a class="pmf-foo" href="%s">%s</a>', $url, $url), $this->link->toHtmlAnchor());
 
         $this->link->id = 'pmf-id';
-        $this->assertEquals(
+        $this->assertSame(
             sprintf('<a class="pmf-foo" id="pmf-id" href="%s">%s</a>', $url, $url),
             $this->link->toHtmlAnchor(),
         );
 
         $this->link->text = 'Foo FAQ';
-        $this->assertEquals(
+        $this->assertSame(
             sprintf('<a class="pmf-foo" id="pmf-id" href="%s">Foo FAQ</a>', $url),
             $this->link->toHtmlAnchor(),
         );
@@ -271,32 +271,32 @@ class LinkTest extends TestCase
     public function testToStringWithEnabledRewriteRules(): void
     {
         $this->link = new Link('http://example.com/my-test-faq/', $this->configuration);
-        $this->assertEquals('http://example.com/my-test-faq/', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/', $this->link->toString());
 
         $this->link = new Link('http://example.com/my-test-faq/index.php?action=add', $this->configuration);
-        $this->assertEquals('http://example.com/my-test-faq/add-faq.html', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/add-faq.html', $this->link->toString());
 
         $this->link = new Link('http://example.com/my-test-faq/index.php?action=bookmarks', $this->configuration);
-        $this->assertEquals('http://example.com/my-test-faq/user/bookmarks', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/user/bookmarks', $this->link->toString());
 
         $this->link = new Link(
             'http://example.com/my-test-faq/index.php?action=faq&cat=1&id=36&artlang=de',
             $this->configuration,
         );
         $this->link->setTitle('HD Ready');
-        $this->assertEquals('http://example.com/my-test-faq/content/1/36/de/hd-ready.html', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/content/1/36/de/hd-ready.html', $this->link->toString());
 
         $this->link = new Link(
             'http://example.com/my-test-faq/index.php?action=show&cat=1#section-a',
             $this->configuration,
         );
-        $this->assertEquals('http://example.com/my-test-faq/category/1/.html#section-a', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/category/1/.html#section-a', $this->link->toString());
 
         $this->link = new Link(
             'http://example.com/my-test-faq/index.php?action=unknown&sid=4711',
             $this->configuration,
         );
-        $this->assertEquals('http://example.com/my-test-faq/?sid=4711', $this->link->toString());
+        $this->assertSame('http://example.com/my-test-faq/?sid=4711', $this->link->toString());
     }
 
     /**
@@ -307,16 +307,16 @@ class LinkTest extends TestCase
     {
         $url = 'https://example.com/my-test-faq/';
         $this->link = new Link($url, $this->configuration);
-        $this->assertEquals($url, $this->link->toStringWithoutSession());
+        $this->assertSame($url, $this->link->toStringWithoutSession());
 
         $url = 'https://example.com/my-test-faq/add-faq.html';
         $this->link = new Link($url, $this->configuration);
-        $this->assertEquals($url, $this->link->toStringWithoutSession());
+        $this->assertSame($url, $this->link->toStringWithoutSession());
 
         $url = 'https://example.com/my-test-faq/index.php?sid=4711&action=faq&cat=1&id=36&artlang=de';
         $this->link = new Link($url, $this->configuration);
         $this->link->setTitle('Foobar');
-        $this->assertEquals(
+        $this->assertSame(
             'https://example.com/my-test-faq/content/1/36/de/foobar.html',
             $this->link->toStringWithoutSession(),
         );
@@ -326,7 +326,7 @@ class LinkTest extends TestCase
     {
         $this->link = new Link('external.example.org/my-test-faq/', $this->configuration);
 
-        $this->assertEquals('https://external.example.org/my-test-faq/', $this->link->toUri());
+        $this->assertSame('https://external.example.org/my-test-faq/', $this->link->toUri());
     }
 
     public function testToUriKeepsEmptyAndInternalReferenceUrlsUntouched(): void

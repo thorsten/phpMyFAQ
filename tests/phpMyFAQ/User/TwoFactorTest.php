@@ -85,7 +85,7 @@ class TwoFactorTest extends TestCase
         $this->currentUser->expects($this->once())->method('getUserData')->with('secret')->willReturn('testsecret');
 
         $secret = $this->twoFactor->getSecret($this->currentUser);
-        $this->assertEquals('testsecret', $secret);
+        $this->assertSame('testsecret', $secret);
     }
 
     private function realTwoFactorAuth(): TwoFactorAuth

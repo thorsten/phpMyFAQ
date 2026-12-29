@@ -330,7 +330,7 @@ class CategoryTest extends TestCase
         $category = $this->createCategory();
         $this->category->create($category);
 
-        $this->assertEquals(1, $this->category->checkIfCategoryExists($category));
+        $this->assertSame(1, $this->category->checkIfCategoryExists($category));
 
         // Cleanup
         $this->category->delete(1, 'en');

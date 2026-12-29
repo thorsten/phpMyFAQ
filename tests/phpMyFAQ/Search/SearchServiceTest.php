@@ -288,7 +288,7 @@ class SearchServiceTest extends TestCase
         $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
 
         $result = $searchService->getSolutionIdRedirectUrl('1000');
-        $this->assertEquals('http://example.com/solution_id_1000.html', $result);
+        $this->assertSame('http://example.com/solution_id_1000.html', $result);
     }
 
     /**

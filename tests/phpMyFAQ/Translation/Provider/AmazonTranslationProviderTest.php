@@ -24,7 +24,7 @@ class AmazonTranslationProviderTest extends TestCase
         $httpClient = new MockHttpClient();
         $provider = new AmazonTranslationProvider($this->configuration, $httpClient);
 
-        $this->assertEquals('Amazon Translate', $provider->getProviderName());
+        $this->assertSame('Amazon Translate', $provider->getProviderName());
     }
 
     public function testTranslateSuccess(): void
@@ -46,7 +46,7 @@ class AmazonTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello World', 'en', 'de', false);
 
-        $this->assertEquals('Hallo Welt', $result);
+        $this->assertSame('Hallo Welt', $result);
     }
 
     public function testTranslateWithHtmlPreservation(): void
@@ -68,7 +68,7 @@ class AmazonTranslationProviderTest extends TestCase
 
         $result = $provider->translate('<p>Hello <strong>World</strong></p>', 'en', 'de', true);
 
-        $this->assertEquals('<p>Hallo <strong>Welt</strong></p>', $result);
+        $this->assertSame('<p>Hallo <strong>Welt</strong></p>', $result);
     }
 
     public function testTranslateBatchSuccess(): void
@@ -201,7 +201,7 @@ class AmazonTranslationProviderTest extends TestCase
         // Test that pt-BR is mapped to pt
         $result = $provider->translate('Hello World', 'en', 'pt-BR', false);
 
-        $this->assertEquals('Olá Mundo', $result);
+        $this->assertSame('Olá Mundo', $result);
     }
 
     public function testTranslateThrowsExceptionForUnencodableText(): void

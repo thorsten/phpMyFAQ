@@ -32,8 +32,8 @@ class PermissionTest extends TestCase
 
     public function testConstants(): void
     {
-        $this->assertEquals('user', Permission::USER);
-        $this->assertEquals('group', Permission::GROUP);
+        $this->assertSame('user', Permission::USER);
+        $this->assertSame('group', Permission::GROUP);
     }
 
     public function testAddWithUserMode(): void

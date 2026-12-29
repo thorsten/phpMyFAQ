@@ -171,7 +171,7 @@ class TagsTest extends TestCase
         $tag->setName('Foooooooo');
 
         $this->assertTrue($this->tags->update($tag));
-        $this->assertEquals('Foooooooo', $this->tags->getTagNameById(1));
+        $this->assertSame('Foooooooo', $this->tags->getTagNameById(1));
     }
 
     public function testDelete(): void
@@ -188,7 +188,7 @@ class TagsTest extends TestCase
         $testData = ['Foo'];
         $this->tags->create(1, $testData);
 
-        $this->assertEquals(
+        $this->assertSame(
             '<a class="btn btn-outline-primary" title="Foo" href="http://example.com/search.html?tagging_id=1">Foo</a>',
             $this->tags->getAllLinkTagsById(1),
         );

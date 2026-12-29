@@ -90,7 +90,7 @@ class SeoTest extends TestCase
         $result = $this->seo->get($seo);
 
         $this->assertInstanceOf(SeoEntity::class, $result);
-        $this->assertEquals('Test Title', $result->getTitle());
+        $this->assertSame('Test Title', $result->getTitle());
     }
 
     public function testUpdate(): void
@@ -114,7 +114,7 @@ class SeoTest extends TestCase
         $result = $this->seo->update($seo);
 
         $this->assertTrue($result);
-        $this->assertEquals('Updated Title', $seo->getTitle());
+        $this->assertSame('Updated Title', $seo->getTitle());
     }
 
     public function testDelete(): void

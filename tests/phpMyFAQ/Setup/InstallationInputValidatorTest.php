@@ -55,9 +55,9 @@ class InstallationInputValidatorTest extends TestCase
             rootDir: '/tmp',
         );
 
-        $this->assertEquals('admin', $input->getLoginName());
-        $this->assertEquals('password123', $input->getPassword());
-        $this->assertEquals('en', $input->language);
+        $this->assertSame('admin', $input->getLoginName());
+        $this->assertSame('password123', $input->getPassword());
+        $this->assertSame('en', $input->language);
         $this->assertFalse($input->ldapEnabled);
         $this->assertFalse($input->esEnabled);
         $this->assertFalse($input->osEnabled);

@@ -178,7 +178,7 @@ class AbstractMigrationTest extends TestCase
         $checksum = $migration->getChecksum();
 
         $this->assertNotEmpty($checksum);
-        $this->assertEquals(64, strlen($checksum)); // SHA256 produces 64 char hex
+        $this->assertSame(64, strlen($checksum)); // SHA256 produces 64 char hex
     }
 
     public function testGetChecksumIsConsistent(): void
@@ -186,21 +186,21 @@ class AbstractMigrationTest extends TestCase
         $migration1 = new TestMigration($this->configuration);
         $migration2 = new TestMigration($this->configuration);
 
-        $this->assertEquals($migration1->getChecksum(), $migration2->getChecksum());
+        $this->assertSame($migration1->getChecksum(), $migration2->getChecksum());
     }
 
     public function testGetVersion(): void
     {
         $migration = new TestMigration($this->configuration);
 
-        $this->assertEquals('1.0.0-test', $migration->getVersion());
+        $this->assertSame('1.0.0-test', $migration->getVersion());
     }
 
     public function testGetDescription(): void
     {
         $migration = new TestMigration($this->configuration);
 
-        $this->assertEquals('Test migration', $migration->getDescription());
+        $this->assertSame('Test migration', $migration->getDescription());
     }
 
     public function testDropColumn(): void

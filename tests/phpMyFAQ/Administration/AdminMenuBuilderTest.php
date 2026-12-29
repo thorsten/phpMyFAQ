@@ -154,7 +154,7 @@ class AdminMenuBuilderTest extends TestCase
         $expected = '<a class="nav-link" href="./edit">Categories</a>' . "\n";
         $actual = $this->instance->addMenuEntry('', 'msgHeaderCategoryOverview', 'edit', false);
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testAddMenuEntryWithProperPermission(): void
@@ -162,7 +162,7 @@ class AdminMenuBuilderTest extends TestCase
         $expected = '';
         $actual = $this->instance->addMenuEntry('', 'msgHeaderCategoryOverview');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     /**
@@ -178,7 +178,7 @@ class AdminMenuBuilderTest extends TestCase
         $expected = '<a class="nav-link" href="./faq/add">Add new FAQ</a>' . "\n";
         $actual = $this->instance->addMenuEntry(PermissionType::FAQ_ADD->value, 'msgAddFAQ', 'faq/add');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testAddMenuEntryWithProperPermissionAndMultipleRestrictions(): void
@@ -197,7 +197,7 @@ class AdminMenuBuilderTest extends TestCase
             'user',
         );
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testAPluginEntryIsShownOnlyToAUserHoldingThePluginRight(): void
@@ -249,7 +249,7 @@ class AdminMenuBuilderTest extends TestCase
             . '<option>noindex, follow</option><option>noindex, nofollow</option>';
         $actual = $this->instance->renderMetaRobotsDropdown('index, follow');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testSortingKeyOptions(): void
@@ -260,7 +260,7 @@ class AdminMenuBuilderTest extends TestCase
             . '<option value="author">Author</option>';
         $actual = AdminMenuBuilder::sortingKeyOptions('id');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testSortingOrderOptions(): void
@@ -268,7 +268,7 @@ class AdminMenuBuilderTest extends TestCase
         $expected = '<option value="ASC" selected>ascending</option><option value="DESC">descending</option>';
         $actual = AdminMenuBuilder::sortingOrderOptions('ASC');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testSortingPopularFaqsOptions(): void
@@ -278,7 +278,7 @@ class AdminMenuBuilderTest extends TestCase
             . '<option value="voting">list most voted entries</option>';
         $actual = AdminMenuBuilder::sortingPopularFaqsOptions('visits');
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testSearchRelevanceOptions(): void
@@ -292,7 +292,7 @@ class AdminMenuBuilderTest extends TestCase
             . '<option value="keywords,thema,content">Keywords - Question - Answer</option>';
         $actual = AdminMenuBuilder::searchRelevanceOptions(0);
 
-        $this->assertEquals($expected, $actual);
+        $this->assertSame($expected, $actual);
     }
 
     public function testRenderReleaseTypeOptions(): void
@@ -315,8 +315,8 @@ class AdminMenuBuilderTest extends TestCase
             . '<option value="stable">Stable</option>'
             . '<option value="nightly" selected>Nightly</option>';
 
-        $this->assertEquals($expectedDevelopment, $optionsDevelopment);
-        $this->assertEquals($expectedStable, $optionsStable);
-        $this->assertEquals($expectedNightly, $optionsNightly);
+        $this->assertSame($expectedDevelopment, $optionsDevelopment);
+        $this->assertSame($expectedStable, $optionsStable);
+        $this->assertSame($expectedNightly, $optionsNightly);
     }
 }

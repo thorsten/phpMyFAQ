@@ -27,7 +27,7 @@ class DateTest extends TestCase
         $pmfDate = '20231225143000'; // 2023-12-25 14:30:00
         $result = Date::createIsoDate($pmfDate);
 
-        $this->assertEquals('2023-12-25 14:30', $result);
+        $this->assertSame('2023-12-25 14:30', $result);
     }
 
     public function testCreateIsoDateWithCustomFormat(): void
@@ -36,7 +36,7 @@ class DateTest extends TestCase
         $customFormat = 'd.m.Y H:i';
         $result = Date::createIsoDate($pmfDate, $customFormat);
 
-        $this->assertEquals('25.12.2023 14:30', $result);
+        $this->assertSame('25.12.2023 14:30', $result);
     }
 
     public function testCreateIsoDateWithUnixTimestamp(): void
@@ -70,7 +70,7 @@ class DateTest extends TestCase
         $this->assertStringContainsString('2024-01-01T12:00:00', $isoFormat);
 
         $shortFormat = Date::createIsoDate($pmfDate, 'Y-m-d');
-        $this->assertEquals('2024-01-01', $shortFormat);
+        $this->assertSame('2024-01-01', $shortFormat);
 
         $longFormat = Date::createIsoDate($pmfDate, 'l, F j, Y');
         $this->assertStringContainsString('Monday', $longFormat);
@@ -82,7 +82,7 @@ class DateTest extends TestCase
         $inputDate = '2023-12-25 14:30:00';
         $result = $this->dateInstance->format($inputDate);
 
-        $this->assertEquals('2023-12-25 14:30:00', $result);
+        $this->assertSame('2023-12-25 14:30:00', $result);
     }
 
     public function testFormatWithDifferentDateFormats(): void
@@ -95,7 +95,7 @@ class DateTest extends TestCase
         $inputDate = '2023-12-25 14:30:00';
         $result = $dateInstance->format($inputDate);
 
-        $this->assertEquals('25.12.2023 14:30', $result);
+        $this->assertSame('25.12.2023 14:30', $result);
     }
 
     public function testFormatWithInvalidDate(): void
@@ -109,7 +109,7 @@ class DateTest extends TestCase
         $invalidDate = 'not-a-date';
         $result = $this->dateInstance->format($invalidDate);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testFormatWithEmptyDate(): void
@@ -135,7 +135,7 @@ class DateTest extends TestCase
         $invalidDate = 'totally-invalid-date-format-that-will-fail';
         $result = $this->dateInstance->format($invalidDate);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testCreateIsoDateEdgeCases(): void
@@ -143,12 +143,12 @@ class DateTest extends TestCase
         // Test with minimal valid phpMyFAQ date
         $minimalDate = '20230101000000';
         $result = Date::createIsoDate($minimalDate);
-        $this->assertEquals('2023-01-01 00:00', $result);
+        $this->assertSame('2023-01-01 00:00', $result);
 
         // Test with maximum values
         $maxDate = '20231231235959';
         $result = Date::createIsoDate($maxDate);
-        $this->assertEquals('2023-12-31 23:59', $result);
+        $this->assertSame('2023-12-31 23:59', $result);
     }
 
     public function testDateInstanceIsReadonly(): void

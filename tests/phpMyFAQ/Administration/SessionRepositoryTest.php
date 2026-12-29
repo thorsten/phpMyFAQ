@@ -37,7 +37,7 @@ class SessionRepositoryTest extends TestCase
 
         $actualCount = $this->repository->countOnlineUsersFromFaqUser($minTimestamp);
 
-        $this->assertEquals($expectedCount, $actualCount);
+        $this->assertSame($expectedCount, $actualCount);
     }
 
     public function testCountOnlineUsersFromFaqUserReturnsZeroWhenQueryFails(): void

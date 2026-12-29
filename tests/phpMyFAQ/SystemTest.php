@@ -12,7 +12,7 @@ class SystemTest extends TestCase
 {
     public function testGetPoweredByPlainString(): void
     {
-        $this->assertEquals(
+        $this->assertSame(
             sprintf('powered with ❤️ and ☕️ by phpMyFAQ %s', System::getVersion()),
             System::getPoweredByPlainString(),
         );
@@ -20,7 +20,7 @@ class SystemTest extends TestCase
 
     public function testGetPoweredByString(): void
     {
-        $this->assertEquals(
+        $this->assertSame(
             sprintf(
                 'powered with ❤️ and ☕️ by <a class="link-light text-decoration-none" target="_blank" href="https://www.phpmyfaq.de/">phpMyFAQ</a> %s',
                 System::getVersion(),
@@ -208,7 +208,7 @@ class SystemTest extends TestCase
         $expectedUrl = 'https://www.phpmyfaq.de/docs/4.3';
         $actualUrl = System::getDocumentationUrl();
 
-        $this->assertEquals($expectedUrl, $actualUrl);
+        $this->assertSame($expectedUrl, $actualUrl);
     }
 
     public function testGetGitHubIssuesUrl(): void
@@ -216,7 +216,7 @@ class SystemTest extends TestCase
         $expectedUrl = 'https://github.com/thorsten/phpMyFAQ/issues';
         $actualUrl = System::getGitHubIssuesUrl();
 
-        $this->assertEquals($expectedUrl, $actualUrl);
+        $this->assertSame($expectedUrl, $actualUrl);
     }
 
     public function testGetAvailableTemplates()
@@ -351,7 +351,7 @@ class SystemTest extends TestCase
         $system = new System();
         $result = $system->getSystemUri($configuration);
 
-        $this->assertEquals('https://example.com/', $result);
+        $this->assertSame('https://example.com/', $result);
     }
 
     public function testGetVersion(): void

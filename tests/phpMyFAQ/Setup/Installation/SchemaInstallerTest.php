@@ -52,7 +52,7 @@ class SchemaInstallerTest extends TestCase
                 $createTableCount++;
             }
         }
-        $this->assertEquals(58, $createTableCount, 'Should generate CREATE TABLE for all 58 tables');
+        $this->assertSame(58, $createTableCount, 'Should generate CREATE TABLE for all 58 tables');
     }
 
     #[DataProvider('dialectProvider')]
@@ -236,7 +236,7 @@ class SchemaInstallerTest extends TestCase
         $this->assertGreaterThan(0, count($indexes), 'PostgreSQL should have separate CREATE INDEX statements');
 
         // No duplicate CREATE INDEX statements should be emitted
-        $this->assertEquals(
+        $this->assertSame(
             count($indexes),
             count(array_unique($indexes)),
             'PostgreSQL should not emit duplicate CREATE INDEX statements',

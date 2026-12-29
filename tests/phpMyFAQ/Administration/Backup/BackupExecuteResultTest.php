@@ -22,18 +22,18 @@ class BackupExecuteResultTest extends TestCase
             lastErrorReason: 'Table does not exist',
         );
 
-        $this->assertEquals(10, $result->queriesOk);
-        $this->assertEquals(2, $result->queriesFailed);
-        $this->assertEquals('SELECT * FROM invalid_table', $result->lastErrorQuery);
-        $this->assertEquals('Table does not exist', $result->lastErrorReason);
+        $this->assertSame(10, $result->queriesOk);
+        $this->assertSame(2, $result->queriesFailed);
+        $this->assertSame('SELECT * FROM invalid_table', $result->lastErrorQuery);
+        $this->assertSame('Table does not exist', $result->lastErrorReason);
     }
 
     public function testConstructorWithOnlyRequiredParameters(): void
     {
         $result = new BackupExecuteResult(queriesOk: 15, queriesFailed: 0);
 
-        $this->assertEquals(15, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(15, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
         $this->assertNull($result->lastErrorQuery);
         $this->assertNull($result->lastErrorReason);
     }
@@ -42,8 +42,8 @@ class BackupExecuteResultTest extends TestCase
     {
         $result = new BackupExecuteResult(queriesOk: 0, queriesFailed: 0);
 
-        $this->assertEquals(0, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(0, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
     }
 
     public function testConstructorWithOnlyFailedQueries(): void
@@ -55,10 +55,10 @@ class BackupExecuteResultTest extends TestCase
             lastErrorReason: 'Table is locked',
         );
 
-        $this->assertEquals(0, $result->queriesOk);
-        $this->assertEquals(5, $result->queriesFailed);
-        $this->assertEquals('INSERT INTO locked_table VALUES (1)', $result->lastErrorQuery);
-        $this->assertEquals('Table is locked', $result->lastErrorReason);
+        $this->assertSame(0, $result->queriesOk);
+        $this->assertSame(5, $result->queriesFailed);
+        $this->assertSame('INSERT INTO locked_table VALUES (1)', $result->lastErrorQuery);
+        $this->assertSame('Table is locked', $result->lastErrorReason);
     }
 
     public function testConstructorWithOnlySuccessfulQueries(): void
@@ -70,8 +70,8 @@ class BackupExecuteResultTest extends TestCase
             lastErrorReason: null,
         );
 
-        $this->assertEquals(100, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(100, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
         $this->assertNull($result->lastErrorQuery);
         $this->assertNull($result->lastErrorReason);
     }
@@ -89,16 +89,16 @@ class BackupExecuteResultTest extends TestCase
     {
         $result = new BackupExecuteResult(queriesOk: 99999, queriesFailed: 1);
 
-        $this->assertEquals(99999, $result->queriesOk);
-        $this->assertEquals(1, $result->queriesFailed);
+        $this->assertSame(99999, $result->queriesOk);
+        $this->assertSame(1, $result->queriesFailed);
     }
 
     public function testConstructorWithErrorDetailsButNoErrors(): void
     {
         $result = new BackupExecuteResult(queriesOk: 10, queriesFailed: 0, lastErrorQuery: null, lastErrorReason: null);
 
-        $this->assertEquals(10, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(10, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
         $this->assertNull($result->lastErrorQuery);
         $this->assertNull($result->lastErrorReason);
     }

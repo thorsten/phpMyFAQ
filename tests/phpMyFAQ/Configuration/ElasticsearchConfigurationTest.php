@@ -76,7 +76,7 @@ class ElasticsearchConfigurationTest extends TestCase
         $esConfig = new ElasticsearchConfiguration($configFile);
 
         $this->assertEquals([], $esConfig->getHosts());
-        $this->assertEquals('', $esConfig->getIndex());
+        $this->assertSame('', $esConfig->getIndex());
     }
 
     public function testConstructorWithSingleHostConfiguration(): void
@@ -91,7 +91,7 @@ class ElasticsearchConfigurationTest extends TestCase
 
         $this->assertCount(1, $esConfig->getHosts());
         $this->assertEquals('http://localhost:9200', $esConfig->getHosts()[0]);
-        $this->assertEquals('single_index', $esConfig->getIndex());
+        $this->assertSame('single_index', $esConfig->getIndex());
     }
 
     public function testConstructorWithMultipleHostsConfiguration(): void
@@ -110,7 +110,7 @@ class ElasticsearchConfigurationTest extends TestCase
 
         $this->assertCount(3, $esConfig->getHosts());
         $this->assertEquals($config['hosts'], $esConfig->getHosts());
-        $this->assertEquals('production_faq_index', $esConfig->getIndex());
+        $this->assertSame('production_faq_index', $esConfig->getIndex());
     }
 
     public function testGetHostsReturnsCorrectArray(): void
@@ -146,7 +146,7 @@ class ElasticsearchConfigurationTest extends TestCase
         $esConfig = new ElasticsearchConfiguration($configFile);
 
         $this->assertIsString($esConfig->getIndex());
-        $this->assertEquals($indexName, $esConfig->getIndex());
+        $this->assertSame($indexName, $esConfig->getIndex());
     }
 
     public function testConstructorWithComplexHostUrls(): void
@@ -198,7 +198,7 @@ class ElasticsearchConfigurationTest extends TestCase
         $esConfig = new ElasticsearchConfiguration($configFile);
 
         $this->assertEmpty($esConfig->getHosts());
-        $this->assertEquals('empty_hosts_index', $esConfig->getIndex());
+        $this->assertSame('empty_hosts_index', $esConfig->getIndex());
     }
 
     public function testConstructorWithNumericIndexKeys(): void
@@ -232,7 +232,7 @@ class ElasticsearchConfigurationTest extends TestCase
         $configFile = $this->createConfigFile('special_chars_config.php', $config);
         $esConfig = new ElasticsearchConfiguration($configFile);
 
-        $this->assertEquals('test-index_with.special-chars_2025', $esConfig->getIndex());
+        $this->assertSame('test-index_with.special-chars_2025', $esConfig->getIndex());
     }
 
     public function testMultipleInstancesWithDifferentConfigurations(): void
@@ -259,8 +259,8 @@ class ElasticsearchConfigurationTest extends TestCase
 
         $this->assertEquals(['host1:9200'], $esConfig1->getHosts());
         $this->assertEquals(['host2:9200', 'host3:9200'], $esConfig2->getHosts());
-        $this->assertEquals('index1', $esConfig1->getIndex());
-        $this->assertEquals('index2', $esConfig2->getIndex());
+        $this->assertSame('index1', $esConfig1->getIndex());
+        $this->assertSame('index2', $esConfig2->getIndex());
     }
 
     public function testClassIsReadonly(): void
@@ -289,7 +289,7 @@ class ElasticsearchConfigurationTest extends TestCase
         $esConfig = new ElasticsearchConfiguration($configFile);
 
         $this->assertEquals([], $esConfig->getHosts());
-        $this->assertEquals('', $esConfig->getIndex());
+        $this->assertSame('', $esConfig->getIndex());
     }
 
     public function testTlsOptionsDefaultToPeerVerificationWithoutCustomCertificates(): void

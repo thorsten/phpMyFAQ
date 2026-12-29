@@ -24,7 +24,7 @@ class LibreTranslationProviderTest extends TestCase
         $httpClient = new MockHttpClient();
         $provider = new LibreTranslationProvider($this->configuration, $httpClient);
 
-        $this->assertEquals('LibreTranslate', $provider->getProviderName());
+        $this->assertSame('LibreTranslate', $provider->getProviderName());
     }
 
     public function testTranslateSuccess(): void
@@ -45,7 +45,7 @@ class LibreTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello World', 'en', 'de', false);
 
-        $this->assertEquals('Hallo Welt', $result);
+        $this->assertSame('Hallo Welt', $result);
     }
 
     public function testTranslateWithApiKey(): void
@@ -113,7 +113,7 @@ class LibreTranslationProviderTest extends TestCase
         $result = $provider->translateBatch(['Hello', 'World'], 'en', 'de', false);
 
         $this->assertEquals(['Hallo', 'Welt'], $result);
-        $this->assertEquals(2, $callCount);
+        $this->assertSame(2, $callCount);
     }
 
     public function testTranslateBatchPreservesHtmlForEveryText(): void
@@ -151,7 +151,7 @@ class LibreTranslationProviderTest extends TestCase
 
         $result = $provider->translate('', 'en', 'de', false);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testTranslateWithoutServerUrl(): void

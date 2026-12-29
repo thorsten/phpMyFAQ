@@ -69,8 +69,8 @@ class BasicPermissionTest extends TestCase
 
     public function testGetRightId(): void
     {
-        $this->assertEquals(1, $this->basicPermission->getRightId(PermissionType::USER_ADD->value));
-        $this->assertEquals(0, $this->basicPermission->getRightId('non_existent_right'));
+        $this->assertSame(1, $this->basicPermission->getRightId(PermissionType::USER_ADD->value));
+        $this->assertSame(0, $this->basicPermission->getRightId('non_existent_right'));
     }
 
     public function testCheckUserRight(): void
@@ -132,8 +132,8 @@ class BasicPermissionTest extends TestCase
         ];
 
         $this->assertIsInt($this->basicPermission->addRight($correct));
-        $this->assertEquals(0, $this->basicPermission->addRight($incorrect));
-        $this->assertEquals(0, $this->basicPermission->addRight($alreadyExists));
+        $this->assertSame(0, $this->basicPermission->addRight($incorrect));
+        $this->assertSame(0, $this->basicPermission->addRight($alreadyExists));
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faqright WHERE name = "add_new_permission"');

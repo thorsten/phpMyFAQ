@@ -28,7 +28,7 @@ class PluginEventTest extends TestCase
         $event = new PluginEvent($data);
         $output = 'test output';
         $event->setOutput($output);
-        $this->assertEquals($output, $event->getOutput());
+        $this->assertSame($output, $event->getOutput());
     }
 
     public function testAppendOutput(): void
@@ -39,6 +39,6 @@ class PluginEventTest extends TestCase
         $output2 = 'output part 2';
         $event->setOutput($output1);
         $event->setOutput($output2);
-        $this->assertEquals($output1 . $output2, $event->getOutput());
+        $this->assertSame($output1 . $output2, $event->getOutput());
     }
 }

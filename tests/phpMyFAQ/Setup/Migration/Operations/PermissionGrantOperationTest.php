@@ -51,7 +51,7 @@ class PermissionGrantOperationTest extends TestCase
     {
         $operation = new PermissionGrantOperation($this->configuration, 'add_faq', 'Add new FAQ entries');
 
-        $this->assertEquals('permission_grant', $operation->getType());
+        $this->assertSame('permission_grant', $operation->getType());
     }
 
     public function testGetDescription(): void
@@ -68,28 +68,28 @@ class PermissionGrantOperationTest extends TestCase
     {
         $operation = new PermissionGrantOperation($this->configuration, 'edit_faq', 'Edit FAQ entries');
 
-        $this->assertEquals('edit_faq', $operation->getPermissionName());
+        $this->assertSame('edit_faq', $operation->getPermissionName());
     }
 
     public function testGetPermissionDescription(): void
     {
         $operation = new PermissionGrantOperation($this->configuration, 'delete_faq', 'Delete FAQ entries');
 
-        $this->assertEquals('Delete FAQ entries', $operation->getPermissionDescription());
+        $this->assertSame('Delete FAQ entries', $operation->getPermissionDescription());
     }
 
     public function testGetUserIdDefault(): void
     {
         $operation = new PermissionGrantOperation($this->configuration, 'add_faq', 'Add new FAQ entries');
 
-        $this->assertEquals(1, $operation->getUserId());
+        $this->assertSame(1, $operation->getUserId());
     }
 
     public function testGetUserIdCustom(): void
     {
         $operation = new PermissionGrantOperation($this->configuration, 'add_faq', 'Add new FAQ entries', 42);
 
-        $this->assertEquals(42, $operation->getUserId());
+        $this->assertSame(42, $operation->getUserId());
     }
 
     public function testToArray(): void

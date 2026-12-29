@@ -31,13 +31,13 @@ class EnvironmentConfiguratorTest extends TestCase
 
     public function testGetHtaccessPath(): void
     {
-        $this->assertEquals(dirname(__DIR__, 2) . '/.htaccess', $this->configurator->getHtaccessPath());
+        $this->assertSame(dirname(__DIR__, 2) . '/.htaccess', $this->configurator->getHtaccessPath());
     }
 
     public function testGetServerPath(): void
     {
         $configurator = new EnvironmentConfigurator($this->configuration);
-        $this->assertEquals('/', $configurator->getServerPath());
+        $this->assertSame('/', $configurator->getServerPath());
     }
 
     /**
@@ -49,7 +49,7 @@ class EnvironmentConfiguratorTest extends TestCase
         $configuration->method('getRootPath')->willReturn(dirname(__DIR__, 2));
         $configuration->method('getDefaultUrl')->willReturn('https://localhost');
         $configurator = new EnvironmentConfigurator($configuration);
-        $this->assertEquals('/', $configurator->getServerPath());
+        $this->assertSame('/', $configurator->getServerPath());
     }
 
     /**
@@ -59,7 +59,7 @@ class EnvironmentConfiguratorTest extends TestCase
     {
         $this->configuration->method('getDefaultUrl')->willReturn('https://localhost/phpmyfaq-test/');
         $configurator = new EnvironmentConfigurator($this->configuration);
-        $this->assertEquals('/phpmyfaq-test/', $configurator->getRewriteBase());
+        $this->assertSame('/phpmyfaq-test/', $configurator->getRewriteBase());
     }
 
     /**
@@ -71,7 +71,7 @@ class EnvironmentConfiguratorTest extends TestCase
         $configuration->method('getRootPath')->willReturn(dirname(__DIR__, 2) . '/path/info');
         $configuration->method('getDefaultUrl')->willReturn('https://localhost/path/info');
         $configurator = new EnvironmentConfigurator($configuration);
-        $this->assertEquals('/path/info', $configurator->getServerPath());
+        $this->assertSame('/path/info', $configurator->getServerPath());
     }
 
     /**
@@ -120,7 +120,7 @@ class EnvironmentConfiguratorTest extends TestCase
         $configuration->method('getDefaultUrl')->willReturn('https://localhost/path/info');
         $configurator = new EnvironmentConfigurator($configuration);
         $this->assertTrue($configurator->adjustRewriteBaseHtaccess());
-        $this->assertEquals('/path/info', $configurator->getRewriteBase());
+        $this->assertSame('/path/info', $configurator->getRewriteBase());
     }
 
     /**

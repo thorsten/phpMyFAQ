@@ -126,7 +126,7 @@ class UpdateCommandTest extends TestCase
     public function testCommandUsesCorrectNamespace(): void
     {
         $reflection = new ReflectionClass($this->command);
-        $this->assertEquals('phpMyFAQ\\Command', $reflection->getNamespaceName());
+        $this->assertSame('phpMyFAQ\\Command', $reflection->getNamespaceName());
     }
 
     public function testCommandHasCorrectImports(): void

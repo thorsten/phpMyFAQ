@@ -23,7 +23,7 @@ class CategoryEntityTest extends TestCase
      */
     public function testDefaultGroupId(): void
     {
-        $this->assertEquals(-1, $this->categoryEntity->getGroupId());
+        $this->assertSame(-1, $this->categoryEntity->getGroupId());
     }
 
     /**
@@ -47,7 +47,7 @@ class CategoryEntityTest extends TestCase
         $result = $this->categoryEntity->setLang('en');
 
         $this->assertInstanceOf(CategoryEntity::class, $result); // Test fluent interface
-        $this->assertEquals('en', $this->categoryEntity->getLang());
+        $this->assertSame('en', $this->categoryEntity->getLang());
     }
 
     public function testParentIdGetterAndSetter(): void
@@ -63,7 +63,7 @@ class CategoryEntityTest extends TestCase
         $result = $this->categoryEntity->setName('General');
 
         $this->assertInstanceOf(CategoryEntity::class, $result); // Test fluent interface
-        $this->assertEquals('General', $this->categoryEntity->getName());
+        $this->assertSame('General', $this->categoryEntity->getName());
     }
 
     /**
@@ -71,7 +71,7 @@ class CategoryEntityTest extends TestCase
      */
     public function testNameDefaultsToEmptyString(): void
     {
-        $this->assertEquals('', $this->categoryEntity->getName());
+        $this->assertSame('', $this->categoryEntity->getName());
     }
 
     public function testDescriptionGetterAndSetter(): void
@@ -79,7 +79,7 @@ class CategoryEntityTest extends TestCase
         $result = $this->categoryEntity->setDescription('A category description');
 
         $this->assertInstanceOf(CategoryEntity::class, $result); // Test fluent interface
-        $this->assertEquals('A category description', $this->categoryEntity->getDescription());
+        $this->assertSame('A category description', $this->categoryEntity->getDescription());
     }
 
     public function testDescriptionAcceptsNull(): void
@@ -120,7 +120,7 @@ class CategoryEntityTest extends TestCase
         $result = $this->categoryEntity->setImage('image.png');
 
         $this->assertInstanceOf(CategoryEntity::class, $result); // Test fluent interface
-        $this->assertEquals('image.png', $this->categoryEntity->getImage());
+        $this->assertSame('image.png', $this->categoryEntity->getImage());
     }
 
     public function testImageAcceptsNull(): void
@@ -168,15 +168,15 @@ class CategoryEntityTest extends TestCase
 
         $this->assertInstanceOf(CategoryEntity::class, $result);
         $this->assertSame(1, $this->categoryEntity->getId());
-        $this->assertEquals('de', $this->categoryEntity->getLang());
+        $this->assertSame('de', $this->categoryEntity->getLang());
         $this->assertSame(0, $this->categoryEntity->getParentId());
-        $this->assertEquals('Root', $this->categoryEntity->getName());
-        $this->assertEquals('Root category', $this->categoryEntity->getDescription());
+        $this->assertSame('Root', $this->categoryEntity->getName());
+        $this->assertSame('Root category', $this->categoryEntity->getDescription());
         $this->assertSame(2, $this->categoryEntity->getUserId());
         $this->assertSame(3, $this->categoryEntity->getGroupId());
         $this->assertTrue($this->categoryEntity->getActive());
         $this->assertTrue($this->categoryEntity->getShowHome());
-        $this->assertEquals('root.png', $this->categoryEntity->getImage());
+        $this->assertSame('root.png', $this->categoryEntity->getImage());
     }
 
     /**
@@ -204,8 +204,8 @@ class CategoryEntityTest extends TestCase
         $second->setId(2)->setName('Second');
 
         $this->assertSame(1, $first->getId());
-        $this->assertEquals('First', $first->getName());
+        $this->assertSame('First', $first->getName());
         $this->assertSame(2, $second->getId());
-        $this->assertEquals('Second', $second->getName());
+        $this->assertSame('Second', $second->getName());
     }
 }

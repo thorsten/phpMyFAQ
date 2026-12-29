@@ -76,7 +76,7 @@ class FaqHelperTest extends TestCase
         $content = '<a href="#Foobar">Hello, World</a>';
         $result = $this->faqHelper->rewriteUrlFragments($content, 'https://localhost:443/');
 
-        $this->assertEquals('<a href="https://localhost:443/#Foobar">Hello, World</a>', $result);
+        $this->assertSame('<a href="https://localhost:443/#Foobar">Hello, World</a>', $result);
     }
 
     public function testRewriteUrlFragmentsEscapesTheCurrentUrl(): void
@@ -229,7 +229,7 @@ class FaqHelperTest extends TestCase
         $faqEntity = new FaqEntity();
         $faqEntity->setId(42)->setLanguage('de')->setQuestion('Foobar');
 
-        $this->assertEquals('https://localhost:443/content/1/42/de/foobar.html', $this->faqHelper->createFaqUrl(
+        $this->assertSame('https://localhost:443/content/1/42/de/foobar.html', $this->faqHelper->createFaqUrl(
             $faqEntity,
             1,
         ));
@@ -244,7 +244,7 @@ class FaqHelperTest extends TestCase
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testCleanUpContentStripsTextareaBreakoutEventHandler(): void
@@ -284,7 +284,7 @@ class FaqHelperTest extends TestCase
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testCleanUpContentWithLegacyDoctypeDoesNotThrow(): void
@@ -359,7 +359,7 @@ class FaqHelperTest extends TestCase
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testCleanUpContentWithOverflow(): void
@@ -369,7 +369,7 @@ class FaqHelperTest extends TestCase
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testCleanUpContentWithDifferentImageSource(): void
@@ -378,13 +378,13 @@ class FaqHelperTest extends TestCase
         $expectedOutput = '<img src="https://example.com/image.jpg" alt="Example Image" />';
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
 
         $content = '<img src="https://www.phpmyfaq.de/images/1725540590Erro%20403%20MD-e.png" alt="Example Image" />';
         $expectedOutput = '<img src="https://www.phpmyfaq.de/images/1725540590Erro%20403%20MD-e.png" alt="Example Image" />';
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testExternalLinks(): void
@@ -394,7 +394,7 @@ class FaqHelperTest extends TestCase
 
         $actualOutput = $this->faqHelper->cleanUpContent($content);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     /**
@@ -407,7 +407,7 @@ class FaqHelperTest extends TestCase
 
         $result = $this->faqHelper->renderAnswerPreview($answer, $wordCount);
 
-        $this->assertEquals('Hello, World!', trim($result));
+        $this->assertSame('Hello, World!', trim($result));
     }
 
     /**
@@ -421,7 +421,7 @@ class FaqHelperTest extends TestCase
 
         $result = $this->faqHelper->renderAnswerPreview($answer, $wordCount);
 
-        $this->assertEquals('Hello, World!', trim($result));
+        $this->assertSame('Hello, World!', trim($result));
     }
 
     /**
@@ -436,7 +436,7 @@ class FaqHelperTest extends TestCase
 
         $result = $this->faqHelper->renderAnswerPreview($answer, $wordCount);
 
-        $this->assertEquals('Download Unpack Configure', trim($result));
+        $this->assertSame('Download Unpack Configure', trim($result));
     }
 
     /**
@@ -503,16 +503,16 @@ class FaqHelperTest extends TestCase
         $expected7 = '<a href="https://localhost:443/content/3/55/en/how-to-install-php-81-quick-&-easy.html">PHP Installation</a>';
 
         // Run tests
-        $this->assertEquals($expected1, $this->faqHelper->convertOldInternalLinks($question1, $content1));
-        $this->assertEquals($expected2, $this->faqHelper->convertOldInternalLinks($question1, $content2));
-        $this->assertEquals($expected3, $this->faqHelper->convertOldInternalLinks($question1, $content3));
-        $this->assertEquals($expected4, $this->faqHelper->convertOldInternalLinks($question1, $content4));
-        $this->assertEquals($expected5, $this->faqHelper->convertOldInternalLinks($question1, $content5));
-        $this->assertEquals($expected6, $this->faqHelper->convertOldInternalLinks($question1, $content6));
-        $this->assertEquals($expected7, $this->faqHelper->convertOldInternalLinks($question3, $content7));
+        $this->assertSame($expected1, $this->faqHelper->convertOldInternalLinks($question1, $content1));
+        $this->assertSame($expected2, $this->faqHelper->convertOldInternalLinks($question1, $content2));
+        $this->assertSame($expected3, $this->faqHelper->convertOldInternalLinks($question1, $content3));
+        $this->assertSame($expected4, $this->faqHelper->convertOldInternalLinks($question1, $content4));
+        $this->assertSame($expected5, $this->faqHelper->convertOldInternalLinks($question1, $content5));
+        $this->assertSame($expected6, $this->faqHelper->convertOldInternalLinks($question1, $content6));
+        $this->assertSame($expected7, $this->faqHelper->convertOldInternalLinks($question3, $content7));
 
         // Test with different question text
-        $this->assertEquals('See <a href="https://localhost:443/content/42/123/en/software-installation-guide.html">this link</a>', $this->faqHelper->convertOldInternalLinks(
+        $this->assertSame('See <a href="https://localhost:443/content/42/123/en/software-installation-guide.html">this link</a>', $this->faqHelper->convertOldInternalLinks(
             $question2,
             $content1,
         ));
@@ -529,7 +529,7 @@ class FaqHelperTest extends TestCase
         $content = 'See <a href="http://localhost/index.php?action&#61;faq&amp;cat&#61;7&amp;id&#61;42">this link</a>';
         $expected = 'See <a href="https://localhost:443/content/7/42/en/how-can-i-create-an-account.html">this link</a>';
 
-        $this->assertEquals($expected, $this->faqHelper->convertOldInternalLinks($question, $content));
+        $this->assertSame($expected, $this->faqHelper->convertOldInternalLinks($question, $content));
     }
 
     /**

@@ -506,7 +506,7 @@ class SearchHelperTest extends TestCase
         $this->assertStringContainsString('bi-star-o', $result);
 
         $emptyStarCount = substr_count($result, 'bi-star-o');
-        $this->assertEquals(3, $emptyStarCount);
+        $this->assertSame(3, $emptyStarCount);
     }
 
     public function testRenderScoreWithLowRelevance(): void
@@ -548,7 +548,7 @@ class SearchHelperTest extends TestCase
         $this->assertStringContainsString('bi-star">', $result);
         $this->assertStringNotContainsString('bi-star-o">', $result);
         $totalStars = substr_count($result, 'bi-star">');
-        $this->assertEquals(3, $totalStars);
+        $this->assertSame(3, $totalStars);
     }
 
     public function testRenderRelatedFaqsWithNoResults(): void
@@ -558,7 +558,7 @@ class SearchHelperTest extends TestCase
 
         $result = $this->searchHelper->renderRelatedFaqs($this->searchResultSetMock, 123);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testRenderRelatedFaqsWithResults(): void
@@ -622,7 +622,7 @@ class SearchHelperTest extends TestCase
 
         $this->assertStringContainsString('<ul class="list-unstyled">', $result);
         $listItemCount = substr_count($result, '<li>');
-        $this->assertEquals(5, $listItemCount);
+        $this->assertSame(5, $listItemCount);
     }
 
     public function testInheritanceFromAbstractHelper(): void

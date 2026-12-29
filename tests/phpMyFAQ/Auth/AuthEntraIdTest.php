@@ -351,7 +351,7 @@ class AuthEntraIdTest extends TestCase
         $this->oAuthMock->expects($this->once())->method('getMail')->willReturn('test@example.com');
 
         $result = $this->authEntraId->isValidLogin($login);
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testIsValidLoginFailure(): void
@@ -361,7 +361,7 @@ class AuthEntraIdTest extends TestCase
         $this->oAuthMock->expects($this->once())->method('getMail')->willReturn('different@example.com');
 
         $result = $this->authEntraId->isValidLogin($login);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testAuthorize(): void
@@ -451,7 +451,7 @@ class AuthEntraIdTest extends TestCase
 
         // Verify verifier is generated
         $this->assertNotEmpty($verifier);
-        $this->assertEquals(128, strlen($verifier));
+        $this->assertSame(128, strlen($verifier));
         $this->assertMatchesRegularExpression('/^[0-9a-zA-Z\-\._~]+$/', $verifier);
 
         // Verify the challenge is generated correctly
@@ -495,7 +495,7 @@ class AuthEntraIdTest extends TestCase
 
         $verifier = $verifierProperty->getValue($this->authEntraId);
         $this->assertNotEmpty($verifier);
-        $this->assertEquals(128, strlen($verifier));
+        $this->assertSame(128, strlen($verifier));
     }
 
     public function testCreateOAuthChallengeWithZeroStringVerifier(): void
@@ -513,7 +513,7 @@ class AuthEntraIdTest extends TestCase
         $verifier = $verifierProperty->getValue($this->authEntraId);
         $this->assertNotEmpty($verifier);
         $this->assertNotEquals('0', $verifier);
-        $this->assertEquals(128, strlen($verifier));
+        $this->assertSame(128, strlen($verifier));
     }
 
     public function testConstants(): void

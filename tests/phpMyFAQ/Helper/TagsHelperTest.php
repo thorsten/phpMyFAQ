@@ -31,7 +31,7 @@ class TagsHelperTest extends TestCase
             . '<i aria-hidden="true" class="bi bi-dash-square"></i></a> ';
 
         $result = $this->tagsHelper->renderTagList($tags);
-        $this->assertEquals($expectedOutput, $result);
+        $this->assertSame($expectedOutput, $result);
     }
 
     public function testRenderSearchTag()
@@ -46,7 +46,7 @@ class TagsHelperTest extends TestCase
             . '<i aria-hidden="true" class="bi bi-dash-square"></i></a> ';
 
         $result = $this->tagsHelper->renderSearchTag($tagId, $tagName);
-        $this->assertEquals($expectedOutput, $result);
+        $this->assertSame($expectedOutput, $result);
     }
 
     public function testRenderSearchTagRemovesOnlyTheWholeTagId(): void
@@ -94,6 +94,6 @@ class TagsHelperTest extends TestCase
             . '<span class="badge bg-info">10</span></a>';
 
         $result = $this->tagsHelper->renderRelatedTag($tagId, $tagName, $relevance);
-        $this->assertEquals($expectedOutput, $result);
+        $this->assertSame($expectedOutput, $result);
     }
 }

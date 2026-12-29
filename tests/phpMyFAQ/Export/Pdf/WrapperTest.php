@@ -70,7 +70,7 @@ class WrapperTest extends TestCase
 
         $file = '/content/user/images/test.jpg';
         $expected = '/var/www/phpmyfaq/content/user/images/test.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testConcatenatePathsWithWindowsPaths(): void
@@ -79,7 +79,7 @@ class WrapperTest extends TestCase
 
         $file = '/content/user/images/test.jpg';
         $expected = 'C:/xampp/htdocs/phpmyfaq/content/user/images/test.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testConcatenatePathsWithMixedPaths(): void
@@ -88,7 +88,7 @@ class WrapperTest extends TestCase
 
         $file = '/content/user/images/test.jpg';
         $expected = 'C:/xampp/htdocs/phpmyfaq/content/user/images/test.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testConcatenatePathsWithDuplicateRoot(): void
@@ -97,7 +97,7 @@ class WrapperTest extends TestCase
 
         $file = '/phpmyfaq/content/user/images/test.jpg';
         $expected = 'C:/xampp/htdocs/phpmyfaq/content/user/images/test.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testConcatenatePathsRejectsTraversalOutsideContent(): void
@@ -105,15 +105,15 @@ class WrapperTest extends TestCase
         $path = '/var/www/phpmyfaq';
 
         // Path traversal attempt without a "content" segment must not resolve.
-        $this->assertEquals('', $this->wrapper->concatenatePaths($path, '/../../../../etc/passwd'));
-        $this->assertEquals('', $this->wrapper->concatenatePaths($path, '../../../../etc/passwd'));
+        $this->assertSame('', $this->wrapper->concatenatePaths($path, '/../../../../etc/passwd'));
+        $this->assertSame('', $this->wrapper->concatenatePaths($path, '../../../../etc/passwd'));
     }
 
     public function testConcatenatePathsRejectsBackslashTraversal(): void
     {
         $path = 'C:\\xampp\\htdocs\\phpmyfaq';
 
-        $this->assertEquals('', $this->wrapper->concatenatePaths($path, '..\\..\\..\\windows\\win.ini'));
+        $this->assertSame('', $this->wrapper->concatenatePaths($path, '..\\..\\..\\windows\\win.ini'));
     }
 
     public function testConcatenatePathsAnchorsAtContentSegment(): void
@@ -123,7 +123,7 @@ class WrapperTest extends TestCase
         // Only the part starting at "content/" is kept, dropping any leading traversal.
         $file = '/../../content/user/images/test.jpg';
         $expected = '/var/www/phpmyfaq/content/user/images/test.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testConvertExternalImagesToBase64WithNoConfig(): void
@@ -131,7 +131,7 @@ class WrapperTest extends TestCase
         $html = '<p>before</p><img src="https://example.com/image.jpg" alt="test"><p>after</p>';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
         // Without a configuration there is no allowlist: external images are removed
-        $this->assertEquals('<p>before</p><p>after</p>', $result);
+        $this->assertSame('<p>before</p><p>after</p>', $result);
     }
 
     public function testConvertExternalImagesToBase64WithEmptyAllowedHosts(): void
@@ -143,7 +143,7 @@ class WrapperTest extends TestCase
         $html = '<img src="https://example.com/image.jpg" alt="test">';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
         // With an empty allowlist no external image may reach the engine
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testConvertExternalImagesToBase64WithDisallowedHost(): void
@@ -155,7 +155,7 @@ class WrapperTest extends TestCase
         $html = '<img src="https://badsite.com/image.jpg" alt="test">';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
         // Images from hosts outside the policy are removed, not passed to the engine
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testConvertExternalImagesToBase64WithLocalImage(): void
@@ -167,7 +167,7 @@ class WrapperTest extends TestCase
         $html = '<img src="/local/image.jpg" alt="test">';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
 
-        $this->assertEquals($html, $result);
+        $this->assertSame($html, $result);
     }
 
     public function testConvertExternalImagesToBase64WithMalformedUrl(): void
@@ -179,7 +179,7 @@ class WrapperTest extends TestCase
         $html = '<img src="not-a-valid-url" alt="test">';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
 
-        $this->assertEquals($html, $result);
+        $this->assertSame($html, $result);
     }
 
     public function testValidateImageDataWithValidJpeg(): void
@@ -224,7 +224,7 @@ class WrapperTest extends TestCase
 
         $file = '/content/user/images/image%20with%20spaces.jpg';
         $expected = '/var/www/phpmyfaq/content/user/images/image%20with%20spaces.jpg';
-        $this->assertEquals($expected, $this->wrapper->concatenatePaths($path, $file));
+        $this->assertSame($expected, $this->wrapper->concatenatePaths($path, $file));
     }
 
     public function testFilePathDecodingWithSpaces(): void
@@ -232,7 +232,7 @@ class WrapperTest extends TestCase
         $encodedPath = '/content/user/images/image%20with%20spaces.jpg';
         $decodedPath = '/content/user/images/image with spaces.jpg';
 
-        $this->assertEquals($decodedPath, urldecode($encodedPath));
+        $this->assertSame($decodedPath, urldecode($encodedPath));
     }
 
     public function testImageFileWithSpacesInPath(): void
@@ -259,7 +259,7 @@ class WrapperTest extends TestCase
         $this->assertFalse($wrapper->enableBookmarks);
         $this->assertFalse($wrapper->isFullExport);
         $this->assertEquals([], $wrapper->categories);
-        $this->assertEquals('dejavusans', $wrapper->getCurrentFont());
+        $this->assertSame('dejavusans', $wrapper->getCurrentFont());
     }
 
     public function testConstructorSetsCorrectFontForDifferentLanguages(): void
@@ -286,7 +286,7 @@ class WrapperTest extends TestCase
                 ->setMultiByteLanguage();
 
             $wrapper = new Wrapper();
-            $this->assertEquals($expectedFont, $wrapper->getCurrentFont(), "Font mismatch for language: $language");
+            $this->assertSame($expectedFont, $wrapper->getCurrentFont(), "Font mismatch for language: $language");
         }
     }
 
@@ -390,7 +390,7 @@ class WrapperTest extends TestCase
 
     public function testGetCurrentFontReturnsCorrectFont(): void
     {
-        $this->assertEquals('dejavusans', $this->wrapper->getCurrentFont());
+        $this->assertSame('dejavusans', $this->wrapper->getCurrentFont());
 
         Translation::create()
             ->setTranslationsDir(PMF_TRANSLATION_DIR)
@@ -399,7 +399,7 @@ class WrapperTest extends TestCase
             ->setMultiByteLanguage();
 
         $wrapper = new Wrapper();
-        $this->assertEquals('cid0cs', $wrapper->getCurrentFont());
+        $this->assertSame('cid0cs', $wrapper->getCurrentFont());
     }
 
     public function testSetCustomHeaderWithConfig(): void
@@ -976,7 +976,7 @@ class WrapperTest extends TestCase
         try {
             $result = $this->wrapper->convertExternalImagesToBase64($html);
             // Fetch fails, so the image must not survive into the engine input
-            $this->assertEquals('', $result);
+            $this->assertSame('', $result);
         } finally {
             restore_error_handler();
         }
@@ -994,7 +994,7 @@ class WrapperTest extends TestCase
         try {
             $result = $this->wrapper->convertExternalImagesToBase64($html);
             // Fetch fails (404), so the image is removed
-            $this->assertEquals('', $result);
+            $this->assertSame('', $result);
         } finally {
             restore_error_handler();
         }
@@ -1008,7 +1008,7 @@ class WrapperTest extends TestCase
 
         $html = '<img src="https://example.com/image.jpg" alt="test">';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testConvertExternalImagesToBase64WithNoImgTags(): void
@@ -1019,7 +1019,7 @@ class WrapperTest extends TestCase
 
         $html = '<p>No images here</p>';
         $result = $this->wrapper->convertExternalImagesToBase64($html);
-        $this->assertEquals($html, $result);
+        $this->assertSame($html, $result);
     }
 
     public function testFooterWithEmptyFaqAndNoBookmarks(): void
@@ -1219,7 +1219,7 @@ class WrapperTest extends TestCase
 
         foreach (['svg', 'eps', 'ai'] as $extension) {
             $html = sprintf('<p>x</p><img src="http://localhost/direct.%s"><p>y</p>', $extension);
-            $this->assertEquals('<p>x</p><p>y</p>', $this->wrapper->convertExternalImagesToBase64($html));
+            $this->assertSame('<p>x</p><p>y</p>', $this->wrapper->convertExternalImagesToBase64($html));
         }
     }
 
@@ -1247,7 +1247,7 @@ class WrapperTest extends TestCase
 
         // The policy-checked fetcher may try the allowed origin, but an image
         // that cannot be converted must never survive into the engine input.
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
         $this->assertNotEmpty($requests);
         foreach ($requests as $url) {
             $this->assertStringStartsWith('http://127.0.0.1/', $url);
@@ -1262,7 +1262,7 @@ class WrapperTest extends TestCase
 
         // Decoded, this URL points at evil.example (userinfo trick).
         $html = '<img src="http://allowed.example&#64;evil.example/image.png">';
-        $this->assertEquals('', $this->wrapper->convertExternalImagesToBase64($html));
+        $this->assertSame('', $this->wrapper->convertExternalImagesToBase64($html));
     }
 
     public function testConvertExternalImagesKeepsLocalReferences(): void
@@ -1272,13 +1272,13 @@ class WrapperTest extends TestCase
         $this->wrapper->setConfig($config);
 
         $html = '<img src="/content/user/images/local.svg"><img src="@' . base64_encode('<svg/>') . '">';
-        $this->assertEquals($html, $this->wrapper->convertExternalImagesToBase64($html));
+        $this->assertSame($html, $this->wrapper->convertExternalImagesToBase64($html));
     }
 
     public function testStripExternalStylesheetLinks(): void
     {
         $html = '<link rel="stylesheet" type="text/css" href="http://localhost/x.css"><p>text</p><LINK href="a">';
-        $this->assertEquals('<p>text</p>', $this->wrapper->stripExternalStylesheetLinks($html));
+        $this->assertSame('<p>text</p>', $this->wrapper->stripExternalStylesheetLinks($html));
     }
 
     /**

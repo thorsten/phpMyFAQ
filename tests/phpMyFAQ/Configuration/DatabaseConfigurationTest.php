@@ -13,13 +13,13 @@ class DatabaseConfigurationTest extends TestCase
     {
         $config = new DatabaseConfiguration(dirname(__FILE__, 3) . '/content/core/config/database.php');
 
-        $this->assertEquals(dirname(__FILE__, 3) . '/test.db', $config->getServer());
+        $this->assertSame(dirname(__FILE__, 3) . '/test.db', $config->getServer());
         $this->assertEquals(null, $config->getPort());
-        $this->assertEquals('', $config->getUser());
-        $this->assertEquals('', $config->getPassword());
-        $this->assertEquals('', $config->getDatabase());
-        $this->assertEquals('', $config->getPrefix());
-        $this->assertEquals('pdo_sqlite', $config->getType());
+        $this->assertSame('', $config->getUser());
+        $this->assertSame('', $config->getPassword());
+        $this->assertSame('', $config->getDatabase());
+        $this->assertSame('', $config->getPrefix());
+        $this->assertSame('pdo_sqlite', $config->getType());
         $this->assertNull($config->getSchema());
     }
 

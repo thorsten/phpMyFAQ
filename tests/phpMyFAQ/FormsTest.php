@@ -68,7 +68,7 @@ class FormsTest extends TestCase
         $result = $this->forms->getFormData(1);
         foreach ($result as $input) {
             if ((int) $input->input_id === 1) {
-                $this->assertEquals(1, (int) $input->input_active);
+                $this->assertSame(1, (int) $input->input_active);
             }
         }
         // Test deactivation
@@ -76,7 +76,7 @@ class FormsTest extends TestCase
         $result = $this->forms->getFormData(1);
         foreach ($result as $input) {
             if ((int) $input->input_id === 1) {
-                $this->assertEquals(0, (int) $input->input_active);
+                $this->assertSame(0, (int) $input->input_active);
             }
         }
     }
@@ -93,7 +93,7 @@ class FormsTest extends TestCase
         $formData = $this->forms->getFormData(1);
         foreach ($formData as $input) {
             if ((int) $input->input_id === 1) {
-                $this->assertEquals(1, (int) $input->input_required);
+                $this->assertSame(1, (int) $input->input_required);
             }
         }
 

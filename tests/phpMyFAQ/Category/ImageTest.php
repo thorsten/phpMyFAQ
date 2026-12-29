@@ -79,7 +79,7 @@ class ImageTest extends TestCase
         $this->image->setUploadedFile($uploadedFileMock);
         $fileName = $this->image->getFileName(123, 'test-category');
 
-        $this->assertEquals('category-123-test-category.jpg', $fileName);
+        $this->assertSame('category-123-test-category.jpg', $fileName);
     }
 
     public function testGetFileNameWithUploadPng(): void
@@ -91,7 +91,7 @@ class ImageTest extends TestCase
         $this->image->setUploadedFile($uploadedFileMock);
         $fileName = $this->image->getFileName(123, 'test-category');
 
-        $this->assertEquals('category-123-test-category.png', $fileName);
+        $this->assertSame('category-123-test-category.png', $fileName);
     }
 
     public function testGetFileNameWithUploadGif(): void
@@ -103,7 +103,7 @@ class ImageTest extends TestCase
         $this->image->setUploadedFile($uploadedFileMock);
         $fileName = $this->image->getFileName(123, 'test-category');
 
-        $this->assertEquals('category-123-test-category.gif', $fileName);
+        $this->assertSame('category-123-test-category.gif', $fileName);
     }
 
     public function testGetFileNameWithUploadWebp(): void
@@ -115,7 +115,7 @@ class ImageTest extends TestCase
         $this->image->setUploadedFile($uploadedFileMock);
         $fileName = $this->image->getFileName(123, 'test-category');
 
-        $this->assertEquals('category-123-test-category.webp', $fileName);
+        $this->assertSame('category-123-test-category.webp', $fileName);
     }
 
     public function testGetFileNameWithUploadUnknownMimeType(): void
@@ -127,13 +127,13 @@ class ImageTest extends TestCase
         $this->image->setUploadedFile($uploadedFileMock);
         $fileName = $this->image->getFileName(123, 'test-category');
 
-        $this->assertEquals('category-123-test-category.png', $fileName);
+        $this->assertSame('category-123-test-category.png', $fileName);
     }
 
     public function testGetFileNameWithoutUpload(): void
     {
         $fileName = $this->image->getFileName(123, 'test-category');
-        $this->assertEquals('', $fileName);
+        $this->assertSame('', $fileName);
     }
 
     public function testUploadValidImage(): void

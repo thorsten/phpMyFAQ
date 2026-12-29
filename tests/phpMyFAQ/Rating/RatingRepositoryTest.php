@@ -124,7 +124,7 @@ class RatingRepositoryTest extends TestCase
         // Clean state
         $this->repository->deleteAll();
 
-        $this->assertEquals(0, $this->repository->getNumberOfVotings(1));
+        $this->assertSame(0, $this->repository->getNumberOfVotings(1));
 
         $vote = new Vote();
         $vote->setFaqId(1);
@@ -132,19 +132,19 @@ class RatingRepositoryTest extends TestCase
         $vote->setIp('127.0.0.1');
         $this->repository->create($vote);
 
-        $this->assertEquals(1, $this->repository->getNumberOfVotings(1));
+        $this->assertSame(1, $this->repository->getNumberOfVotings(1));
 
         // Update to increment user count
         $vote->setVote(5);
         $this->repository->update($vote);
 
-        $this->assertEquals(2, $this->repository->getNumberOfVotings(1));
+        $this->assertSame(2, $this->repository->getNumberOfVotings(1));
     }
 
     public function testGetNumberOfVotingsReturnsZeroForNonExistentRecord(): void
     {
         $this->repository->deleteAll();
-        $this->assertEquals(0, $this->repository->getNumberOfVotings(999));
+        $this->assertSame(0, $this->repository->getNumberOfVotings(999));
     }
 
     public function testGetNumberOfVotingsReturnsZeroWhenTheQueryFails(): void
@@ -205,8 +205,8 @@ class RatingRepositoryTest extends TestCase
         // Verify all deleted
         $this->assertNull($this->repository->fetchByRecordId(1));
         $this->assertNull($this->repository->fetchByRecordId(2));
-        $this->assertEquals(0, $this->repository->getNumberOfVotings(1));
-        $this->assertEquals(0, $this->repository->getNumberOfVotings(2));
+        $this->assertSame(0, $this->repository->getNumberOfVotings(1));
+        $this->assertSame(0, $this->repository->getNumberOfVotings(2));
     }
 
     public function testMultipleVotesForSameFaq(): void
@@ -258,7 +258,7 @@ class RatingRepositoryTest extends TestCase
         $this->assertNotNull($result2);
         $this->assertEquals(5, $result1->voting);
         $this->assertEquals(3, $result2->voting);
-        $this->assertEquals(1, $this->repository->getNumberOfVotings(1));
-        $this->assertEquals(1, $this->repository->getNumberOfVotings(2));
+        $this->assertSame(1, $this->repository->getNumberOfVotings(1));
+        $this->assertSame(1, $this->repository->getNumberOfVotings(2));
     }
 }

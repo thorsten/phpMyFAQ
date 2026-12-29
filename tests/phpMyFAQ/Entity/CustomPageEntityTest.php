@@ -46,7 +46,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setId($id);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->customPage->getId());
+        $this->assertSame($id, $this->customPage->getId());
     }
 
     public function testLanguageGetterAndSetter(): void
@@ -55,7 +55,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setLanguage($language);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($language, $this->customPage->getLanguage());
+        $this->assertSame($language, $this->customPage->getLanguage());
     }
 
     public function testPageTitleGetterAndSetter(): void
@@ -64,7 +64,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setPageTitle($title);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($title, $this->customPage->getPageTitle());
+        $this->assertSame($title, $this->customPage->getPageTitle());
     }
 
     public function testSlugGetterAndSetter(): void
@@ -73,7 +73,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setSlug($slug);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($slug, $this->customPage->getSlug());
+        $this->assertSame($slug, $this->customPage->getSlug());
     }
 
     public function testContentGetterAndSetter(): void
@@ -82,7 +82,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setContent($content);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($content, $this->customPage->getContent());
+        $this->assertSame($content, $this->customPage->getContent());
     }
 
     public function testAuthorNameGetterAndSetter(): void
@@ -91,7 +91,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setAuthorName($authorName);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($authorName, $this->customPage->getAuthorName());
+        $this->assertSame($authorName, $this->customPage->getAuthorName());
     }
 
     public function testAuthorEmailGetterAndSetter(): void
@@ -100,7 +100,7 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setAuthorEmail($email);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($email, $this->customPage->getAuthorEmail());
+        $this->assertSame($email, $this->customPage->getAuthorEmail());
     }
 
     public function testActiveGetterAndSetter(): void
@@ -171,12 +171,12 @@ class CustomPageEntityTest extends TestCase
         $result = $this->customPage->setSeoRobots($seoRobots);
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals($seoRobots, $this->customPage->getSeoRobots());
+        $this->assertSame($seoRobots, $this->customPage->getSeoRobots());
     }
 
     public function testSeoRobotsHasDefaultValue(): void
     {
-        $this->assertEquals('index,follow', $this->customPage->getSeoRobots());
+        $this->assertSame('index,follow', $this->customPage->getSeoRobots());
     }
 
     /**
@@ -199,13 +199,13 @@ class CustomPageEntityTest extends TestCase
             ->setCreated(new DateTime());
 
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals(1, $this->customPage->getId());
-        $this->assertEquals('en', $this->customPage->getLanguage());
-        $this->assertEquals('Test Page', $this->customPage->getPageTitle());
-        $this->assertEquals('test-page', $this->customPage->getSlug());
-        $this->assertEquals('SEO Title', $this->customPage->getSeoTitle());
-        $this->assertEquals('SEO Description', $this->customPage->getSeoDescription());
-        $this->assertEquals('index,nofollow', $this->customPage->getSeoRobots());
+        $this->assertSame(1, $this->customPage->getId());
+        $this->assertSame('en', $this->customPage->getLanguage());
+        $this->assertSame('Test Page', $this->customPage->getPageTitle());
+        $this->assertSame('test-page', $this->customPage->getSlug());
+        $this->assertSame('SEO Title', $this->customPage->getSeoTitle());
+        $this->assertSame('SEO Description', $this->customPage->getSeoDescription());
+        $this->assertSame('index,nofollow', $this->customPage->getSeoRobots());
     }
 
     public function testThePublicationDateFallsBackToTheCreationDate(): void

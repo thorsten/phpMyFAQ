@@ -90,8 +90,8 @@ class MultisiteConfigurationLocatorTest extends TestCase
     {
         putenv('PMF_MULTISITE_BASE_DOMAIN=faq.example.com');
 
-        $this->assertEquals('acme', MultisiteConfigurationLocator::extractTenantFromSubdomain('acme.faq.example.com'));
-        $this->assertEquals('test', MultisiteConfigurationLocator::extractTenantFromSubdomain('test.faq.example.com'));
+        $this->assertSame('acme', MultisiteConfigurationLocator::extractTenantFromSubdomain('acme.faq.example.com'));
+        $this->assertSame('test', MultisiteConfigurationLocator::extractTenantFromSubdomain('test.faq.example.com'));
 
         putenv('PMF_MULTISITE_BASE_DOMAIN');
     }

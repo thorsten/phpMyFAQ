@@ -158,7 +158,7 @@ class AuthWebAuthnTest extends TestCase
 
         $this->assertInstanceOf(\phpMyFAQ\Auth\WebAuthn\WebAuthnUser::class, $result);
         $this->assertEquals('12345', $result->getId());
-        $this->assertEquals('testuser', $result->getName());
+        $this->assertSame('testuser', $result->getName());
     }
 
     public function testSetAppId(): void

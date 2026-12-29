@@ -18,68 +18,68 @@ class SqliteDialectTest extends TestCase
 
     public function testGetType(): void
     {
-        $this->assertEquals('sqlite3', $this->dialect->getType());
+        $this->assertSame('sqlite3', $this->dialect->getType());
     }
 
     public function testInteger(): void
     {
-        $this->assertEquals('INTEGER', $this->dialect->integer());
+        $this->assertSame('INTEGER', $this->dialect->integer());
     }
 
     public function testBigInteger(): void
     {
         // SQLite stores all integers as INTEGER
-        $this->assertEquals('INTEGER', $this->dialect->bigInteger());
+        $this->assertSame('INTEGER', $this->dialect->bigInteger());
     }
 
     public function testSmallInteger(): void
     {
-        $this->assertEquals('INTEGER', $this->dialect->smallInteger());
+        $this->assertSame('INTEGER', $this->dialect->smallInteger());
     }
 
     public function testVarchar(): void
     {
-        $this->assertEquals('VARCHAR(255)', $this->dialect->varchar(255));
+        $this->assertSame('VARCHAR(255)', $this->dialect->varchar(255));
     }
 
     public function testText(): void
     {
-        $this->assertEquals('TEXT', $this->dialect->text());
+        $this->assertSame('TEXT', $this->dialect->text());
     }
 
     public function testBoolean(): void
     {
-        $this->assertEquals('INTEGER', $this->dialect->boolean());
+        $this->assertSame('INTEGER', $this->dialect->boolean());
     }
 
     public function testTimestamp(): void
     {
-        $this->assertEquals('DATETIME', $this->dialect->timestamp());
+        $this->assertSame('DATETIME', $this->dialect->timestamp());
     }
 
     public function testCurrentTimestamp(): void
     {
-        $this->assertEquals('CURRENT_TIMESTAMP', $this->dialect->currentTimestamp());
+        $this->assertSame('CURRENT_TIMESTAMP', $this->dialect->currentTimestamp());
     }
 
     public function testCurrentDate(): void
     {
-        $this->assertEquals("(date('now'))", $this->dialect->currentDate());
+        $this->assertSame("(date('now'))", $this->dialect->currentDate());
     }
 
     public function testAutoIncrement(): void
     {
-        $this->assertEquals('id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT', $this->dialect->autoIncrement('id'));
+        $this->assertSame('id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT', $this->dialect->autoIncrement('id'));
     }
 
     public function testCreateTablePrefix(): void
     {
-        $this->assertEquals('CREATE TABLE test_table', $this->dialect->createTablePrefix('test_table'));
+        $this->assertSame('CREATE TABLE test_table', $this->dialect->createTablePrefix('test_table'));
     }
 
     public function testCreateTablePrefixWithIfNotExists(): void
     {
-        $this->assertEquals('CREATE TABLE IF NOT EXISTS test_table', $this->dialect->createTablePrefix(
+        $this->assertSame('CREATE TABLE IF NOT EXISTS test_table', $this->dialect->createTablePrefix(
             'test_table',
             true,
         ));
@@ -87,13 +87,13 @@ class SqliteDialectTest extends TestCase
 
     public function testCreateTableSuffix(): void
     {
-        $this->assertEquals('', $this->dialect->createTableSuffix());
+        $this->assertSame('', $this->dialect->createTableSuffix());
     }
 
     public function testAddColumn(): void
     {
         $result = $this->dialect->addColumn('test_table', 'new_column', 'TEXT');
-        $this->assertEquals('ALTER TABLE test_table ADD COLUMN new_column TEXT', $result);
+        $this->assertSame('ALTER TABLE test_table ADD COLUMN new_column TEXT', $result);
     }
 
     public function testModifyColumnThrowsException(): void
@@ -107,19 +107,19 @@ class SqliteDialectTest extends TestCase
     public function testCreateIndex(): void
     {
         $result = $this->dialect->createIndex('idx_test', 'test_table', ['column1']);
-        $this->assertEquals('CREATE INDEX idx_test ON test_table (column1)', $result);
+        $this->assertSame('CREATE INDEX idx_test ON test_table (column1)', $result);
     }
 
     public function testCreateIndexWithIfNotExists(): void
     {
         $result = $this->dialect->createIndex('idx_test', 'test_table', ['column1'], true);
-        $this->assertEquals('CREATE INDEX IF NOT EXISTS idx_test ON test_table (column1)', $result);
+        $this->assertSame('CREATE INDEX IF NOT EXISTS idx_test ON test_table (column1)', $result);
     }
 
     public function testDropIndex(): void
     {
         $result = $this->dialect->dropIndex('idx_test', 'test_table');
-        $this->assertEquals('DROP INDEX IF EXISTS idx_test', $result);
+        $this->assertSame('DROP INDEX IF EXISTS idx_test', $result);
     }
 
     public function testSupportsColumnPositioning(): void
@@ -129,7 +129,7 @@ class SqliteDialectTest extends TestCase
 
     public function testDate(): void
     {
-        $this->assertEquals('DATE', $this->dialect->date());
+        $this->assertSame('DATE', $this->dialect->date());
     }
 
     public function testSupportsCombinedAlter(): void
@@ -139,6 +139,6 @@ class SqliteDialectTest extends TestCase
 
     public function testQuoteIdentifier(): void
     {
-        $this->assertEquals('"column_name"', $this->dialect->quoteIdentifier('column_name'));
+        $this->assertSame('"column_name"', $this->dialect->quoteIdentifier('column_name'));
     }
 }

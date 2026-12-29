@@ -44,7 +44,7 @@ class SeoEntityTest extends TestCase
         $result = $this->seoEntity->setReferenceId($referenceId);
 
         $this->assertInstanceOf(SeoEntity::class, $result); // Test fluent interface
-        $this->assertEquals($referenceId, $this->seoEntity->getReferenceId());
+        $this->assertSame($referenceId, $this->seoEntity->getReferenceId());
     }
 
     public function testReferenceLanguageGetterAndSetter(): void
@@ -53,7 +53,7 @@ class SeoEntityTest extends TestCase
         $result = $this->seoEntity->setReferenceLanguage($referenceLanguage);
 
         $this->assertInstanceOf(SeoEntity::class, $result); // Test fluent interface
-        $this->assertEquals($referenceLanguage, $this->seoEntity->getReferenceLanguage());
+        $this->assertSame($referenceLanguage, $this->seoEntity->getReferenceLanguage());
     }
 
     public function testTitleGetterAndSetter(): void
@@ -111,13 +111,13 @@ class SeoEntityTest extends TestCase
             ->setCreated($created);
 
         $this->assertInstanceOf(SeoEntity::class, $result);
-        $this->assertEquals(1, $this->seoEntity->getId());
+        $this->assertSame(1, $this->seoEntity->getId());
         $this->assertSame(SeoType::CATEGORY, $this->seoEntity->getSeoType());
-        $this->assertEquals(100, $this->seoEntity->getReferenceId());
-        $this->assertEquals('de', $this->seoEntity->getReferenceLanguage());
-        $this->assertEquals('Title', $this->seoEntity->getTitle());
-        $this->assertEquals('Description', $this->seoEntity->getDescription());
-        $this->assertEquals('slug', $this->seoEntity->getSlug());
+        $this->assertSame(100, $this->seoEntity->getReferenceId());
+        $this->assertSame('de', $this->seoEntity->getReferenceLanguage());
+        $this->assertSame('Title', $this->seoEntity->getTitle());
+        $this->assertSame('Description', $this->seoEntity->getDescription());
+        $this->assertSame('slug', $this->seoEntity->getSlug());
         $this->assertSame($created, $this->seoEntity->getCreated());
     }
 
@@ -138,13 +138,13 @@ class SeoEntityTest extends TestCase
     public function testReferenceIdEdgeCases(): void
     {
         $this->seoEntity->setReferenceId(0);
-        $this->assertEquals(0, $this->seoEntity->getReferenceId());
+        $this->assertSame(0, $this->seoEntity->getReferenceId());
 
         $this->seoEntity->setReferenceId(-1);
-        $this->assertEquals(-1, $this->seoEntity->getReferenceId());
+        $this->assertSame(-1, $this->seoEntity->getReferenceId());
 
         $this->seoEntity->setReferenceId(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->seoEntity->getReferenceId());
+        $this->assertSame(PHP_INT_MAX, $this->seoEntity->getReferenceId());
     }
 
     /**
@@ -157,7 +157,7 @@ class SeoEntityTest extends TestCase
         $this->seoEntity->setDescription('');
         $this->seoEntity->setSlug('');
 
-        $this->assertEquals('', $this->seoEntity->getReferenceLanguage());
+        $this->assertSame('', $this->seoEntity->getReferenceLanguage());
         $this->assertEquals('', $this->seoEntity->getTitle());
         $this->assertEquals('', $this->seoEntity->getDescription());
         $this->assertEquals('', $this->seoEntity->getSlug());

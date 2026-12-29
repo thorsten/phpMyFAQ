@@ -67,7 +67,7 @@ class CustomPageTest extends TestCase
 
         $this->mockRepository->expects($this->once())->method('insert')->with($page)->willReturn(1);
 
-        $this->assertEquals(1, $this->customPage->create($page));
+        $this->assertSame(1, $this->customPage->create($page));
     }
 
     public function testUpdate(): void
@@ -111,8 +111,8 @@ class CustomPageTest extends TestCase
 
         $result = $this->customPage->getById(1);
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals(1, $result->getId());
-        $this->assertEquals('Test Page', $result->getPageTitle());
+        $this->assertSame(1, $result->getId());
+        $this->assertSame('Test Page', $result->getPageTitle());
     }
 
     public function testGetByIdReturnsNull(): void
@@ -148,7 +148,7 @@ class CustomPageTest extends TestCase
 
         $result = $this->customPage->getBySlug('test-slug');
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals('test-slug', $result->getSlug());
+        $this->assertSame('test-slug', $result->getSlug());
     }
 
     public function testDelete(): void
@@ -323,7 +323,7 @@ class CustomPageTest extends TestCase
         $this->mockRepository->expects($this->once())->method('countAll')->with('en', false)->willReturn(5);
 
         $count = $this->customPage->countPages(false);
-        $this->assertEquals(5, $count);
+        $this->assertSame(5, $count);
     }
 
     public function testGetAllLanguagesPaginated(): void
@@ -400,7 +400,7 @@ class CustomPageTest extends TestCase
             ]);
 
         $uniqueSlug = $this->customPage->generateUniqueSlug('test-slug');
-        $this->assertEquals('test-slug-2', $uniqueSlug);
+        $this->assertSame('test-slug-2', $uniqueSlug);
     }
 
     public function testGenerateUniqueSlugWhenNotExists(): void
@@ -412,7 +412,7 @@ class CustomPageTest extends TestCase
             ->willReturn(false);
 
         $uniqueSlug = $this->customPage->generateUniqueSlug('unique-slug');
-        $this->assertEquals('unique-slug', $uniqueSlug);
+        $this->assertSame('unique-slug', $uniqueSlug);
     }
 
     public function testGenerateUniqueSlugWithExcludeId(): void
@@ -424,7 +424,7 @@ class CustomPageTest extends TestCase
             ->willReturn(false);
 
         $uniqueSlug = $this->customPage->generateUniqueSlug('test-slug', null, 123);
-        $this->assertEquals('test-slug', $uniqueSlug);
+        $this->assertSame('test-slug', $uniqueSlug);
     }
 
     public function testCreateTranslation(): void
@@ -466,9 +466,9 @@ class CustomPageTest extends TestCase
 
         $result = $this->customPage->getById(1);
         $this->assertInstanceOf(CustomPageEntity::class, $result);
-        $this->assertEquals('SEO Test Title', $result->getSeoTitle());
-        $this->assertEquals('SEO Test Description', $result->getSeoDescription());
-        $this->assertEquals('noindex,nofollow', $result->getSeoRobots());
+        $this->assertSame('SEO Test Title', $result->getSeoTitle());
+        $this->assertSame('SEO Test Description', $result->getSeoDescription());
+        $this->assertSame('noindex,nofollow', $result->getSeoRobots());
     }
 
     public function testGetByIdMapsUpdatedTimestamp(): void

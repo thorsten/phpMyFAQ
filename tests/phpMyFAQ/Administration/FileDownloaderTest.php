@@ -27,7 +27,7 @@ class FileDownloaderTest extends TestCase
         try {
             $export->send(HeaderUtils::DISPOSITION_ATTACHMENT);
         } catch (Exception $e) {
-            $this->assertEquals(
+            $this->assertSame(
                 'Error: unable to send my headers: someone already sent other headers!',
                 $e->getMessage(),
             );

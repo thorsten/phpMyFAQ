@@ -22,14 +22,14 @@ class ConfigUpdateOperationTest extends TestCase
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'test.key', 'value');
 
-        $this->assertEquals('config_update', $operation->getType());
+        $this->assertSame('config_update', $operation->getType());
     }
 
     public function testGetKey(): void
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'main.botIgnoreList', 'bot,crawler');
 
-        $this->assertEquals('main.botIgnoreList', $operation->getKey());
+        $this->assertSame('main.botIgnoreList', $operation->getKey());
     }
 
     public function testGetValue(): void
@@ -43,14 +43,14 @@ class ConfigUpdateOperationTest extends TestCase
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'main.language', 'de');
 
-        $this->assertEquals("Update configuration: main.language = 'de'", $operation->getDescription());
+        $this->assertSame("Update configuration: main.language = 'de'", $operation->getDescription());
     }
 
     public function testGetDescriptionWithBoolean(): void
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'feature.enabled', true);
 
-        $this->assertEquals('Update configuration: feature.enabled = true', $operation->getDescription());
+        $this->assertSame('Update configuration: feature.enabled = true', $operation->getDescription());
     }
 
     public function testGetDescriptionWithLongString(): void
@@ -66,14 +66,14 @@ class ConfigUpdateOperationTest extends TestCase
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'test.key', null);
 
-        $this->assertEquals('Update configuration: test.key = null', $operation->getDescription());
+        $this->assertSame('Update configuration: test.key = null', $operation->getDescription());
     }
 
     public function testGetDescriptionWithInteger(): void
     {
         $operation = new ConfigUpdateOperation($this->configuration, 'records.numberOfRecordsPerPage', 20);
 
-        $this->assertEquals('Update configuration: records.numberOfRecordsPerPage = 20', $operation->getDescription());
+        $this->assertSame('Update configuration: records.numberOfRecordsPerPage = 20', $operation->getDescription());
     }
 
     public function testExecute(): void

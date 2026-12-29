@@ -142,7 +142,7 @@ class FaqTest extends TestCase
 
         $this->faq->setLanguage('de');
 
-        $this->assertEquals('de', $this->faq->getLanguage());
+        $this->assertSame('de', $this->faq->getLanguage());
     }
 
     public function testSetStickyFaqOrderWithEmptyArray(): void
@@ -212,7 +212,7 @@ class FaqTest extends TestCase
                     return 'permission-result-' . $callCount;
                 }
 
-                $this->assertEquals($expectedUpdateQueries[$callCount - 3], $query);
+                $this->assertSame($expectedUpdateQueries[$callCount - 3], $query);
                 $callCount++;
                 return true;
             });

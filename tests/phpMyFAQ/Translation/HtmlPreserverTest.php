@@ -66,7 +66,7 @@ class HtmlPreserverTest extends TestCase
 
         $restored = $this->htmlPreserver->restoreTags($textWithPlaceholders, $tagMap);
 
-        $this->assertEquals($html, $restored);
+        $this->assertSame($html, $restored);
     }
 
     public function testRestoreTagsAfterTranslation(): void
@@ -80,7 +80,7 @@ class HtmlPreserverTest extends TestCase
 
         $restored = $this->htmlPreserver->restoreTags($translatedWithPlaceholders, $tagMap);
 
-        $this->assertEquals('<p>Hallo <strong>Welt</strong></p>', $restored);
+        $this->assertSame('<p>Hallo <strong>Welt</strong></p>', $restored);
     }
 
     public function testReplaceTagsWithEmptyString(): void
@@ -117,6 +117,6 @@ class HtmlPreserverTest extends TestCase
 
         // Verify restoration works
         $restored = $this->htmlPreserver->restoreTags($textWithPlaceholders, $tagMap);
-        $this->assertEquals($html, $restored);
+        $this->assertSame($html, $restored);
     }
 }

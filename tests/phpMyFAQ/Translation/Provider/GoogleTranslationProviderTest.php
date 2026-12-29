@@ -24,7 +24,7 @@ class GoogleTranslationProviderTest extends TestCase
         $httpClient = new MockHttpClient();
         $provider = new GoogleTranslationProvider($this->configuration, $httpClient);
 
-        $this->assertEquals('Google Cloud Translation', $provider->getProviderName());
+        $this->assertSame('Google Cloud Translation', $provider->getProviderName());
     }
 
     public function testTranslateSuccess(): void
@@ -48,7 +48,7 @@ class GoogleTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello World', 'en', 'de', false);
 
-        $this->assertEquals('Hallo Welt', $result);
+        $this->assertSame('Hallo Welt', $result);
     }
 
     public function testTranslateWithHtmlPreservation(): void
@@ -72,7 +72,7 @@ class GoogleTranslationProviderTest extends TestCase
 
         $result = $provider->translate('<p>Hello <strong>World</strong></p>', 'en', 'de', true);
 
-        $this->assertEquals('<p>Hallo <strong>Welt</strong></p>', $result);
+        $this->assertSame('<p>Hallo <strong>Welt</strong></p>', $result);
     }
 
     public function testTranslateBatchSuccess(): void
@@ -107,7 +107,7 @@ class GoogleTranslationProviderTest extends TestCase
 
         $result = $provider->translate('', 'en', 'de', false);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testTranslateWithoutApiKey(): void
@@ -189,7 +189,7 @@ class GoogleTranslationProviderTest extends TestCase
         $provider = new GoogleTranslationProvider($this->configuration, $httpClient);
         $result = $provider->translate('Hello', 'en', 'zh', false);
 
-        $this->assertEquals('你好', $result);
+        $this->assertSame('你好', $result);
     }
 
     public function testTranslateBatchWithoutApiKey(): void

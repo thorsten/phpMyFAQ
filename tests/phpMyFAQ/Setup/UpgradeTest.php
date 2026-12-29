@@ -181,14 +181,14 @@ class UpgradeTest extends TestCase
     {
         $this->upgrade->setIsNightly(true);
 
-        $this->assertEquals(DownloadHostType::GITHUB->value, $this->upgrade->getDownloadHost());
+        $this->assertSame(DownloadHostType::GITHUB->value, $this->upgrade->getDownloadHost());
     }
 
     public function testGetDownloadHostForNonNightly(): void
     {
         $this->upgrade->setIsNightly(false);
 
-        $this->assertEquals(DownloadHostType::PHPMYFAQ->value, $this->upgrade->getDownloadHost());
+        $this->assertSame(DownloadHostType::PHPMYFAQ->value, $this->upgrade->getDownloadHost());
     }
 
     public function testGetPathForNightly(): void
@@ -196,14 +196,14 @@ class UpgradeTest extends TestCase
         $this->upgrade->setIsNightly(true);
 
         $expectedPath = sprintf(Upgrade::GITHUB_PATH, date(format: 'Y-m-d'));
-        $this->assertEquals($expectedPath, $this->upgrade->getPath());
+        $this->assertSame($expectedPath, $this->upgrade->getPath());
     }
 
     public function testGetPathForNonNightly(): void
     {
         $this->upgrade->setIsNightly(false);
 
-        $this->assertEquals('', $this->upgrade->getPath());
+        $this->assertSame('', $this->upgrade->getPath());
     }
 
     // Zip Slip vulnerability tests

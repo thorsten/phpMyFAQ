@@ -24,22 +24,22 @@ class StringsTest extends TestCase
 
     public function testStrlen(): void
     {
-        $this->assertEquals(13, Strings::strlen('Hello, World!'));
+        $this->assertSame(13, Strings::strlen('Hello, World!'));
     }
 
     public function testSubstr(): void
     {
-        $this->assertEquals('ell', Strings::substr('hello', 1, 3));
+        $this->assertSame('ell', Strings::substr('hello', 1, 3));
     }
 
     public function testStrtolower(): void
     {
-        $this->assertEquals('hello', Strings::strtolower('HELLO'));
+        $this->assertSame('hello', Strings::strtolower('HELLO'));
     }
 
     public function testStrtoupper(): void
     {
-        $this->assertEquals('HELLO', Strings::strtoupper('hello'));
+        $this->assertSame('HELLO', Strings::strtoupper('hello'));
     }
 
     public function testStrstr(): void
@@ -50,13 +50,13 @@ class StringsTest extends TestCase
 
     public function testPregMatch(): void
     {
-        $this->assertEquals(1, Strings::preg_match('/[a-z]/', 'hello'));
+        $this->assertSame(1, Strings::preg_match('/[a-z]/', 'hello'));
     }
 
     public function testPregMatchAll(): void
     {
         $matches = [];
-        $this->assertEquals(2, Strings::preg_match_all('/[aeiou]/', 'hello', $matches));
+        $this->assertSame(2, Strings::preg_match_all('/[aeiou]/', 'hello', $matches));
     }
 
     public function testPregSplit(): void
@@ -83,12 +83,12 @@ class StringsTest extends TestCase
 
     public function testHtmlspecialchars(): void
     {
-        $this->assertEquals('&lt;div&gt;', Strings::htmlspecialchars('<div>'));
+        $this->assertSame('&lt;div&gt;', Strings::htmlspecialchars('<div>'));
     }
 
     public function testHtmlentities(): void
     {
-        $this->assertEquals('&lt;div&gt;', Strings::htmlentities('<div>'));
+        $this->assertSame('&lt;div&gt;', Strings::htmlentities('<div>'));
     }
 
     public function testPrivateConstructorCanBeInvokedViaReflection(): void
@@ -108,15 +108,15 @@ class StringsTest extends TestCase
     public function testUnicodeStrings(): void
     {
         // Test with German umlauts
-        $this->assertEquals(6, Strings::strlen('Hällö!'));
-        $this->assertEquals('äll', Strings::substr('Hällö', 1, 3));
-        $this->assertEquals('hällö', Strings::strtolower('HÄLLÖ'));
-        $this->assertEquals('HÄLLÖ', Strings::strtoupper('hällö'));
+        $this->assertSame(6, Strings::strlen('Hällö!'));
+        $this->assertSame('äll', Strings::substr('Hällö', 1, 3));
+        $this->assertSame('hällö', Strings::strtolower('HÄLLÖ'));
+        $this->assertSame('HÄLLÖ', Strings::strtoupper('hällö'));
 
         // Test with Japanese characters
         $japanese = 'こんにちは';
-        $this->assertEquals(5, Strings::strlen($japanese));
-        $this->assertEquals('こん', Strings::substr($japanese, 0, 2));
+        $this->assertSame(5, Strings::strlen($japanese));
+        $this->assertSame('こん', Strings::substr($japanese, 0, 2));
     }
 
     /**
@@ -125,12 +125,12 @@ class StringsTest extends TestCase
     public function testRegexFunctions(): void
     {
         // Test pattern matching
-        $this->assertEquals(1, Strings::preg_match('/\d+/', 'abc123def'));
-        $this->assertEquals(0, Strings::preg_match('/\d+/', 'abcdef'));
+        $this->assertSame(1, Strings::preg_match('/\d+/', 'abc123def'));
+        $this->assertSame(0, Strings::preg_match('/\d+/', 'abcdef'));
 
         // Test global matching
         $matches = [];
-        $this->assertEquals(3, Strings::preg_match_all('/\d/', 'a1b2c3', $matches));
+        $this->assertSame(3, Strings::preg_match_all('/\d/', 'a1b2c3', $matches));
         $this->assertEquals(['1', '2', '3'], $matches[0]);
 
         // Test replacement with regex
@@ -149,12 +149,12 @@ class StringsTest extends TestCase
     {
         // Test complex regex patterns
         $email = 'test@example.com';
-        $this->assertEquals(1, Strings::preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email));
+        $this->assertSame(1, Strings::preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email));
 
         // Test preg_match_all with capture groups
         $text = 'Call me at 555-1234 or 555-5678';
         $matches = [];
-        $this->assertEquals(2, Strings::preg_match_all('/(\d{3})-(\d{4})/', $text, $matches));
+        $this->assertSame(2, Strings::preg_match_all('/(\d{3})-(\d{4})/', $text, $matches));
         $this->assertEquals(['555-1234', '555-5678'], $matches[0]);
     }
 
@@ -163,10 +163,10 @@ class StringsTest extends TestCase
      */
     public function testEmptyStringHandling(): void
     {
-        $this->assertEquals(0, Strings::strlen(''));
-        $this->assertEquals('', Strings::substr('', 0, 5));
-        $this->assertEquals('', Strings::strtolower(''));
-        $this->assertEquals('', Strings::strtoupper(''));
+        $this->assertSame(0, Strings::strlen(''));
+        $this->assertSame('', Strings::substr('', 0, 5));
+        $this->assertSame('', Strings::strtolower(''));
+        $this->assertSame('', Strings::strtoupper(''));
         $this->assertFalse(Strings::strstr('', 'test'));
     }
 
@@ -229,13 +229,13 @@ class StringsTest extends TestCase
         $text = 'Hello World';
 
         // Negative start
-        $this->assertEquals('World', Strings::substr($text, -5));
+        $this->assertSame('World', Strings::substr($text, -5));
 
         // Negative length
-        $this->assertEquals('Hello Wo', Strings::substr($text, 0, -3));
+        $this->assertSame('Hello Wo', Strings::substr($text, 0, -3));
 
         // Both negative
-        $this->assertEquals('Wor', Strings::substr($text, -5, -2));
+        $this->assertSame('Wor', Strings::substr($text, -5, -2));
     }
 
     public function testCaseConversionMixedScripts(): void
@@ -258,13 +258,13 @@ class StringsTest extends TestCase
     {
         // Test initialization with different languages
         Strings::init('de');
-        $this->assertEquals(5, Strings::strlen('Hallö')); // German
+        $this->assertSame(5, Strings::strlen('Hallö')); // German
 
         Strings::init('en');
-        $this->assertEquals(5, Strings::strlen('Hello')); // English
+        $this->assertSame(5, Strings::strlen('Hello')); // English
 
         Strings::init('fr');
-        $this->assertEquals(7, Strings::strlen('Bonjour')); // French
+        $this->assertSame(7, Strings::strlen('Bonjour')); // French
     }
 
     public function testInitReturnsEarlyWhenAlreadyInitialized(): void
@@ -329,7 +329,7 @@ class StringsTest extends TestCase
 
         // Test with PREG_PATTERN_ORDER (default)
         $count = Strings::preg_match_all('/(\d{4})/', $text, $matches);
-        $this->assertEquals(2, $count);
+        $this->assertSame(2, $count);
         $this->assertEquals(['2023', '2024'], $matches[0]);
         $this->assertEquals(['2023', '2024'], $matches[1]);
     }
@@ -345,7 +345,7 @@ class StringsTest extends TestCase
 
         // Match numbers only
         $count = Strings::preg_match_all('/\d+/', $text, $matches);
-        $this->assertEquals(2, $count);
+        $this->assertSame(2, $count);
         $this->assertEquals(['123', '456'], $matches[0]);
     }
 
@@ -356,9 +356,9 @@ class StringsTest extends TestCase
     {
         $longString = str_repeat('Hello World! ', 1000);
 
-        $this->assertEquals(13000, Strings::strlen($longString));
-        $this->assertEquals('Hello', Strings::substr($longString, 0, 5));
-        $this->assertEquals('! ', Strings::substr($longString, -2));
+        $this->assertSame(13000, Strings::strlen($longString));
+        $this->assertSame('Hello', Strings::substr($longString, 0, 5));
+        $this->assertSame('! ', Strings::substr($longString, -2));
     }
 
     /**
@@ -396,8 +396,8 @@ class StringsTest extends TestCase
     {
         $stringWithNull = "hello\x00world";
 
-        $this->assertEquals(11, Strings::strlen($stringWithNull));
-        $this->assertEquals("hello\x00wo", Strings::substr($stringWithNull, 0, 8));
+        $this->assertSame(11, Strings::strlen($stringWithNull));
+        $this->assertSame("hello\x00wo", Strings::substr($stringWithNull, 0, 8));
 
         // Test HTML encoding with null bytes
         $encoded = Strings::htmlspecialchars($stringWithNull);

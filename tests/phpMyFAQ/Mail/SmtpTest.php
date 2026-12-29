@@ -76,7 +76,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendBuildsTextOnlyMessageForPlainTextMail(): void
@@ -137,7 +137,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailWithCcAndBcc(): void
@@ -169,7 +169,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailDeliversEveryAddressOfCcAndBccListsBuiltByMail(): void
@@ -195,7 +195,7 @@ class SmtpTest extends TestCase
                 );
             }));
 
-        $this->assertEquals(1, $this->smtp->send('test@example.com', $headers, 'Test body'));
+        $this->assertSame(1, $this->smtp->send('test@example.com', $headers, 'Test body'));
     }
 
     public function testSendEmailWithReplyTo(): void
@@ -217,7 +217,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailWithAllHeaders(): void
@@ -258,7 +258,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailUsesUserAsDefaultSender(): void
@@ -279,7 +279,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailWithMultipleRecipients(): void
@@ -305,7 +305,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailThrowsTransportException(): void
@@ -344,7 +344,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailWithSpecialCharacters(): void
@@ -367,7 +367,7 @@ class SmtpTest extends TestCase
 
         $result = $this->smtp->send($recipients, $headers, $body);
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testSendEmailKeepsTheFromNameAndDecodesDisplayNames(): void
@@ -419,9 +419,9 @@ class SmtpTest extends TestCase
     {
         $reflection = new \ReflectionMethod($this->smtp, 'send');
 
-        $this->assertEquals('send', $reflection->getName());
-        $this->assertEquals(4, $reflection->getNumberOfParameters());
-        $this->assertEquals(3, $reflection->getNumberOfRequiredParameters());
+        $this->assertSame('send', $reflection->getName());
+        $this->assertSame(4, $reflection->getNumberOfParameters());
+        $this->assertSame(3, $reflection->getNumberOfRequiredParameters());
         $this->assertEquals('int', $reflection->getReturnType()?->getName());
     }
 }
