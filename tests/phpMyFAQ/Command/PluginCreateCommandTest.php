@@ -216,7 +216,7 @@ final class PluginCreateCommandTest extends TestCase
         [$exitCode] = $this->create('FaqBadges');
 
         $this->assertSame(Command::FAILURE, $exitCode);
-        $this->assertFalse(file_exists($this->pluginDirectory . '-gone'));
+        $this->assertFileDoesNotExist($this->pluginDirectory . '-gone');
     }
 
     public function testASymbolicLinkAsPluginDirectoryIsFollowedToItsRealDirectory(): void
