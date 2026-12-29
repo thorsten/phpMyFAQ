@@ -389,7 +389,7 @@ class FaqTest extends TestCase
 
     public function testGetInactiveFaqsDataEscapesLanguage(): void
     {
-        $mockLanguage = $this->getMockBuilder(Language::class)->disableOriginalConstructor()->getMock();
+        $mockLanguage = $this->createMock(Language::class);
         $mockLanguage->method('getLanguage')->willReturn("en' OR 1=1 -- ");
         $this->mockConfiguration->method('getLanguage')->willReturn($mockLanguage);
 

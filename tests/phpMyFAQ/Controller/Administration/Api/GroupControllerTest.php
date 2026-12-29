@@ -2034,7 +2034,7 @@ final class GroupControllerTest extends TestCase
         // membership would let the acting user inherit that right via group membership, so it must
         // be refused. hasPermission() returns true for the string-keyed permission gate but false
         // for the integer right id 42 the target group holds.
-        $perm = $this->getMockBuilder(MediumPermission::class)->disableOriginalConstructor()->getMock();
+        $perm = $this->createMock(MediumPermission::class);
         $perm->method('getGroupRights')->willReturn([42]);
         $perm->method('hasPermission')->willReturnCallback(
             static fn(int $userId, mixed $right): bool => is_string($right),
@@ -2189,7 +2189,7 @@ final class GroupControllerTest extends TestCase
 
         // The target group holds right id 42, which the acting user does NOT hold.
         // hasPermission() returns true for the string-keyed permission gate but false for 42.
-        $perm = $this->getMockBuilder(MediumPermission::class)->disableOriginalConstructor()->getMock();
+        $perm = $this->createMock(MediumPermission::class);
         $perm->method('getGroupRights')->willReturn([42]);
         $perm->method('hasPermission')->willReturnCallback(
             static fn(int $userId, mixed $right): bool => is_string($right),
@@ -2986,7 +2986,7 @@ final class GroupControllerTest extends TestCase
         // group would destroy a privilege the acting user neither holds nor could grant, so it
         // must be refused. hasPermission() returns true for the string-keyed permission gate but
         // false for the integer right id 42 the target group holds.
-        $perm = $this->getMockBuilder(MediumPermission::class)->disableOriginalConstructor()->getMock();
+        $perm = $this->createMock(MediumPermission::class);
         $perm->method('getGroupRights')->willReturn([42]);
         $perm->method('hasPermission')->willReturnCallback(
             static fn(int $userId, mixed $right): bool => is_string($right),

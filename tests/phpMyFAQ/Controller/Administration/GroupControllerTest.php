@@ -282,7 +282,7 @@ final class GroupControllerTest extends TestCase
             $currentUser = $currentUserOverride;
         } else {
             /** @var MediumPermission&PermissionInterface $permission */
-            $permission = $this->getMockBuilder(MediumPermission::class)->disableOriginalConstructor()->getMock();
+            $permission = $this->createMock(MediumPermission::class);
             $permission->method('hasPermission')->willReturn(true);
             $permission->method('deleteGroup')->willReturn(false);
 
