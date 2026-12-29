@@ -730,7 +730,7 @@ class ConfigurationMethodsTraitTest extends TestCase
     public function testGetPluginConfig(): void
     {
         $pluginManager = $this->createMock(PluginManager::class);
-        $pluginConfiguration = $this->createMock(PluginConfigurationInterface::class);
+        $pluginConfiguration = $this->createStub(PluginConfigurationInterface::class);
         $pluginManager
             ->expects($this->once())
             ->method('getPluginConfig')
