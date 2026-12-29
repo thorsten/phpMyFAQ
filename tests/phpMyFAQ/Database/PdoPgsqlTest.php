@@ -215,7 +215,7 @@ class PdoPgsqlTest extends TestCase
 
     public function testQueryUsesPostgresLimitOffsetSyntax(): void
     {
-        $statementMock = $this->createMock(PDOStatement::class);
+        $statementMock = $this->createStub(PDOStatement::class);
         $pdoMock = $this->createMock(PDO::class);
         $pdoMock
             ->expects($this->once())

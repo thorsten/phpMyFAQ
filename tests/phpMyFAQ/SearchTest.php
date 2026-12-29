@@ -651,7 +651,7 @@ class SearchTest extends TestCase
 
     public function testSetAndGetCategory(): void
     {
-        $categoryMock = $this->createMock(Category::class);
+        $categoryMock = $this->createStub(Category::class);
         $this->search->setCategory($categoryMock);
 
         $this->assertEquals($categoryMock, $this->search->getCategory());

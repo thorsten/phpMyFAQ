@@ -149,7 +149,7 @@ class SystemTest extends TestCase
     public function testSetDatabase(): void
     {
         // Create a mock DatabaseDriver object
-        $database = $this->createMock(DatabaseDriver::class);
+        $database = $this->createStub(DatabaseDriver::class);
 
         // Create a System object and set the mock database driver
         $system = new System();

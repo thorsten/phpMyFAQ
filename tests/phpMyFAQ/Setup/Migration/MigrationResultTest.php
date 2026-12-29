@@ -166,7 +166,7 @@ class MigrationResultTest extends TestCase
     public function testOperationResultsContainExpectedData(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $operation = $this->createMock(OperationInterface::class);
+        $operation = $this->createStub(OperationInterface::class);
 
         $result->addOperationResult($operation, false, 'Test error');
 

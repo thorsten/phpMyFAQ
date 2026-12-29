@@ -34,7 +34,7 @@ final class FormsFactoryTest extends TestCase
     public function testCreateBuildsFormsWithInjectedRepository(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $repository = $this->createMock(FormsRepositoryInterface::class);
+        $repository = $this->createStub(FormsRepositoryInterface::class);
 
         $forms = FormsFactory::create($configuration, $repository);
 
