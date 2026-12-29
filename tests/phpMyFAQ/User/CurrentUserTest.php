@@ -214,7 +214,7 @@ class CurrentUserTest extends TestCase
                 $caught = $exception;
             }
 
-            $this->assertNotNull($caught);
+            $this->assertInstanceOf(Exception::class, $caught);
             $this->assertSame(CurrentUser::ERROR_USER_TOO_MANY_FAILED_LOGINS, $caught->getMessage());
             $this->assertFalse($this->currentUser->isLoggedIn());
         } finally {
@@ -440,7 +440,11 @@ class CurrentUserTest extends TestCase
                 $caught = $exception;
             }
 
-            $this->assertNotNull($caught, 'Re-authentication must not be possible while locked out.');
+            $this->assertInstanceOf(
+                Exception::class,
+                $caught,
+                'Re-authentication must not be possible while locked out.',
+            );
             $this->assertSame(CurrentUser::ERROR_USER_TOO_MANY_FAILED_LOGINS, $caught->getMessage());
 
             // ... and the second factor stays locked out as well.
@@ -1043,7 +1047,7 @@ class CurrentUserTest extends TestCase
             $caught = $exception;
         }
 
-        $this->assertNotNull($caught);
+        $this->assertInstanceOf(Exception::class, $caught);
         $this->assertSame(CurrentUser::ERROR_USER_TOO_MANY_FAILED_LOGINS, $caught->getMessage());
         $this->assertFalse($this->currentUser->isLoggedIn());
     }

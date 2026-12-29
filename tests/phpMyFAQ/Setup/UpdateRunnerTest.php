@@ -39,7 +39,7 @@ class UpdateRunnerTest extends TestCase
         $property = $reflection->getProperty('version');
         $this->assertTrue($property->isPrivate());
         $type = $property->getType();
-        $this->assertNotNull($type);
+        $this->assertInstanceOf(\ReflectionType::class, $type);
         $this->assertEquals('string', $type->getName());
     }
 
@@ -74,7 +74,11 @@ class UpdateRunnerTest extends TestCase
             );
 
             $returnType = $method->getReturnType();
-            $this->assertNotNull($returnType, sprintf('Method %s should have a return type', $methodName));
+            $this->assertInstanceOf(
+                \ReflectionType::class,
+                $returnType,
+                sprintf('Method %s should have a return type', $methodName),
+            );
             $this->assertEquals('int', $returnType->getName(), sprintf('Method %s should return int', $methodName));
         }
     }
@@ -94,7 +98,7 @@ class UpdateRunnerTest extends TestCase
         $this->assertEquals('symfonyStyle', $parameters[0]->getName());
 
         $returnType = $method->getReturnType();
-        $this->assertNotNull($returnType);
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('int', $returnType->getName());
     }
 

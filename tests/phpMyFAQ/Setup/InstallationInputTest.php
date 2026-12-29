@@ -63,7 +63,7 @@ final class InstallationInputTest extends TestCase
     public function testPasswordParameterIsMarkedSensitive(): void
     {
         $constructor = new ReflectionClass(InstallationInput::class)->getConstructor();
-        $this->assertNotNull($constructor);
+        $this->assertInstanceOf(\ReflectionMethod::class, $constructor);
 
         $passwordParameter = null;
         foreach ($constructor->getParameters() as $parameter) {

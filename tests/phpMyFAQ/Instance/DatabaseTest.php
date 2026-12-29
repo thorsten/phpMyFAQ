@@ -147,7 +147,7 @@ class DatabaseTest extends TestCase
     {
         $reflection = new \ReflectionClass(Database::class);
         $constructor = $reflection->getConstructor();
-        $this->assertNotNull($constructor);
+        $this->assertInstanceOf(\ReflectionMethod::class, $constructor);
         $this->assertTrue($constructor->isPrivate());
 
         $database = $reflection->newInstanceWithoutConstructor();
