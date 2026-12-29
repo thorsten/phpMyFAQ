@@ -168,6 +168,34 @@ class UpgradeTest extends TestCase
     /**
      * @throws Exception
      */
+    public function testExtractPackageThrowsForPackageInSubdirectoryOfUpgradeDirectory(): void
+    {
+        // Verified downloads are stored directly in the upgrade directory. A file in
+        // a subdirectory (e.g. an uploaded attachment) is never a legitimate package.
+        $directory = PMF_CONTENT_DIR . '/upgrades/abcde';
+        $packagePath = $directory . '/nested-package.zip';
+        @mkdir($directory);
+        $zip = new \ZipArchive();
+        $zip->open($packagePath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('phpmyfaq/nested-extract.php', "<?php\n");
+        $zip->close();
+
+        try {
+            $this->expectException(Exception::class);
+            $this->expectExceptionMessage('Given path to download package is outside the upgrade directory.');
+
+            $this->upgrade->extractPackage($packagePath, function (): void {
+            });
+        } finally {
+            unlink($packagePath);
+            rmdir($directory);
+            @unlink(PMF_CONTENT_DIR . '/upgrades/new/phpmyfaq/nested-extract.php');
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
     public function testInstallPackageCopiesAllFilesIntoInstallationDirectory(): void
     {
         $sourceDir = PMF_CONTENT_DIR . '/upgrades/new/phpmyfaq';

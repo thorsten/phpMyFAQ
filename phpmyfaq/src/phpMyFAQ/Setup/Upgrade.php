@@ -258,15 +258,13 @@ class Upgrade extends AbstractSetup
         // Defense in depth: the package must live inside the controlled upgrade
         // directory (where downloadPackage() stores verified downloads). This
         // prevents extraction of an arbitrary file path injected into the
-        // upgrade.lastDownloadedPackage configuration value.
+        // upgrade.lastDownloadedPackage configuration value. Verified downloads
+        // are stored directly in that directory, so files in subdirectories
+        // (extracted packages, misplaced uploads) are rejected as well.
         $realPath = realpath($path);
         $realUpgradeDirectory = realpath($this->upgradeDirectory);
 
-        if (
-            $realPath === false
-            || $realUpgradeDirectory === false
-            || !str_starts_with($realPath, $realUpgradeDirectory . DIRECTORY_SEPARATOR)
-        ) {
+        if ($realPath === false || $realUpgradeDirectory === false || dirname($realPath) !== $realUpgradeDirectory) {
             throw new Exception(message: 'Given path to download package is outside the upgrade directory.');
         }
 

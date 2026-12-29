@@ -216,6 +216,54 @@ class ConfigurationTabControllerTest extends TestCase
         $this->assertSame('1', $updated['records.numberOfRecordsPerPage']);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function upgradeDirectoryPathProvider(): array
+    {
+        return [
+            'upgrade directory' => [PMF_CONTENT_DIR . '/upgrades'],
+            'upgrade directory with traversal' => [PMF_CONTENT_DIR . '/user/../upgrades'],
+            'directory inside upgrade directory' => [PMF_CONTENT_DIR . '/upgrades/attachments-test'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('upgradeDirectoryPathProvider')]
+    public function testAttachmentsPathInsideUpgradeDirectoryIsRejected(string $path): void
+    {
+        // Uploaded attachments must never be stored where the updater looks for packages.
+        $nestedDirectory = PMF_CONTENT_DIR . '/upgrades/attachments-test';
+        @mkdir($nestedDirectory);
+
+        try {
+            $old = [...self::OLD_CONFIGURATION, 'records.attachmentsPath' => 'content/user/attachments'];
+            $updated = $this->save(['records.attachmentsPath' => $path], null, $old);
+
+            $this->assertSame('content/user/attachments', $updated['records.attachmentsPath']);
+        } finally {
+            @rmdir($nestedDirectory);
+        }
+    }
+
+    public function testAttachmentsPathOutsideUpgradeDirectoryIsPersisted(): void
+    {
+        $old = [...self::OLD_CONFIGURATION, 'records.attachmentsPath' => 'content/user/attachments'];
+        $documentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $_SERVER['DOCUMENT_ROOT'] = dirname((string) realpath(PMF_CONTENT_DIR));
+
+        try {
+            $updated = $this->save(['records.attachmentsPath' => PMF_CONTENT_DIR . '/user'], null, $old);
+        } finally {
+            if ($documentRoot === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $documentRoot;
+            }
+        }
+
+        $this->assertSame('content' . DIRECTORY_SEPARATOR . 'user', $updated['records.attachmentsPath']);
+    }
+
     public function testEnablingMarkdownEditorDisablesWysiwygEditor(): void
     {
         $updated = $this->save(['main.enableMarkdownEditor' => 'true', 'main.enableWysiwygEditor' => 'true']);

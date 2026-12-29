@@ -137,6 +137,21 @@ final class ConfigurationTabController extends AbstractController
         if (isset($configurationData['records.attachmentsPath'])) {
             $realPath = realpath($configurationData['records.attachmentsPath']);
 
+            // Uploaded attachments must never be stored in the directory the updater
+            // trusts for downloaded packages, otherwise an uploaded ZIP could be
+            // extracted and installed as an update (RCE).
+            $realUpgradePath = realpath(PMF_CONTENT_DIR . '/upgrades');
+            if (
+                false !== $realPath
+                && false !== $realUpgradePath
+                && (
+                    $realPath === $realUpgradePath
+                    || str_starts_with($realPath, $realUpgradePath . DIRECTORY_SEPARATOR)
+                )
+            ) {
+                $realPath = false;
+            }
+
             if (false === $realPath) {
                 unset($configurationData['records.attachmentsPath']);
             }
