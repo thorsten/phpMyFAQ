@@ -589,7 +589,22 @@ trait ConfigurationMethodsTrait
             'upgrade.lastDownloadedPackage',
         ];
 
+        // Only configuration names that already exist are updated, compared
+        // byte for byte. The UPDATE query matches config_name loosely (the key
+        // is trimmed, and MySQL/MariaDB *_ci collations ignore case and
+        // accents), so " upgrade.lastDownloadedPackage" or
+        // "Upgrade.lastDownloadedPackage" would otherwise slip past the strict
+        // checks below and still hit the protected row.
+        $knownConfigs = [];
+        foreach ($this->configurationRepository->fetchAll() as $row) {
+            $knownConfigs[(string) $row->config_name] = true;
+        }
+
         foreach ($newConfigs as $name => $value) {
+            if (!array_key_exists($name, $knownConfigs)) {
+                continue;
+            }
+
             if (
                 !(
                     !hash_equals($name, user_string: 'main.phpMyFAQToken')
