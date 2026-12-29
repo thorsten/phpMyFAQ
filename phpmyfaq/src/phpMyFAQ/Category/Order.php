@@ -264,7 +264,7 @@ readonly class Order
 
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -298,7 +298,7 @@ readonly class Order
         $missingCategories = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 

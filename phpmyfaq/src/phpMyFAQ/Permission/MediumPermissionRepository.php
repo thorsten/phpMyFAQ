@@ -51,7 +51,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -96,7 +96,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -326,7 +326,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -371,7 +371,7 @@ readonly class MediumPermissionRepository
         $result = [-1];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -411,7 +411,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -491,7 +491,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -518,7 +518,7 @@ readonly class MediumPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 

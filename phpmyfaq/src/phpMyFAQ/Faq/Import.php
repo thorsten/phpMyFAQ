@@ -151,14 +151,7 @@ readonly class Import
                 }
 
                 $value = $row[$requiredColumn];
-                if (
-                    $value === null
-                    || $value === ''
-                    || $value === '0'
-                    || $value === 0
-                    || $value === false
-                    || $value === []
-                ) {
+                if (in_array($value, [null, '', '0', 0, false, []], true)) {
                     return false;
                 }
             }
