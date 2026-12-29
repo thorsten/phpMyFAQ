@@ -13,8 +13,6 @@ use ReflectionClass;
 class SetupTest extends TestCase
 {
     private Setup $setup;
-    private Configuration $configuration;
-    private User $user;
     private string $tmpRootDir;
 
     /**
@@ -25,8 +23,8 @@ class SetupTest extends TestCase
         parent::setUp();
 
         $this->setup = new Setup();
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->user = $this->createStub(User::class);
+        $configuration = $this->createStub(Configuration::class);
+        $user = $this->createStub(User::class);
         $this->tmpRootDir = sys_get_temp_dir() . '/phpmyfaq-setup-test-' . uniqid('', true);
     }
 

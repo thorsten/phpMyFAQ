@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class Sqlite3Test extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private Sqlite3 $sqlite3;
 
@@ -24,9 +23,9 @@ class Sqlite3Test extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->sqlite3 = new Sqlite3($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->sqlite3 = new Sqlite3($configuration);
     }
 
     public function testImplementsDriverInterface(): void

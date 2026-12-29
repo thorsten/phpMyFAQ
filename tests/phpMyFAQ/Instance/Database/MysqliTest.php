@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class MysqliTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private Mysqli $mysqli;
 
@@ -24,9 +23,9 @@ class MysqliTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->mysqli = new Mysqli($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->mysqli = new Mysqli($configuration);
     }
 
     public function testImplementsDriverInterface(): void

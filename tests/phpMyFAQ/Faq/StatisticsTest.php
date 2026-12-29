@@ -20,7 +20,6 @@ use stdClass;
 #[AllowMockObjectsWithoutExpectations]
 class StatisticsTest extends TestCase
 {
-    private Statistics $statistics;
     private Configuration $configurationMock;
     private Sqlite3 $dbMock;
     private ?Configuration $previousConfiguration = null;

@@ -13,8 +13,6 @@ class GroupCategoryPermissionRepositoryTest extends TestCase
 {
     private Sqlite3 $dbHandle;
 
-    private Configuration $configuration;
-
     private GroupCategoryPermissionRepository $repository;
 
     private string $databasePath;
@@ -37,7 +35,7 @@ class GroupCategoryPermissionRepositoryTest extends TestCase
         $this->dbHandle = new Sqlite3();
         $this->dbHandle->connect($this->databasePath, '', '');
         $this->initializeDatabaseStatics($this->dbHandle);
-        $this->configuration = new Configuration($this->dbHandle);
+        $configuration = new Configuration($this->dbHandle);
 
         // Clean up test data
         $this->dbHandle->query('DELETE FROM faqgroup_right_category');
@@ -45,7 +43,7 @@ class GroupCategoryPermissionRepositoryTest extends TestCase
         $this->dbHandle->query('DELETE FROM faquser_group');
         $this->dbHandle->query('DELETE FROM faqgroup');
 
-        $this->repository = new GroupCategoryPermissionRepository($this->configuration);
+        $this->repository = new GroupCategoryPermissionRepository($configuration);
     }
 
     protected function tearDown(): void
