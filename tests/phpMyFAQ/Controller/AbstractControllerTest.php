@@ -619,7 +619,7 @@ class AbstractControllerTest extends TestCase
         $secondConfiguration->expects($this->once())->method('getTemplateSet')->willReturn('default');
         $secondConfiguration
             ->method('get')
-            ->willReturnCallback(static fn(string $item) => match ($item) {
+            ->willReturnCallback(static fn(string $item): ?true => match ($item) {
                 'security.enableLoginOnly' => true,
                 default => null,
             });
@@ -756,7 +756,7 @@ class AbstractControllerTest extends TestCase
     {
         $this->configurationMock
             ->method('get')
-            ->willReturnCallback(static fn(string $item) => match ($item) {
+            ->willReturnCallback(static fn(string $item): ?true => match ($item) {
                 'security.enableGoogleReCaptchaV2' => true,
                 default => null,
             });

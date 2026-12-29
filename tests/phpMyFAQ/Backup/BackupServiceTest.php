@@ -315,7 +315,7 @@ final class BackupServiceTest extends TestCase
     public function testAChangedPartIsRefused(): void
     {
         $this->assertRestoreRefused(
-            fn(BackupManifest $manifest) => file_put_contents(
+            fn(BackupManifest $manifest): int|false => file_put_contents(
                 $this->setFile($manifest, 'database.sql.gz'),
                 'x',
                 FILE_APPEND,

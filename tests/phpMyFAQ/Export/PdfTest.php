@@ -132,7 +132,7 @@ final class PdfTest extends TestCase
         $this->configuration->method('getAdminEmail')->willReturn('admin@example.com');
         $this->configuration
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): false|string|null => match ($key) {
                 'main.enableMarkdownEditor' => false,
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
@@ -229,7 +229,7 @@ final class PdfTest extends TestCase
         $config->method('getAdminEmail')->willReturn('admin@example.com');
         $config
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): bool|string|null => match ($key) {
                 'main.enableMarkdownEditor' => true,
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',

@@ -128,7 +128,7 @@ class AmazonTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate(
+            return array_map(fn($text): string => $this->translate(
                 $text,
                 $sourceLang,
                 $targetLang,

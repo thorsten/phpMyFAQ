@@ -267,7 +267,7 @@ class OperationRecorder
      */
     public function getOperationsByType(string $type): array
     {
-        return array_filter($this->operations, static fn(OperationInterface $op) => $op->getType() === $type);
+        return array_filter($this->operations, static fn(OperationInterface $op): bool => $op->getType() === $type);
     }
 
     /**
@@ -277,7 +277,7 @@ class OperationRecorder
      */
     public function getSqlQueries(): array
     {
-        return array_map(static fn(OperationInterface $op) => $op instanceof SqlOperation
+        return array_map(static fn(OperationInterface $op): string => $op instanceof SqlOperation
             ? $op->getQuery()
             : '', $this->getOperationsByType('sql'));
     }

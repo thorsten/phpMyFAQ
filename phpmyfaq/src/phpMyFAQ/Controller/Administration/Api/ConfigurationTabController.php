@@ -372,7 +372,7 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         // Filter out non-scalar values from old config before comparison
         $oldConfigComparable = array_filter(
             $oldConfigurationData,
-            static fn($value) => is_scalar($value) || $value === null,
+            static fn($value): bool => is_scalar($value) || $value === null,
         );
 
         $changedKeys = array_keys(array_diff_assoc($newConfigValues, $oldConfigComparable));

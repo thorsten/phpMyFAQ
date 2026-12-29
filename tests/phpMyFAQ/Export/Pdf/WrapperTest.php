@@ -630,7 +630,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -656,7 +656,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '<b>Custom Header</b>',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -691,7 +691,7 @@ class WrapperTest extends TestCase
         $config = $this->createStub(Configuration::class);
         $config
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string => match ($key) {
                 'main.customPdfHeader' => '<b>Custom Header</b>',
                 default => '',
             });
@@ -742,7 +742,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -771,7 +771,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|true|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -797,7 +797,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '<i>Custom Footer Content</i>',
                 'main.metaPublisher' => 'Publisher',
@@ -823,7 +823,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -854,7 +854,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -1026,7 +1026,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -1063,7 +1063,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Pub',

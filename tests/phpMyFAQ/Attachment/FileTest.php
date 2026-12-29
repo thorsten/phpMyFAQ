@@ -264,7 +264,7 @@ class FileTest extends TestCase
         $mockConfig = $this->createMock(Configuration::class);
         $mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): ?string => match ($key) {
                 'storage.type' => 's3',
                 default => null,
             });
@@ -291,7 +291,7 @@ class FileTest extends TestCase
         $mockConfig = $this->createMock(Configuration::class);
         $mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): ?string => match ($key) {
                 'storage.type' => 'filesystem',
                 default => null,
             });

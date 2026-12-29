@@ -777,7 +777,7 @@ final class FaqController extends AbstractAdministrationApiController
         $language = $this->configuration->getLanguage();
         return array_all(
             array_unique($categoryIds),
-            fn($categoryId) => !(
+            fn($categoryId): bool => !(
                 $categoryId > 0
                 && $language->isLanguageAvailable($categoryId, table: 'faqcategories') === []
             ),

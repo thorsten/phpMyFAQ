@@ -106,43 +106,47 @@ final readonly class PluginLifecycleManager implements PluginLifecycleActions
 
     public function install(string $name): LifecycleOutcome
     {
-        return $this->guard->run('installation', $name, fn(TransitionProgress $progress) => $this->installPlugin(
+        return $this->guard->run(
+            'installation',
             $name,
-            $progress,
-        ));
+            fn(TransitionProgress $progress): LifecycleOutcome => $this->installPlugin($name, $progress),
+        );
     }
 
     public function activate(string $name): LifecycleOutcome
     {
-        return $this->guard->run('activation', $name, fn(TransitionProgress $progress) => $this->activatePlugin(
+        return $this->guard->run(
+            'activation',
             $name,
-            $progress,
-        ));
+            fn(TransitionProgress $progress): LifecycleOutcome => $this->activatePlugin($name, $progress),
+        );
     }
 
     public function deactivate(string $name, string $reason = ''): LifecycleOutcome
     {
-        return $this->guard->run('deactivation', $name, fn(TransitionProgress $progress) => $this->deactivatePlugin(
+        return $this->guard->run(
+            'deactivation',
             $name,
-            $reason,
-            $progress,
-        ));
+            fn(TransitionProgress $progress): LifecycleOutcome => $this->deactivatePlugin($name, $reason, $progress),
+        );
     }
 
     public function update(string $name): LifecycleOutcome
     {
-        return $this->guard->run('update', $name, fn(TransitionProgress $progress) => $this->updatePlugin(
+        return $this->guard->run(
+            'update',
             $name,
-            $progress,
-        ));
+            fn(TransitionProgress $progress): LifecycleOutcome => $this->updatePlugin($name, $progress),
+        );
     }
 
     public function uninstall(string $name): LifecycleOutcome
     {
-        return $this->guard->run('uninstallation', $name, fn(TransitionProgress $progress) => $this->uninstallPlugin(
+        return $this->guard->run(
+            'uninstallation',
             $name,
-            $progress,
-        ));
+            fn(TransitionProgress $progress): LifecycleOutcome => $this->uninstallPlugin($name, $progress),
+        );
     }
 
     private function installPlugin(string $name, TransitionProgress $progress): LifecycleOutcome

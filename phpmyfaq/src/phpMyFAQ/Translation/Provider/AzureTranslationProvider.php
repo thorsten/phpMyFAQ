@@ -71,7 +71,7 @@ class AzureTranslationProvider extends AbstractTranslationProvider
             . '&to='
             . $this->mapLanguageCode($targetLang);
 
-        $body = array_map(static fn($text) => ['text' => $text], $texts);
+        $body = array_map(static fn($text): array => ['text' => $text], $texts);
 
         try {
             $response = $this->httpClient->request('POST', $url, [
@@ -101,7 +101,7 @@ class AzureTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate($text, $sourceLang, $targetLang, true), $texts);
+            return array_map(fn($text): string => $this->translate($text, $sourceLang, $targetLang, true), $texts);
         }
 
         return $this->doTranslateBatch($texts, $sourceLang, $targetLang);

@@ -230,7 +230,7 @@ class PdoSqliteTest extends TestCase
         $this->pdoSqlite->createTables('test_');
 
         // Find CREATE INDEX statements and verify prefix is applied
-        $indexQueries = array_filter($executedQueries, fn($q) => str_contains($q, 'CREATE INDEX'));
+        $indexQueries = array_filter($executedQueries, fn($q): bool => str_contains($q, 'CREATE INDEX'));
         $this->assertNotEmpty($indexQueries);
 
         foreach ($indexQueries as $query) {

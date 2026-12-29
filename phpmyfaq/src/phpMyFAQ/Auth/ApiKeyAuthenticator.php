@@ -159,7 +159,7 @@ final class ApiKeyAuthenticator
             return true;
         }
 
-        return array_all($requiredScopes, static fn($requiredScope) => in_array(
+        return array_all($requiredScopes, static fn($requiredScope): bool => in_array(
             $requiredScope,
             $grantedScopes,
             strict: true,

@@ -151,7 +151,7 @@ class SearchClientFactoryTest extends TestCase
             'http://localhost:9200',
             1,
             null,
-            static fn() => throw new \RuntimeException('factory failed'),
+            static fn(): never => throw new \RuntimeException('factory failed'),
         );
 
         $this->assertTrue(true);
@@ -189,7 +189,7 @@ class SearchClientFactoryTest extends TestCase
             $configuration,
             $configDir,
             $httpClient,
-            static fn() => throw new AuthenticationException('denied'),
+            static fn(): never => throw new AuthenticationException('denied'),
             waitForCluster: true,
         );
 

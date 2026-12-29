@@ -206,7 +206,7 @@ final class QuestionController extends AbstractController
                 $faqPermission = new Permission($this->configuration);
                 $searchResultSet = new SearchResultSet($this->currentUser, $faqPermission, $this->configuration);
 
-                $searchResult = array_merge(...array_map(fn($word) => $this->search->search(
+                $searchResult = array_merge(...array_map(fn($word): array => $this->search->search(
                     $word,
                     allLanguages: false,
                 ), array_filter($cleanQuestion)));
