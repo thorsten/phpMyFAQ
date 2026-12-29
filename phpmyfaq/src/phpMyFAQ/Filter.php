@@ -147,7 +147,7 @@ class Filter
         parse_str($queryString, $urlData);
 
         foreach ($urlData as $key => $urlPart) {
-            $cleanKey = strip_tags($key);
+            $cleanKey = strip_tags((string) $key);
             $cleanUrlData[$cleanKey] = self::sanitizeQueryValue($urlPart);
         }
 

@@ -170,6 +170,13 @@ class FilterTest extends TestCase
         );
     }
 
+    public function testGetFilteredQueryStringAcceptsNumericKeys(): void
+    {
+        $_SERVER['QUERY_STRING'] = '123=<b>value</b>';
+
+        $this->assertSame('123=value', Filter::getFilteredQueryString());
+    }
+
     public function testGetFilteredQueryStringSanitizesNestedArrayValues(): void
     {
         $_SERVER['QUERY_STRING'] = 'a[b][c]=<script>xss</script>&a[b][d]=safe';
