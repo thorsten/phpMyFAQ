@@ -99,8 +99,9 @@ class StartpageTest extends TestCase
                 preg_match_all('/^\s*(f\w+\.\w+) AS \w+,?\s*$/m', $query, $selected);
                 preg_match('/GROUP BY(.*)ORDER BY/s', $query, $groupBy);
                 $grouped = array_map(trim(...), explode(',', $groupBy[1] ?? ''));
-
-                return count($selected[1]) === 11 && array_diff($selected[1], $grouped) === [];
+                self::assertCount(11, $selected[1]);
+                self::assertSame([], array_diff($selected[1], $grouped));
+                return true;
             }))
             ->willReturn('query_result');
         $this->databaseMock->method('fetchArray')->willReturn(false);

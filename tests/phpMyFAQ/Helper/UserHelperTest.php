@@ -31,10 +31,11 @@ class UserHelperTest extends TestCase
         $this->userMock
             ->expects($this->exactly(3))
             ->method('getUserById')
-            ->with($this->callback(function ($userId) {
+            ->with($this->callback(function ($userId): bool {
                 static $callCount = 0;
                 $expectedIds = [1, 2, 3];
-                return $userId === $expectedIds[$callCount++];
+                $this->assertSame($expectedIds[$callCount++], $userId);
+                return true;
             }));
 
         $this->userMock
@@ -117,10 +118,11 @@ class UserHelperTest extends TestCase
         $this->userMock
             ->expects($this->exactly(2))
             ->method('getUserById')
-            ->with($this->callback(function ($userId) {
+            ->with($this->callback(function ($userId): bool {
                 static $callCount = 0;
                 $expectedIds = [1, 2];
-                return $userId === $expectedIds[$callCount++];
+                $this->assertSame($expectedIds[$callCount++], $userId);
+                return true;
             }));
 
         $this->userMock

@@ -249,7 +249,8 @@ final class AdminLoggedPluginLifecycleTest extends TestCase
             ->expects($this->once())
             ->method('log')
             ->with($this->actor, $this->callback(static function (string $text) use ($type): bool {
-                return $text === $type->value . ':Sample version=-->- outcome=failed:PluginRegistryUnreadable';
+                self::assertSame($type->value . ':Sample version=-->- outcome=failed:PluginRegistryUnreadable', $text);
+                return true;
             }));
 
         try {

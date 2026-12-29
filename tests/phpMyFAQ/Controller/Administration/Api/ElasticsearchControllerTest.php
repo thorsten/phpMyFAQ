@@ -538,8 +538,8 @@ final class ElasticsearchControllerTest extends TestCase
             ->with($this->callback(static function (array $pages): bool {
                 $ids = array_map(static fn(array $page): int => (int) $page['id'], $pages);
                 sort($ids);
-
-                return $ids === [71, 74];
+                self::assertSame([71, 74], $ids);
+                return true;
             }))
             ->willReturn(['success' => true]);
 

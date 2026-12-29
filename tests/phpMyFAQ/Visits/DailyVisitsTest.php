@@ -61,12 +61,14 @@ final class DailyVisitsTest extends TestCase
             ->expects($this->once())
             ->method('getVisitsBetween')
             ->with(
-                $this->callback(
-                    static fn(DateTimeImmutable $day): bool => $day->format('Y-m-d H:i:s') === '2026-12-03 00:00:00',
-                ),
-                $this->callback(
-                    static fn(DateTimeImmutable $day): bool => $day->format('Y-m-d H:i:s') === '2026-12-07 00:00:00',
-                ),
+                $this->callback(static function (DateTimeImmutable $day): bool {
+                    self::assertSame('2026-12-03 00:00:00', $day->format('Y-m-d H:i:s'));
+                    return true;
+                }),
+                $this->callback(static function (DateTimeImmutable $day): bool {
+                    self::assertSame('2026-12-07 00:00:00', $day->format('Y-m-d H:i:s'));
+                    return true;
+                }),
             )
             ->willReturn(['2026-12-04' => 12, '2026-12-07' => 3]);
 

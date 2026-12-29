@@ -162,9 +162,10 @@ class OAuthTest extends TestCase
             ->with(
                 'POST',
                 $this->stringContains('microsoftonline.com'),
-                $this->callback(
-                    static fn(array $options): bool => $options['body']['code_verifier'] === 'verifier-from-cookie',
-                ),
+                $this->callback(static function (array $options): bool {
+                    self::assertSame('verifier-from-cookie', $options['body']['code_verifier']);
+                    return true;
+                }),
             )
             ->willReturn($mockResponse);
 

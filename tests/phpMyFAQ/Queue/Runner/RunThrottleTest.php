@@ -69,7 +69,10 @@ class RunThrottleTest extends TestCase
             ->method('error')
             ->with(
                 $this->stringContains('throttle file cannot be written'),
-                $this->callback(static fn(array $context): bool => $context['file'] === $file),
+                $this->callback(static function (array $context) use ($file): bool {
+                    self::assertSame($file, $context['file']);
+                    return true;
+                }),
             );
 
         try {
@@ -139,7 +142,10 @@ class RunThrottleTest extends TestCase
             ->method('error')
             ->with(
                 $this->stringContains('throttle file cannot be written'),
-                $this->callback(static fn(array $context): bool => $context['file'] === $file),
+                $this->callback(static function (array $context) use ($file): bool {
+                    self::assertSame($file, $context['file']);
+                    return true;
+                }),
             );
 
         $this->assertFalse(new RunThrottle($file, 60, null, $logger)->tryPass());

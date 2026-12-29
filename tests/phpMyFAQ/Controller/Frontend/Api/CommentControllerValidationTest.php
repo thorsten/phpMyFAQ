@@ -682,7 +682,8 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
             ->expects($this->once())
             ->method('create')
             ->with($this->callback(static function ($comment): bool {
-                return $comment->getComment() === '<a title="safe" rel="nofollow noopener noreferrer ugc">Click</a><strong>OK</strong>';
+                self::assertSame('<a title="safe" rel="nofollow noopener noreferrer ugc">Click</a><strong>OK</strong>', $comment->getComment());
+                return true;
             }))
             ->willReturn(true);
 

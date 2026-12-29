@@ -4707,9 +4707,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $faqEntity): bool => $faqEntity->getSolutionId() === 1001,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $faqEntity): bool {
+                self::assertSame(1001, $faqEntity->getSolutionId());
+                return true;
+            }))
             ->willReturnArgument(0);
 
         $controller = $this->createControllerWithFaq($faq);
@@ -4924,9 +4925,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $entity): bool => $entity->getAnswer() === self::HTML_ANSWER_SAVED,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $entity): bool {
+                self::assertSame(self::HTML_ANSWER_SAVED, $entity->getAnswer());
+                return true;
+            }))
             ->willReturn($faqEntity);
 
         $tags = $this->createMock(Tags::class);
@@ -5024,9 +5026,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $entity): bool => $entity->getAnswer() === self::HTML_ANSWER_SAVED,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $entity): bool {
+                self::assertSame(self::HTML_ANSWER_SAVED, $entity->getAnswer());
+                return true;
+            }))
             ->willReturn($faqEntity);
 
         $tags = $this->createMock(Tags::class);

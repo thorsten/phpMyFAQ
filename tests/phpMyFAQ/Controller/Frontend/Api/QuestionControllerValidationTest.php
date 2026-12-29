@@ -291,7 +291,10 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         $question
             ->expects($this->once())
             ->method('add')
-            ->with($this->callback(static fn($entity): bool => $entity->getCategoryId() === 7));
+            ->with($this->callback(static function ($entity): bool {
+                self::assertSame(7, $entity->getCategoryId());
+                return true;
+            }));
 
         $controller = $this->createController(stopWords: $stopWords, question: $question);
         [$session, $csrfToken] = $this->createValidCsrfSession();
