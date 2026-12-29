@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Entity\FaqEntity;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Helper\CategoryHelper;
 use phpMyFAQ\Helper\FaqHelper;
@@ -344,7 +345,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->with($this->callback(static function ($entity): bool {
+            ->with($this->callback(static function (FaqEntity $entity): bool {
                 return (
                     $entity->getQuestion() === 'Test question?'
                     && $entity->getAnswer() === 'Test answer'
@@ -417,7 +418,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(124);
                 return $entity;
             });
@@ -482,7 +483,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(125);
                 return $entity;
             });
@@ -563,7 +564,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(126);
                 return $entity;
             });
@@ -645,7 +646,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(128);
                 return $entity;
             });
@@ -732,7 +733,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(130);
                 return $entity;
             });
@@ -810,7 +811,7 @@ final class FaqControllerValidationTest extends ApiControllerTestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->willReturnCallback(static function ($entity) {
+            ->willReturnCallback(static function (FaqEntity $entity): FaqEntity {
                 $entity->setId(131);
                 return $entity;
             });

@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Frontend\Api;
 
 use phpMyFAQ\CategoryAccessTestTrait;
 use phpMyFAQ\Core\Exception;
+use phpMyFAQ\Entity\QuestionEntity;
 use phpMyFAQ\Entity\QuestionHistoryEntity;
 use phpMyFAQ\Enums\QuestionHistoryEventType;
 use phpMyFAQ\Helper\QuestionHelper;
@@ -291,7 +292,7 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         $question
             ->expects($this->once())
             ->method('add')
-            ->with($this->callback(static function ($entity): bool {
+            ->with($this->callback(static function (QuestionEntity $entity): bool {
                 self::assertSame(7, $entity->getCategoryId());
                 return true;
             }));
@@ -335,7 +336,7 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         $question
             ->expects($this->once())
             ->method('add')
-            ->with($this->callback(static fn($entity): bool => $entity->getCategoryId() > 0));
+            ->with($this->callback(static fn(QuestionEntity $entity): bool => $entity->getCategoryId() > 0));
 
         $controller = $this->createController(stopWords: $stopWords, question: $question);
         [$session, $csrfToken] = $this->createValidCsrfSession();
@@ -452,7 +453,7 @@ final class QuestionControllerValidationTest extends ApiControllerTestCase
         $question
             ->expects($this->once())
             ->method('add')
-            ->with($this->callback(static function ($entity): bool {
+            ->with($this->callback(static function (QuestionEntity $entity): bool {
                 return (
                     $entity->getUsername() === 'Test User'
                     && $entity->getEmail() === 'test@example.com'

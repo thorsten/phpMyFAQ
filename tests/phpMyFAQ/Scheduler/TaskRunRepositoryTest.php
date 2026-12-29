@@ -86,7 +86,7 @@ class TaskRunRepositoryTest extends TestCase
         $db = $this->createStub(DatabaseDriver::class);
         $db->method('query')->willReturn(new \stdClass());
         $rows = [['name' => 'backup', 'last_run_at' => $cell, 'last_status' => 'ok'], null];
-        $db->method('fetchArray')->willReturnCallback(static function () use (&$rows) {
+        $db->method('fetchArray')->willReturnCallback(static function () use (&$rows): array|false|null {
             return array_shift($rows);
         });
 

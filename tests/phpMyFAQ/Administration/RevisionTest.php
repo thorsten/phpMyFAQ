@@ -47,7 +47,7 @@ class RevisionTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 // Verify the query contains expected SQL components
                 $this->assertStringContainsString('INSERT INTO', $query);
                 $this->assertStringContainsString('faqdata_revisions', $query);
@@ -78,7 +78,7 @@ class RevisionTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 $pattern = '/INSERT\s+INTO\s+\w*faqdata_revisions\s*\(([^)]+)\)\s*SELECT\s+([^F]+?)\s*FROM/s';
 
                 $this->assertMatchesRegularExpression(
@@ -245,7 +245,7 @@ class RevisionTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 // Verify the query contains expected SQL components
                 $this->assertStringContainsString('SELECT', $query);
                 $this->assertStringContainsString('revision_id, updated, author', $query);
@@ -307,7 +307,7 @@ class RevisionTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 // Verify the query contains expected SQL components
                 $this->assertStringContainsString('DELETE FROM', $query);
                 $this->assertStringContainsString('faqdata_revisions', $query);

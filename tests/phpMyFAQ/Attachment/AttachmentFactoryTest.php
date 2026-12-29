@@ -237,7 +237,7 @@ class AttachmentFactoryTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) use ($expectedQueryPattern) {
+            ->willReturnCallback(function (string $query) use ($expectedQueryPattern) {
                 $this->assertStringContainsString('SELECT id FROM', $query);
                 $this->assertStringContainsString('faqattachment', $query);
                 $this->assertStringContainsString('record_id = 456', $query);
@@ -263,7 +263,7 @@ class AttachmentFactoryTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 $this->assertStringContainsString("record_lang = 'en'", $query);
                 $this->assertStringNotContainsString("record_lang = 'de'", $query);
                 return true;
@@ -330,7 +330,7 @@ class AttachmentFactoryTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 $this->assertStringContainsString("record_lang = 'fr'", $query);
                 return true;
             });

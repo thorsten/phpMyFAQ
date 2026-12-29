@@ -57,7 +57,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->exactly(2))
             ->method('query')
-            ->willReturnCallback(function ($query) use (&$executedQueries) {
+            ->willReturnCallback(function (string $query) use (&$executedQueries) {
                 $executedQueries[] = $query;
                 return true;
             });
@@ -79,7 +79,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->exactly(2))
             ->method('query')
-            ->willReturnCallback(function ($query) use (&$executedQueries) {
+            ->willReturnCallback(function (string $query) use (&$executedQueries) {
                 $executedQueries[] = $query;
                 return true;
             });
@@ -96,7 +96,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(function ($query) {
+            ->with($this->callback(function (string $query) {
                 return str_contains($query, 'DELETE FROM') && str_contains($query, '4.0.0');
             }));
 
@@ -198,7 +198,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(function ($query) {
+            ->with($this->callback(function (string $query) {
                 // Should use LIMIT 1 for MySQL/PostgreSQL/SQLite
                 return str_contains($query, 'LIMIT 1') && str_contains($query, 'ORDER BY id DESC');
             }))

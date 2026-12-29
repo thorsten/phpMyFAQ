@@ -8,6 +8,7 @@ use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
 use phpMyFAQ\Database;
+use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Faq;
 use phpMyFAQ\Language;
 use phpMyFAQ\Notification;
@@ -563,7 +564,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $comments
             ->expects($this->once())
             ->method('create')
-            ->with($this->callback(static function ($comment): bool {
+            ->with($this->callback(static function (Comment $comment): bool {
                 return $comment->getRecordId() === 1
                 && $comment->getType() === 'faq'
                 && $comment->getUsername() === 'Test User'
@@ -681,7 +682,7 @@ final class CommentControllerValidationTest extends ApiControllerTestCase
         $comments
             ->expects($this->once())
             ->method('create')
-            ->with($this->callback(static function ($comment): bool {
+            ->with($this->callback(static function (Comment $comment): bool {
                 self::assertSame('<a title="safe" rel="nofollow noopener noreferrer ugc">Click</a><strong>OK</strong>', $comment->getComment());
                 return true;
             }))

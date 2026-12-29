@@ -217,8 +217,9 @@ final class CommentsControllerTest extends TestCase
         ];
 
         $comments = $this->createMock(Comments::class);
-        $comments->method('getAllComments')->willReturnCallback(static fn(string $type = CommentType::FAQ) => $type
-            === CommentType::PAGE
+        $comments
+            ->method('getAllComments')
+            ->willReturnCallback(static fn(string $type = CommentType::FAQ): array => $type === CommentType::PAGE
                 ? $newsComments
                 : $faqComments);
 
