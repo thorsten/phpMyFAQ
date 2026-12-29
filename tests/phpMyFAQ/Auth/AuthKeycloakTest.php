@@ -263,7 +263,7 @@ final class AuthKeycloakTest extends TestCase
         $permission
             ->expects($this->exactly(2))
             ->method('addToGroup')
-            ->with($this->equalTo(42), $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
+            ->with(42, $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
 
         $auth = new AuthKeycloak(
             $configuration,
