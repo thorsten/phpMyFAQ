@@ -221,6 +221,7 @@ class EncryptionTest extends TestCase
     {
         $reflection = new \ReflectionClass(Encryption::class);
         $constructor = $reflection->getConstructor();
+        $this->assertInstanceOf(\ReflectionMethod::class, $constructor);
 
         $this->assertTrue($constructor->isPrivate());
     }

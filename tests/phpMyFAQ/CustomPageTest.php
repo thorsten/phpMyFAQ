@@ -570,6 +570,7 @@ class CustomPageTest extends TestCase
         $this->mockRepository->method('getById')->willReturn($this->newsRow('news', 'javascript:alert(1)'));
 
         $page = $this->customPage->getById(1);
+        $this->assertInstanceOf(CustomPageEntity::class, $page);
 
         $this->assertNull($page->getExternalLink());
         $this->assertSame(PageType::News, $page->getPageType());

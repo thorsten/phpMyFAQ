@@ -417,6 +417,7 @@ class RegistrationHelperTest extends TestCase
         $this->assertEquals('isVisible', $parameters[3]->getName());
 
         $returnType = $method->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('array', $returnType->getName());
     }
 
