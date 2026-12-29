@@ -10,31 +10,31 @@ class PaginationTemplatesTest extends TestCase
     {
         $templates = new PaginationTemplates();
 
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">{LINK_TEXT}</a></li>',
             $templates->link,
         );
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item active"><a class="page-link" href="{LINK_URL}">{LINK_TEXT}</a></li>',
             $templates->currentPage,
         );
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">&rsaquo;</a></li>',
             $templates->nextPage,
         );
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">&lsaquo;</a></li>',
             $templates->prevPage,
         );
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">&laquo;</a></li>',
             $templates->firstPage,
         );
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">&raquo;</a></li>',
             $templates->lastPage,
         );
-        $this->assertEquals('<ul class="pagination justify-content-center">{LAYOUT_CONTENT}</ul>', $templates->layout);
+        $this->assertSame('<ul class="pagination justify-content-center">{LAYOUT_CONTENT}</ul>', $templates->layout);
     }
 
     public function testDefaultFactoryMethod(): void
@@ -42,7 +42,7 @@ class PaginationTemplatesTest extends TestCase
         $templates = PaginationTemplates::default();
 
         $this->assertInstanceOf(PaginationTemplates::class, $templates);
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item"><a class="page-link" href="{LINK_URL}">{LINK_TEXT}</a></li>',
             $templates->link,
         );
@@ -52,9 +52,9 @@ class PaginationTemplatesTest extends TestCase
     {
         $templates = new PaginationTemplates(link: '<span><a href="{LINK_URL}">{LINK_TEXT}</a></span>');
 
-        $this->assertEquals('<span><a href="{LINK_URL}">{LINK_TEXT}</a></span>', $templates->link);
+        $this->assertSame('<span><a href="{LINK_URL}">{LINK_TEXT}</a></span>', $templates->link);
         // Other templates should keep their defaults
-        $this->assertEquals(
+        $this->assertSame(
             '<li class="page-item active"><a class="page-link" href="{LINK_URL}">{LINK_TEXT}</a></li>',
             $templates->currentPage,
         );
@@ -64,7 +64,7 @@ class PaginationTemplatesTest extends TestCase
     {
         $templates = new PaginationTemplates(currentPage: '<strong><a href="{LINK_URL}">{LINK_TEXT}</a></strong>');
 
-        $this->assertEquals('<strong><a href="{LINK_URL}">{LINK_TEXT}</a></strong>', $templates->currentPage);
+        $this->assertSame('<strong><a href="{LINK_URL}">{LINK_TEXT}</a></strong>', $templates->currentPage);
     }
 
     public function testCustomNavigationTemplates(): void
@@ -76,17 +76,17 @@ class PaginationTemplatesTest extends TestCase
             lastPage: '<button class="last" data-url="{LINK_URL}">Last</button>',
         );
 
-        $this->assertEquals('<button class="next" data-url="{LINK_URL}">Next</button>', $templates->nextPage);
-        $this->assertEquals('<button class="prev" data-url="{LINK_URL}">Prev</button>', $templates->prevPage);
-        $this->assertEquals('<button class="first" data-url="{LINK_URL}">First</button>', $templates->firstPage);
-        $this->assertEquals('<button class="last" data-url="{LINK_URL}">Last</button>', $templates->lastPage);
+        $this->assertSame('<button class="next" data-url="{LINK_URL}">Next</button>', $templates->nextPage);
+        $this->assertSame('<button class="prev" data-url="{LINK_URL}">Prev</button>', $templates->prevPage);
+        $this->assertSame('<button class="first" data-url="{LINK_URL}">First</button>', $templates->firstPage);
+        $this->assertSame('<button class="last" data-url="{LINK_URL}">Last</button>', $templates->lastPage);
     }
 
     public function testCustomLayout(): void
     {
         $templates = new PaginationTemplates(layout: '<nav class="my-pagination">{LAYOUT_CONTENT}</nav>');
 
-        $this->assertEquals('<nav class="my-pagination">{LAYOUT_CONTENT}</nav>', $templates->layout);
+        $this->assertSame('<nav class="my-pagination">{LAYOUT_CONTENT}</nav>', $templates->layout);
     }
 
     public function testAllCustomTemplates(): void
@@ -101,13 +101,13 @@ class PaginationTemplatesTest extends TestCase
             layout: '<div class="pagination">{LAYOUT_CONTENT}</div>',
         );
 
-        $this->assertEquals('<a href="{LINK_URL}">{LINK_TEXT}</a>', $templates->link);
-        $this->assertEquals('<span class="current">{LINK_TEXT}</span>', $templates->currentPage);
-        $this->assertEquals('<a href="{LINK_URL}">Next</a>', $templates->nextPage);
-        $this->assertEquals('<a href="{LINK_URL}">Prev</a>', $templates->prevPage);
-        $this->assertEquals('<a href="{LINK_URL}">First</a>', $templates->firstPage);
-        $this->assertEquals('<a href="{LINK_URL}">Last</a>', $templates->lastPage);
-        $this->assertEquals('<div class="pagination">{LAYOUT_CONTENT}</div>', $templates->layout);
+        $this->assertSame('<a href="{LINK_URL}">{LINK_TEXT}</a>', $templates->link);
+        $this->assertSame('<span class="current">{LINK_TEXT}</span>', $templates->currentPage);
+        $this->assertSame('<a href="{LINK_URL}">Next</a>', $templates->nextPage);
+        $this->assertSame('<a href="{LINK_URL}">Prev</a>', $templates->prevPage);
+        $this->assertSame('<a href="{LINK_URL}">First</a>', $templates->firstPage);
+        $this->assertSame('<a href="{LINK_URL}">Last</a>', $templates->lastPage);
+        $this->assertSame('<div class="pagination">{LAYOUT_CONTENT}</div>', $templates->layout);
     }
 
     public function testIsReadonly(): void
@@ -126,8 +126,8 @@ class PaginationTemplatesTest extends TestCase
         $templates1 = new PaginationTemplates(link: '<a>{LINK_TEXT}</a>');
         $templates2 = new PaginationTemplates(link: '<span>{LINK_TEXT}</span>');
 
-        $this->assertEquals('<a>{LINK_TEXT}</a>', $templates1->link);
-        $this->assertEquals('<span>{LINK_TEXT}</span>', $templates2->link);
+        $this->assertSame('<a>{LINK_TEXT}</a>', $templates1->link);
+        $this->assertSame('<span>{LINK_TEXT}</span>', $templates2->link);
 
         // Each instance maintains its own values
         $this->assertNotEquals($templates1->link, $templates2->link);
@@ -169,8 +169,8 @@ class PaginationTemplatesTest extends TestCase
             currentPage: '<span>{LINK_TEXT}</span>',
         );
 
-        $this->assertEquals('<a>{LINK_TEXT}</a>', $templates->link);
-        $this->assertEquals('<span>{LINK_TEXT}</span>', $templates->currentPage);
-        $this->assertEquals('<div>{LAYOUT_CONTENT}</div>', $templates->layout);
+        $this->assertSame('<a>{LINK_TEXT}</a>', $templates->link);
+        $this->assertSame('<span>{LINK_TEXT}</span>', $templates->currentPage);
+        $this->assertSame('<div>{LAYOUT_CONTENT}</div>', $templates->layout);
     }
 }

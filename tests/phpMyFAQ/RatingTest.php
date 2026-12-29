@@ -86,7 +86,7 @@ class RatingTest extends TestCase
 
         $this->rating->create($votingData);
 
-        $this->assertEquals(' <span data-rating="5">5</span> (1 Vote)', $this->rating->get(1));
+        $this->assertSame(' <span data-rating="5">5</span> (1 Vote)', $this->rating->get(1));
     }
 
     /**
@@ -141,12 +141,12 @@ class RatingTest extends TestCase
 
         $this->rating->update($votingData);
 
-        $this->assertEquals(2, $this->rating->getNumberOfVotings(1));
+        $this->assertSame(2, $this->rating->getNumberOfVotings(1));
     }
 
     public function testGetNumberOfVotingsWithNoVotes(): void
     {
-        $this->assertEquals(0, $this->rating->getNumberOfVotings(1));
+        $this->assertSame(0, $this->rating->getNumberOfVotings(1));
     }
 
     public function testUpdate(): void
@@ -170,7 +170,7 @@ class RatingTest extends TestCase
         $this->rating->create($votingData);
 
         $this->assertTrue($this->rating->deleteAll());
-        $this->assertEquals(' <span data-rating="0">0</span> (0 Votes)', $this->rating->get(1));
+        $this->assertSame(' <span data-rating="0">0</span> (0 Votes)', $this->rating->get(1));
     }
 
     private function initializeDatabaseStatics(Sqlite3 $dbHandle): void

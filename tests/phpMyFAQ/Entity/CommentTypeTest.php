@@ -28,7 +28,7 @@ class CommentTypeTest extends TestCase
      */
     public function testFaqConstant(): void
     {
-        $this->assertEquals('faq', CommentType::FAQ);
+        $this->assertSame('faq', CommentType::FAQ);
         $this->assertIsString(CommentType::FAQ);
     }
 
@@ -37,7 +37,7 @@ class CommentTypeTest extends TestCase
      */
     public function testPageConstant(): void
     {
-        $this->assertEquals('page', CommentType::PAGE);
+        $this->assertSame('page', CommentType::PAGE);
         $this->assertIsString(CommentType::PAGE);
     }
 
@@ -60,7 +60,7 @@ class CommentTypeTest extends TestCase
         $expectedValues = ['faq', 'page'];
         $actualValues = [CommentType::FAQ, CommentType::PAGE];
 
-        $this->assertEquals($expectedValues, $actualValues);
+        $this->assertSame($expectedValues, $actualValues);
     }
 
     /**
@@ -93,7 +93,7 @@ class CommentTypeTest extends TestCase
             $result = 'Unknown';
         }
 
-        $this->assertEquals('FAQ comment', $result);
+        $this->assertSame('FAQ comment', $result);
     }
 
     /**

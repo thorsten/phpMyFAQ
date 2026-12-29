@@ -28,7 +28,7 @@ class PdoPgsqlTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->pdoPgsql->tableNames);
-        $this->assertEquals('', $this->pdoPgsql->log());
+        $this->assertSame('', $this->pdoPgsql->log());
     }
 
     public function testConnectExceptionHandling(): void
@@ -200,7 +200,7 @@ class PdoPgsqlTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(10);
 
         $result = $this->pdoPgsql->numRows($statementMock);
-        $this->assertEquals(10, $result);
+        $this->assertSame(10, $result);
     }
 
     public function testNumRowsZero(): void
@@ -210,7 +210,7 @@ class PdoPgsqlTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(0);
 
         $result = $this->pdoPgsql->numRows($statementMock);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testQueryUsesPostgresLimitOffsetSyntax(): void
@@ -280,7 +280,7 @@ class PdoPgsqlTest extends TestCase
     public function testLogInitiallyEmpty(): void
     {
         $result = $this->pdoPgsql->log();
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testErrorMethodExists(): void
@@ -293,7 +293,7 @@ class PdoPgsqlTest extends TestCase
         // Test error method when PDO is null (initial state)
         try {
             $result = $this->pdoPgsql->error();
-            $this->assertEquals('', $result);
+            $this->assertSame('', $result);
         } catch (\Error $e) {
             // If it throws an error due to null PDO, that's acceptable
             $this->assertStringContainsString('errorInfo', $e->getMessage());

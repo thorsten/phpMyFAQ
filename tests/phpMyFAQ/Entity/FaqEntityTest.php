@@ -39,7 +39,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setLanguage('en');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('en', $this->faqEntity->getLanguage());
+        $this->assertSame('en', $this->faqEntity->getLanguage());
     }
 
     public function testSolutionIdGetterAndSetter(): void
@@ -95,7 +95,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setKeywords('php, faq, test');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('php, faq, test', $this->faqEntity->getKeywords());
+        $this->assertSame('php, faq, test', $this->faqEntity->getKeywords());
     }
 
     public function testQuestionGetterAndSetter(): void
@@ -103,7 +103,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setQuestion('What is phpMyFAQ?');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('What is phpMyFAQ?', $this->faqEntity->getQuestion());
+        $this->assertSame('What is phpMyFAQ?', $this->faqEntity->getQuestion());
     }
 
     public function testAnswerGetterAndSetter(): void
@@ -111,7 +111,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setAnswer('A FAQ system.');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('A FAQ system.', $this->faqEntity->getAnswer());
+        $this->assertSame('A FAQ system.', $this->faqEntity->getAnswer());
     }
 
     public function testAuthorGetterAndSetter(): void
@@ -119,7 +119,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setAuthor('Thorsten Rinne');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('Thorsten Rinne', $this->faqEntity->getAuthor());
+        $this->assertSame('Thorsten Rinne', $this->faqEntity->getAuthor());
     }
 
     public function testEmailGetterAndSetter(): void
@@ -127,7 +127,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setEmail('thorsten@phpmyfaq.de');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('thorsten@phpmyfaq.de', $this->faqEntity->getEmail());
+        $this->assertSame('thorsten@phpmyfaq.de', $this->faqEntity->getEmail());
     }
 
     public function testCommentGetterAndSetter(): void
@@ -146,7 +146,7 @@ class FaqEntityTest extends TestCase
         $result = $this->faqEntity->setNotes('Internal notes');
 
         $this->assertInstanceOf(FaqEntity::class, $result); // Test fluent interface
-        $this->assertEquals('Internal notes', $this->faqEntity->getNotes());
+        $this->assertSame('Internal notes', $this->faqEntity->getNotes());
     }
 
     public function testPublicationWindowGetterAndSetter(): void
@@ -227,18 +227,18 @@ class FaqEntityTest extends TestCase
 
         $this->assertInstanceOf(FaqEntity::class, $result);
         $this->assertSame(1, $this->faqEntity->getId());
-        $this->assertEquals('en', $this->faqEntity->getLanguage());
+        $this->assertSame('en', $this->faqEntity->getLanguage());
         $this->assertSame(1000, $this->faqEntity->getSolutionId());
         $this->assertSame(2, $this->faqEntity->getRevisionId());
         $this->assertSame(FaqStatus::Published, $this->faqEntity->getStatus());
         $this->assertFalse($this->faqEntity->isSticky());
-        $this->assertEquals('keyword', $this->faqEntity->getKeywords());
-        $this->assertEquals('Question?', $this->faqEntity->getQuestion());
-        $this->assertEquals('Answer.', $this->faqEntity->getAnswer());
-        $this->assertEquals('Author', $this->faqEntity->getAuthor());
-        $this->assertEquals('author@example.com', $this->faqEntity->getEmail());
+        $this->assertSame('keyword', $this->faqEntity->getKeywords());
+        $this->assertSame('Question?', $this->faqEntity->getQuestion());
+        $this->assertSame('Answer.', $this->faqEntity->getAnswer());
+        $this->assertSame('Author', $this->faqEntity->getAuthor());
+        $this->assertSame('author@example.com', $this->faqEntity->getEmail());
         $this->assertTrue($this->faqEntity->isComment());
-        $this->assertEquals('Notes', $this->faqEntity->getNotes());
+        $this->assertSame('Notes', $this->faqEntity->getNotes());
         $this->assertSame($publicationWindow, $this->faqEntity->getPublicationWindow());
         $this->assertSame($createdDate, $this->faqEntity->getCreatedDate());
         $this->assertSame($updatedDate, $this->faqEntity->getUpdatedDate());
@@ -287,8 +287,8 @@ class FaqEntityTest extends TestCase
         $second->setId(2)->setQuestion('Second');
 
         $this->assertSame(1, $first->getId());
-        $this->assertEquals('First', $first->getQuestion());
+        $this->assertSame('First', $first->getQuestion());
         $this->assertSame(2, $second->getId());
-        $this->assertEquals('Second', $second->getQuestion());
+        $this->assertSame('Second', $second->getQuestion());
     }
 }

@@ -212,7 +212,7 @@ class AuthSsoTest extends TestCase
         $authSso = new AuthSso($this->configurationMock);
         $result = $authSso->isValidLogin('testuser');
 
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
 
         // Cleanup
         unset($_SERVER['PHP_AUTH_USER']);
@@ -246,7 +246,7 @@ class AuthSsoTest extends TestCase
         $authSso = new AuthSso($this->configurationMock);
         $result = $authSso->isValidLogin('testuser');
 
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testRemoteUserParsingEdgeCases(): void
@@ -281,7 +281,7 @@ class AuthSsoTest extends TestCase
     {
         $expectedValue = AuthenticationSourceType::AUTH_SSO->value;
         $this->assertIsString($expectedValue);
-        $this->assertEquals('sso', $expectedValue);
+        $this->assertSame('sso', $expectedValue);
     }
 
     public function testInheritsFromAuthClass(): void
@@ -289,7 +289,7 @@ class AuthSsoTest extends TestCase
         $reflection = new \ReflectionClass(AuthSso::class);
         $parentClass = $reflection->getParentClass();
 
-        $this->assertEquals('phpMyFAQ\Auth', $parentClass->getName());
+        $this->assertSame('phpMyFAQ\Auth', $parentClass->getName());
         $this->assertTrue($reflection->implementsInterface(AuthDriverInterface::class));
     }
 

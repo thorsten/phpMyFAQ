@@ -74,11 +74,11 @@ class SessionTest extends TestCase
 
     public function testConstants(): void
     {
-        $this->assertEquals('pmf-entra-id-session-key', EntraIdSession::ENTRA_ID_SESSION_KEY);
-        $this->assertEquals('pmf-entra-id-oauth-verifier', EntraIdSession::ENTRA_ID_OAUTH_VERIFIER);
-        $this->assertEquals('pmf-entra-id-oauth-state', EntraIdSession::ENTRA_ID_OAUTH_STATE);
-        $this->assertEquals('pmf-entra-id-oauth-nonce', EntraIdSession::ENTRA_ID_OAUTH_NONCE);
-        $this->assertEquals('pmf-entra-id-jwt', EntraIdSession::ENTRA_ID_JWT);
+        $this->assertSame('pmf-entra-id-session-key', EntraIdSession::ENTRA_ID_SESSION_KEY);
+        $this->assertSame('pmf-entra-id-oauth-verifier', EntraIdSession::ENTRA_ID_OAUTH_VERIFIER);
+        $this->assertSame('pmf-entra-id-oauth-state', EntraIdSession::ENTRA_ID_OAUTH_STATE);
+        $this->assertSame('pmf-entra-id-oauth-nonce', EntraIdSession::ENTRA_ID_OAUTH_NONCE);
+        $this->assertSame('pmf-entra-id-jwt', EntraIdSession::ENTRA_ID_JWT);
     }
 
     public function testSetCookieWithDefaults(): void
@@ -110,7 +110,7 @@ class SessionTest extends TestCase
         $_COOKIE['test-cookie'] = 'test-value';
 
         $result = $this->session->getCookie('test-cookie');
-        $this->assertEquals('test-value', $result);
+        $this->assertSame('test-value', $result);
 
         unset($_COOKIE['test-cookie']);
     }
@@ -118,7 +118,7 @@ class SessionTest extends TestCase
     public function testGetCookieNonExistent(): void
     {
         $result = $this->session->getCookie('non-existent-cookie');
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testUniqueSessionKeys(): void

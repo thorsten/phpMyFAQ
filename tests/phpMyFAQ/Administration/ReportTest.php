@@ -89,13 +89,13 @@ class ReportTest extends TestCase
         $expectedOutput = '<p>This is a test  &sample string.</p>';
         $actualOutput = $this->report->convertEncoding($inputString);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testConvertEncodingWithEmptyString(): void
     {
-        $this->assertEquals('', $this->report->convertEncoding(''));
-        $this->assertEquals('', $this->report->convertEncoding());
+        $this->assertSame('', $this->report->convertEncoding(''));
+        $this->assertSame('', $this->report->convertEncoding());
     }
 
     public function testConvertEncodingRemovesFormulaInjectionCharacters(): void
@@ -105,7 +105,7 @@ class ReportTest extends TestCase
         $expectedOutput = 'SUM(A1:A10)dangerousformula@("evil")';
         $actualOutput = $this->report->convertEncoding($inputString);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testConvertEncodingReplacesCommas(): void
@@ -114,7 +114,7 @@ class ReportTest extends TestCase
         $expectedOutput = 'Text  with  many  commas  here';
         $actualOutput = $this->report->convertEncoding($inputString);
 
-        $this->assertEquals($expectedOutput, $actualOutput);
+        $this->assertSame($expectedOutput, $actualOutput);
     }
 
     public function testConvertEncodingWithNormalText(): void
@@ -122,7 +122,7 @@ class ReportTest extends TestCase
         $inputString = 'Normal text without special characters';
         $actualOutput = $this->report->convertEncoding($inputString);
 
-        $this->assertEquals($inputString, $actualOutput);
+        $this->assertSame($inputString, $actualOutput);
     }
 
     public function testConvertEncodingConvertsNonAsciiTextToUtf16(): void

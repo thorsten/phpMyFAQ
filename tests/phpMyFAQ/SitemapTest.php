@@ -387,7 +387,7 @@ class SitemapTest extends TestCase
             }
         }
 
-        $this->assertEquals(1, $count, 'Duplicate FAQ IDs should be skipped');
+        $this->assertSame(1, $count, 'Duplicate FAQ IDs should be skipped');
     }
 
     public function testGetFaqsFromLetterReturnsEmptyForNoMatch(): void

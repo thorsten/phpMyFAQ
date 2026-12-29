@@ -25,10 +25,10 @@ class BackupParseResultTest extends TestCase
         );
 
         $this->assertTrue($result->versionMatches);
-        $this->assertEquals('-- pmf4.0', $result->versionFound);
-        $this->assertEquals('-- pmf4.0', $result->versionExpected);
+        $this->assertSame('-- pmf4.0', $result->versionFound);
+        $this->assertSame('-- pmf4.0', $result->versionExpected);
         $this->assertEquals($queries, $result->queries);
-        $this->assertEquals('pmf_', $result->tablePrefix);
+        $this->assertSame('pmf_', $result->tablePrefix);
     }
 
     public function testConstructorWithNonMatchingVersions(): void
@@ -43,10 +43,10 @@ class BackupParseResultTest extends TestCase
         );
 
         $this->assertFalse($result->versionMatches);
-        $this->assertEquals('-- pmf3.2', $result->versionFound);
-        $this->assertEquals('-- pmf4.0', $result->versionExpected);
+        $this->assertSame('-- pmf3.2', $result->versionFound);
+        $this->assertSame('-- pmf4.0', $result->versionExpected);
         $this->assertEquals($queries, $result->queries);
-        $this->assertEquals('', $result->tablePrefix);
+        $this->assertSame('', $result->tablePrefix);
     }
 
     public function testConstructorWithEmptyQueries(): void
@@ -61,7 +61,7 @@ class BackupParseResultTest extends TestCase
 
         $this->assertTrue($result->versionMatches);
         $this->assertEmpty($result->queries);
-        $this->assertEquals('pmf_', $result->tablePrefix);
+        $this->assertSame('pmf_', $result->tablePrefix);
     }
 
     public function testConstructorWithEmptyTablePrefix(): void
@@ -75,7 +75,7 @@ class BackupParseResultTest extends TestCase
             tablePrefix: '',
         );
 
-        $this->assertEquals('', $result->tablePrefix);
+        $this->assertSame('', $result->tablePrefix);
         $this->assertNotEmpty($result->queries);
     }
 
@@ -111,7 +111,7 @@ class BackupParseResultTest extends TestCase
             tablePrefix: 'my_custom_prefix_',
         );
 
-        $this->assertEquals('my_custom_prefix_', $result->tablePrefix);
+        $this->assertSame('my_custom_prefix_', $result->tablePrefix);
     }
 
     public function testReadonlyProperties(): void

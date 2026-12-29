@@ -28,7 +28,7 @@ class SqlOperationTest extends TestCase
     {
         $operation = new SqlOperation($this->configuration, 'SELECT 1');
 
-        $this->assertEquals('sql', $operation->getType());
+        $this->assertSame('sql', $operation->getType());
     }
 
     public function testGetQuery(): void
@@ -36,77 +36,77 @@ class SqlOperationTest extends TestCase
         $query = 'SELECT * FROM users';
         $operation = new SqlOperation($this->configuration, $query);
 
-        $this->assertEquals($query, $operation->getQuery());
+        $this->assertSame($query, $operation->getQuery());
     }
 
     public function testGetDescriptionWithCustomDescription(): void
     {
         $operation = new SqlOperation($this->configuration, 'SELECT 1', 'Custom description');
 
-        $this->assertEquals('Custom description', $operation->getDescription());
+        $this->assertSame('Custom description', $operation->getDescription());
     }
 
     public function testGetDescriptionForCreateTable(): void
     {
         $operation = new SqlOperation($this->configuration, 'CREATE TABLE faqtest (id INT)');
 
-        $this->assertEquals('Create table faqtest', $operation->getDescription());
+        $this->assertSame('Create table faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForCreateTableIfNotExists(): void
     {
         $operation = new SqlOperation($this->configuration, 'CREATE TABLE IF NOT EXISTS faqtest (id INT)');
 
-        $this->assertEquals('Create table faqtest', $operation->getDescription());
+        $this->assertSame('Create table faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForAlterTable(): void
     {
         $operation = new SqlOperation($this->configuration, 'ALTER TABLE faqtest ADD COLUMN name VARCHAR(255)');
 
-        $this->assertEquals('Alter table faqtest', $operation->getDescription());
+        $this->assertSame('Alter table faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForDropTable(): void
     {
         $operation = new SqlOperation($this->configuration, 'DROP TABLE faqtest');
 
-        $this->assertEquals('Drop table faqtest', $operation->getDescription());
+        $this->assertSame('Drop table faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForCreateIndex(): void
     {
         $operation = new SqlOperation($this->configuration, 'CREATE INDEX idx_test ON faqtest (name)');
 
-        $this->assertEquals('Create index idx_test', $operation->getDescription());
+        $this->assertSame('Create index idx_test', $operation->getDescription());
     }
 
     public function testGetDescriptionForInsert(): void
     {
         $operation = new SqlOperation($this->configuration, 'INSERT INTO faqtest (id, name) VALUES (1, "test")');
 
-        $this->assertEquals('Insert into faqtest', $operation->getDescription());
+        $this->assertSame('Insert into faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForUpdate(): void
     {
         $operation = new SqlOperation($this->configuration, 'UPDATE faqtest SET name = "new" WHERE id = 1');
 
-        $this->assertEquals('Update faqtest', $operation->getDescription());
+        $this->assertSame('Update faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForDelete(): void
     {
         $operation = new SqlOperation($this->configuration, 'DELETE FROM faqtest WHERE id = 1');
 
-        $this->assertEquals('Delete from faqtest', $operation->getDescription());
+        $this->assertSame('Delete from faqtest', $operation->getDescription());
     }
 
     public function testGetDescriptionForUnknownQuery(): void
     {
         $operation = new SqlOperation($this->configuration, 'VACUUM');
 
-        $this->assertEquals('Execute SQL query', $operation->getDescription());
+        $this->assertSame('Execute SQL query', $operation->getDescription());
     }
 
     public function testExecuteSuccess(): void

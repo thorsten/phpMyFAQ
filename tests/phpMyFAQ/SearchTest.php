@@ -98,13 +98,13 @@ class SearchTest extends TestCase
     public function testSetCategoryId(): void
     {
         $this->search->setCategoryId(1);
-        $this->assertEquals(1, $this->search->getCategoryId());
+        $this->assertSame(1, $this->search->getCategoryId());
     }
 
     public function testGetCategoryId(): void
     {
         $this->search->setCategoryId(1);
-        $this->assertEquals(1, $this->search->getCategoryId());
+        $this->assertSame(1, $this->search->getCategoryId());
     }
 
     /**
@@ -590,7 +590,7 @@ class SearchTest extends TestCase
         $result = $this->search->deleteSearchTermById(1);
 
         $this->assertTrue($result);
-        $this->assertEquals(1, $this->search->getSearchesCount());
+        $this->assertSame(1, $this->search->getSearchesCount());
     }
 
     public function testDeleteAllSearchTermsSuccess(): void
@@ -608,7 +608,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(2);
 
-        $this->assertEquals(2, count($actualSearches));
+        $this->assertSame(2, count($actualSearches));
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -621,7 +621,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(1);
 
-        $this->assertEquals(1, count($actualSearches));
+        $this->assertSame(1, count($actualSearches));
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -635,7 +635,7 @@ class SearchTest extends TestCase
         // Test existing signature still works (backward compatibility)
         $actualSearches = $this->search->getMostPopularSearches(2, false);
 
-        $this->assertEquals(2, count($actualSearches));
+        $this->assertSame(2, count($actualSearches));
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -646,7 +646,7 @@ class SearchTest extends TestCase
 
         $actualCount = $this->search->getSearchesCount();
 
-        $this->assertEquals(2, $actualCount);
+        $this->assertSame(2, $actualCount);
     }
 
     public function testSetAndGetCategory(): void

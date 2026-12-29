@@ -578,7 +578,7 @@ class FilterTest extends TestCase
 
         $result = Filter::removeAttributes($html);
 
-        $this->assertEquals($html, $result);
+        $this->assertSame($html, $result);
     }
 
     public function testFilterHtmlDoesNotTruncateLargeContent(): void

@@ -18,7 +18,7 @@ class ServicesTest extends TestCase
         $services->setQuestion('What is phpMyFAQ?');
 
         // Test getQuestion method
-        $this->assertEquals('What+is+phpMyFAQ%3F', $services->getQuestion());
+        $this->assertSame('What+is+phpMyFAQ%3F', $services->getQuestion());
     }
 
     public function testGetPdfLink(): void
@@ -35,7 +35,7 @@ class ServicesTest extends TestCase
 
         // Test getPdfLink method
         $expected = 'http://example.com/pdf/1/123/en';
-        $this->assertEquals($expected, $services->getPdfLink());
+        $this->assertSame($expected, $services->getPdfLink());
     }
 
     public function testGetPdfApiLink(): void
@@ -52,6 +52,6 @@ class ServicesTest extends TestCase
 
         // Test getPdfApiLink method
         $expected = 'http://example.com/pdf/1/123/en';
-        $this->assertEquals($expected, $services->getPdfApiLink());
+        $this->assertSame($expected, $services->getPdfApiLink());
     }
 }

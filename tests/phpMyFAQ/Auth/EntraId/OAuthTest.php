@@ -281,8 +281,8 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('John Doe', $this->oAuth->getName());
-        $this->assertEquals('john@example.com', $this->oAuth->getMail());
+        $this->assertSame('John Doe', $this->oAuth->getName());
+        $this->assertSame('john@example.com', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsUnsignedToken(): void
@@ -309,7 +309,7 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsInvalidSignature(): void
@@ -337,7 +337,7 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsWrongAudience(): void
@@ -349,7 +349,7 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsWrongIssuer(): void
@@ -361,7 +361,7 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsExpiredToken(): void
@@ -377,7 +377,7 @@ class OAuthTest extends TestCase
 
         $this->oAuth->setToken($token);
 
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenWithoutJwksProviderRejects(): void
@@ -392,7 +392,7 @@ class OAuthTest extends TestCase
 
         $oAuth->setToken($token);
 
-        $this->assertEquals('', $oAuth->getMail());
+        $this->assertSame('', $oAuth->getMail());
     }
 
     public function testSetRefreshToken(): void
@@ -462,7 +462,7 @@ class OAuthTest extends TestCase
             ->with(EntraIdSession::ENTRA_ID_JWT, $this->anything());
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('Jane Doe', $this->oAuth->getName());
+        $this->assertSame('Jane Doe', $this->oAuth->getName());
     }
 
     public function testGetMail(): void
@@ -478,7 +478,7 @@ class OAuthTest extends TestCase
             ->with(EntraIdSession::ENTRA_ID_JWT, $this->anything());
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('test@company.com', $this->oAuth->getMail());
+        $this->assertSame('test@company.com', $this->oAuth->getMail());
     }
 
     public function testSetTokenWithMalformedJWT(): void
@@ -489,8 +489,8 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set')->with(EntraIdSession::ENTRA_ID_JWT, '{}');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenWithIncompleteJWTParts(): void
@@ -501,8 +501,8 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set')->with(EntraIdSession::ENTRA_ID_JWT, '{}');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenWithInvalidBase64(): void
@@ -513,8 +513,8 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set')->with(EntraIdSession::ENTRA_ID_JWT, '{}');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenWithMalformedJSON(): void
@@ -528,18 +528,18 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set')->with(EntraIdSession::ENTRA_ID_JWT, '{}');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testGetNameWhenNotSet(): void
     {
-        $this->assertEquals('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getName());
     }
 
     public function testGetMailWhenNotSet(): void
     {
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testGetNameWithEmptyToken(): void
@@ -550,7 +550,7 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getName());
     }
 
     public function testGetMailWithEmptyToken(): void
@@ -561,7 +561,7 @@ class OAuthTest extends TestCase
         $this->mockSession->expects($this->once())->method('set');
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testGetObjectIdPrefersTheOidClaim(): void
@@ -611,8 +611,8 @@ class OAuthTest extends TestCase
             ->with(EntraIdSession::ENTRA_ID_JWT, $this->anything());
 
         $this->oAuth->setToken($token);
-        $this->assertEquals('', $this->oAuth->getName());
-        $this->assertEquals('', $this->oAuth->getMail());
+        $this->assertSame('', $this->oAuth->getName());
+        $this->assertSame('', $this->oAuth->getMail());
     }
 
     public function testSetTokenRejectsAMissingNonceClaim(): void

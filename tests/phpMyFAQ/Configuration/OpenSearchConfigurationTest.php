@@ -76,7 +76,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals([], $osConfig->getHosts());
-        $this->assertEquals('', $osConfig->getIndex());
+        $this->assertSame('', $osConfig->getIndex());
     }
 
     public function testConstructorWithSingleNodeConfiguration(): void
@@ -91,7 +91,7 @@ class OpenSearchConfigurationTest extends TestCase
 
         $this->assertCount(1, $osConfig->getHosts());
         $this->assertEquals('https://localhost:9200', $osConfig->getHosts()[0]);
-        $this->assertEquals('single_node_index', $osConfig->getIndex());
+        $this->assertSame('single_node_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithMultiNodeClusterConfiguration(): void
@@ -110,7 +110,7 @@ class OpenSearchConfigurationTest extends TestCase
 
         $this->assertCount(3, $osConfig->getHosts());
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('production_cluster_index', $osConfig->getIndex());
+        $this->assertSame('production_cluster_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithAwsOpenSearchService(): void
@@ -126,7 +126,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('aws_opensearch_index', $osConfig->getIndex());
+        $this->assertSame('aws_opensearch_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithSecurityEnabledCluster(): void
@@ -143,7 +143,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('secure_index_with_auth', $osConfig->getIndex());
+        $this->assertSame('secure_index_with_auth', $osConfig->getIndex());
     }
 
     public function testGetHostsReturnsCorrectArray(): void
@@ -179,7 +179,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertIsString($osConfig->getIndex());
-        $this->assertEquals($indexName, $osConfig->getIndex());
+        $this->assertSame($indexName, $osConfig->getIndex());
     }
 
     public function testConstructorWithDevelopmentConfiguration(): void
@@ -193,7 +193,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals(['http://localhost:9200'], $osConfig->getHosts());
-        $this->assertEquals('dev_local_index', $osConfig->getIndex());
+        $this->assertSame('dev_local_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithProductionConfiguration(): void
@@ -212,7 +212,7 @@ class OpenSearchConfigurationTest extends TestCase
 
         $this->assertCount(3, $osConfig->getHosts());
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('prod_faq_knowledge_base', $osConfig->getIndex());
+        $this->assertSame('prod_faq_knowledge_base', $osConfig->getIndex());
     }
 
     public function testReadonlyPropertiesCannotBeModified(): void
@@ -246,7 +246,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEmpty($osConfig->getHosts());
-        $this->assertEquals('empty_hosts_index', $osConfig->getIndex());
+        $this->assertSame('empty_hosts_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithSpecialCharactersInIndex(): void
@@ -259,7 +259,7 @@ class OpenSearchConfigurationTest extends TestCase
         $configFile = $this->createConfigFile('special_chars_config.php', $config);
         $osConfig = new OpenSearchConfiguration($configFile);
 
-        $this->assertEquals('test-index_with.special-chars_2025', $osConfig->getIndex());
+        $this->assertSame('test-index_with.special-chars_2025', $osConfig->getIndex());
     }
 
     public function testConstructorWithDockerComposeConfiguration(): void
@@ -276,7 +276,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('docker_compose_index', $osConfig->getIndex());
+        $this->assertSame('docker_compose_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithKubernetesConfiguration(): void
@@ -292,7 +292,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('k8s_cluster_index', $osConfig->getIndex());
+        $this->assertSame('k8s_cluster_index', $osConfig->getIndex());
     }
 
     public function testMultipleInstancesWithDifferentConfigurations(): void
@@ -322,8 +322,8 @@ class OpenSearchConfigurationTest extends TestCase
             ['https://prod-opensearch-1:9200', 'https://prod-opensearch-2:9200'],
             $osConfig2->getHosts(),
         );
-        $this->assertEquals('dev_index', $osConfig1->getIndex());
-        $this->assertEquals('prod_index', $osConfig2->getIndex());
+        $this->assertSame('dev_index', $osConfig1->getIndex());
+        $this->assertSame('prod_index', $osConfig2->getIndex());
     }
 
     public function testClassIsReadonly(): void
@@ -347,7 +347,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('custom_port_index', $osConfig->getIndex());
+        $this->assertSame('custom_port_index', $osConfig->getIndex());
     }
 
     public function testConstructorWithPathBasedUrls(): void
@@ -364,7 +364,7 @@ class OpenSearchConfigurationTest extends TestCase
         $osConfig = new OpenSearchConfiguration($configFile);
 
         $this->assertEquals($config['hosts'], $osConfig->getHosts());
-        $this->assertEquals('path_based_index', $osConfig->getIndex());
+        $this->assertSame('path_based_index', $osConfig->getIndex());
     }
 
     public function testTlsOptionsDefaultToPeerVerificationWithoutCustomCertificates(): void

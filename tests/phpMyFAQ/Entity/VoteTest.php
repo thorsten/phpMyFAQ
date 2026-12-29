@@ -44,7 +44,7 @@ class VoteTest extends TestCase
         $result = $this->vote->setId($id);
 
         $this->assertInstanceOf(Vote::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->vote->getId());
+        $this->assertSame($id, $this->vote->getId());
     }
 
     public function testFaqIdGetterAndSetter(): void
@@ -53,7 +53,7 @@ class VoteTest extends TestCase
         $result = $this->vote->setFaqId($faqId);
 
         $this->assertInstanceOf(Vote::class, $result); // Test fluent interface
-        $this->assertEquals($faqId, $this->vote->getFaqId());
+        $this->assertSame($faqId, $this->vote->getFaqId());
     }
 
     public function testVoteGetterAndSetter(): void
@@ -62,7 +62,7 @@ class VoteTest extends TestCase
         $result = $this->vote->setVote($vote);
 
         $this->assertInstanceOf(Vote::class, $result); // Test fluent interface
-        $this->assertEquals($vote, $this->vote->getVote());
+        $this->assertSame($vote, $this->vote->getVote());
     }
 
     public function testUsersGetterAndSetter(): void
@@ -71,7 +71,7 @@ class VoteTest extends TestCase
         $result = $this->vote->setUsers($users);
 
         $this->assertInstanceOf(Vote::class, $result); // Test fluent interface
-        $this->assertEquals($users, $this->vote->getUsers());
+        $this->assertSame($users, $this->vote->getUsers());
     }
 
     public function testCreatedAtGetterAndSetter(): void
@@ -90,7 +90,7 @@ class VoteTest extends TestCase
         $result = $this->vote->setIp($ip);
 
         $this->assertInstanceOf(Vote::class, $result); // Test fluent interface
-        $this->assertEquals($ip, $this->vote->getIp());
+        $this->assertSame($ip, $this->vote->getIp());
     }
 
     /**
@@ -109,21 +109,21 @@ class VoteTest extends TestCase
             ->setIp('10.0.0.1');
 
         $this->assertInstanceOf(Vote::class, $result);
-        $this->assertEquals(1, $this->vote->getId());
-        $this->assertEquals(100, $this->vote->getFaqId());
-        $this->assertEquals(4, $this->vote->getVote());
-        $this->assertEquals(5, $this->vote->getUsers());
+        $this->assertSame(1, $this->vote->getId());
+        $this->assertSame(100, $this->vote->getFaqId());
+        $this->assertSame(4, $this->vote->getVote());
+        $this->assertSame(5, $this->vote->getUsers());
         $this->assertSame($dateTime, $this->vote->getCreatedAt());
-        $this->assertEquals('10.0.0.1', $this->vote->getIp());
+        $this->assertSame('10.0.0.1', $this->vote->getIp());
     }
 
     public function testVoteWithNegativeValues(): void
     {
         $this->vote->setVote(-1);
-        $this->assertEquals(-1, $this->vote->getVote());
+        $this->assertSame(-1, $this->vote->getVote());
 
         $this->vote->setUsers(0);
-        $this->assertEquals(0, $this->vote->getUsers());
+        $this->assertSame(0, $this->vote->getUsers());
     }
 
     /**
@@ -142,7 +142,7 @@ class VoteTest extends TestCase
 
         foreach ($ipAddresses as $ip) {
             $this->vote->setIp($ip);
-            $this->assertEquals($ip, $this->vote->getIp());
+            $this->assertSame($ip, $this->vote->getIp());
         }
     }
 
@@ -168,15 +168,15 @@ class VoteTest extends TestCase
     {
         // Test minimum and maximum integer values
         $this->vote->setVote(PHP_INT_MIN);
-        $this->assertEquals(PHP_INT_MIN, $this->vote->getVote());
+        $this->assertSame(PHP_INT_MIN, $this->vote->getVote());
 
         $this->vote->setVote(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->vote->getVote());
+        $this->assertSame(PHP_INT_MAX, $this->vote->getVote());
 
         // Test typical rating values
         for ($i = 1; $i <= 5; $i++) {
             $this->vote->setVote($i);
-            $this->assertEquals($i, $this->vote->getVote());
+            $this->assertSame($i, $this->vote->getVote());
         }
     }
 
@@ -198,12 +198,12 @@ class VoteTest extends TestCase
             ->setIp($ip);
 
         // Verify all values
-        $this->assertEquals($voteId, $this->vote->getId());
-        $this->assertEquals($faqId, $this->vote->getFaqId());
-        $this->assertEquals($voteValue, $this->vote->getVote());
-        $this->assertEquals($userCount, $this->vote->getUsers());
+        $this->assertSame($voteId, $this->vote->getId());
+        $this->assertSame($faqId, $this->vote->getFaqId());
+        $this->assertSame($voteValue, $this->vote->getVote());
+        $this->assertSame($userCount, $this->vote->getUsers());
         $this->assertEquals($createdAt, $this->vote->getCreatedAt());
-        $this->assertEquals($ip, $this->vote->getIp());
+        $this->assertSame($ip, $this->vote->getIp());
     }
 
     /**
@@ -212,17 +212,17 @@ class VoteTest extends TestCase
     public function testEmptyStringIp(): void
     {
         $this->vote->setIp('');
-        $this->assertEquals('', $this->vote->getIp());
+        $this->assertSame('', $this->vote->getIp());
     }
 
     public function testZeroValues(): void
     {
         $this->vote->setId(0)->setFaqId(0)->setVote(0)->setUsers(0);
 
-        $this->assertEquals(0, $this->vote->getId());
-        $this->assertEquals(0, $this->vote->getFaqId());
-        $this->assertEquals(0, $this->vote->getVote());
-        $this->assertEquals(0, $this->vote->getUsers());
+        $this->assertSame(0, $this->vote->getId());
+        $this->assertSame(0, $this->vote->getFaqId());
+        $this->assertSame(0, $this->vote->getVote());
+        $this->assertSame(0, $this->vote->getUsers());
     }
 
     public function testObjectStateConsistency(): void
@@ -231,17 +231,17 @@ class VoteTest extends TestCase
         $originalVote->setId(1)->setFaqId(10)->setVote(5);
 
         // Verify state doesn't change unexpectedly
-        $this->assertEquals(1, $originalVote->getId());
-        $this->assertEquals(10, $originalVote->getFaqId());
-        $this->assertEquals(5, $originalVote->getVote());
+        $this->assertSame(1, $originalVote->getId());
+        $this->assertSame(10, $originalVote->getFaqId());
+        $this->assertSame(5, $originalVote->getVote());
 
         // Create another vote object and verify independence
         $anotherVote = new Vote();
         $anotherVote->setId(2)->setFaqId(20)->setVote(3);
 
         // Original should be unchanged
-        $this->assertEquals(1, $originalVote->getId());
-        $this->assertEquals(10, $originalVote->getFaqId());
-        $this->assertEquals(5, $originalVote->getVote());
+        $this->assertSame(1, $originalVote->getId());
+        $this->assertSame(10, $originalVote->getFaqId());
+        $this->assertSame(5, $originalVote->getVote());
     }
 }

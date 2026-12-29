@@ -86,14 +86,14 @@ class WebPushServiceTest extends TestCase
             ->with('push.vapidPublicKey')
             ->willReturn('BNcR...publicKey');
 
-        $this->assertEquals('BNcR...publicKey', $this->service->getVapidPublicKey());
+        $this->assertSame('BNcR...publicKey', $this->service->getVapidPublicKey());
     }
 
     public function testGetVapidPublicKeyReturnsEmptyStringWhenNull(): void
     {
         $this->configuration->expects($this->once())->method('get')->with('push.vapidPublicKey')->willReturn(null);
 
-        $this->assertEquals('', $this->service->getVapidPublicKey());
+        $this->assertSame('', $this->service->getVapidPublicKey());
     }
 
     public function testGenerateVapidKeysReturnsValidKeys(): void

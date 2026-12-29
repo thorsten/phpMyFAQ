@@ -21,7 +21,7 @@ class FileCopyOperationTest extends TestCase
     {
         $operation = new FileCopyOperation($this->filesystem, '/source/file.txt', '/dest/file.txt');
 
-        $this->assertEquals('file_copy', $operation->getType());
+        $this->assertSame('file_copy', $operation->getType());
     }
 
     public function testGetDescription(): void
@@ -37,14 +37,14 @@ class FileCopyOperationTest extends TestCase
     {
         $operation = new FileCopyOperation($this->filesystem, '/source/file.txt', '/dest/file.txt');
 
-        $this->assertEquals('/source/file.txt', $operation->getSource());
+        $this->assertSame('/source/file.txt', $operation->getSource());
     }
 
     public function testGetDestination(): void
     {
         $operation = new FileCopyOperation($this->filesystem, '/source/file.txt', '/dest/file.txt');
 
-        $this->assertEquals('/dest/file.txt', $operation->getDestination());
+        $this->assertSame('/dest/file.txt', $operation->getDestination());
     }
 
     public function testToArray(): void

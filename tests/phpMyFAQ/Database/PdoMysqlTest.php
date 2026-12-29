@@ -30,7 +30,7 @@ class PdoMysqlTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->pdoMysql->tableNames);
-        $this->assertEquals('', $this->pdoMysql->log());
+        $this->assertSame('', $this->pdoMysql->log());
     }
 
     public function testConnectExceptionHandling(): void
@@ -56,7 +56,7 @@ class PdoMysqlTest extends TestCase
         // NO_BACKSLASH_ESCAPES). It must never produce a backslash-escaped quote.
         $testString = "test'string";
         $result = $this->pdoMysql->escape($testString);
-        $this->assertEquals("test''string", $result);
+        $this->assertSame("test''string", $result);
         $this->assertStringNotContainsString("\\'", $result);
     }
 
@@ -65,14 +65,14 @@ class PdoMysqlTest extends TestCase
         $testString = 'test"string\'with\\special;chars';
         $result = $this->pdoMysql->escape($testString);
         // Single quotes are doubled and backslashes are doubled in the fallback path.
-        $this->assertEquals('test"string\'\'with\\\\special;chars', $result);
+        $this->assertSame('test"string\'\'with\\\\special;chars', $result);
     }
 
     public function testEscapeWithNoSpecialCharacters(): void
     {
         $testString = 'simple string without quotes';
         $result = $this->pdoMysql->escape($testString);
-        $this->assertEquals($testString, $result);
+        $this->assertSame($testString, $result);
     }
 
     public function testEscapeDoesNotUseBackslashEscapedQuotes(): void
@@ -81,7 +81,7 @@ class PdoMysqlTest extends TestCase
         // MySQL/MariaDB NO_BACKSLASH_ESCAPES mode because the backslash is literal
         // and the quote terminates the string literal, allowing SQL injection.
         $result = $this->pdoMysql->escape("a'b");
-        $this->assertEquals("a''b", $result);
+        $this->assertSame("a''b", $result);
     }
 
     public function testFetchArrayWithMockResult(): void
@@ -221,7 +221,7 @@ class PdoMysqlTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(5);
 
         $result = $this->pdoMysql->numRows($statementMock);
-        $this->assertEquals(5, $result);
+        $this->assertSame(5, $result);
     }
 
     public function testNumRowsZero(): void
@@ -231,7 +231,7 @@ class PdoMysqlTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(0);
 
         $result = $this->pdoMysql->numRows($statementMock);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testTableNamesProperty(): void
@@ -245,7 +245,7 @@ class PdoMysqlTest extends TestCase
     public function testLogInitiallyEmpty(): void
     {
         $result = $this->pdoMysql->log();
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testConnectDsnConstruction(): void
@@ -269,7 +269,7 @@ class PdoMysqlTest extends TestCase
     {
         try {
             $result = $this->pdoMysql->error();
-            $this->assertEquals('', $result);
+            $this->assertSame('', $result);
         } catch (Error $e) {
             $this->assertStringContainsString('errorInfo', $e->getMessage());
         }

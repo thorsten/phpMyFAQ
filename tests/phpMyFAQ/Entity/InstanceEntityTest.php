@@ -24,7 +24,7 @@ class InstanceEntityTest extends TestCase
         $result = $this->instanceEntity->setUrl($url);
 
         $this->assertInstanceOf(InstanceEntity::class, $result); // Test fluent interface
-        $this->assertEquals($url, $this->instanceEntity->getUrl());
+        $this->assertSame($url, $this->instanceEntity->getUrl());
     }
 
     public function testInstanceGetterAndSetter(): void
@@ -33,7 +33,7 @@ class InstanceEntityTest extends TestCase
         $result = $this->instanceEntity->setInstance($instance);
 
         $this->assertInstanceOf(InstanceEntity::class, $result); // Test fluent interface
-        $this->assertEquals($instance, $this->instanceEntity->getInstance());
+        $this->assertSame($instance, $this->instanceEntity->getInstance());
     }
 
     public function testCommentGetterAndSetter(): void
@@ -42,7 +42,7 @@ class InstanceEntityTest extends TestCase
         $result = $this->instanceEntity->setComment($comment);
 
         $this->assertInstanceOf(InstanceEntity::class, $result); // Test fluent interface
-        $this->assertEquals($comment, $this->instanceEntity->getComment());
+        $this->assertSame($comment, $this->instanceEntity->getComment());
     }
 
     /**
@@ -56,18 +56,18 @@ class InstanceEntityTest extends TestCase
             ->setComment('Primary instance');
 
         $this->assertInstanceOf(InstanceEntity::class, $result);
-        $this->assertEquals('https://faq.example.org', $this->instanceEntity->getUrl());
-        $this->assertEquals('production', $this->instanceEntity->getInstance());
-        $this->assertEquals('Primary instance', $this->instanceEntity->getComment());
+        $this->assertSame('https://faq.example.org', $this->instanceEntity->getUrl());
+        $this->assertSame('production', $this->instanceEntity->getInstance());
+        $this->assertSame('Primary instance', $this->instanceEntity->getComment());
     }
 
     public function testEmptyStringValues(): void
     {
         $this->instanceEntity->setUrl('')->setInstance('')->setComment('');
 
-        $this->assertEquals('', $this->instanceEntity->getUrl());
-        $this->assertEquals('', $this->instanceEntity->getInstance());
-        $this->assertEquals('', $this->instanceEntity->getComment());
+        $this->assertSame('', $this->instanceEntity->getUrl());
+        $this->assertSame('', $this->instanceEntity->getInstance());
+        $this->assertSame('', $this->instanceEntity->getComment());
     }
 
     /**
@@ -81,9 +81,9 @@ class InstanceEntityTest extends TestCase
 
         $this->instanceEntity->setUrl($url)->setInstance($instance)->setComment($comment);
 
-        $this->assertEquals($url, $this->instanceEntity->getUrl());
-        $this->assertEquals($instance, $this->instanceEntity->getInstance());
-        $this->assertEquals($comment, $this->instanceEntity->getComment());
+        $this->assertSame($url, $this->instanceEntity->getUrl());
+        $this->assertSame($instance, $this->instanceEntity->getInstance());
+        $this->assertSame($comment, $this->instanceEntity->getComment());
     }
 
     /**
@@ -97,7 +97,7 @@ class InstanceEntityTest extends TestCase
         $second = new InstanceEntity();
         $second->setInstance('second');
 
-        $this->assertEquals('first', $first->getInstance());
-        $this->assertEquals('second', $second->getInstance());
+        $this->assertSame('first', $first->getInstance());
+        $this->assertSame('second', $second->getInstance());
     }
 }

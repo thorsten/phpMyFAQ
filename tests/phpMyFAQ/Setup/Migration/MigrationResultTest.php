@@ -13,8 +13,8 @@ class MigrationResultTest extends TestCase
     {
         $result = new MigrationResult('4.0.0', 'Test migration');
 
-        $this->assertEquals('4.0.0', $result->getVersion());
-        $this->assertEquals('Test migration', $result->getDescription());
+        $this->assertSame('4.0.0', $result->getVersion());
+        $this->assertSame('Test migration', $result->getDescription());
     }
 
     public function testDefaultsToSuccess(): void
@@ -66,7 +66,7 @@ class MigrationResultTest extends TestCase
         $result = new MigrationResult('4.0.0', 'Test');
         $result->setErrorMessage('Something went wrong');
 
-        $this->assertEquals('Something went wrong', $result->getErrorMessage());
+        $this->assertSame('Something went wrong', $result->getErrorMessage());
     }
 
     public function testSetErrorMessageReturnsSelf(): void
@@ -88,7 +88,7 @@ class MigrationResultTest extends TestCase
         $result = new MigrationResult('4.0.0', 'Test');
         $result->setExecutionTimeMs(123.45);
 
-        $this->assertEquals(123.45, $result->getExecutionTimeMs());
+        $this->assertSame(123.45, $result->getExecutionTimeMs());
     }
 
     public function testSetExecutionTimeMsReturnsSelf(): void
@@ -145,7 +145,7 @@ class MigrationResultTest extends TestCase
         $result->addOperationResult($op2, false, 'Error');
         $result->addOperationResult($op3, true);
 
-        $this->assertEquals(2, $result->getSuccessCount());
+        $this->assertSame(2, $result->getSuccessCount());
     }
 
     public function testGetFailureCount(): void
@@ -159,7 +159,7 @@ class MigrationResultTest extends TestCase
         $result->addOperationResult($op2, false, 'Error 1');
         $result->addOperationResult($op3, false, 'Error 2');
 
-        $this->assertEquals(2, $result->getFailureCount());
+        $this->assertSame(2, $result->getFailureCount());
     }
 
     public function testGetOperationCount(): void
@@ -171,7 +171,7 @@ class MigrationResultTest extends TestCase
         $result->addOperationResult($op1, true);
         $result->addOperationResult($op2, true);
 
-        $this->assertEquals(2, $result->getOperationCount());
+        $this->assertSame(2, $result->getOperationCount());
     }
 
     public function testOperationResultsContainExpectedData(): void

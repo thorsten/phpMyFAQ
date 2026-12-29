@@ -28,7 +28,7 @@ class PaginationTest extends TestCase
             . '<a class="page-link" href="http://example.com/foo?page=3">&raquo;</a>'
             . '</li></ul>';
 
-        $this->assertEquals($expectedOutput, $pagination->render());
+        $this->assertSame($expectedOutput, $pagination->render());
     }
 
     public function testRenderWithCustomUrlConfig(): void

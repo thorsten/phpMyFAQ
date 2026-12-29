@@ -60,8 +60,8 @@ class BasicPermissionRepositoryTest extends TestCase
 
     public function testGetRightId(): void
     {
-        $this->assertEquals(1, $this->repository->getRightId('add_user'));
-        $this->assertEquals(0, $this->repository->getRightId('non_existent_right'));
+        $this->assertSame(1, $this->repository->getRightId('add_user'));
+        $this->assertSame(0, $this->repository->getRightId('non_existent_right'));
     }
 
     public function testCheckUserRight(): void
@@ -93,7 +93,7 @@ class BasicPermissionRepositoryTest extends TestCase
 
         // Verify it was added
         $addedRightId = $this->repository->getRightId('test_permission_repo');
-        $this->assertEquals($nextId, $addedRightId);
+        $this->assertSame($nextId, $addedRightId);
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faqright WHERE name = "test_permission_repo"');
@@ -118,7 +118,7 @@ class BasicPermissionRepositoryTest extends TestCase
 
         // Verify the rename
         $renamedId = $this->repository->getRightId('renamed_right');
-        $this->assertEquals($nextId, $renamedId);
+        $this->assertSame($nextId, $renamedId);
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faqright WHERE right_id = ' . $nextId);

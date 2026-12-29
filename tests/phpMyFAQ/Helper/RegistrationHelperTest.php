@@ -272,7 +272,7 @@ class RegistrationHelperTest extends TestCase
         foreach ($emails as $email => $expected) {
             $result = $this->registrationHelper->isDomainAllowed($email);
 
-            $this->assertEquals($expected, $result, "Failed for email: $email");
+            $this->assertSame($expected, $result, "Failed for email: $email");
         }
     }
 
@@ -408,7 +408,7 @@ class RegistrationHelperTest extends TestCase
         $method = $reflection->getMethod('createUser');
 
         $this->assertTrue($method->isPublic());
-        $this->assertEquals(4, $method->getNumberOfParameters());
+        $this->assertSame(4, $method->getNumberOfParameters());
 
         $parameters = $method->getParameters();
         $this->assertEquals('userName', $parameters[0]->getName());

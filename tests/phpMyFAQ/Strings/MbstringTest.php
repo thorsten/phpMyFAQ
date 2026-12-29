@@ -26,30 +26,30 @@ class MbstringTest extends TestCase
     {
         // Test case 1: Check the length of a regular string
         $result = $this->mbString->strlen('Hello, World!');
-        $this->assertEquals(13, $result);
+        $this->assertSame(13, $result);
 
         // Test case 2: Check the length of an empty string
         $result = $this->mbString->strlen('');
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
 
         // Test case 3: Check the length of a string with German umlauts
         $result = $this->mbString->strlen('äöü');
-        $this->assertEquals(3, $result); // 3 characters, 6 bytes
+        $this->assertSame(3, $result); // 3 characters, 6 bytes
     }
 
     public function testSubstr(): void
     {
-        $this->assertEquals('ell', $this->mbString->substr('hello', 1, 3));
+        $this->assertSame('ell', $this->mbString->substr('hello', 1, 3));
     }
 
     public function testStrtolower(): void
     {
-        $this->assertEquals('hello', $this->mbString->strtolower('HELLO'));
+        $this->assertSame('hello', $this->mbString->strtolower('HELLO'));
     }
 
     public function testStrtoupper(): void
     {
-        $this->assertEquals('HELLO', $this->mbString->strtoupper('hello'));
+        $this->assertSame('HELLO', $this->mbString->strtoupper('hello'));
     }
 
     public function testStrstr(): void

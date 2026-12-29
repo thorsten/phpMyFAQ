@@ -28,7 +28,7 @@ class ChatMessageTest extends TestCase
         $result = $this->chatMessage->setId($id);
 
         $this->assertInstanceOf(ChatMessage::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->chatMessage->getId());
+        $this->assertSame($id, $this->chatMessage->getId());
     }
 
     public function testSenderIdGetterAndSetter(): void
@@ -37,7 +37,7 @@ class ChatMessageTest extends TestCase
         $result = $this->chatMessage->setSenderId($senderId);
 
         $this->assertInstanceOf(ChatMessage::class, $result); // Test fluent interface
-        $this->assertEquals($senderId, $this->chatMessage->getSenderId());
+        $this->assertSame($senderId, $this->chatMessage->getSenderId());
     }
 
     public function testRecipientIdGetterAndSetter(): void
@@ -46,7 +46,7 @@ class ChatMessageTest extends TestCase
         $result = $this->chatMessage->setRecipientId($recipientId);
 
         $this->assertInstanceOf(ChatMessage::class, $result); // Test fluent interface
-        $this->assertEquals($recipientId, $this->chatMessage->getRecipientId());
+        $this->assertSame($recipientId, $this->chatMessage->getRecipientId());
     }
 
     public function testMessageGetterAndSetter(): void
@@ -55,7 +55,7 @@ class ChatMessageTest extends TestCase
         $result = $this->chatMessage->setMessage($message);
 
         $this->assertInstanceOf(ChatMessage::class, $result); // Test fluent interface
-        $this->assertEquals($message, $this->chatMessage->getMessage());
+        $this->assertSame($message, $this->chatMessage->getMessage());
     }
 
     public function testIsReadGetterAndSetter(): void
@@ -95,10 +95,10 @@ class ChatMessageTest extends TestCase
             ->setCreatedAt($createdAt);
 
         $this->assertInstanceOf(ChatMessage::class, $result);
-        $this->assertEquals(1, $this->chatMessage->getId());
-        $this->assertEquals(100, $this->chatMessage->getSenderId());
-        $this->assertEquals(200, $this->chatMessage->getRecipientId());
-        $this->assertEquals('Chained message', $this->chatMessage->getMessage());
+        $this->assertSame(1, $this->chatMessage->getId());
+        $this->assertSame(100, $this->chatMessage->getSenderId());
+        $this->assertSame(200, $this->chatMessage->getRecipientId());
+        $this->assertSame('Chained message', $this->chatMessage->getMessage());
         $this->assertTrue($this->chatMessage->isRead());
         $this->assertSame($createdAt, $this->chatMessage->getCreatedAt());
     }
@@ -107,40 +107,40 @@ class ChatMessageTest extends TestCase
     {
         $this->chatMessage->setId(0)->setSenderId(0)->setRecipientId(0);
 
-        $this->assertEquals(0, $this->chatMessage->getId());
-        $this->assertEquals(0, $this->chatMessage->getSenderId());
-        $this->assertEquals(0, $this->chatMessage->getRecipientId());
+        $this->assertSame(0, $this->chatMessage->getId());
+        $this->assertSame(0, $this->chatMessage->getSenderId());
+        $this->assertSame(0, $this->chatMessage->getRecipientId());
     }
 
     public function testNegativeValues(): void
     {
         $this->chatMessage->setId(-1)->setSenderId(-10)->setRecipientId(-20);
 
-        $this->assertEquals(-1, $this->chatMessage->getId());
-        $this->assertEquals(-10, $this->chatMessage->getSenderId());
-        $this->assertEquals(-20, $this->chatMessage->getRecipientId());
+        $this->assertSame(-1, $this->chatMessage->getId());
+        $this->assertSame(-10, $this->chatMessage->getSenderId());
+        $this->assertSame(-20, $this->chatMessage->getRecipientId());
     }
 
     public function testIntegerBoundaries(): void
     {
         $this->chatMessage->setId(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->chatMessage->getId());
+        $this->assertSame(PHP_INT_MAX, $this->chatMessage->getId());
 
         $this->chatMessage->setId(PHP_INT_MIN);
-        $this->assertEquals(PHP_INT_MIN, $this->chatMessage->getId());
+        $this->assertSame(PHP_INT_MIN, $this->chatMessage->getId());
     }
 
     public function testEmptyStringMessage(): void
     {
         $this->chatMessage->setMessage('');
-        $this->assertEquals('', $this->chatMessage->getMessage());
+        $this->assertSame('', $this->chatMessage->getMessage());
     }
 
     public function testMessageWithSpecialCharacters(): void
     {
         $message = "Multi\nline message with äöü, emojis 🚀 and <html> & \"quotes\"";
         $this->chatMessage->setMessage($message);
-        $this->assertEquals($message, $this->chatMessage->getMessage());
+        $this->assertSame($message, $this->chatMessage->getMessage());
     }
 
     /**
@@ -183,12 +183,12 @@ class ChatMessageTest extends TestCase
         $second = new ChatMessage();
         $second->setId(2)->setSenderId(20)->setMessage('second');
 
-        $this->assertEquals(1, $first->getId());
-        $this->assertEquals(10, $first->getSenderId());
-        $this->assertEquals('first', $first->getMessage());
+        $this->assertSame(1, $first->getId());
+        $this->assertSame(10, $first->getSenderId());
+        $this->assertSame('first', $first->getMessage());
 
-        $this->assertEquals(2, $second->getId());
-        $this->assertEquals(20, $second->getSenderId());
-        $this->assertEquals('second', $second->getMessage());
+        $this->assertSame(2, $second->getId());
+        $this->assertSame(20, $second->getSenderId());
+        $this->assertSame('second', $second->getMessage());
     }
 }

@@ -21,7 +21,7 @@ class DirectoryCopyOperationTest extends TestCase
     {
         $operation = new DirectoryCopyOperation($this->filesystem, '/source/dir', '/dest/dir');
 
-        $this->assertEquals('directory_copy', $operation->getType());
+        $this->assertSame('directory_copy', $operation->getType());
     }
 
     public function testGetDescription(): void
@@ -37,14 +37,14 @@ class DirectoryCopyOperationTest extends TestCase
     {
         $operation = new DirectoryCopyOperation($this->filesystem, '/source/dir', '/dest/dir');
 
-        $this->assertEquals('/source/dir', $operation->getSource());
+        $this->assertSame('/source/dir', $operation->getSource());
     }
 
     public function testGetDestination(): void
     {
         $operation = new DirectoryCopyOperation($this->filesystem, '/source/dir', '/dest/dir');
 
-        $this->assertEquals('/dest/dir', $operation->getDestination());
+        $this->assertSame('/dest/dir', $operation->getDestination());
     }
 
     public function testExecuteSkipsAMissingSourceWhenOnlyIfExistsIsSet(): void

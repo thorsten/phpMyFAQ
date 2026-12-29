@@ -102,7 +102,7 @@ class PgsqlTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->pgsql->tableNames);
-        $this->assertEquals('', $this->pgsql->log());
+        $this->assertSame('', $this->pgsql->log());
     }
 
     public function testConnectParameterHandling(): void
@@ -390,7 +390,7 @@ class PgsqlTest extends TestCase
     public function testNowReturnsPostgreSQLFunction(): void
     {
         $result = $this->pgsql->now();
-        $this->assertEquals('CURRENT_TIMESTAMP', $result);
+        $this->assertSame('CURRENT_TIMESTAMP', $result);
     }
 
     public function testLimitOffsetSyntax(): void
@@ -428,7 +428,7 @@ class PgsqlTest extends TestCase
 
     public function testSqlLogProperty(): void
     {
-        $this->assertEquals('', $this->pgsql->log());
+        $this->assertSame('', $this->pgsql->log());
 
         $reflection = new ReflectionMethod($this->pgsql, 'log');
         $this->assertEquals('string', $reflection->getReturnType()->getName());
@@ -478,7 +478,7 @@ class PgsqlTest extends TestCase
         $reflection = new ReflectionMethod($this->pgsql, 'query');
         $this->assertTrue($reflection->hasReturnType());
 
-        $this->assertEquals('CURRENT_TIMESTAMP', $this->pgsql->now());
+        $this->assertSame('CURRENT_TIMESTAMP', $this->pgsql->now());
 
         $escapeReflection = new ReflectionMethod($this->pgsql, 'escape');
         $this->assertEquals('string', $escapeReflection->getReturnType()->getName());

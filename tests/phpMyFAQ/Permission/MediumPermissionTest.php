@@ -153,8 +153,8 @@ class MediumPermissionTest extends TestCase
             'description' => 'TestDescription',
             'auto_join' => false,
         ];
-        $this->assertEquals(1, $this->mediumPermission->addGroup($groupData));
-        $this->assertEquals(0, $this->mediumPermission->addGroup($groupData));
+        $this->assertSame(1, $this->mediumPermission->addGroup($groupData));
+        $this->assertSame(0, $this->mediumPermission->addGroup($groupData));
 
         // Cleanup
         $this->mediumPermission->deleteGroup(1);
@@ -162,7 +162,7 @@ class MediumPermissionTest extends TestCase
 
     public function testGetGroupId(): void
     {
-        $this->assertEquals(0, $this->mediumPermission->getGroupId('TestGroup'));
+        $this->assertSame(0, $this->mediumPermission->getGroupId('TestGroup'));
 
         $groupData = [
             'name' => 'TestGroup',
@@ -171,7 +171,7 @@ class MediumPermissionTest extends TestCase
         ];
         $this->mediumPermission->addGroup($groupData);
 
-        $this->assertEquals(1, $this->mediumPermission->getGroupId('TestGroup'));
+        $this->assertSame(1, $this->mediumPermission->getGroupId('TestGroup'));
 
         // Cleanup
         $this->mediumPermission->deleteGroup(1);
@@ -209,7 +209,7 @@ class MediumPermissionTest extends TestCase
             'auto_join' => false,
         ];
         $this->assertTrue($this->mediumPermission->changeGroup(1, $groupData));
-        $this->assertEquals(1, $this->mediumPermission->getGroupId('TestGroup 2'));
+        $this->assertSame(1, $this->mediumPermission->getGroupId('TestGroup 2'));
 
         // Cleanup
         $this->mediumPermission->deleteGroup(1);
@@ -281,11 +281,11 @@ class MediumPermissionTest extends TestCase
         $user = new CurrentUser($this->configuration);
         $user->getUserById(1);
 
-        $this->assertEquals('<option value="1" >TestGroup</option>', $this->mediumPermission->getAllGroupsOptions(
+        $this->assertSame('<option value="1" >TestGroup</option>', $this->mediumPermission->getAllGroupsOptions(
             [],
             $user,
         ));
-        $this->assertEquals('<option value="1" selected>TestGroup</option>', $this->mediumPermission->getAllGroupsOptions(
+        $this->assertSame('<option value="1" selected>TestGroup</option>', $this->mediumPermission->getAllGroupsOptions(
             [1],
             $user,
         ));
@@ -346,7 +346,7 @@ class MediumPermissionTest extends TestCase
 
     public function testGetGroupName(): void
     {
-        $this->assertEquals('-', $this->mediumPermission->getGroupName(0));
+        $this->assertSame('-', $this->mediumPermission->getGroupName(0));
 
         $groupData = [
             'name' => 'TestGroup',
@@ -355,7 +355,7 @@ class MediumPermissionTest extends TestCase
         ];
         $this->mediumPermission->addGroup($groupData);
 
-        $this->assertEquals('TestGroup', $this->mediumPermission->getGroupName(1));
+        $this->assertSame('TestGroup', $this->mediumPermission->getGroupName(1));
 
         // Cleanup
         $this->mediumPermission->deleteGroup(1);
@@ -559,7 +559,7 @@ class MediumPermissionTest extends TestCase
 
         // Test finding an existing group
         $existingGroupId = $this->mediumPermission->findOrCreateGroupByName($groupName, $description);
-        $this->assertEquals($groupId, $existingGroupId);
+        $this->assertSame($groupId, $existingGroupId);
 
         // Test creating without description
         $groupName2 = 'TestADGroup2';

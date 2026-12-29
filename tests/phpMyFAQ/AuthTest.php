@@ -41,13 +41,13 @@ class AuthTest extends TestCase
     public function testErrorWithNoError(): void
     {
         $this->auth->getEncryptionContainer('bcrypt');
-        $this->assertEquals('', $this->auth->getErrors());
+        $this->assertSame('', $this->auth->getErrors());
     }
 
     public function testErrorWithError(): void
     {
         $this->auth->getEncryptionContainer('foobar');
-        $this->assertEquals("EncryptionTypes method could not be found.\n", $this->auth->getErrors());
+        $this->assertSame("EncryptionTypes method could not be found.\n", $this->auth->getErrors());
     }
 
     /**
@@ -109,7 +109,7 @@ class AuthTest extends TestCase
         $this->auth->addError('first problem');
         $this->auth->addError('second problem');
 
-        $this->assertEquals("first problem\nsecond problem\n", $this->auth->getErrors());
+        $this->assertSame("first problem\nsecond problem\n", $this->auth->getErrors());
     }
 
     public function testSelectAuthRejectsAnAuthClassWithoutTheDriverInterface(): void

@@ -29,7 +29,7 @@ class MysqliTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->mysqli->tableNames);
-        $this->assertEquals('', $this->mysqli->log());
+        $this->assertSame('', $this->mysqli->log());
     }
 
     public function testFetchArrayWithMockResult(): void
@@ -110,31 +110,31 @@ class MysqliTest extends TestCase
     {
         $nonMysqliObject = new stdClass();
         $result = $this->mysqli->numRows($nonMysqliObject);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
 
         $result = $this->mysqli->numRows('not_a_result');
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
 
         $result = $this->mysqli->numRows(['data']);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testNumRowsWithNonMysqliResult(): void
     {
         $result = $this->mysqli->numRows('invalid_result');
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testNumRowsWithNull(): void
     {
         $result = $this->mysqli->numRows(null);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testNumRowsWithFalse(): void
     {
         $result = $this->mysqli->numRows(false);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testTableNamesProperty(): void
@@ -211,7 +211,7 @@ class MysqliTest extends TestCase
     public function testLogInitiallyEmpty(): void
     {
         $result = $this->mysqli->log();
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testEscapeDelegatesToRealEscapeString(): void

@@ -57,54 +57,54 @@ class UtilsTest extends TestCase
     {
         $longText = 'This is a very long text that should be shortened to a specific number of words for display purposes';
         $result = Utils::makeShorterText($longText, 5);
-        $this->assertEquals('This is a very long ...', $result);
+        $this->assertSame('This is a very long ...', $result);
     }
 
     public function testMakeShorterTextWithShortString(): void
     {
         $shortText = 'Short text here';
         $result = Utils::makeShorterText($shortText, 5);
-        $this->assertEquals('Short text here', $result);
+        $this->assertSame('Short text here', $result);
     }
 
     public function testMakeShorterTextWithExactWordCount(): void
     {
         $text = 'Exactly five words here today';
         $result = Utils::makeShorterText($text, 4);
-        $this->assertEquals('Exactly five words here ...', $result);
+        $this->assertSame('Exactly five words here ...', $result);
     }
 
     public function testMakeShorterTextWithMultipleSpaces(): void
     {
         $text = 'Text    with     multiple   spaces    between   words';
         $result = Utils::makeShorterText($text, 4);
-        $this->assertEquals('Text with multiple spaces ...', $result);
+        $this->assertSame('Text with multiple spaces ...', $result);
     }
 
     public function testMakeShorterTextWithEmptyString(): void
     {
         $result = Utils::makeShorterText('', 5);
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testMakeShorterTextWithSingleWord(): void
     {
         $result = Utils::makeShorterText('Word', 5);
-        $this->assertEquals('Word', $result);
+        $this->assertSame('Word', $result);
     }
 
     public function testChopStringWithMultipleSpaces(): void
     {
         $text = 'Text    with     multiple   spaces    between   words';
         $result = Utils::chopString($text, 4);
-        $this->assertEquals('Text with multiple spaces ', $result);
+        $this->assertSame('Text with multiple spaces ', $result);
     }
 
     public function testChopStringWithLineBreaks(): void
     {
         $text = "Download\nUnpack\nConfigure\nInstall\nVerify";
         $result = Utils::chopString($text, 3);
-        $this->assertEquals('Download Unpack Configure ', $result);
+        $this->assertSame('Download Unpack Configure ', $result);
     }
 
     public function testResolveMarkersWithSitename(): void
@@ -114,7 +114,7 @@ class UtilsTest extends TestCase
         $text = 'Welcome to %sitename%!';
         $result = Utils::resolveMarkers($text, $this->mockConfiguration);
 
-        $this->assertEquals('Welcome to My FAQ Site!', $result);
+        $this->assertSame('Welcome to My FAQ Site!', $result);
     }
 
     public function testResolveMarkersWithMultipleMarkers(): void
@@ -124,7 +124,7 @@ class UtilsTest extends TestCase
         $text = 'Visit %sitename% - the best %sitename% around!';
         $result = Utils::resolveMarkers($text, $this->mockConfiguration);
 
-        $this->assertEquals('Visit Test Site - the best Test Site around!', $result);
+        $this->assertSame('Visit Test Site - the best Test Site around!', $result);
     }
 
     public function testResolveMarkersWithNoMarkers(): void
@@ -134,7 +134,7 @@ class UtilsTest extends TestCase
         $text = 'This text has no markers';
         $result = Utils::resolveMarkers($text, $this->mockConfiguration);
 
-        $this->assertEquals('This text has no markers', $result);
+        $this->assertSame('This text has no markers', $result);
     }
 
     public function testResolveMarkersWithEmptyString(): void
@@ -143,7 +143,7 @@ class UtilsTest extends TestCase
 
         $result = Utils::resolveMarkers('', $this->mockConfiguration);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testResolveMarkersWithUnknownMarker(): void
@@ -153,7 +153,7 @@ class UtilsTest extends TestCase
         $text = 'Unknown %unknown% marker';
         $result = Utils::resolveMarkers($text, $this->mockConfiguration);
 
-        $this->assertEquals('Unknown %unknown% marker', $result);
+        $this->assertSame('Unknown %unknown% marker', $result);
     }
 
     public function testParseUrlWithSimpleUrl(): void

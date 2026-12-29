@@ -20,8 +20,8 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($fileName, $result->fileName);
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($fileName, $result->fileName);
+        $this->assertSame($content, $result->content);
     }
 
     public function testConstructorWithEmptyContent(): void
@@ -31,8 +31,8 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($fileName, $result->fileName);
-        $this->assertEquals('', $result->content);
+        $this->assertSame($fileName, $result->fileName);
+        $this->assertSame('', $result->content);
     }
 
     public function testConstructorWithLargeContent(): void
@@ -42,8 +42,8 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($fileName, $result->fileName);
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($fileName, $result->fileName);
+        $this->assertSame($content, $result->content);
         $this->assertGreaterThan(100000, strlen($result->content));
     }
 
@@ -57,8 +57,8 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($fileName, $result->fileName);
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($fileName, $result->fileName);
+        $this->assertSame($content, $result->content);
         $this->assertStringContainsString('pmf4.0', $result->content);
     }
 
@@ -69,7 +69,7 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($content, $result->content);
     }
 
     public function testConstructorWithDifferentBackupTypes(): void
@@ -90,8 +90,8 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($fileName, $result->fileName);
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($fileName, $result->fileName);
+        $this->assertSame($content, $result->content);
         $this->assertStringContainsString('prefix', $result->fileName);
     }
 
@@ -111,7 +111,7 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($content, $result->content);
         $this->assertStringContainsString('ünïcödé', $result->content);
     }
 
@@ -122,7 +122,7 @@ class BackupExportResultTest extends TestCase
 
         $result = new BackupExportResult($fileName, $content);
 
-        $this->assertEquals($content, $result->content);
+        $this->assertSame($content, $result->content);
         $this->assertStringContainsString('\\\\', $result->content);
     }
 }

@@ -29,7 +29,7 @@ class PdoSqlsrvTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->pdoSqlsrv->tableNames);
-        $this->assertEquals('', $this->pdoSqlsrv->log());
+        $this->assertSame('', $this->pdoSqlsrv->log());
     }
 
     public function testConnectExceptionHandling(): void
@@ -213,7 +213,7 @@ class PdoSqlsrvTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(15);
 
         $result = $this->pdoSqlsrv->numRows($statementMock);
-        $this->assertEquals(15, $result);
+        $this->assertSame(15, $result);
     }
 
     public function testNumRowsZero(): void
@@ -223,7 +223,7 @@ class PdoSqlsrvTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(0);
 
         $result = $this->pdoSqlsrv->numRows($statementMock);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testGetTableNames(): void
@@ -406,13 +406,13 @@ class PdoSqlsrvTest extends TestCase
     public function testNowMethod(): void
     {
         $result = $this->pdoSqlsrv->now();
-        $this->assertEquals('CURRENT_TIMESTAMP', $result);
+        $this->assertSame('CURRENT_TIMESTAMP', $result);
     }
 
     public function testSqlLogAccumulation(): void
     {
         // Test that log starts empty
-        $this->assertEquals('', $this->pdoSqlsrv->log());
+        $this->assertSame('', $this->pdoSqlsrv->log());
 
         // Test that log method exists and returns string
         $this->assertTrue(method_exists($this->pdoSqlsrv, 'log'));

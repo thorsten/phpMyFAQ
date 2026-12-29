@@ -68,7 +68,7 @@ class MediumPermissionRepositoryTest extends TestCase
 
         // Verify it was added
         $addedGroupId = $this->repository->getGroupId('test_group_repo');
-        $this->assertEquals($nextId, $addedGroupId);
+        $this->assertSame($nextId, $addedGroupId);
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faqgroup WHERE name = "test_group_repo"');
@@ -88,10 +88,10 @@ class MediumPermissionRepositoryTest extends TestCase
 
         // Test getting the group ID
         $groupId = $this->repository->getGroupId('temp_test_group');
-        $this->assertEquals($nextId, $groupId);
+        $this->assertSame($nextId, $groupId);
 
         // Test non-existent group
-        $this->assertEquals(0, $this->repository->getGroupId('non_existent_group'));
+        $this->assertSame(0, $this->repository->getGroupId('non_existent_group'));
 
         // Cleanup
         $this->dbHandle->query('DELETE FROM faqgroup WHERE group_id = ' . $nextId);
@@ -144,7 +144,7 @@ class MediumPermissionRepositoryTest extends TestCase
         $this->assertTrue($this->repository->deleteGroup($nextId));
 
         // Verify it was deleted
-        $this->assertEquals(0, $this->repository->getGroupId('group_to_delete'));
+        $this->assertSame(0, $this->repository->getGroupId('group_to_delete'));
     }
 
     public function testGetGroupMembers(): void
@@ -181,8 +181,8 @@ class MediumPermissionRepositoryTest extends TestCase
     public function testGetGroupName(): void
     {
         // Test with invalid group IDs
-        $this->assertEquals('-', $this->repository->getGroupName(0));
-        $this->assertEquals('-', $this->repository->getGroupName(-1));
+        $this->assertSame('-', $this->repository->getGroupName(0));
+        $this->assertSame('-', $this->repository->getGroupName(-1));
     }
 
     public function testGetUserGroupRights(): void

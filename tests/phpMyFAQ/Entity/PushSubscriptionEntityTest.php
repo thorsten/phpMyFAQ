@@ -26,7 +26,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setId(42);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals(42, $this->entity->getId());
+        $this->assertSame(42, $this->entity->getId());
     }
 
     public function testUserIdGetterAndSetter(): void
@@ -34,7 +34,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setUserId(7);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals(7, $this->entity->getUserId());
+        $this->assertSame(7, $this->entity->getUserId());
     }
 
     public function testEndpointGetterAndSetter(): void
@@ -43,7 +43,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setEndpoint($endpoint);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals($endpoint, $this->entity->getEndpoint());
+        $this->assertSame($endpoint, $this->entity->getEndpoint());
     }
 
     public function testEndpointHashGetterAndSetter(): void
@@ -52,7 +52,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setEndpointHash($hash);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals($hash, $this->entity->getEndpointHash());
+        $this->assertSame($hash, $this->entity->getEndpointHash());
     }
 
     public function testPublicKeyGetterAndSetter(): void
@@ -61,7 +61,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setPublicKey($key);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals($key, $this->entity->getPublicKey());
+        $this->assertSame($key, $this->entity->getPublicKey());
     }
 
     public function testAuthTokenGetterAndSetter(): void
@@ -70,7 +70,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setAuthToken($token);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals($token, $this->entity->getAuthToken());
+        $this->assertSame($token, $this->entity->getAuthToken());
     }
 
     public function testContentEncodingGetterAndSetter(): void
@@ -78,7 +78,7 @@ class PushSubscriptionEntityTest extends TestCase
         $result = $this->entity->setContentEncoding('aes128gcm');
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals('aes128gcm', $this->entity->getContentEncoding());
+        $this->assertSame('aes128gcm', $this->entity->getContentEncoding());
     }
 
     public function testContentEncodingNullable(): void
@@ -111,11 +111,11 @@ class PushSubscriptionEntityTest extends TestCase
             ->setCreatedAt($date);
 
         $this->assertInstanceOf(PushSubscriptionEntity::class, $result);
-        $this->assertEquals(1, $this->entity->getId());
-        $this->assertEquals(5, $this->entity->getUserId());
-        $this->assertEquals('https://example.com/push', $this->entity->getEndpoint());
-        $this->assertEquals('publickey', $this->entity->getPublicKey());
-        $this->assertEquals('authtoken', $this->entity->getAuthToken());
-        $this->assertEquals('aesgcm', $this->entity->getContentEncoding());
+        $this->assertSame(1, $this->entity->getId());
+        $this->assertSame(5, $this->entity->getUserId());
+        $this->assertSame('https://example.com/push', $this->entity->getEndpoint());
+        $this->assertSame('publickey', $this->entity->getPublicKey());
+        $this->assertSame('authtoken', $this->entity->getAuthToken());
+        $this->assertSame('aesgcm', $this->entity->getContentEncoding());
     }
 }

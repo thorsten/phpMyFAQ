@@ -23,11 +23,11 @@ class AdminLogTest extends TestCase
 
     public function testDefaultValues(): void
     {
-        $this->assertEquals(0, $this->adminLog->getId());
-        $this->assertEquals(0, $this->adminLog->getTime());
-        $this->assertEquals(0, $this->adminLog->getUserId());
-        $this->assertEquals('', $this->adminLog->getText());
-        $this->assertEquals('', $this->adminLog->getIp());
+        $this->assertSame(0, $this->adminLog->getId());
+        $this->assertSame(0, $this->adminLog->getTime());
+        $this->assertSame(0, $this->adminLog->getUserId());
+        $this->assertSame('', $this->adminLog->getText());
+        $this->assertSame('', $this->adminLog->getIp());
         $this->assertNull($this->adminLog->getHash());
         $this->assertNull($this->adminLog->getPreviousHash());
     }
@@ -38,7 +38,7 @@ class AdminLogTest extends TestCase
         $result = $this->adminLog->setId($id);
 
         $this->assertInstanceOf(AdminLog::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->adminLog->getId());
+        $this->assertSame($id, $this->adminLog->getId());
     }
 
     public function testTimeGetterAndSetter(): void
@@ -47,7 +47,7 @@ class AdminLogTest extends TestCase
         $result = $this->adminLog->setTime($time);
 
         $this->assertInstanceOf(AdminLog::class, $result); // Test fluent interface
-        $this->assertEquals($time, $this->adminLog->getTime());
+        $this->assertSame($time, $this->adminLog->getTime());
     }
 
     public function testUserIdGetterAndSetter(): void
@@ -56,7 +56,7 @@ class AdminLogTest extends TestCase
         $result = $this->adminLog->setUserId($userId);
 
         $this->assertInstanceOf(AdminLog::class, $result); // Test fluent interface
-        $this->assertEquals($userId, $this->adminLog->getUserId());
+        $this->assertSame($userId, $this->adminLog->getUserId());
     }
 
     public function testTextGetterAndSetter(): void
@@ -65,7 +65,7 @@ class AdminLogTest extends TestCase
         $result = $this->adminLog->setText($text);
 
         $this->assertInstanceOf(AdminLog::class, $result); // Test fluent interface
-        $this->assertEquals($text, $this->adminLog->getText());
+        $this->assertSame($text, $this->adminLog->getText());
     }
 
     public function testIpGetterAndSetter(): void
@@ -74,7 +74,7 @@ class AdminLogTest extends TestCase
         $result = $this->adminLog->setIp($ip);
 
         $this->assertInstanceOf(AdminLog::class, $result); // Test fluent interface
-        $this->assertEquals($ip, $this->adminLog->getIp());
+        $this->assertSame($ip, $this->adminLog->getIp());
     }
 
     public function testHashGetterAndSetter(): void
@@ -92,7 +92,7 @@ class AdminLogTest extends TestCase
     public function testHashCanBeSetToNull(): void
     {
         $this->adminLog->setHash('something');
-        $this->assertEquals('something', $this->adminLog->getHash());
+        $this->assertSame('something', $this->adminLog->getHash());
 
         $this->adminLog->setHash(null);
         $this->assertNull($this->adminLog->getHash());
@@ -113,7 +113,7 @@ class AdminLogTest extends TestCase
     public function testPreviousHashCanBeSetToNull(): void
     {
         $this->adminLog->setPreviousHash('prev');
-        $this->assertEquals('prev', $this->adminLog->getPreviousHash());
+        $this->assertSame('prev', $this->adminLog->getPreviousHash());
 
         $this->adminLog->setPreviousHash(null);
         $this->assertNull($this->adminLog->getPreviousHash());
@@ -134,11 +134,11 @@ class AdminLogTest extends TestCase
             ->setPreviousHash(str_repeat('d', 64));
 
         $this->assertInstanceOf(AdminLog::class, $result);
-        $this->assertEquals(1, $this->adminLog->getId());
-        $this->assertEquals(1717000000, $this->adminLog->getTime());
-        $this->assertEquals(7, $this->adminLog->getUserId());
-        $this->assertEquals('Logged in', $this->adminLog->getText());
-        $this->assertEquals('10.0.0.1', $this->adminLog->getIp());
+        $this->assertSame(1, $this->adminLog->getId());
+        $this->assertSame(1717000000, $this->adminLog->getTime());
+        $this->assertSame(7, $this->adminLog->getUserId());
+        $this->assertSame('Logged in', $this->adminLog->getText());
+        $this->assertSame('10.0.0.1', $this->adminLog->getIp());
         $this->assertEquals(str_repeat('c', 64), $this->adminLog->getHash());
         $this->assertEquals(str_repeat('d', 64), $this->adminLog->getPreviousHash());
     }
@@ -147,35 +147,35 @@ class AdminLogTest extends TestCase
     {
         $this->adminLog->setId(0)->setTime(0)->setUserId(0);
 
-        $this->assertEquals(0, $this->adminLog->getId());
-        $this->assertEquals(0, $this->adminLog->getTime());
-        $this->assertEquals(0, $this->adminLog->getUserId());
+        $this->assertSame(0, $this->adminLog->getId());
+        $this->assertSame(0, $this->adminLog->getTime());
+        $this->assertSame(0, $this->adminLog->getUserId());
     }
 
     public function testNegativeValues(): void
     {
         $this->adminLog->setId(-1)->setTime(-100)->setUserId(-5);
 
-        $this->assertEquals(-1, $this->adminLog->getId());
-        $this->assertEquals(-100, $this->adminLog->getTime());
-        $this->assertEquals(-5, $this->adminLog->getUserId());
+        $this->assertSame(-1, $this->adminLog->getId());
+        $this->assertSame(-100, $this->adminLog->getTime());
+        $this->assertSame(-5, $this->adminLog->getUserId());
     }
 
     public function testIntegerBoundaries(): void
     {
         $this->adminLog->setTime(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->adminLog->getTime());
+        $this->assertSame(PHP_INT_MAX, $this->adminLog->getTime());
 
         $this->adminLog->setTime(PHP_INT_MIN);
-        $this->assertEquals(PHP_INT_MIN, $this->adminLog->getTime());
+        $this->assertSame(PHP_INT_MIN, $this->adminLog->getTime());
     }
 
     public function testEmptyStringValues(): void
     {
         $this->adminLog->setText('')->setIp('');
 
-        $this->assertEquals('', $this->adminLog->getText());
-        $this->assertEquals('', $this->adminLog->getIp());
+        $this->assertSame('', $this->adminLog->getText());
+        $this->assertSame('', $this->adminLog->getIp());
     }
 
     /**
@@ -185,7 +185,7 @@ class AdminLogTest extends TestCase
     {
         $text = "Line 1\nLine 2\tTabbed äöü <html> & \"quotes\"";
         $this->adminLog->setText($text);
-        $this->assertEquals($text, $this->adminLog->getText());
+        $this->assertSame($text, $this->adminLog->getText());
     }
 
     /**
@@ -203,7 +203,7 @@ class AdminLogTest extends TestCase
 
         foreach ($ipAddresses as $ip) {
             $this->adminLog->setIp($ip);
-            $this->assertEquals($ip, $this->adminLog->getIp());
+            $this->assertSame($ip, $this->adminLog->getIp());
         }
     }
 
@@ -222,7 +222,7 @@ class AdminLogTest extends TestCase
         $hash = $this->adminLog->calculateHash();
 
         $this->assertIsString($hash);
-        $this->assertEquals(64, strlen($hash));
+        $this->assertSame(64, strlen($hash));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
     }
 
@@ -236,7 +236,7 @@ class AdminLogTest extends TestCase
         $first = $this->adminLog->calculateHash();
         $second = $this->adminLog->calculateHash();
 
-        $this->assertEquals($first, $second);
+        $this->assertSame($first, $second);
     }
 
     /**
@@ -267,7 +267,7 @@ class AdminLogTest extends TestCase
 
         $expected = hash('sha256', implode('|', ['1717000000', '7', '10.0.0.1', 'Logged in', 'abc']));
 
-        $this->assertEquals($expected, $this->adminLog->calculateHash());
+        $this->assertSame($expected, $this->adminLog->calculateHash());
     }
 
     public function testVerifyIntegrityReturnsFalseWhenHashIsNull(): void

@@ -288,7 +288,7 @@ class OrderTest extends TestCase
         $categoryTree = [$parentCategory];
 
         $result = $this->order->getParentId($categoryTree, 2);
-        $this->assertEquals(1, $result);
+        $this->assertSame(1, $result);
     }
 
     public function testGetParentIdNotFound(): void
@@ -340,7 +340,7 @@ class OrderTest extends TestCase
         $categoryTree = [$parent];
 
         $result = $this->order->getParentId($categoryTree, 3);
-        $this->assertEquals(2, $result);
+        $this->assertSame(2, $result);
     }
 
     public function testGetOrderedFlatListReturnsDepthFirstOrderWithLevels(): void

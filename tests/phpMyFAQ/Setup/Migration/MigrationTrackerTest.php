@@ -199,7 +199,7 @@ class MigrationTrackerTest extends TestCase
 
         $version = $this->tracker->getLastAppliedVersion();
 
-        $this->assertEquals('4.2.0-alpha', $version);
+        $this->assertSame('4.2.0-alpha', $version);
     }
 
     public function testGetLastAppliedVersionUsesLimitForNonSqlServer(): void
@@ -221,7 +221,7 @@ class MigrationTrackerTest extends TestCase
 
         $version = $this->tracker->getLastAppliedVersion();
 
-        $this->assertEquals('4.2.0', $version);
+        $this->assertSame('4.2.0', $version);
     }
 
     public function testTableExistsReturnsTrueWhenTableExists(): void
@@ -317,7 +317,7 @@ class MigrationTrackerTest extends TestCase
         $previousDbType = $this->setDatabaseType('sqlsrv');
 
         try {
-            $this->assertEquals('4.2.1', $this->tracker->getLastAppliedVersion());
+            $this->assertSame('4.2.1', $this->tracker->getLastAppliedVersion());
         } finally {
             $this->setDatabaseType($previousDbType);
         }

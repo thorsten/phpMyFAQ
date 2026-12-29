@@ -104,7 +104,7 @@ class MigrationRegistryTest extends TestCase
         $latestVersion = $this->registry->getLatestVersion();
 
         $this->assertNotNull($latestVersion);
-        $this->assertEquals('4.3.0-dev', $latestVersion);
+        $this->assertSame('4.3.0-dev', $latestVersion);
     }
 
     public function testGetPendingMigrationsFromOldVersion(): void
@@ -190,7 +190,7 @@ class MigrationRegistryTest extends TestCase
         $this->assertArrayNotHasKey('9.0.0', $migrations);
         $this->assertArrayNotHasKey('9.0.1', $migrations);
         $this->assertNull($this->registry->getMigration('9.0.1'));
-        $this->assertEquals('4.3.0-dev', $this->registry->getLatestVersion());
+        $this->assertSame('4.3.0-dev', $this->registry->getLatestVersion());
     }
 
     public function testRegisterClearsMigrationsCache(): void

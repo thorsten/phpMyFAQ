@@ -200,13 +200,13 @@ class TwigWrapperTest extends TestCase
 
     public function testGetTemplateSetName(): void
     {
-        $this->assertEquals('default', TwigWrapper::getTemplateSetName());
+        $this->assertSame('default', TwigWrapper::getTemplateSetName());
     }
 
     public function testSetTemplateSetName(): void
     {
         TwigWrapper::setTemplateSetName('newTemplateSet');
-        $this->assertEquals('newTemplateSet', TwigWrapper::getTemplateSetName());
+        $this->assertSame('newTemplateSet', TwigWrapper::getTemplateSetName());
         TwigWrapper::setTemplateSetName();
     }
 
@@ -216,7 +216,7 @@ class TwigWrapperTest extends TestCase
         $template = $twigWrapper->loadTemplate('index.twig');
 
         $this->assertInstanceOf(TemplateWrapper::class, $template);
-        $this->assertEquals('default', TwigWrapper::getTemplateSetName());
+        $this->assertSame('default', TwigWrapper::getTemplateSetName());
     }
 
     public function testConstructorFallsBackToDefaultForInvalidTemplateSetName(): void
@@ -225,6 +225,6 @@ class TwigWrapperTest extends TestCase
         $template = $twigWrapper->loadTemplate('index.twig');
 
         $this->assertInstanceOf(TemplateWrapper::class, $template);
-        $this->assertEquals('default', TwigWrapper::getTemplateSetName());
+        $this->assertSame('default', TwigWrapper::getTemplateSetName());
     }
 }

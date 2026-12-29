@@ -197,7 +197,7 @@ class JsonTest extends TestCase
 
         $result = $this->jsonExport->generate($categoryId, $downwards, $language);
 
-        $this->assertEquals('[]', $result);
+        $this->assertSame('[]', $result);
     }
 
     public function testGenerateWithEmptyFaqData(): void
@@ -207,7 +207,7 @@ class JsonTest extends TestCase
 
         $result = $this->jsonExport->generate();
 
-        $this->assertEquals('[]', $result);
+        $this->assertSame('[]', $result);
         $decoded = json_decode($result, true);
         $this->assertIsArray($decoded);
         $this->assertEmpty($decoded);
@@ -409,7 +409,7 @@ class JsonTest extends TestCase
         $this->assertTrue(method_exists($this->jsonExport, 'generate'));
 
         $reflection = new \ReflectionMethod($this->jsonExport, 'generate');
-        $this->assertEquals('generate', $reflection->getName());
+        $this->assertSame('generate', $reflection->getName());
         $this->assertEquals('string', $reflection->getReturnType()?->getName());
     }
 }

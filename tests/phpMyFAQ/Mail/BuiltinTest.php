@@ -84,8 +84,8 @@ class BuiltinTest extends TestCase
     {
         $reflection = new ReflectionMethod($this->builtin, 'send');
 
-        $this->assertEquals('send', $reflection->getName());
-        $this->assertEquals(3, $reflection->getNumberOfParameters());
+        $this->assertSame('send', $reflection->getName());
+        $this->assertSame(3, $reflection->getNumberOfParameters());
         $this->assertEquals('int', $reflection->getReturnType()?->getName());
     }
 

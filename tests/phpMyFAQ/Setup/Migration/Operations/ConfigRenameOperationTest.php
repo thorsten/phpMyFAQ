@@ -22,28 +22,28 @@ class ConfigRenameOperationTest extends TestCase
     {
         $operation = new ConfigRenameOperation($this->configuration, 'old.key', 'new.key');
 
-        $this->assertEquals('config_rename', $operation->getType());
+        $this->assertSame('config_rename', $operation->getType());
     }
 
     public function testGetOldKey(): void
     {
         $operation = new ConfigRenameOperation($this->configuration, 'main.templateSet', 'layout.templateSet');
 
-        $this->assertEquals('main.templateSet', $operation->getOldKey());
+        $this->assertSame('main.templateSet', $operation->getOldKey());
     }
 
     public function testGetNewKey(): void
     {
         $operation = new ConfigRenameOperation($this->configuration, 'main.templateSet', 'layout.templateSet');
 
-        $this->assertEquals('layout.templateSet', $operation->getNewKey());
+        $this->assertSame('layout.templateSet', $operation->getNewKey());
     }
 
     public function testGetDescription(): void
     {
         $operation = new ConfigRenameOperation($this->configuration, 'main.old', 'layout.new');
 
-        $this->assertEquals('Rename configuration: main.old -> layout.new', $operation->getDescription());
+        $this->assertSame('Rename configuration: main.old -> layout.new', $operation->getDescription());
     }
 
     public function testExecute(): void

@@ -200,14 +200,14 @@ class QuestionRepositoryTest extends TestCase
 
         $visibility = $this->repository->getVisibility(1, 'en');
 
-        $this->assertEquals('N', $visibility);
+        $this->assertSame('N', $visibility);
     }
 
     public function testGetVisibilityReturnsEmptyForNonExistent(): void
     {
         $visibility = $this->repository->getVisibility(9999, 'en');
 
-        $this->assertEquals('', $visibility);
+        $this->assertSame('', $visibility);
     }
 
     public function testSetVisibility(): void
@@ -225,13 +225,13 @@ class QuestionRepositoryTest extends TestCase
         $this->repository->add($questionEntity);
 
         // Verify initial visibility
-        $this->assertEquals('Y', $this->repository->getVisibility(1, 'en'));
+        $this->assertSame('Y', $this->repository->getVisibility(1, 'en'));
 
         // Change visibility
         $result = $this->repository->setVisibility(1, 'N', 'en');
 
         $this->assertTrue($result);
-        $this->assertEquals('N', $this->repository->getVisibility(1, 'en'));
+        $this->assertSame('N', $this->repository->getVisibility(1, 'en'));
     }
 
     public function testUpdateQuestionAnswer(): void

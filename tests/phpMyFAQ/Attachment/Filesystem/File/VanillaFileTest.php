@@ -47,7 +47,7 @@ class VanillaFileTest extends TestCase
         // Mocking the getChunk behavior to return content from the virtual file
         $this->mockFile->expects($this->once())->method('getChunk')->willReturn('test file content');
 
-        $this->assertEquals('test file content', $this->mockFile->getChunk());
+        $this->assertSame('test file content', $this->mockFile->getChunk());
     }
 
     public function testDeleteFileSuccessfully(): void

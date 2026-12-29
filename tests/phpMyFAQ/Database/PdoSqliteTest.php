@@ -28,7 +28,7 @@ class PdoSqliteTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->pdoSqlite->tableNames);
-        $this->assertEquals('', $this->pdoSqlite->log());
+        $this->assertSame('', $this->pdoSqlite->log());
     }
 
     public function testConnectWithInMemoryDatabase(): void
@@ -245,7 +245,7 @@ class PdoSqliteTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(7);
 
         $result = $this->pdoSqlite->numRows($statementMock);
-        $this->assertEquals(7, $result);
+        $this->assertSame(7, $result);
     }
 
     public function testNumRowsZero(): void
@@ -255,7 +255,7 @@ class PdoSqliteTest extends TestCase
         $statementMock->expects($this->once())->method('rowCount')->willReturn(0);
 
         $result = $this->pdoSqlite->numRows($statementMock);
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testGetTableNames(): void
@@ -304,7 +304,7 @@ class PdoSqliteTest extends TestCase
     public function testLogInitiallyEmpty(): void
     {
         $result = $this->pdoSqlite->log();
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testErrorMethodExists(): void
@@ -316,7 +316,7 @@ class PdoSqliteTest extends TestCase
     {
         try {
             $result = $this->pdoSqlite->error();
-            $this->assertEquals('', $result);
+            $this->assertSame('', $result);
         } catch (\Error $e) {
             $this->assertStringContainsString('errorInfo', $e->getMessage());
         }

@@ -271,7 +271,7 @@ class OperationRecorderTest extends TestCase
         $recorder->addSql('SELECT 2');
         $recorder->addConfig('test.key', 'value');
 
-        $this->assertEquals(3, $recorder->count());
+        $this->assertSame(3, $recorder->count());
     }
 
     public function testFluentInterface(): void
@@ -281,7 +281,7 @@ class OperationRecorderTest extends TestCase
         $result = $recorder->addSql('SELECT 1')->addConfig('test.key', 'value')->deleteConfig('old.key');
 
         $this->assertSame($recorder, $result);
-        $this->assertEquals(3, $recorder->count());
+        $this->assertSame(3, $recorder->count());
     }
 
     public function testAddCustomOperation(): void

@@ -19,7 +19,7 @@ class SortRequestTest extends TestCase
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
         $this->assertNull($sort->getField());
-        $this->assertEquals('asc', $sort->getOrder());
+        $this->assertSame('asc', $sort->getOrder());
         $this->assertFalse($sort->hasSort());
     }
 
@@ -29,9 +29,9 @@ class SortRequestTest extends TestCase
         $allowedFields = ['id', 'name', 'created'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('name', $sort->getField());
-        $this->assertEquals('desc', $sort->getOrder());
-        $this->assertEquals('DESC', $sort->getOrderSql());
+        $this->assertSame('name', $sort->getField());
+        $this->assertSame('desc', $sort->getOrder());
+        $this->assertSame('DESC', $sort->getOrderSql());
         $this->assertTrue($sort->hasSort());
     }
 
@@ -51,7 +51,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['id', 'name', 'created'];
         $sort = SortRequest::fromRequest($request, $allowedFields, 'created');
 
-        $this->assertEquals('created', $sort->getField());
+        $this->assertSame('created', $sort->getField());
         $this->assertTrue($sort->hasSort());
     }
 
@@ -71,8 +71,8 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('asc', $sort->getOrder());
-        $this->assertEquals('ASC', $sort->getOrderSql());
+        $this->assertSame('asc', $sort->getOrder());
+        $this->assertSame('ASC', $sort->getOrderSql());
     }
 
     public function testFromRequestWithDescendingOrder(): void
@@ -81,8 +81,8 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('desc', $sort->getOrder());
-        $this->assertEquals('DESC', $sort->getOrderSql());
+        $this->assertSame('desc', $sort->getOrder());
+        $this->assertSame('DESC', $sort->getOrderSql());
     }
 
     public function testFromRequestWithAscendingFullWord(): void
@@ -91,7 +91,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('asc', $sort->getOrder());
+        $this->assertSame('asc', $sort->getOrder());
     }
 
     public function testFromRequestWithDescendingFullWord(): void
@@ -100,7 +100,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('desc', $sort->getOrder());
+        $this->assertSame('desc', $sort->getOrder());
     }
 
     public function testFromRequestWithInvalidOrder(): void
@@ -109,7 +109,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('asc', $sort->getOrder()); // Falls back to default
+        $this->assertSame('asc', $sort->getOrder()); // Falls back to default
     }
 
     public function testFromRequestWithCustomDefaultOrder(): void
@@ -118,7 +118,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields, null, 'desc');
 
-        $this->assertEquals('desc', $sort->getOrder());
+        $this->assertSame('desc', $sort->getOrder());
     }
 
     public function testFromRequestCaseInsensitiveOrder(): void
@@ -155,7 +155,7 @@ class SortRequestTest extends TestCase
 
         $sql = $sort->toSqlOrderBy();
 
-        $this->assertEquals('', $sql); // Empty string when no sort
+        $this->assertSame('', $sql); // Empty string when no sort
     }
 
     public function testToSqlOrderByEscapesFieldName(): void
@@ -216,7 +216,7 @@ class SortRequestTest extends TestCase
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
         // Order should fall back to default because it's invalid
-        $this->assertEquals('asc', $sort->getOrder());
+        $this->assertSame('asc', $sort->getOrder());
     }
 
     public function testWhitelistEnforcementStrict(): void
@@ -260,7 +260,7 @@ class SortRequestTest extends TestCase
         $allowedFields = ['user_name_123'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('user_name_123', $sort->getField());
+        $this->assertSame('user_name_123', $sort->getField());
     }
 
     public function testEmptySortParameter(): void
@@ -279,6 +279,6 @@ class SortRequestTest extends TestCase
         $allowedFields = ['name'];
         $sort = SortRequest::fromRequest($request, $allowedFields);
 
-        $this->assertEquals('asc', $sort->getOrder()); // Falls back to default
+        $this->assertSame('asc', $sort->getOrder()); // Falls back to default
     }
 }

@@ -164,7 +164,7 @@ class QuestionTest extends TestCase
 
         $this->question->add($questionData);
 
-        $this->assertEquals('N', $this->question->getVisibility(1));
+        $this->assertSame('N', $this->question->getVisibility(1));
     }
 
     public function testSetVisibility(): void
@@ -180,11 +180,11 @@ class QuestionTest extends TestCase
 
         $this->question->add($questionData);
 
-        $this->assertEquals('Y', $this->question->getVisibility(1));
+        $this->assertSame('Y', $this->question->getVisibility(1));
 
         $this->question->setVisibility(1, 'N');
 
-        $this->assertEquals('N', $this->question->getVisibility(1));
+        $this->assertSame('N', $this->question->getVisibility(1));
     }
 
     public function testUpdateQuestionAnswerAndReopen(): void

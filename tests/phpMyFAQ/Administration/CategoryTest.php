@@ -44,7 +44,7 @@ class CategoryTest extends TestCase
 
         $result = $this->category->setLanguage('de');
         $this->assertInstanceOf(Category::class, $result);
-        $this->assertEquals('de', $this->category->getLanguage());
+        $this->assertSame('de', $this->category->getLanguage());
 
         $this->category->setLanguage(null);
         $this->assertNull($this->category->getLanguage());
@@ -52,14 +52,14 @@ class CategoryTest extends TestCase
 
     public function testSetAndGetUser(): void
     {
-        $this->assertEquals(-1, $this->category->getUser());
+        $this->assertSame(-1, $this->category->getUser());
 
         $result = $this->category->setUser(42);
         $this->assertInstanceOf(Category::class, $result);
-        $this->assertEquals(42, $this->category->getUser());
+        $this->assertSame(42, $this->category->getUser());
 
         $this->category->setUser();
-        $this->assertEquals(-1, $this->category->getUser());
+        $this->assertSame(-1, $this->category->getUser());
     }
 
     public function testSetAndGetGroups(): void
@@ -74,7 +74,7 @@ class CategoryTest extends TestCase
 
     public function testGetOwnerWithoutCategories(): void
     {
-        $this->assertEquals(1, $this->category->getOwner(123));
+        $this->assertSame(1, $this->category->getOwner(123));
     }
 
     public function testLoadCategoriesWithoutLanguage(): void
@@ -189,8 +189,8 @@ class CategoryTest extends TestCase
         $result = $this->category->setLanguage('de')->setUser(42)->setGroups([1, 2, 3]);
 
         $this->assertInstanceOf(Category::class, $result);
-        $this->assertEquals('de', $this->category->getLanguage());
-        $this->assertEquals(42, $this->category->getUser());
+        $this->assertSame('de', $this->category->getLanguage());
+        $this->assertSame(42, $this->category->getUser());
         $this->assertEquals([1, 2, 3], $this->category->getGroups());
     }
 
@@ -218,8 +218,8 @@ class CategoryTest extends TestCase
 
         $this->category->loadCategories();
 
-        $this->assertEquals(42, $this->category->getOwner(5));
-        $this->assertEquals(1, $this->category->getOwner(999)); // Non-existent category
+        $this->assertSame(42, $this->category->getOwner(5));
+        $this->assertSame(1, $this->category->getOwner(999)); // Non-existent category
     }
 
     public function testLoadCategoriesComputesLevelsAndStopsAtCircularParents(): void

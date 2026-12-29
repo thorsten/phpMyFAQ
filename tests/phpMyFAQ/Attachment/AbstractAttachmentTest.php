@@ -38,7 +38,7 @@ class AbstractAttachmentTest extends TestCase
     {
         $attachment = new AttachmentTestDouble($this->mockDb);
 
-        $this->assertEquals(0, $attachment->getId());
+        $this->assertSame(0, $attachment->getId());
     }
 
     public function testConstructorWithAttachmentId(): void
@@ -61,13 +61,13 @@ class AbstractAttachmentTest extends TestCase
 
         $attachment = new AttachmentTestDouble($this->mockDb, 5);
 
-        $this->assertEquals(5, $attachment->getId());
-        $this->assertEquals(123, $attachment->getRecordId());
-        $this->assertEquals('en', $attachment->getRecordLang());
-        $this->assertEquals('test.pdf', $attachment->getFilename());
-        $this->assertEquals(1024, $attachment->getFilesize());
-        $this->assertEquals('application/pdf', $attachment->getMimeType());
-        $this->assertEquals('abc123', $attachment->getRealHash());
+        $this->assertSame(5, $attachment->getId());
+        $this->assertSame(123, $attachment->getRecordId());
+        $this->assertSame('en', $attachment->getRecordLang());
+        $this->assertSame('test.pdf', $attachment->getFilename());
+        $this->assertSame(1024, $attachment->getFilesize());
+        $this->assertSame('application/pdf', $attachment->getMimeType());
+        $this->assertSame('abc123', $attachment->getRealHash());
     }
 
     public function testGetMetaSuccessful(): void
@@ -90,8 +90,8 @@ class AbstractAttachmentTest extends TestCase
         $result = $this->attachment->testGetMeta();
 
         $this->assertTrue($result);
-        $this->assertEquals(456, $this->attachment->getRecordId());
-        $this->assertEquals('document.docx', $this->attachment->getFilename());
+        $this->assertSame(456, $this->attachment->getRecordId());
+        $this->assertSame('document.docx', $this->attachment->getFilename());
     }
 
     public function testGetMetaNoResult(): void
@@ -131,25 +131,25 @@ class AbstractAttachmentTest extends TestCase
 
         $url = $this->attachment->buildUrl();
 
-        $this->assertEquals('attachment/42', $url);
+        $this->assertSame('attachment/42', $url);
     }
 
     public function testSetAndGetId(): void
     {
         $this->attachment->setId(99);
-        $this->assertEquals(99, $this->attachment->getId());
+        $this->assertSame(99, $this->attachment->getId());
     }
 
     public function testSetAndGetRecordId(): void
     {
         $this->attachment->setRecordId(777);
-        $this->assertEquals(777, $this->attachment->getRecordId());
+        $this->assertSame(777, $this->attachment->getRecordId());
     }
 
     public function testGetRecordIdWhenNull(): void
     {
         // Default should return 0 when recordId is null
-        $this->assertEquals(0, $this->attachment->getRecordId());
+        $this->assertSame(0, $this->attachment->getRecordId());
     }
 
     public function testSetRecordLang(): void
@@ -246,8 +246,8 @@ class AbstractAttachmentTest extends TestCase
 
         $savedId = $this->attachment->saveMeta();
 
-        $this->assertEquals(42, $savedId);
-        $this->assertEquals(42, $this->attachment->getId());
+        $this->assertSame(42, $savedId);
+        $this->assertSame(42, $this->attachment->getId());
     }
 
     /**
@@ -287,8 +287,8 @@ class AbstractAttachmentTest extends TestCase
 
         $savedId = $this->attachment->saveMeta();
 
-        $this->assertEquals(42, $savedId);
-        $this->assertEquals(42, $this->attachment->getId());
+        $this->assertSame(42, $savedId);
+        $this->assertSame(42, $this->attachment->getId());
     }
 
     public function testReadMimeType(): void
@@ -300,7 +300,7 @@ class AbstractAttachmentTest extends TestCase
         $mimeType = $this->attachment->testReadMimeType();
 
         $this->assertIsString($mimeType);
-        $this->assertEquals($mimeType, $this->attachment->getMimeType());
+        $this->assertSame($mimeType, $this->attachment->getMimeType());
     }
 
     public function testSaveMetaThrowsWhenAttachmentQuotaIsExceeded(): void
@@ -349,7 +349,7 @@ class AbstractAttachmentTest extends TestCase
 
         $virtualHash = $this->attachment->testMkVirtualHash();
 
-        $this->assertEquals('real_hash_123', $virtualHash);
+        $this->assertSame('real_hash_123', $virtualHash);
     }
 
     public function testMkVirtualHashEncrypted(): void
@@ -487,10 +487,10 @@ class AbstractAttachmentTest extends TestCase
         $realHashProperty->setValue($this->attachment, '');
 
         // Test getters when properties are initialized with default values
-        $this->assertEquals('', $this->attachment->getFilename());
-        $this->assertEquals('', $this->attachment->getMimeType());
-        $this->assertEquals(0, $this->attachment->getFilesize());
-        $this->assertEquals('', $this->attachment->getRealHash());
+        $this->assertSame('', $this->attachment->getFilename());
+        $this->assertSame('', $this->attachment->getMimeType());
+        $this->assertSame(0, $this->attachment->getFilesize());
+        $this->assertSame('', $this->attachment->getRealHash());
     }
 
     public function testSetKeyDoesNotChangePersistedEncryptionState(): void

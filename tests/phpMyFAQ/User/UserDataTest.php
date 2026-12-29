@@ -53,7 +53,7 @@ class UserDataTest extends TestCase
         $this->database->method('fetchObject')->willReturn((object) ['key' => 'value']);
 
         $result = $this->userData->fetch('key', 'value');
-        $this->assertEquals('value', $result);
+        $this->assertSame('value', $result);
     }
 
     public function testFetchReturnsNullWhenNoResultExists(): void

@@ -27,7 +27,7 @@ class TagTest extends TestCase
         $result = $this->tag->setId($id);
 
         $this->assertInstanceOf(Tag::class, $result); // Test fluent interface
-        $this->assertEquals($id, $this->tag->getId());
+        $this->assertSame($id, $this->tag->getId());
     }
 
     public function testNameGetterAndSetter(): void
@@ -36,7 +36,7 @@ class TagTest extends TestCase
         $result = $this->tag->setName($name);
 
         $this->assertInstanceOf(Tag::class, $result); // Test fluent interface
-        $this->assertEquals($name, $this->tag->getName());
+        $this->assertSame($name, $this->tag->getName());
     }
 
     /**
@@ -47,8 +47,8 @@ class TagTest extends TestCase
         $result = $this->tag->setId(7)->setName('faq');
 
         $this->assertInstanceOf(Tag::class, $result);
-        $this->assertEquals(7, $this->tag->getId());
-        $this->assertEquals('faq', $this->tag->getName());
+        $this->assertSame(7, $this->tag->getId());
+        $this->assertSame('faq', $this->tag->getName());
     }
 
     /**
@@ -57,7 +57,7 @@ class TagTest extends TestCase
     public function testZeroId(): void
     {
         $this->tag->setId(0);
-        $this->assertEquals(0, $this->tag->getId());
+        $this->assertSame(0, $this->tag->getId());
     }
 
     /**
@@ -66,22 +66,22 @@ class TagTest extends TestCase
     public function testNegativeId(): void
     {
         $this->tag->setId(-5);
-        $this->assertEquals(-5, $this->tag->getId());
+        $this->assertSame(-5, $this->tag->getId());
     }
 
     public function testIdValueBoundaries(): void
     {
         $this->tag->setId(PHP_INT_MIN);
-        $this->assertEquals(PHP_INT_MIN, $this->tag->getId());
+        $this->assertSame(PHP_INT_MIN, $this->tag->getId());
 
         $this->tag->setId(PHP_INT_MAX);
-        $this->assertEquals(PHP_INT_MAX, $this->tag->getId());
+        $this->assertSame(PHP_INT_MAX, $this->tag->getId());
     }
 
     public function testEmptyStringName(): void
     {
         $this->tag->setName('');
-        $this->assertEquals('', $this->tag->getName());
+        $this->assertSame('', $this->tag->getName());
     }
 
     public function testNameWithVariousValues(): void
@@ -97,7 +97,7 @@ class TagTest extends TestCase
 
         foreach ($names as $name) {
             $this->tag->setName($name);
-            $this->assertEquals($name, $this->tag->getName());
+            $this->assertSame($name, $this->tag->getName());
         }
     }
 
@@ -112,9 +112,9 @@ class TagTest extends TestCase
         $secondTag = new Tag();
         $secondTag->setId(2)->setName('second');
 
-        $this->assertEquals(1, $firstTag->getId());
-        $this->assertEquals('first', $firstTag->getName());
-        $this->assertEquals(2, $secondTag->getId());
-        $this->assertEquals('second', $secondTag->getName());
+        $this->assertSame(1, $firstTag->getId());
+        $this->assertSame('first', $firstTag->getName());
+        $this->assertSame(2, $secondTag->getId());
+        $this->assertSame('second', $secondTag->getName());
     }
 }

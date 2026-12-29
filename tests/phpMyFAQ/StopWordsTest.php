@@ -47,7 +47,7 @@ class StopWordsTest extends TestCase
     public function testSetLanguage(): void
     {
         $this->stopWords->setLanguage('test');
-        $this->assertEquals('test', $this->stopWords->getLanguage());
+        $this->assertSame('test', $this->stopWords->getLanguage());
     }
 
     public function testAdd(): void
@@ -75,7 +75,7 @@ class StopWordsTest extends TestCase
 
     public function testGetTableName(): void
     {
-        $this->assertEquals('faqstopwords', $this->stopWords->getTableName());
+        $this->assertSame('faqstopwords', $this->stopWords->getTableName());
     }
 
     public function testUpdate(): void

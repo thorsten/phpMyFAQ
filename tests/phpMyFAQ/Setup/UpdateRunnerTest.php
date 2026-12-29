@@ -26,7 +26,7 @@ class UpdateRunnerTest extends TestCase
         $this->assertInstanceOf(UpdateRunner::class, $runner);
 
         $reflection = new ReflectionClass($runner);
-        $this->assertEquals('phpMyFAQ\\Setup', $reflection->getNamespaceName());
+        $this->assertSame('phpMyFAQ\\Setup', $reflection->getNamespaceName());
     }
 
     public function testVersionPropertyExists(): void

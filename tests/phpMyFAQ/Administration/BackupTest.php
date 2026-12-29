@@ -394,7 +394,7 @@ class BackupTest extends TestCase
 
         $result = $this->backup->getBackupTableNames(BackupType::BACKUP_TYPE_DATA);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     /**
@@ -553,9 +553,9 @@ class BackupTest extends TestCase
         $result = $this->backup->parseBackupFile($backupFile, '4.0.0');
 
         $this->assertTrue($result->versionMatches);
-        $this->assertEquals('-- pmf4.0', $result->versionFound);
-        $this->assertEquals('-- pmf4.0', $result->versionExpected);
-        $this->assertEquals('pmf_', $result->tablePrefix);
+        $this->assertSame('-- pmf4.0', $result->versionFound);
+        $this->assertSame('-- pmf4.0', $result->versionExpected);
+        $this->assertSame('pmf_', $result->tablePrefix);
         $this->assertGreaterThan(0, count($result->queries));
 
         unlink($backupFile);
@@ -663,8 +663,8 @@ class BackupTest extends TestCase
         $result = $this->backup->parseBackupFile($backupFile, '4.0.0');
 
         $this->assertFalse($result->versionMatches);
-        $this->assertEquals('-- pmf3.2', $result->versionFound);
-        $this->assertEquals('-- pmf4.0', $result->versionExpected);
+        $this->assertSame('-- pmf3.2', $result->versionFound);
+        $this->assertSame('-- pmf4.0', $result->versionExpected);
 
         unlink($backupFile);
     }
@@ -699,8 +699,8 @@ class BackupTest extends TestCase
 
         $result = $this->backup->executeBackupQueries($queries, 'pmf_');
 
-        $this->assertEquals(0, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(0, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
     }
 
     public function testExecuteBackupQueriesWithFailures(): void
@@ -720,18 +720,18 @@ class BackupTest extends TestCase
         $result = $backup->executeBackupQueries($queries, 'pmf_');
 
         // All queries should fail with mocked error
-        $this->assertEquals(0, $result->queriesOk);
-        $this->assertEquals(2, $result->queriesFailed);
+        $this->assertSame(0, $result->queriesOk);
+        $this->assertSame(2, $result->queriesFailed);
         $this->assertNotNull($result->lastErrorQuery);
-        $this->assertEquals('Mocked SQL error', $result->lastErrorReason);
+        $this->assertSame('Mocked SQL error', $result->lastErrorReason);
     }
 
     public function testExecuteBackupQueriesWithEmptyArray(): void
     {
         $result = $this->backup->executeBackupQueries([], 'pmf_');
 
-        $this->assertEquals(0, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(0, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
     }
 
     public function testExecuteBackupQueriesWithDifferentTablePrefix(): void
@@ -750,8 +750,8 @@ class BackupTest extends TestCase
         $result = $backup->executeBackupQueries($queries, 'old_prefix_');
 
         // Query should execute successfully with mocked database
-        $this->assertEquals(1, $result->queriesOk);
-        $this->assertEquals(0, $result->queriesFailed);
+        $this->assertSame(1, $result->queriesOk);
+        $this->assertSame(0, $result->queriesFailed);
     }
 
     /**

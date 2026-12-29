@@ -22,14 +22,14 @@ class ConfigAddOperationTest extends TestCase
     {
         $operation = new ConfigAddOperation($this->configuration, 'test.key', 'value');
 
-        $this->assertEquals('config_add', $operation->getType());
+        $this->assertSame('config_add', $operation->getType());
     }
 
     public function testGetKey(): void
     {
         $operation = new ConfigAddOperation($this->configuration, 'security.enableFeature', true);
 
-        $this->assertEquals('security.enableFeature', $operation->getKey());
+        $this->assertSame('security.enableFeature', $operation->getKey());
     }
 
     public function testGetValueString(): void
@@ -57,21 +57,21 @@ class ConfigAddOperationTest extends TestCase
     {
         $operation = new ConfigAddOperation($this->configuration, 'main.language', 'en');
 
-        $this->assertEquals("Add configuration: main.language = 'en'", $operation->getDescription());
+        $this->assertSame("Add configuration: main.language = 'en'", $operation->getDescription());
     }
 
     public function testGetDescriptionWithBooleanTrue(): void
     {
         $operation = new ConfigAddOperation($this->configuration, 'feature.enabled', true);
 
-        $this->assertEquals('Add configuration: feature.enabled = true', $operation->getDescription());
+        $this->assertSame('Add configuration: feature.enabled = true', $operation->getDescription());
     }
 
     public function testGetDescriptionWithBooleanFalse(): void
     {
         $operation = new ConfigAddOperation($this->configuration, 'feature.enabled', false);
 
-        $this->assertEquals('Add configuration: feature.enabled = false', $operation->getDescription());
+        $this->assertSame('Add configuration: feature.enabled = false', $operation->getDescription());
     }
 
     public function testGetDescriptionWithLongString(): void
@@ -87,7 +87,7 @@ class ConfigAddOperationTest extends TestCase
     {
         $operation = new ConfigAddOperation($this->configuration, 'test.key', null);
 
-        $this->assertEquals('Add configuration: test.key = null', $operation->getDescription());
+        $this->assertSame('Add configuration: test.key = null', $operation->getDescription());
     }
 
     public function testExecute(): void
@@ -117,26 +117,26 @@ class ConfigAddOperationTest extends TestCase
     public function testGetDescriptionWithArrayAndObjectValues(): void
     {
         $shortArray = new ConfigAddOperation($this->configuration, 'test.key', ['a' => 1]);
-        $this->assertEquals('Add configuration: test.key = \'{"a":1}\'', $shortArray->getDescription());
+        $this->assertSame('Add configuration: test.key = \'{"a":1}\'', $shortArray->getDescription());
 
         $longArray = new ConfigAddOperation($this->configuration, 'test.key', array_fill(0, 30, 'value'));
-        $this->assertEquals("Add configuration: test.key = '[array]...'", $longArray->getDescription());
+        $this->assertSame("Add configuration: test.key = '[array]...'", $longArray->getDescription());
 
         $shortObject = new ConfigAddOperation($this->configuration, 'test.key', (object) ['b' => true]);
-        $this->assertEquals('Add configuration: test.key = \'{"b":true}\'', $shortObject->getDescription());
+        $this->assertSame('Add configuration: test.key = \'{"b":true}\'', $shortObject->getDescription());
 
         $longObject = new ConfigAddOperation(
             $this->configuration,
             'test.key',
             (object) ['text' => str_repeat('x', 60)],
         );
-        $this->assertEquals("Add configuration: test.key = '[object stdClass]'", $longObject->getDescription());
+        $this->assertSame("Add configuration: test.key = '[object stdClass]'", $longObject->getDescription());
     }
 
     public function testGetDescriptionWithNumericValue(): void
     {
         $operation = new ConfigAddOperation($this->configuration, 'test.key', 42);
 
-        $this->assertEquals('Add configuration: test.key = 42', $operation->getDescription());
+        $this->assertSame('Add configuration: test.key = 42', $operation->getDescription());
     }
 }

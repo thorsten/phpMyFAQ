@@ -253,7 +253,7 @@ class StatisticsTest extends TestCase
 
         $result = $statistics->totalFaqs();
 
-        $this->assertEquals(5, $result);
+        $this->assertSame(5, $result);
     }
 
     public function testTotalFaqsWithSpecificLanguage(): void
@@ -275,7 +275,7 @@ class StatisticsTest extends TestCase
 
         $result = $statistics->totalFaqs('en');
 
-        $this->assertEquals(3, $result);
+        $this->assertSame(3, $result);
     }
 
     public function testTotalFaqsWithNoResults(): void
@@ -291,7 +291,7 @@ class StatisticsTest extends TestCase
 
         $result = $statistics->totalFaqs();
 
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testTotalFaqsWithNegativeNumRows(): void
@@ -307,7 +307,7 @@ class StatisticsTest extends TestCase
 
         $result = $statistics->totalFaqs();
 
-        $this->assertEquals(0, $result);
+        $this->assertSame(0, $result);
     }
 
     public function testTotalFaqsQueryContainsDateFilter(): void

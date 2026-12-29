@@ -94,7 +94,7 @@ class BuiltinCaptchaTest extends TestCase
         $expected =
             '<img id="captchaImage" class="rounded border" '
             . 'src="./api/captcha" height="50" width="200" alt="Chuck Norris has counted to infinity. Twice.">';
-        $this->assertEquals($expected, $this->captcha->renderCaptchaImage());
+        $this->assertSame($expected, $this->captcha->renderCaptchaImage());
     }
 
     public function testSetUserIsLoggedIn(): void
@@ -114,7 +114,7 @@ class BuiltinCaptchaTest extends TestCase
     {
         $this->assertInstanceOf(BuiltinCaptcha::class, $this->captcha);
         $this->assertInstanceOf(Configuration::class, $this->configuration);
-        $this->assertEquals(6, $this->captcha->captchaLength);
+        $this->assertSame(6, $this->captcha->captchaLength);
     }
 
     /**
@@ -122,11 +122,11 @@ class BuiltinCaptchaTest extends TestCase
      */
     public function testCaptchaLength(): void
     {
-        $this->assertEquals(6, $this->captcha->captchaLength);
+        $this->assertSame(6, $this->captcha->captchaLength);
 
         // Test that we can modify the length
         $this->captcha->captchaLength = 8;
-        $this->assertEquals(8, $this->captcha->captchaLength);
+        $this->assertSame(8, $this->captcha->captchaLength);
 
         // Reset to default
         $this->captcha->captchaLength = 6;
@@ -387,7 +387,7 @@ class BuiltinCaptchaTest extends TestCase
         $output1 = $this->captcha->renderCaptchaImage();
         $output2 = $this->captcha->renderCaptchaImage();
 
-        $this->assertEquals($output1, $output2);
+        $this->assertSame($output1, $output2);
     }
 
     /**
@@ -458,7 +458,7 @@ class BuiltinCaptchaTest extends TestCase
             ->getDb()
             ->query(sprintf("SELECT COUNT(*) AS cnt FROM faqcaptcha WHERE id = '%s'", $code));
         $row = $this->configuration->getDb()->fetchArray($check);
-        self::assertEquals(0, (int) $row['cnt']);
+        self::assertSame(0, (int) $row['cnt']);
     }
 
     /**
@@ -591,7 +591,7 @@ class BuiltinCaptchaTest extends TestCase
         $result = $this->configuration->getDb()->query("SELECT COUNT(*) AS cnt FROM faqcaptcha WHERE id = 'OLD123'");
         $row = $this->configuration->getDb()->fetchArray($result);
 
-        self::assertEquals(0, (int) $row['cnt']);
+        self::assertSame(0, (int) $row['cnt']);
 
         // Restore REQUEST_TIME
         $_SERVER['REQUEST_TIME'] = 1;
@@ -619,7 +619,7 @@ class BuiltinCaptchaTest extends TestCase
             ->getDb()
             ->query(sprintf("SELECT COUNT(*) AS cnt FROM faqcaptcha WHERE id = '%s'", $code));
         $row = $this->configuration->getDb()->fetchArray($result);
-        self::assertEquals(0, (int) $row['cnt']);
+        self::assertSame(0, (int) $row['cnt']);
     }
 
     /**

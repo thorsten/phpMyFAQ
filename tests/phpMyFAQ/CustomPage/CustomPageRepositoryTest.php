@@ -223,7 +223,7 @@ class CustomPageRepositoryTest extends TestCase
 
         $pageId = $this->repository->insert($page);
         $this->assertGreaterThan(0, $pageId);
-        $this->assertEquals($pageId, $page->getId());
+        $this->assertSame($pageId, $page->getId());
 
         $fetched = $this->repository->getById($pageId, 'en');
         $this->assertNotNull($fetched);

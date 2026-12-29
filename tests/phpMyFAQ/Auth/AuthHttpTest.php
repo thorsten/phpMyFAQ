@@ -81,6 +81,6 @@ class AuthHttpTest extends TestCase
 
     public function testIsValidLogin(): void
     {
-        $this->assertEquals(1, $this->authHttp->isValidLogin($this->login));
+        $this->assertSame(1, $this->authHttp->isValidLogin($this->login));
     }
 }

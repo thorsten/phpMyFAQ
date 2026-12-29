@@ -25,7 +25,7 @@ class AzureTranslationProviderTest extends TestCase
         $httpClient = new MockHttpClient();
         $provider = new AzureTranslationProvider($this->configuration, $httpClient);
 
-        $this->assertEquals('Azure Translator', $provider->getProviderName());
+        $this->assertSame('Azure Translator', $provider->getProviderName());
     }
 
     public function testTranslateSuccess(): void
@@ -50,7 +50,7 @@ class AzureTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello World', 'en', 'de', false);
 
-        $this->assertEquals('Hallo Welt', $result);
+        $this->assertSame('Hallo Welt', $result);
     }
 
     public function testTranslateBatchSuccess(): void
@@ -90,7 +90,7 @@ class AzureTranslationProviderTest extends TestCase
 
         $result = $provider->translate('', 'en', 'de', false);
 
-        $this->assertEquals('', $result);
+        $this->assertSame('', $result);
     }
 
     public function testTranslateWithoutApiKey(): void
@@ -151,7 +151,7 @@ class AzureTranslationProviderTest extends TestCase
 
         $result = $provider->translate('Hello', 'en', 'fr', false);
 
-        $this->assertEquals('Bonjour', $result);
+        $this->assertSame('Bonjour', $result);
     }
 
     public function testRequestUrlIncludesFromAndToLanguages(): void

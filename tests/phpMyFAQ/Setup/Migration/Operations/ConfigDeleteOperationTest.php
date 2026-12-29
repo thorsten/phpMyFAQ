@@ -22,21 +22,21 @@ class ConfigDeleteOperationTest extends TestCase
     {
         $operation = new ConfigDeleteOperation($this->configuration, 'test.key');
 
-        $this->assertEquals('config_delete', $operation->getType());
+        $this->assertSame('config_delete', $operation->getType());
     }
 
     public function testGetKey(): void
     {
         $operation = new ConfigDeleteOperation($this->configuration, 'main.deprecatedFeature');
 
-        $this->assertEquals('main.deprecatedFeature', $operation->getKey());
+        $this->assertSame('main.deprecatedFeature', $operation->getKey());
     }
 
     public function testGetDescription(): void
     {
         $operation = new ConfigDeleteOperation($this->configuration, 'socialnetworks.twitterKey');
 
-        $this->assertEquals('Delete configuration: socialnetworks.twitterKey', $operation->getDescription());
+        $this->assertSame('Delete configuration: socialnetworks.twitterKey', $operation->getDescription());
     }
 
     public function testExecute(): void

@@ -77,7 +77,7 @@ class LanguageTest extends TestCase
     {
         Language::$language = 'en';
         $language = $this->language->getLanguage();
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 
     public function testIsASupportedLanguageReturnsTrueForSupportedLanguage(): void
@@ -101,27 +101,27 @@ class LanguageTest extends TestCase
     public function testSetLanguageReturnsCorrectLanguageForValidConfigLanguage(): void
     {
         $language = $this->language->setLanguageWithDetection('language_en.php');
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 
     public function testSetLanguageReturnsCorrectLanguageForValidSessionLanguage(): void
     {
         $this->session->method('get')->willReturn('en');
         $language = $this->language->setLanguageWithDetection('language_en.php');
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 
     public function testSetLanguageReturnsFallbackLanguageForInvalidConfigLanguageAndNoOtherDetectedLanguages(): void
     {
         $language = $this->language->setLanguageWithDetection('invalid_language.php');
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 
     public function testSetLanguageFromConfigurationReturnsDetectedConfigurationLanguage(): void
     {
         $language = $this->language->setLanguageFromConfiguration('language_en.php');
 
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 
     public function testSetLanguageByAcceptLanguageUsesDetectorValue(): void
@@ -197,7 +197,7 @@ class LanguageTest extends TestCase
             unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
         }
 
-        $this->assertEquals('de', $language);
+        $this->assertSame('de', $language);
     }
 
     public function testSetLanguageFromConfigurationIgnoresAcceptLanguageHeader(): void
@@ -210,6 +210,6 @@ class LanguageTest extends TestCase
             unset($_SERVER['HTTP_ACCEPT_LANGUAGE']);
         }
 
-        $this->assertEquals('en', $language);
+        $this->assertSame('en', $language);
     }
 }

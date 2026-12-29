@@ -31,7 +31,7 @@ class ExceptionTest extends TestCase
         $exception = new Exception($message);
 
         $this->assertInstanceOf(Exception::class, $exception);
-        $this->assertEquals($message, $exception->getMessage());
+        $this->assertSame($message, $exception->getMessage());
         $this->assertInstanceOf(\Exception::class, $exception);
         $this->assertInstanceOf(\Stringable::class, $exception);
     }
@@ -45,7 +45,7 @@ class ExceptionTest extends TestCase
         $code = 500;
         $exception = new Exception($message, $code);
 
-        $this->assertEquals($message, $exception->getMessage());
+        $this->assertSame($message, $exception->getMessage());
         $this->assertEquals($code, $exception->getCode());
     }
 
@@ -57,7 +57,7 @@ class ExceptionTest extends TestCase
         $previousException = new \RuntimeException('Previous error');
         $exception = new Exception('Current error', 0, $previousException);
 
-        $this->assertEquals('Current error', $exception->getMessage());
+        $this->assertSame('Current error', $exception->getMessage());
         $this->assertSame($previousException, $exception->getPrevious());
     }
 
@@ -122,7 +122,7 @@ class ExceptionTest extends TestCase
     {
         $exception = new Exception('');
 
-        $this->assertEquals('', $exception->getMessage());
+        $this->assertSame('', $exception->getMessage());
         $this->assertStringContainsString('Exception phpMyFAQ\Core\Exception', (string) $exception);
     }
 }

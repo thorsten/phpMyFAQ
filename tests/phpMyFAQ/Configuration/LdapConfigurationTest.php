@@ -64,31 +64,31 @@ $PMF_LDAP = [
     public function testGetMainServer(): void
     {
         $config = new LdapConfiguration($this->testConfigFile);
-        $this->assertEquals('ldap://test.example.com', $config->getMainServer());
+        $this->assertSame('ldap://test.example.com', $config->getMainServer());
     }
 
     public function testGetMainPort(): void
     {
         $config = new LdapConfiguration($this->testConfigFile);
-        $this->assertEquals(389, $config->getMainPort());
+        $this->assertSame(389, $config->getMainPort());
     }
 
     public function testGetMainUser(): void
     {
         $config = new LdapConfiguration($this->testConfigFile);
-        $this->assertEquals('cn=admin,dc=example,dc=com', $config->getMainUser());
+        $this->assertSame('cn=admin,dc=example,dc=com', $config->getMainUser());
     }
 
     public function testGetMainPassword(): void
     {
         $config = new LdapConfiguration($this->testConfigFile);
-        $this->assertEquals('secret123', $config->getMainPassword());
+        $this->assertSame('secret123', $config->getMainPassword());
     }
 
     public function testGetMainBase(): void
     {
         $config = new LdapConfiguration($this->testConfigFile);
-        $this->assertEquals('dc=example,dc=com', $config->getMainBase());
+        $this->assertSame('dc=example,dc=com', $config->getMainBase());
     }
 
     public function testGetServers(): void
@@ -134,11 +134,11 @@ $PMF_LDAP = [
 
         $config = new LdapConfiguration($minimalConfigFile);
 
-        $this->assertEquals('', $config->getMainServer());
-        $this->assertEquals(389, $config->getMainPort());
-        $this->assertEquals('', $config->getMainUser());
-        $this->assertEquals('', $config->getMainPassword());
-        $this->assertEquals('', $config->getMainBase());
+        $this->assertSame('', $config->getMainServer());
+        $this->assertSame(389, $config->getMainPort());
+        $this->assertSame('', $config->getMainUser());
+        $this->assertSame('', $config->getMainPassword());
+        $this->assertSame('', $config->getMainBase());
         $this->assertEmpty($config->getServers());
 
         unlink($minimalConfigFile);
@@ -160,11 +160,11 @@ $PMF_LDAP = [
 
         $config = new LdapConfiguration($singleServerConfigFile);
 
-        $this->assertEquals('ldap://single.example.com', $config->getMainServer());
-        $this->assertEquals(636, $config->getMainPort());
-        $this->assertEquals('cn=single,dc=example,dc=com', $config->getMainUser());
-        $this->assertEquals('singlepass', $config->getMainPassword());
-        $this->assertEquals('ou=single,dc=example,dc=com', $config->getMainBase());
+        $this->assertSame('ldap://single.example.com', $config->getMainServer());
+        $this->assertSame(636, $config->getMainPort());
+        $this->assertSame('cn=single,dc=example,dc=com', $config->getMainUser());
+        $this->assertSame('singlepass', $config->getMainPassword());
+        $this->assertSame('ou=single,dc=example,dc=com', $config->getMainBase());
         $this->assertEmpty($config->getServers());
 
         unlink($singleServerConfigFile);

@@ -398,7 +398,7 @@ class BootstrapperTest extends TestCase
         $this->setPrivateProperty($bootstrapper, 'faqConfig', $faqConfig);
 
         // When storage.type is 's3', resolveAttachmentsDir should be skipped
-        $this->assertEquals('s3', strtolower((string) $faqConfig->get('storage.type')));
+        $this->assertSame('s3', strtolower((string) $faqConfig->get('storage.type')));
     }
 
     public function testConnectDatabaseThrowsOnBrokenTables(): void

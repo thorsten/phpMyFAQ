@@ -25,7 +25,7 @@ class Sqlite3Test extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->sqlite3->tableNames);
-        $this->assertEquals('', $this->sqlite3->log());
+        $this->assertSame('', $this->sqlite3->log());
     }
 
     public function testConnectParameterHandling(): void
@@ -281,7 +281,7 @@ class Sqlite3Test extends TestCase
     {
         $result = $this->sqlite3->now();
         // SQLite uses DATETIME('now', 'localtime')
-        $this->assertEquals("DATETIME('now', 'localtime')", $result);
+        $this->assertSame("DATETIME('now', 'localtime')", $result);
     }
 
     public function testQueryLogAccumulation(): void
@@ -321,7 +321,7 @@ class Sqlite3Test extends TestCase
     public function testSqlLogProperty(): void
     {
         // Test that sqlLog property exists and is accessible via log() method
-        $this->assertEquals('', $this->sqlite3->log());
+        $this->assertSame('', $this->sqlite3->log());
 
         // Test that log method exists and returns string
         $reflection = new ReflectionMethod($this->sqlite3, 'log');
@@ -378,7 +378,7 @@ class Sqlite3Test extends TestCase
         $this->assertTrue($reflection->hasReturnType());
 
         // SQLite should return DATETIME('now', 'localtime') for current timestamp
-        $this->assertEquals("DATETIME('now', 'localtime')", $this->sqlite3->now());
+        $this->assertSame("DATETIME('now', 'localtime')", $this->sqlite3->now());
 
         // SQLite uses SQLite3::escapeString for escaping
         $escapeReflection = new ReflectionMethod($this->sqlite3, 'escape');

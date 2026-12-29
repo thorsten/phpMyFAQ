@@ -32,13 +32,13 @@ class LanguageCodesTest extends TestCase
     public function testGetSupportedReturnsExpectedValue(): void
     {
         $language = LanguageCodes::getSupported('en');
-        $this->assertEquals('English', $language);
+        $this->assertSame('English', $language);
     }
 
     public function testGetSupportedIsCaseInsensitive(): void
     {
         $language = LanguageCodes::getSupported('FR');
-        $this->assertEquals('Français', $language);
+        $this->assertSame('Français', $language);
     }
 
     public function testGetAllReturnsArray(): void
@@ -71,18 +71,18 @@ class LanguageCodesTest extends TestCase
 
     public function testGetWithValidLanguageCode(): void
     {
-        $this->assertEquals('English', LanguageCodes::get('en'));
-        $this->assertEquals('Deutsch', LanguageCodes::get('de'));
-        $this->assertEquals('Français', LanguageCodes::get('fr'));
-        $this->assertEquals('Español', LanguageCodes::get('es'));
-        $this->assertEquals('中文', LanguageCodes::get('zh'));
+        $this->assertSame('English', LanguageCodes::get('en'));
+        $this->assertSame('Deutsch', LanguageCodes::get('de'));
+        $this->assertSame('Français', LanguageCodes::get('fr'));
+        $this->assertSame('Español', LanguageCodes::get('es'));
+        $this->assertSame('中文', LanguageCodes::get('zh'));
     }
 
     public function testGetWithValidLanguageCodeCaseInsensitive(): void
     {
-        $this->assertEquals('English', LanguageCodes::get('EN'));
-        $this->assertEquals('Deutsch', LanguageCodes::get('DE'));
-        $this->assertEquals('Français', LanguageCodes::get('FR'));
+        $this->assertSame('English', LanguageCodes::get('EN'));
+        $this->assertSame('Deutsch', LanguageCodes::get('DE'));
+        $this->assertSame('Français', LanguageCodes::get('FR'));
     }
 
     public function testGetWithInvalidLanguageCode(): void
@@ -94,17 +94,17 @@ class LanguageCodesTest extends TestCase
 
     public function testGetSupportedWithValidLanguageCode(): void
     {
-        $this->assertEquals('English', LanguageCodes::getSupported('en'));
-        $this->assertEquals('Deutsch', LanguageCodes::getSupported('de'));
-        $this->assertEquals('Français', LanguageCodes::getSupported('fr'));
-        $this->assertEquals('Português (Brasil)', LanguageCodes::getSupported('pt_br'));
+        $this->assertSame('English', LanguageCodes::getSupported('en'));
+        $this->assertSame('Deutsch', LanguageCodes::getSupported('de'));
+        $this->assertSame('Français', LanguageCodes::getSupported('fr'));
+        $this->assertSame('Português (Brasil)', LanguageCodes::getSupported('pt_br'));
     }
 
     public function testGetSupportedWithValidLanguageCodeCaseInsensitive(): void
     {
-        $this->assertEquals('English', LanguageCodes::getSupported('EN'));
-        $this->assertEquals('Deutsch', LanguageCodes::getSupported('DE'));
-        $this->assertEquals('Français', LanguageCodes::getSupported('FR'));
+        $this->assertSame('English', LanguageCodes::getSupported('EN'));
+        $this->assertSame('Deutsch', LanguageCodes::getSupported('DE'));
+        $this->assertSame('Français', LanguageCodes::getSupported('FR'));
     }
 
     public function testGetSupportedWithInvalidLanguageCode(): void
@@ -186,11 +186,11 @@ class LanguageCodesTest extends TestCase
 
     public function testGetWithRegionalVariants(): void
     {
-        $this->assertEquals('العربية (مصر)', LanguageCodes::get('ar_eg'));
-        $this->assertEquals('English (United States)', LanguageCodes::get('en_us'));
-        $this->assertEquals('Español (México)', LanguageCodes::get('es_mx'));
-        $this->assertEquals('Français (Canada)', LanguageCodes::get('fr_ca'));
-        $this->assertEquals('中文 (中国)', LanguageCodes::get('zh_cn'));
+        $this->assertSame('العربية (مصر)', LanguageCodes::get('ar_eg'));
+        $this->assertSame('English (United States)', LanguageCodes::get('en_us'));
+        $this->assertSame('Español (México)', LanguageCodes::get('es_mx'));
+        $this->assertSame('Français (Canada)', LanguageCodes::get('fr_ca'));
+        $this->assertSame('中文 (中国)', LanguageCodes::get('zh_cn'));
     }
 
     public function testArrayStructureIsValid(): void

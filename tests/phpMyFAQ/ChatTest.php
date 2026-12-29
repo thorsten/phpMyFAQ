@@ -119,13 +119,13 @@ class ChatTest extends TestCase
             ->setIsRead(false)
             ->setCreatedAt(new DateTimeImmutable('2026-01-23 10:00:00'));
 
-        $this->assertEquals(1, $message->getId());
-        $this->assertEquals(10, $message->getSenderId());
-        $this->assertEquals(20, $message->getRecipientId());
-        $this->assertEquals('Hello, this is a test!', $message->getMessage());
+        $this->assertSame(1, $message->getId());
+        $this->assertSame(10, $message->getSenderId());
+        $this->assertSame(20, $message->getRecipientId());
+        $this->assertSame('Hello, this is a test!', $message->getMessage());
         $this->assertFalse($message->isRead());
         $this->assertInstanceOf(DateTimeImmutable::class, $message->getCreatedAt());
-        $this->assertEquals('2026-01-23 10:00:00', $message->getCreatedAt()->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-01-23 10:00:00', $message->getCreatedAt()->format('Y-m-d H:i:s'));
     }
 
     public function testChatMessageEntityWithSetters(): void
@@ -235,7 +235,7 @@ class ChatTest extends TestCase
         // For a non-existent user, the unread count should be 0
         $count = $chat->getUnreadCount(99999);
         $this->assertIsInt($count);
-        $this->assertEquals(0, $count);
+        $this->assertSame(0, $count);
     }
 
     public function testGetConversationListReturnsArray(): void

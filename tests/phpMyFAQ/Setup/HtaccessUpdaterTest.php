@@ -204,7 +204,7 @@ class HtaccessUpdaterTest extends TestCase
         // First run should add one RewriteBase and create exactly one backup
         $this->assertTrue($this->htaccessUpdater->updateRewriteBase($this->testHtaccessPath, '/foo/bar/'));
         $updatedOnce = file_get_contents($this->testHtaccessPath);
-        $this->assertEquals(1, substr_count($updatedOnce, 'RewriteBase /foo/bar/'));
+        $this->assertSame(1, substr_count($updatedOnce, 'RewriteBase /foo/bar/'));
         $backupsAfterFirst = glob($this->testHtaccessPath . '.backup-*');
         $this->assertCount(1, $backupsAfterFirst, 'Exactly one backup after first modification');
 

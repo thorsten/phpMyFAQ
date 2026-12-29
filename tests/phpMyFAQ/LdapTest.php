@@ -69,12 +69,12 @@ class LdapTest extends TestCase
 
     public function testQuoteReplacesSpecialCharacters(): void
     {
-        $this->assertEquals('simple', $this->ldap->quote('simple'));
-        $this->assertEquals('test\\2a', $this->ldap->quote('test*'));
-        $this->assertEquals('test\\28\\29', $this->ldap->quote('test()'));
-        $this->assertEquals('test\\20space', $this->ldap->quote('test space'));
-        $this->assertEquals('test\\5cslash', $this->ldap->quote('test\\slash'));
-        $this->assertEquals('', $this->ldap->quote(''));
+        $this->assertSame('simple', $this->ldap->quote('simple'));
+        $this->assertSame('test\\2a', $this->ldap->quote('test*'));
+        $this->assertSame('test\\28\\29', $this->ldap->quote('test()'));
+        $this->assertSame('test\\20space', $this->ldap->quote('test space'));
+        $this->assertSame('test\\5cslash', $this->ldap->quote('test\\slash'));
+        $this->assertSame('', $this->ldap->quote(''));
     }
 
     // ── connect() ────────────────────────────────────────────────────────

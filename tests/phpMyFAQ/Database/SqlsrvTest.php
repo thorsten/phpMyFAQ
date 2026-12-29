@@ -124,7 +124,7 @@ class SqlsrvTest extends TestCase
     public function testInitialState(): void
     {
         $this->assertEquals([], $this->sqlsrv->tableNames);
-        $this->assertEquals('', $this->sqlsrv->log());
+        $this->assertSame('', $this->sqlsrv->log());
     }
 
     public function testConnectParameterHandling(): void
@@ -172,7 +172,7 @@ class SqlsrvTest extends TestCase
         $testString = "test'string";
         $result = $this->sqlsrv->escape($testString);
 
-        $this->assertEquals("test''string", $result);
+        $this->assertSame("test''string", $result);
     }
 
     public function testFetchArrayMethodExists(): void
@@ -373,7 +373,7 @@ class SqlsrvTest extends TestCase
     {
         $result = $this->sqlsrv->now();
         // SQL Server uses GETDATE()
-        $this->assertEquals('GETDATE()', $result);
+        $this->assertSame('GETDATE()', $result);
     }
 
     public function testQueryLogAccumulation(): void
@@ -408,7 +408,7 @@ class SqlsrvTest extends TestCase
 
     public function testSqlLogProperty(): void
     {
-        $this->assertEquals('', $this->sqlsrv->log());
+        $this->assertSame('', $this->sqlsrv->log());
 
         $reflection = new ReflectionMethod($this->sqlsrv, 'log');
         $this->assertEquals('string', $reflection->getReturnType()->getName());
@@ -497,9 +497,9 @@ class SqlsrvTest extends TestCase
         $reflection = new ReflectionMethod($this->sqlsrv, 'query');
         $this->assertTrue($reflection->hasReturnType());
 
-        $this->assertEquals('GETDATE()', $this->sqlsrv->now());
+        $this->assertSame('GETDATE()', $this->sqlsrv->now());
 
-        $this->assertEquals("test''string", $this->sqlsrv->escape("test'string"));
+        $this->assertSame("test''string", $this->sqlsrv->escape("test'string"));
     }
 
     public function testSQLServerConnectionHandling(): void
