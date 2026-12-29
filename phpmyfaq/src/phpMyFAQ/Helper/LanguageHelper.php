@@ -23,8 +23,6 @@ use DirectoryIterator;
 use phpMyFAQ\Language\LanguageCodes;
 
 /**
- * Class LanguageHelper
- *
  * @package phpMyFAQ\Helper
  */
 class LanguageHelper

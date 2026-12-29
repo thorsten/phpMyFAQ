@@ -24,8 +24,6 @@ use phpMyFAQ\Database;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * UserData.
- *
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
  * @copyright 2005-2026 phpMyFAQ Team

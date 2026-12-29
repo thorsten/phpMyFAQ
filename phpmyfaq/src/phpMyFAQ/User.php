@@ -34,8 +34,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Class User
- *
  * @package phpMyFAQ
  */
 /* @mago-expect lint:too-many-methods - legacy user aggregate; split into services is in progress */

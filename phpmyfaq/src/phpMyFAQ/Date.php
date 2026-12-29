@@ -24,8 +24,6 @@ use DateTime;
 use Exception;
 
 /**
- * Class Date
- *
  * @package phpMyFAQ
  */
 readonly class Date

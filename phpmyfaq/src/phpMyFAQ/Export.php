@@ -26,8 +26,6 @@ use phpMyFAQ\Export\Pdf;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Export
- *
  * @package phpMyFAQ
  */
 class Export

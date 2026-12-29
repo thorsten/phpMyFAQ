@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Attachment;
 
 /**
- * Interface AttachmentInterface
- *
  * @package phpMyFAQ\Attachment
  */
 interface AttachmentInterface

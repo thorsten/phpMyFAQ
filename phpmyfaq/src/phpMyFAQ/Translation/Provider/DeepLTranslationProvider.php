@@ -26,8 +26,6 @@ use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * Class DeepLTranslationProvider
- *
  * DeepL Translation API implementation.
  */
 class DeepLTranslationProvider extends AbstractTranslationProvider

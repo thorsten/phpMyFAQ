@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 /**
- * Class JsonTest
- *
  * @package phpMyFAQ\Export
  */
 #[AllowMockObjectsWithoutExpectations]

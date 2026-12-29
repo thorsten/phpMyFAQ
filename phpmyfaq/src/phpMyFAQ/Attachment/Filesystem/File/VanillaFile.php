@@ -22,8 +22,6 @@ namespace phpMyFAQ\Attachment\Filesystem\File;
 use phpMyFAQ\Attachment\Filesystem\AbstractFile;
 
 /**
- * Class VanillaFile
- *
  * @package phpMyFAQ\Attachment\Filesystem\File
  */
 class VanillaFile extends AbstractFile

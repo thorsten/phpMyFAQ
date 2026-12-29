@@ -23,7 +23,6 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Strings;
 
 /**
- * Class TagsHelper
  * @package phpMyFAQ\Helper
  */
 class TagsHelper extends AbstractHelper
@@ -34,8 +33,6 @@ class TagsHelper extends AbstractHelper
     private ?array $taggingIds = null;
 
     /**
-     * Renders the tag list.
-     *
      * @param array<int, string> $tags Array of tags.
      */
     public function renderTagList(array $tags): string
@@ -49,8 +46,6 @@ class TagsHelper extends AbstractHelper
     }
 
     /**
-     * Renders a search tag.
-     *
      * @param int    $tagId   The ID of the tag
      * @param string $tagName The tag name
      */
@@ -102,8 +97,6 @@ class TagsHelper extends AbstractHelper
     }
 
     /**
-     * Renders the related tag.
-     *
      * @param int     $tagId     The given Tag ID.
      * @param string  $tagName   The name of the tag.
      * @param int     $relevance The relevance of the tag.

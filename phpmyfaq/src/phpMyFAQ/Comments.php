@@ -26,7 +26,6 @@ use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\CommentType;
 
 /**
- * Class Comments
  * @package phpMyFAQ
  */
 class Comments

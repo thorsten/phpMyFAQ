@@ -23,8 +23,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 
 /**
- * Class Revision
- *
  * @package phpMyFAQ
  */
 readonly class Revision

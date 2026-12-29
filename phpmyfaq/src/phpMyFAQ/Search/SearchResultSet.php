@@ -28,8 +28,6 @@ use phpMyFAQ\User\CurrentUser;
 use stdClass;
 
 /**
- * Class SearchResultSet
- *
  * @package phpMyFAQ\Search
  */
 class SearchResultSet

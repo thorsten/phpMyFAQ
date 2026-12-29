@@ -23,8 +23,6 @@ use phpMyFAQ\Encryption;
 use SensitiveParameter;
 
 /**
- * Class Hash
- *
  * @package phpMyFAQ\EncryptionTypes
  */
 class Hash extends Encryption

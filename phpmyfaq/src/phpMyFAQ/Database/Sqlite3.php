@@ -23,8 +23,6 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Class Sqlite3
- *
  * @package phpMyFAQ\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

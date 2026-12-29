@@ -23,8 +23,6 @@ use Twig\Attribute\AsTwigFunction;
 use Twig\Extension\AbstractExtension;
 
 /**
- * Class AssetVersionTwigExtension
- *
  * Appends the asset file's modification time as a ?v= query parameter, so
  * browsers re-fetch scripts and stylesheets after an upgrade instead of
  * serving stale cached copies, while unchanged files stay cacheable.

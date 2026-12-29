@@ -34,8 +34,6 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Class FileDownloader
- *
  * @package phpMyFAQ
  */
 class FileDownloader
@@ -154,9 +152,6 @@ class FileDownloader
         $this->response->headers->set(key: 'Content-Length', values: (string) $this->size);
     }
 
-    /**
-     * Streams the content.
-     */
     private function streamContent(): string
     {
         return $this->content;

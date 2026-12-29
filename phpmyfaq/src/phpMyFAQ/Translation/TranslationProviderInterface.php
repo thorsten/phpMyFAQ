@@ -22,8 +22,6 @@ namespace phpMyFAQ\Translation;
 use phpMyFAQ\Translation\Exception\TranslationException;
 
 /**
- * Interface TranslationProviderInterface
- *
  * Defines the contract for translation service providers (Google, DeepL, Azure, LibreTranslate).
  */
 interface TranslationProviderInterface

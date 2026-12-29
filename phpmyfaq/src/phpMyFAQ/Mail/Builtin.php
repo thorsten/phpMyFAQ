@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Mail;
 
 /**
- * Class Builtin
- *
  * @package phpMyFAQ\Mail
  */
 class Builtin implements MailUserAgentInterface

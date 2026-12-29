@@ -22,8 +22,6 @@ namespace phpMyFAQ\Export\Pdf;
 use Override;
 
 /**
- * Class StreamHttpRequester
- *
  * Redirects are intentionally disabled (`follow_location: false`) and TLS
  * verification is enabled — the caller (ExternalImageFetcher) is responsible
  * for revalidating the host allowlist on every redirect hop.

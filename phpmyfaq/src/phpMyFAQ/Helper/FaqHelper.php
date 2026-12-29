@@ -37,8 +37,6 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\UrlAttributeSanitizer;
 
 /**
- * Class FaqHelper
- *
  * @package phpMyFAQ\Helper
  */
 class FaqHelper extends AbstractHelper

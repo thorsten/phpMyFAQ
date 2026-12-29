@@ -28,8 +28,6 @@ use phpMyFAQ\Search\SearchInterface;
 use stdClass;
 
 /**
- * Class Elasticsearch
- *
  * @package phpMyFAQ\Search
  */
 class Elasticsearch extends AbstractSearch implements SearchInterface

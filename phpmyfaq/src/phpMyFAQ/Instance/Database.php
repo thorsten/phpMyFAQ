@@ -26,8 +26,6 @@ use phpMyFAQ\Setup\Installation\SchemaInstaller;
 use phpMyFAQ\Setup\Migration\QueryBuilder\DialectFactory;
 
 /**
- * Class Database
- *
  * @package phpMyFAQ\Instance
  */
 class Database

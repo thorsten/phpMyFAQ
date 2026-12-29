@@ -27,8 +27,6 @@ use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Faq\StatusScope;
 
 /**
- * Class Tags
- *
  * Manages FAQ tags with support for permission-based filtering.
  * Tags are filtered based on user and group permissions to ensure
  * that only tags from FAQs the current user can access are displayed.
@@ -52,9 +50,6 @@ class Tags
     ) {
     }
 
-    /**
-     * Sets the user.
-     */
     public function setUser(int $userId = -1): Tags
     {
         $this->user = $userId;
@@ -64,8 +59,6 @@ class Tags
     }
 
     /**
-     * Sets the groups.
-     *
      * @param array<int> $groups Array of group IDs
      */
     public function setGroups(array $groups): Tags

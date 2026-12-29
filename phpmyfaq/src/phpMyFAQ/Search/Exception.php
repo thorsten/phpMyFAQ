@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Search;
 
 /**
- * Class Exception
- *
  * @package phpMyFAQ\Search
  */
 class Exception extends \Exception {}

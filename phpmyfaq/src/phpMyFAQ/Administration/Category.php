@@ -24,8 +24,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database;
 
 /**
- * Class Category
- *
  * All methods in this class are only needed for admin category management.
  */
 class Category

@@ -287,8 +287,6 @@ final class SearchService
     }
 
     /**
-     * Handles fulltext search.
-     *
      * @return array<string, mixed>
      */
     private function handleFulltextSearch(
@@ -401,9 +399,6 @@ final class SearchService
         );
     }
 
-    /**
-     * Gets the solution ID redirect URL.
-     */
     public function getSolutionIdRedirectUrl(string $inputSearchTerm): string
     {
         return $this->configuration->getDefaultUrl() . 'solution_id_' . $inputSearchTerm . '.html';

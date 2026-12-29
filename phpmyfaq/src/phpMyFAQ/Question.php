@@ -24,8 +24,6 @@ use phpMyFAQ\Question\QuestionEvents;
 use phpMyFAQ\Question\QuestionRepository;
 
 /**
- * Class Question
- *
  * @package phpMyFAQ
  */
 readonly class Question

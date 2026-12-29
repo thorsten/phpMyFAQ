@@ -23,8 +23,6 @@ use phpMyFAQ\Translation\AbstractTranslationProvider;
 use phpMyFAQ\Translation\Exception\ApiException;
 
 /**
- * Class AzureTranslationProvider
- *
  * Azure Translator API implementation.
  */
 class AzureTranslationProvider extends AbstractTranslationProvider

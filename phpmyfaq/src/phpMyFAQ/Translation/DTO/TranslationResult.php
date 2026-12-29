@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation\DTO;
 
 /**
- * Class TranslationResult
- *
  * DTO for translation results containing translated fields and success status.
  */
 readonly class TranslationResult

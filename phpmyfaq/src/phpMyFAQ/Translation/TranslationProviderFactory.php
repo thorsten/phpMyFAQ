@@ -28,8 +28,6 @@ use phpMyFAQ\Translation\Provider\LibreTranslationProvider;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Class TranslationProviderFactory
- *
  * Factory for creating translation provider instances based on configuration.
  */
 class TranslationProviderFactory

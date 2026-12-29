@@ -22,8 +22,6 @@ namespace phpMyFAQ\Helper;
 use phpMyFAQ\User;
 
 /**
- * Class UserHelper
- *
  * @package phpMyFAQ\Helper
  */
 readonly class UserHelper

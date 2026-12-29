@@ -201,8 +201,6 @@ class CategoryController extends AbstractFrontController
     }
 
     /**
-     * Renders all categories
-     *
      * @return array<string, mixed>
      * @throws Exception
      */

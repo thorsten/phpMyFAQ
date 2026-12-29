@@ -27,8 +27,6 @@ use phpMyFAQ\Search\SearchInterface;
 use stdClass;
 
 /**
- * Class OpenSearch
- *
  * @package phpMyFAQ\Search
  */
 class OpenSearch extends AbstractSearch implements SearchInterface

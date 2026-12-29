@@ -27,8 +27,6 @@ use phpMyFAQ\Push\WebPushService;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Class Notification
- *
  * @package phpMyFAQ
  */
 readonly class Notification

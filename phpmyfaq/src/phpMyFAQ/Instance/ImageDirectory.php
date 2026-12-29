@@ -22,8 +22,6 @@ namespace phpMyFAQ\Instance;
 use phpMyFAQ\Attachment\AttachmentDirectoryResolver;
 
 /**
- * Class ImageDirectory
- *
  * All instances of a multisite installation share one content directory. Without a
  * per-instance namespace, an editor of one client instance could list and delete the
  * uploaded images of every other instance. Client instances therefore get their own

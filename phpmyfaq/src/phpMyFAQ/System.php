@@ -31,8 +31,6 @@ use RecursiveIteratorIterator;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class System
- *
  * @package phpMyFAQ
  */
 class System

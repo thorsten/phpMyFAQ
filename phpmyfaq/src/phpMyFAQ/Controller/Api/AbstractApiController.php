@@ -38,8 +38,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
 /**
- * Class AbstractApiController
- *
  * Base controller for all API endpoints providing standardized pagination,
  * sorting, filtering, and response formatting.
  */

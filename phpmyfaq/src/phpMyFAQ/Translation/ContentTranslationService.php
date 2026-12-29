@@ -25,8 +25,6 @@ use phpMyFAQ\Translation\DTO\TranslationResult;
 use phpMyFAQ\Translation\Exception\TranslationException;
 
 /**
- * Class ContentTranslationService
- *
  * High-level service for translating different content types (FAQ, Custom Pages, Categories).
  */
 class ContentTranslationService

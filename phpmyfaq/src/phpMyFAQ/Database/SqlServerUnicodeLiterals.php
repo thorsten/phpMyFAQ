@@ -22,8 +22,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Database;
 
 /**
- * Class SqlServerUnicodeLiterals
- *
  * @package phpMyFAQ\Database
  */
 final class SqlServerUnicodeLiterals

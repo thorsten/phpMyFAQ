@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Attachment;
 
 /**
- * Class AbstractMimeType
- *
  * @package phpMyFAQ\Attachment
  */
 abstract class AbstractMimeType

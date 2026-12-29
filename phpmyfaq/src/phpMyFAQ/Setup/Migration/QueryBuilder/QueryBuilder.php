@@ -124,9 +124,6 @@ class QueryBuilder
         return $this->dialect;
     }
 
-    /**
-     * Gets the table prefix.
-     */
     public function getTablePrefix(): string
     {
         return $this->tablePrefix;

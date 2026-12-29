@@ -25,8 +25,6 @@ namespace phpMyFAQ;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
- * Class Network
- *
  * @package phpMyFAQ
  */
 readonly class Network

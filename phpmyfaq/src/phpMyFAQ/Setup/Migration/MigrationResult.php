@@ -91,9 +91,6 @@ class MigrationResult
         return $this;
     }
 
-    /**
-     * Adds an operation result.
-     */
     public function addOperationResult(OperationInterface $operation, bool $success, ?string $error = null): self
     {
         $this->operationResults[] = [

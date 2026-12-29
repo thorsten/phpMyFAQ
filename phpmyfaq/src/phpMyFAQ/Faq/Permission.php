@@ -154,8 +154,6 @@ class Permission
     }
 
     /**
-     * Creates the permission array.
-     *
      * @param Request|null $request the request carrying the permission payload; defaults to the
      *                              current request built from the PHP globals
      * @return array<string, array<int>>

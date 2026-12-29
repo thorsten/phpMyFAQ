@@ -26,8 +26,6 @@ use LDAP\Connection;
 use SensitiveParameter;
 
 /**
- * Class Ldap
- *
  * @package phpMyFAQ
  */
 class Ldap

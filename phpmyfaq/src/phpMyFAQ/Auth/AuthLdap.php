@@ -32,8 +32,6 @@ use phpMyFAQ\User;
 use SensitiveParameter;
 
 /**
- * Class AuthLdap
- *
  * @package phpMyFAQ\Auth
  */
 class AuthLdap extends Auth implements AuthDriverInterface

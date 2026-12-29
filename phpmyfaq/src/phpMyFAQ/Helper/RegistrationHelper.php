@@ -31,8 +31,6 @@ use phpMyFAQ\Utils;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Class RegistrationHelper
- *
  * @package phpMyFAQ\Helper
  */
 class RegistrationHelper extends AbstractHelper

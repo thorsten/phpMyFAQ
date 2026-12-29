@@ -22,8 +22,6 @@ namespace phpMyFAQ\Core\Exception;
 use phpMyFAQ\Core\Exception;
 
 /**
- * Class DatabaseConnectionException
- *
  * Thrown when the application cannot establish a connection to the database.
  *
  * @package phpMyFAQ\Core\Exception

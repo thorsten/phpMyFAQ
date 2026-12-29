@@ -26,8 +26,6 @@ use phpMyFAQ\Seo\SeoRepository;
 use phpMyFAQ\Seo\SeoRepositoryInterface;
 
 /**
- * Class Seo
- *
  * @package phpMyFAQ
  */
 readonly class Seo

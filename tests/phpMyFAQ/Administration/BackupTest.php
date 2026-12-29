@@ -18,8 +18,6 @@ use stdClass;
 use ZipArchive;
 
 /**
- * Class BackupTest
- *
  * @package phpMyFAQ
  */
 #[AllowMockObjectsWithoutExpectations]

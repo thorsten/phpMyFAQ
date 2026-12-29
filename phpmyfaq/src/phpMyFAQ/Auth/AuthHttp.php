@@ -29,8 +29,6 @@ use SensitiveParameter;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class AuthHttp
- *
  * @package phpMyFAQ\Auth
  */
 class AuthHttp extends Auth implements AuthDriverInterface

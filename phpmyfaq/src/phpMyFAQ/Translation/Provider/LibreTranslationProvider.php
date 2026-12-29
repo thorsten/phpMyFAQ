@@ -24,8 +24,6 @@ use phpMyFAQ\Translation\AbstractTranslationProvider;
 use phpMyFAQ\Translation\Exception\ApiException;
 
 /**
- * Class LibreTranslationProvider
- *
  * LibreTranslate API implementation (self-hosted or public instance).
  */
 class LibreTranslationProvider extends AbstractTranslationProvider

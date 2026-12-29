@@ -8,8 +8,6 @@ use phpMyFAQ\Core\Exception;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class UpdateTokenTest
- *
  * @testdox The update token
  */
 class UpdateTokenTest extends TestCase

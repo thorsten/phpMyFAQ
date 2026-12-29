@@ -25,8 +25,6 @@ use phpMyFAQ\Database;
 use SensitiveParameter;
 
 /**
- * Class Sqlsrv
- *
  * @package phpMyFAQ\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */
@@ -493,8 +491,6 @@ class Sqlsrv implements DatabaseDriver
     }
 
     /**
-     * Sets the connection options.
-     *
      * @param string $user Specifies the User ID to be used when connecting with SQL Server Authentication
      * @param string $password Specifies the password associated with the User ID to be used when connecting with
      *                         SQL Server Authentication

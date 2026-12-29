@@ -35,8 +35,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
 
 /**
- * Class Mail
- *
  * @package phpMyFAQ
  */
 /* @mago-expect lint:too-many-properties - carries the full MIME envelope state */

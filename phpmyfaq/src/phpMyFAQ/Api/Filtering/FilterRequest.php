@@ -25,8 +25,6 @@ use phpMyFAQ\Filter;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class FilterRequest
- *
  * Parses and validates filtering query parameters from HTTP requests.
  * Supports multiple filter value types (string, int, bool, date).
  */

@@ -24,7 +24,6 @@ use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Search\SearchFactory;
 
 /**
- * Class Relation
  * @package phpMyFAQ
  */
 readonly class Relation

@@ -30,8 +30,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Class McpServerCommand
- *
  * Console command to run the phpMyFAQ MCP (Model Context Protocol) server.
  * This command starts the MCP server that allows LLM models to query
  * the phpMyFAQ knowledge base through the MCP protocol.

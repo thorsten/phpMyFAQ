@@ -23,8 +23,6 @@ namespace phpMyFAQ\Instance\Database;
 use phpMyFAQ\Configuration;
 
 /**
- * Class Stopwords
- *
  * @package phpMyFAQ\Instance\Database
  */
 class Stopwords

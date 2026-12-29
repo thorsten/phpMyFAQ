@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Export\Pdf;
 
 /**
- * Class ExternalImageFetcher
- *
  * Manually follows redirects (instead of delegating to the stream wrapper) so the
  * media host policy is re-checked on every hop. Without this, an allowed origin could
  * redirect the request to a disallowed destination and bypass the allowlist entirely.

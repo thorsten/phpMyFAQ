@@ -24,8 +24,6 @@ use Twig\Attribute\AsTwigFunction;
 use Twig\Extension\AbstractExtension;
 
 /**
- * Class ContentSecurityPolicyTwigExtension
- *
  * Every inline <script> in a template needs nonce="{{ cspNonce() }}", because
  * script-src no longer allows 'unsafe-inline'. Without the attribute the
  * browser refuses to run the script.

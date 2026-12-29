@@ -6,8 +6,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class SqlServerUnicodeLiteralsTest
- *
  * @package phpMyFAQ
  */
 class SqlServerUnicodeLiteralsTest extends TestCase

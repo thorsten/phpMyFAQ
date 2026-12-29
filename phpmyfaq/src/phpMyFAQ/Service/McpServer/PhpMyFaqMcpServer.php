@@ -28,8 +28,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Class PhpMyFaqMcpServer
- *
  * Main MCP server class for phpMyFAQ that sets up and runs the Model Context Protocol server
  * with FAQ search capabilities. This allows LLM models to query the phpMyFAQ knowledge base
  * through the MCP protocol.

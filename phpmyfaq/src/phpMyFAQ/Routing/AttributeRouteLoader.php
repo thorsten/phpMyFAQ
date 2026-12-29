@@ -32,8 +32,6 @@ use Symfony\Component\Routing\Route as SymfonyRoute;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * Class AttributeRouteLoader
- *
  * Scans controller directories for classes with #[Route] attributes
  * and builds a RouteCollection from discovered routes.
  */

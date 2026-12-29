@@ -23,8 +23,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Database\DatabaseDriver;
 
 /**
- * Class SearchFactory
- *
  * @package phpMyFAQ\Search
  */
 class SearchFactory

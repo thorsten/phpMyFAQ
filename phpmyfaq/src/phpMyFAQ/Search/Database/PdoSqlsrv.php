@@ -23,8 +23,6 @@ use Exception;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class PdoSqlsrv
- *
  * @package phpMyFAQ\Search\Database
  */
 class PdoSqlsrv extends SearchDatabase implements DatabaseInterface

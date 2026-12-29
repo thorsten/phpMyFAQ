@@ -617,8 +617,6 @@ readonly class MediumPermissionRepository
     }
 
     /**
-     * Refuses all group rights.
-     *
      * @param int $groupId Group ID
      */
     public function refuseAllGroupRights(int $groupId): bool

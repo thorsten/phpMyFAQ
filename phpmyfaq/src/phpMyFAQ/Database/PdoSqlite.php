@@ -26,8 +26,6 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Class PdoSqlite
- *
  * @package phpMyFAQ\Database
  */
 class PdoSqlite implements DatabaseDriver

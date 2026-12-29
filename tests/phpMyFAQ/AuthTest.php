@@ -8,8 +8,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class AuthTest
- *
  * @package phpMyFAQ
  */
 #[AllowMockObjectsWithoutExpectations]

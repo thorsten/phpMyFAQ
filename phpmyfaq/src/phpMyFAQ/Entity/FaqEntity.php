@@ -23,8 +23,6 @@ use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\PublicationWindow;
 
 /**
- * Class FaqEntity
- *
  * @package phpMyFAQ\Entity
  */
 /* @mago-expect lint:too-many-properties - mirrors the faqdata table columns */

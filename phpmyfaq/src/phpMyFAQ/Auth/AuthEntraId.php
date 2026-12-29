@@ -31,8 +31,6 @@ use SensitiveParameter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
- * Class AuthEntraId
- *
  * Local accounts are bound to the immutable Entra ID object identifier. An existing
  * account is only ever used by the identity whose object identifier it stores; it is
  * never claimed by a matching login or mail address.

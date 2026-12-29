@@ -22,8 +22,6 @@ namespace phpMyFAQ\Routing;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * Class RouteCollectionBuilder
- *
  * Builds a RouteCollection from controller attributes using PHP 8+ Route attributes.
  * All routes are defined using #[Route] attributes directly on controller methods.
  */

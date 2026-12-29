@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Core;
 
 /**
- * Class Exception
- *
  * @package phpMyFAQ
  */
 class Exception extends \Exception implements \Stringable
