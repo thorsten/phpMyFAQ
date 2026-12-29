@@ -8,6 +8,7 @@ use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Plugin\PluginRepository;
 use phpMyFAQ\Plugin\PluginState;
+use phpMyFAQ\Setup\Migration\MigrationInterface;
 use phpMyFAQ\Setup\Migration\MigrationRegistry;
 use phpMyFAQ\Setup\Migration\MigrationTracker;
 use phpMyFAQ\Setup\Migration\Versions\Migration420Beta3;
@@ -620,6 +621,7 @@ class UpdateTest extends TestCase
         $tracker->ensureTableExists();
         foreach (['4.2.0-alpha', '4.2.0-alpha.2'] as $version) {
             $migration = $registry->getMigration($version);
+            $this->assertInstanceOf(MigrationInterface::class, $migration);
             $tracker->recordMigration($version, 1, $migration->getChecksum(), $migration->getDescription());
         }
 
@@ -647,6 +649,7 @@ class UpdateTest extends TestCase
         $tracker->ensureTableExists();
         foreach (['4.2.0-alpha', '4.2.0-alpha.2'] as $version) {
             $migration = $registry->getMigration($version);
+            $this->assertInstanceOf(MigrationInterface::class, $migration);
             $tracker->recordMigration($version, 1, $migration->getChecksum(), $migration->getDescription());
         }
 

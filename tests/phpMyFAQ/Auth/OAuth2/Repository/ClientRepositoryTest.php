@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Auth\OAuth2\Repository;
 
+use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use phpMyFAQ\Auth\OAuth2\Entity\ClientEntity;
 use phpMyFAQ\Configuration;
@@ -136,6 +137,7 @@ class ClientRepositoryTest extends TestCase
         $client = $this->repository->getClientEntity('open-app');
 
         $this->assertSame([], $client->allowedGrants);
+        $this->assertInstanceOf(ClientEntityInterface::class, $client);
         $this->assertFalse($client->isConfidential());
     }
 
