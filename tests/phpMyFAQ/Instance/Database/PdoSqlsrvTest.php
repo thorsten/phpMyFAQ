@@ -294,7 +294,7 @@ class PdoSqlsrvTest extends TestCase
 
         $indexQueries = array_filter(
             $executedQueries,
-            fn($q) => str_contains($q, 'CREATE INDEX') || str_contains($q, 'CREATE UNIQUE INDEX'),
+            fn($q): bool => str_contains($q, 'CREATE INDEX') || str_contains($q, 'CREATE UNIQUE INDEX'),
         );
         $this->assertNotEmpty($indexQueries);
 

@@ -382,7 +382,7 @@ final class EnhancedExamplePluginTest extends PluginTestCase
         // No notes table: SQLite3 returns false
         $repository = $this->repository();
 
-        foreach ([static fn() => $repository->count(), static fn() => $repository->latest(10)] as $read) {
+        foreach ([static fn(): int => $repository->count(), static fn(): array => $repository->latest(10)] as $read) {
             try {
                 $read();
                 $this->fail('A failed read returned a result.');

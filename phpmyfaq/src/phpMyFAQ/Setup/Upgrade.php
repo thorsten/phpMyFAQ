@@ -550,7 +550,7 @@ class Upgrade extends AbstractSetup
         $normalizedPath = str_replace(search: '\\', replace: '/', subject: $relativePath);
         return array_any(
             self::PROTECTED_PACKAGE_PATHS,
-            fn($protectedPath) => $normalizedPath === $protectedPath
+            fn($protectedPath): bool => $normalizedPath === $protectedPath
             || str_starts_with($normalizedPath, $protectedPath . '/'),
         );
     }

@@ -135,7 +135,7 @@ class DeepLTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate($text, $sourceLang, $targetLang, true), $texts);
+            return array_map(fn($text): string => $this->translate($text, $sourceLang, $targetLang, true), $texts);
         }
 
         return $this->doTranslateBatch($texts, $sourceLang, $targetLang);

@@ -480,7 +480,7 @@ class System
         $multisiteInstances = new MultisiteInstances((string) PMF_ROOT_DIR . '/multisite');
         return array_all(
             $multisiteInstances->configDirectories(),
-            fn($instanceConfigDir) => !self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null),
+            fn($instanceConfigDir): bool => !self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null),
         );
     }
 

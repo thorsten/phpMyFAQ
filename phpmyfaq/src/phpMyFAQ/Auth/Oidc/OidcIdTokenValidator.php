@@ -191,7 +191,7 @@ final readonly class OidcIdTokenValidator
         if (!is_array($audience) || $audience === []) {
             return false;
         }
-        return array_all($audience, fn($entry) => !(!is_string($entry) || trim($entry) === ''));
+        return array_all($audience, fn($entry): bool => !(!is_string($entry) || trim($entry) === ''));
     }
 
     /**
@@ -388,7 +388,7 @@ final readonly class OidcIdTokenValidator
         if (!is_array($audience)) {
             return false;
         }
-        return array_any($audience, fn($entry) => is_string($entry) && $entry === $expectedAudience);
+        return array_any($audience, fn($entry): bool => is_string($entry) && $entry === $expectedAudience);
     }
 
     private function getCurrentTimestamp(): int

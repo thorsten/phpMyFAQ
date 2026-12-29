@@ -231,7 +231,7 @@ class PdoMysqlTest extends TestCase
 
         $this->pdoMysql->createTables('test_');
 
-        $indexQueries = array_filter($executedQueries, fn($q) => str_contains($q, 'CREATE INDEX'));
+        $indexQueries = array_filter($executedQueries, fn($q): bool => str_contains($q, 'CREATE INDEX'));
         $this->assertNotEmpty($indexQueries);
 
         foreach ($indexQueries as $query) {

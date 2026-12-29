@@ -90,7 +90,7 @@ class LibreTranslationProvider extends AbstractTranslationProvider
     protected function doTranslateBatch(array $texts, string $sourceLang, string $targetLang): array
     {
         // LibreTranslate doesn't support batch translation natively, translate one by one
-        return array_map(fn($text) => $this->doTranslate($text, $sourceLang, $targetLang), $texts);
+        return array_map(fn($text): string => $this->doTranslate($text, $sourceLang, $targetLang), $texts);
     }
 
     /**
@@ -104,7 +104,7 @@ class LibreTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate($text, $sourceLang, $targetLang, true), $texts);
+            return array_map(fn($text): string => $this->translate($text, $sourceLang, $targetLang, true), $texts);
         }
 
         return $this->doTranslateBatch($texts, $sourceLang, $targetLang);

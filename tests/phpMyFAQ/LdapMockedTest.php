@@ -84,7 +84,7 @@ class LdapMockedTest extends TestCase
 
         $this->configuration
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): false|string|null => match ($item) {
                 'ldap.ldap_use_dynamic_login' => false,
                 'ldap.ldap_use_anonymous_login' => false,
                 'ldap.ldap_dynamic_login_attribute' => 'uid',
@@ -277,7 +277,7 @@ class LdapMockedTest extends TestCase
         $config->method('getLdapOptions')->willReturn([]);
         $config
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): string|true|null => match ($item) {
                 'ldap.ldap_mapping.username' => 'uid',
                 'ldap.ldap_use_memberOf' => true,
                 'ldap.ldap_mapping.memberOf' => 'CN=TestGroup,DC=example,DC=com',

@@ -188,7 +188,7 @@ final class AbstractApiControllerTest extends TestCase
         $configuration->method('getTemplateSet')->willReturn('default');
         $configuration
             ->method('get')
-            ->willReturnCallback(static fn(string $item) => match ($item) {
+            ->willReturnCallback(static fn(string $item): ?bool => match ($item) {
                 'security.enableLoginOnly' => false,
                 'api.enableAccess' => $enableApi,
                 default => null,

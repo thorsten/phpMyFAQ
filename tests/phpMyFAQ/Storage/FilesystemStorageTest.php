@@ -230,7 +230,7 @@ class FilesystemStorageTest extends TestCase
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('Unable to create directory for storage path');
 
-        $this->withoutFilesystemWarnings(fn() => $storage->put('nested/file.txt', 'data'));
+        $this->withoutFilesystemWarnings(fn(): bool => $storage->put('nested/file.txt', 'data'));
     }
 
     public function testPutThrowsWhenTargetCannotBeWritten(): void
@@ -241,7 +241,7 @@ class FilesystemStorageTest extends TestCase
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('Unable to write file to storage path: existing-dir');
 
-        $this->withoutFilesystemWarnings(fn() => $storage->put('existing-dir', 'data'));
+        $this->withoutFilesystemWarnings(fn(): bool => $storage->put('existing-dir', 'data'));
     }
 
     public function testPutStreamThrowsWhenDirectoryCannotBeCreated(): void
@@ -258,7 +258,7 @@ class FilesystemStorageTest extends TestCase
 
             $this->expectException(StorageException::class);
             $this->expectExceptionMessage('Unable to create directory for storage path');
-            $this->withoutFilesystemWarnings(fn() => $storage->putStream('nested/file.txt', $stream));
+            $this->withoutFilesystemWarnings(fn(): bool => $storage->putStream('nested/file.txt', $stream));
         } finally {
             fclose($stream);
         }
@@ -274,7 +274,7 @@ class FilesystemStorageTest extends TestCase
         try {
             $this->expectException(StorageException::class);
             $this->expectExceptionMessage('Unable to write stream contents: target.txt');
-            $this->withoutFilesystemWarnings(fn() => $storage->putStream('target.txt', $stream));
+            $this->withoutFilesystemWarnings(fn(): bool => $storage->putStream('target.txt', $stream));
         } finally {
             fclose($stream);
         }
@@ -293,7 +293,7 @@ class FilesystemStorageTest extends TestCase
 
             $this->expectException(StorageException::class);
             $this->expectExceptionMessage('Unable to open file for writing');
-            $this->withoutFilesystemWarnings(fn() => $storage->putStream('existing-dir', $stream));
+            $this->withoutFilesystemWarnings(fn(): bool => $storage->putStream('existing-dir', $stream));
         } finally {
             fclose($stream);
         }
@@ -305,7 +305,7 @@ class FilesystemStorageTest extends TestCase
 
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('Unable to read file from storage path');
-        $this->withoutFilesystemWarnings(fn() => $storage->get('missing.txt'));
+        $this->withoutFilesystemWarnings(fn(): string => $storage->get('missing.txt'));
     }
 
     public function testDeleteReturnsFalseForMissingFile(): void
@@ -322,7 +322,7 @@ class FilesystemStorageTest extends TestCase
 
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('Unable to delete file from storage path');
-        $this->withoutFilesystemWarnings(fn() => $storage->delete('delete-me'));
+        $this->withoutFilesystemWarnings(fn(): bool => $storage->delete('delete-me'));
     }
 
     public function testSizeThrowsWhenFileDoesNotExist(): void
@@ -331,7 +331,7 @@ class FilesystemStorageTest extends TestCase
 
         $this->expectException(StorageException::class);
         $this->expectExceptionMessage('Unable to fetch file size for storage path');
-        $this->withoutFilesystemWarnings(fn() => $storage->size('missing.txt'));
+        $this->withoutFilesystemWarnings(fn(): int => $storage->size('missing.txt'));
     }
 
     public function testUrlThrowsForEmptyPath(): void
@@ -372,7 +372,7 @@ class FilesystemStorageTest extends TestCase
 
     private function withoutFilesystemWarnings(callable $callback): mixed
     {
-        set_error_handler(static fn() => true);
+        set_error_handler(static fn(): true => true);
 
         try {
             return $callback();

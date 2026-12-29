@@ -170,9 +170,9 @@ final class PluginRepositoryTest extends TestCase
     {
         $this->configuration->getDb()->query('DROP TABLE faqplugins');
 
-        $this->assertReadFails(fn() => $this->repository->all());
-        $this->assertReadFails(fn() => $this->repository->find('ReadingTime'));
-        $this->assertReadFails(fn() => $this->repository->findBySlug('reading-time'));
+        $this->assertReadFails(fn(): array => $this->repository->all());
+        $this->assertReadFails(fn(): ?InstalledPlugin => $this->repository->find('ReadingTime'));
+        $this->assertReadFails(fn(): ?InstalledPlugin => $this->repository->findBySlug('reading-time'));
         $this->assertSame([], $this->repository->active());
         $this->assertFalse($this->repository->add('ReadingTime', '2.0.0', str_repeat('a', 64)));
         $this->assertSame(0, $this->repository->recordLoadFailure('ReadingTime'));
@@ -336,9 +336,9 @@ final class PluginRepositoryTest extends TestCase
         $repository = $this->throwingRepository($handler);
         $hash = str_repeat('c', 64);
 
-        $this->assertReadFails(fn() => $repository->all());
-        $this->assertReadFails(fn() => $repository->find('ReadingTime'));
-        $this->assertReadFails(fn() => $repository->findBySlug('reading-time'));
+        $this->assertReadFails(fn(): array => $repository->all());
+        $this->assertReadFails(fn(): ?InstalledPlugin => $repository->find('ReadingTime'));
+        $this->assertReadFails(fn(): ?InstalledPlugin => $repository->findBySlug('reading-time'));
         try {
             $repository->find('ReadingTime');
         } catch (PluginRegistryUnreadable $pluginRegistryUnreadable) {

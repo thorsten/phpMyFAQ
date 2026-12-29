@@ -119,7 +119,7 @@ class RegistrationHelperTest extends TestCase
         $this->configurationMock->method('getDb')->willReturn($database);
         $this->configurationMock
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): ?string => match ($item) {
                 'security.permLevel' => 'basic',
                 default => null,
             });

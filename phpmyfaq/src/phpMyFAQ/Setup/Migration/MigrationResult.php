@@ -127,7 +127,7 @@ class MigrationResult
      */
     public function getFailureCount(): int
     {
-        return count(array_filter($this->operationResults, static fn($r) => !$r['success']));
+        return count(array_filter($this->operationResults, static fn($r): bool => !$r['success']));
     }
 
     /**
@@ -155,7 +155,7 @@ class MigrationResult
             'operationCount' => $this->getOperationCount(),
             'successCount' => $this->getSuccessCount(),
             'failureCount' => $this->getFailureCount(),
-            'operations' => array_map(static fn($r) => [
+            'operations' => array_map(static fn($r): array => [
                 'type' => $r['operation']->getType(),
                 'description' => $r['operation']->getDescription(),
                 'success' => $r['success'],

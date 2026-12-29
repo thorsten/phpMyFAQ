@@ -58,7 +58,7 @@ final class TransitionGuardTest extends TestCase
 
     public function testTheOutcomeOfASuccessfulBodyIsReturnedUnchanged(): void
     {
-        $outcome = $this->guard()->run('installation', 'Demo', static fn(TransitionProgress $progress) => LifecycleOutcome::done());
+        $outcome = $this->guard()->run('installation', 'Demo', static fn(TransitionProgress $progress): LifecycleOutcome => LifecycleOutcome::done());
 
         $this->assertTrue($outcome->succeeded());
         $this->assertSame([], $this->logged);
@@ -153,7 +153,7 @@ final class TransitionGuardTest extends TestCase
         $class = 'phpMyFAQ\\Plugin\\' . $name . '\\' . $name . 'Plugin';
         $this->assertTrue(class_exists($class));
 
-        $this->guard()->run('installation', $name, static fn(TransitionProgress $progress) => LifecycleOutcome::done());
+        $this->guard()->run('installation', $name, static fn(TransitionProgress $progress): LifecycleOutcome => LifecycleOutcome::done());
 
         $registered = new \ReflectionProperty(PluginLoader::class, 'plugins');
         $this->assertArrayNotHasKey('phpMyFAQ\\Plugin\\' . $name . '\\', $registered->getValue());

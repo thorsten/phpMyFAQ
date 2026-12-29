@@ -67,7 +67,7 @@ final class AbstractFileTest extends TestCase
     public function testConstructorThrowsOnInvalidPath(): void
     {
         $this->expectException(FileException::class);
-        set_error_handler(static fn() => true);
+        set_error_handler(static fn(): true => true);
         try {
             new VanillaFile($this->tempDir . '/nonexistent-file.bin');
         } finally {

@@ -40,7 +40,7 @@ class InstallationRunnerTest extends TestCase
     {
         $reflectionClass = new \ReflectionClass(InstallationRunner::class);
         $methods = $reflectionClass->getMethods(\ReflectionMethod::IS_PRIVATE);
-        $stepMethods = array_filter($methods, fn($m) => str_starts_with($m->getName(), 'step'));
+        $stepMethods = array_filter($methods, fn($m): bool => str_starts_with($m->getName(), 'step'));
 
         $expectedSteps = [
             'stepValidateConnectivity',
