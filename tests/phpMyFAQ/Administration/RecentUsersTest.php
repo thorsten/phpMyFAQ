@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 class RecentUsersTest extends TestCase
 {
     private RecentUsers $recentUsers;
-    private Configuration $configurationMock;
     private DatabaseDriver $databaseMock;
 
     protected function setUp(): void
@@ -20,10 +19,10 @@ class RecentUsersTest extends TestCase
         parent::setUp();
 
         $this->databaseMock = $this->createMock(DatabaseDriver::class);
-        $this->configurationMock = $this->createStub(Configuration::class);
-        $this->configurationMock->method('getDb')->willReturn($this->databaseMock);
+        $configurationMock = $this->createStub(Configuration::class);
+        $configurationMock->method('getDb')->willReturn($this->databaseMock);
 
-        $this->recentUsers = new RecentUsers($this->configurationMock);
+        $this->recentUsers = new RecentUsers($configurationMock);
     }
 
     public function testGetListReturnsEmptyArrayWhenNoUsersFound(): void

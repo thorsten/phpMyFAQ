@@ -19,14 +19,13 @@ final class NotAMigration
 #[AllowMockObjectsWithoutExpectations]
 class MigrationRegistryTest extends TestCase
 {
-    private Configuration $configuration;
     private MigrationRegistry $registry;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->configuration = $this->createMock(Configuration::class);
-        $this->registry = new MigrationRegistry($this->configuration);
+        $configuration = $this->createMock(Configuration::class);
+        $this->registry = new MigrationRegistry($configuration);
     }
 
     public function testRegisterMigration(): void

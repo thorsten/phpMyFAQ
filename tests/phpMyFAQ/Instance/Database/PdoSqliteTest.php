@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class PdoSqliteTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private PdoSqlite $pdoSqlite;
 
@@ -24,9 +23,9 @@ class PdoSqliteTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->pdoSqlite = new PdoSqlite($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->pdoSqlite = new PdoSqlite($configuration);
     }
 
     public function testCreateTablesWithoutPrefixSucceeds(): void

@@ -16,35 +16,28 @@ use Symfony\Component\Console\Output\OutputInterface;
 class PhpMyFaqMcpServerTest extends TestCase
 {
     private PhpMyFaqMcpServer $server;
-    private Configuration $configMock;
     private McpServerRuntimeInterface $runtimeMock;
 
     protected function setUp(): void
     {
-        $this->configMock = $this->createMock(Configuration::class);
+        $configMock = $this->createMock(Configuration::class);
         $languageMock = $this->createMock(Language::class);
         $searchMock = $this->createMock(Search::class);
         $faqMock = $this->createMock(Faq::class);
         $this->runtimeMock = $this->createMock(McpServerRuntimeInterface::class);
 
         $loggerMock = $this->createMock(Logger::class);
-        $this->configMock->method('getLogger')->willReturn($loggerMock);
-        $this->configMock->method('setLanguage');
+        $configMock->method('getLogger')->willReturn($loggerMock);
+        $configMock->method('setLanguage');
 
-        $this->configMock
+        $configMock
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', true],
                 ['main.language',          'en'],
             ]);
 
-        $this->server = new PhpMyFaqMcpServer(
-            $this->configMock,
-            $languageMock,
-            $searchMock,
-            $faqMock,
-            $this->runtimeMock,
-        );
+        $this->server = new PhpMyFaqMcpServer($configMock, $languageMock, $searchMock, $faqMock, $this->runtimeMock);
     }
 
     public function testServerImplementsRuntimeInterface(): void

@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class PdoMysqlTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private PdoMysql $pdoMysql;
 
@@ -24,9 +23,9 @@ class PdoMysqlTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->pdoMysql = new PdoMysql($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->pdoMysql = new PdoMysql($configuration);
     }
 
     public function testImplementsDriverInterface(): void

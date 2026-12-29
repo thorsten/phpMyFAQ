@@ -11,7 +11,6 @@ use stdClass;
 #[AllowMockObjectsWithoutExpectations]
 class MigrationTrackerTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $database;
     private MigrationTracker $tracker;
 
@@ -20,10 +19,10 @@ class MigrationTrackerTest extends TestCase
         parent::setUp();
 
         $this->database = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createMock(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->database);
+        $configuration = $this->createMock(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->database);
 
-        $this->tracker = new MigrationTracker($this->configuration);
+        $this->tracker = new MigrationTracker($configuration);
     }
 
     public function testIsAppliedReturnsTrueWhenMigrationExists(): void

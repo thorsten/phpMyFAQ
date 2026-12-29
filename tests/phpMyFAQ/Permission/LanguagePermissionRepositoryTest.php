@@ -13,8 +13,6 @@ class LanguagePermissionRepositoryTest extends TestCase
 {
     private Sqlite3 $dbHandle;
 
-    private Configuration $configuration;
-
     private LanguagePermissionRepository $repository;
 
     private string $databasePath;
@@ -37,7 +35,7 @@ class LanguagePermissionRepositoryTest extends TestCase
         $this->dbHandle = new Sqlite3();
         $this->dbHandle->connect($this->databasePath, '', '');
         $this->initializeDatabaseStatics($this->dbHandle);
-        $this->configuration = new Configuration($this->dbHandle);
+        $configuration = new Configuration($this->dbHandle);
 
         // Clean up test data
         $this->dbHandle->query('DELETE FROM faquser_right_language');
@@ -46,7 +44,7 @@ class LanguagePermissionRepositoryTest extends TestCase
         $this->dbHandle->query('DELETE FROM faquser_group');
         $this->dbHandle->query('DELETE FROM faqgroup');
 
-        $this->repository = new LanguagePermissionRepository($this->configuration);
+        $this->repository = new LanguagePermissionRepository($configuration);
     }
 
     protected function tearDown(): void

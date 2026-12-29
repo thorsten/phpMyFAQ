@@ -33,8 +33,6 @@ class BackupTest extends TestCase
 
     /** @var Backup */
     protected Backup $backup;
-
-    private Configuration $mockConfiguration;
     private DatabaseHelper $mockDatabaseHelper;
     private DatabaseDriver $mockDb;
 
@@ -48,7 +46,7 @@ class BackupTest extends TestCase
         Database::setTablePrefix('');
 
         // Mock Configuration class
-        $this->mockConfiguration = $this->createStub(Configuration::class);
+        $mockConfiguration = $this->createStub(Configuration::class);
 
         // Mock DatabaseHelper class
         $this->mockDatabaseHelper = $this->createMock(DatabaseHelper::class);
@@ -57,11 +55,11 @@ class BackupTest extends TestCase
         $this->mockDb = $this->createStub(DatabaseDriver::class);
 
         // Setup Configuration to return mocked database
-        $this->mockConfiguration->method('getDb')->willReturn($this->mockDb);
-        $this->mockConfiguration->method('getVersion')->willReturn('4.0.0');
+        $mockConfiguration->method('getDb')->willReturn($this->mockDb);
+        $mockConfiguration->method('getVersion')->willReturn('4.0.0');
 
         // Create Backup instance
-        $this->backup = new Backup($this->mockConfiguration, $this->mockDatabaseHelper);
+        $this->backup = new Backup($mockConfiguration, $this->mockDatabaseHelper);
     }
 
     /**

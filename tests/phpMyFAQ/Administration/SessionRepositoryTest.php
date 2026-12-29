@@ -12,16 +12,15 @@ use stdClass;
 class SessionRepositoryTest extends TestCase
 {
     private SessionRepository $repository;
-    private Configuration $mockConfiguration;
     private DatabaseDriver $mockDb;
 
     protected function setUp(): void
     {
-        $this->mockConfiguration = $this->createStub(Configuration::class);
+        $mockConfiguration = $this->createStub(Configuration::class);
         $this->mockDb = $this->createMock(DatabaseDriver::class);
-        $this->mockConfiguration->method('getDb')->willReturn($this->mockDb);
+        $mockConfiguration->method('getDb')->willReturn($this->mockDb);
 
-        $this->repository = new SessionRepository($this->mockConfiguration);
+        $this->repository = new SessionRepository($mockConfiguration);
     }
 
     public function testCountOnlineUsersFromFaqUserReturnsCount(): void

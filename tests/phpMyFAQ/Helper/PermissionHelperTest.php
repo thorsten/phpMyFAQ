@@ -11,14 +11,13 @@ use PHPUnit\Framework\TestCase;
 class PermissionHelperTest extends TestCase
 {
     private PermissionHelper $permissionHelper;
-    private Configuration $configuration;
 
     /**
      * @throws Exception
      */
     protected function setUp(): void
     {
-        $this->configuration = $this->createStub(Configuration::class);
+        $configuration = $this->createStub(Configuration::class);
         $this->permissionHelper = new PermissionHelper();
     }
 

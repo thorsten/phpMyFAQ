@@ -16,7 +16,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class SeoRepositoryTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $database;
     private SeoRepository $repository;
 
@@ -24,12 +23,12 @@ class SeoRepositoryTest extends TestCase
     {
         parent::setUp();
 
-        $this->configuration = $this->createStub(Configuration::class);
+        $configuration = $this->createStub(Configuration::class);
         $this->database = $this->createMock(DatabaseDriver::class);
 
-        $this->configuration->method('getDb')->willReturn($this->database);
+        $configuration->method('getDb')->willReturn($this->database);
 
-        $this->repository = new SeoRepository($this->configuration);
+        $this->repository = new SeoRepository($configuration);
     }
 
     public function testCreateCallsInsertOnDatabase(): void

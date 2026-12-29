@@ -13,16 +13,15 @@ use stdClass;
 class PermissionTest extends TestCase
 {
     private Permission $permission;
-    private Configuration $configurationMock;
     private DatabaseDriver $databaseMock;
 
     protected function setUp(): void
     {
         $this->databaseMock = $this->createMock(DatabaseDriver::class);
-        $this->configurationMock = $this->createMock(Configuration::class);
-        $this->configurationMock->method('getDb')->willReturn($this->databaseMock);
+        $configurationMock = $this->createMock(Configuration::class);
+        $configurationMock->method('getDb')->willReturn($this->databaseMock);
 
-        $this->permission = new Permission($this->configurationMock);
+        $this->permission = new Permission($configurationMock);
     }
 
     public function testConstructor(): void

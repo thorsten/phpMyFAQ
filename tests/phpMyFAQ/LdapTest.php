@@ -11,16 +11,15 @@ use ReflectionClass;
 #[RequiresPhpExtension('ldap')]
 class LdapTest extends TestCase
 {
-    private Configuration $configuration;
     private Ldap $ldap;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->configuration = $this->createStub(Configuration::class);
+        $configuration = $this->createStub(Configuration::class);
 
-        $this->configuration
+        $configuration
             ->method('getLdapConfig')
             ->willReturn([
                 'ldap_mapping' => [
@@ -31,9 +30,9 @@ class LdapTest extends TestCase
                 ],
             ]);
 
-        $this->configuration->method('getLdapOptions')->willReturn([]);
+        $configuration->method('getLdapOptions')->willReturn([]);
 
-        $this->configuration
+        $configuration
             ->method('get')
             ->willReturnCallback(fn(string $item) => match ($item) {
                 'ldap.ldap_use_dynamic_login' => false,
@@ -45,7 +44,7 @@ class LdapTest extends TestCase
                 default => null,
             });
 
-        $this->ldap = new Ldap($this->configuration);
+        $this->ldap = new Ldap($configuration);
     }
 
     public function testConstructorLoadsConfig(): void
