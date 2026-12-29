@@ -475,22 +475,22 @@ $PMF_LANG["err_bannedIP"] = "Zure IPa blokeatu egin da.";
 $PMF_LANG["err_SaveQuestion"] = "Beharrezko eremuak dira Zure izena, Posta elektronikoa eta  zure galdera !  <a href=\"javascript:history.back();\">itzuli</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Fitxategientzat lehenetsitako hizkuntza");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Edukien kudeaketa automatikoa gaitu");
-$LANG_CONF['main.titleFAQ'] = array("input", "FAQaren izenburua");
-$LANG_CONF['main.currentVersion'] = array("print", "phpMyFAQ bertsioa");
-$LANG_CONF["main.metaDescription"] = array("input", "Orriaren deskribapena");
-$LANG_CONF["main.metaPublisher"] = array("input", "Administratzailearen izena");
-$LANG_CONF['main.administrationMail'] = array("input", "Administratzailearen posta elektronikoa");
-$LANG_CONF["main.contactInformation"] = array("area", "Harremanetarako informazioa");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "Eranskinetako gehieneko tamaina byte-etan (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Sarrera azpian eranskinei estekaren bat ipini?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "Adminlog-a erabili?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Nahi al duzu IP-ak aztertzea UIN-ak egiaztatzean?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Erakutsitako item-en kopurua orriko");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Artikulu berrien kopurua");
-$LANG_CONF['security.bannedIPs'] = array("area", "IP hauek blokeatu");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "LDAPrentzat euskarria gaitu nahi al duzu? (besterik esan ezean, desaktibatua)");
+$LANG_CONF['main.language'] = ["select", "Fitxategientzat lehenetsitako hizkuntza"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Edukien kudeaketa automatikoa gaitu"];
+$LANG_CONF['main.titleFAQ'] = ["input", "FAQaren izenburua"];
+$LANG_CONF['main.currentVersion'] = ["print", "phpMyFAQ bertsioa"];
+$LANG_CONF["main.metaDescription"] = ["input", "Orriaren deskribapena"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Administratzailearen izena"];
+$LANG_CONF['main.administrationMail'] = ["input", "Administratzailearen posta elektronikoa"];
+$LANG_CONF["main.contactInformation"] = ["area", "Harremanetarako informazioa"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "Eranskinetako gehieneko tamaina byte-etan (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Sarrera azpian eranskinei estekaren bat ipini?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "Adminlog-a erabili?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Nahi al duzu IP-ak aztertzea UIN-ak egiaztatzean?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Erakutsitako item-en kopurua orriko"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Artikulu berrien kopurua"];
+$LANG_CONF['security.bannedIPs'] = ["area", "IP hauek blokeatu"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "LDAPrentzat euskarria gaitu nahi al duzu? (besterik esan ezean, desaktibatua)"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "Atal nagusi berri gisa";
 $PMF_LANG["ad_categ_paste_error"] = "Ezinezkoa da atal hau mugitzea.";

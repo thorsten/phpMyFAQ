@@ -475,25 +475,25 @@ $PMF_LANG["err_bannedIP"] = "Alamat IP anda sudah diblokir.";
 $PMF_LANG["err_SaveQuestion"] = "Bagian yang harus diisi adalah nama anda, alamat email, pertanyaan anda dan, jika diminta, kode <a href=\"https://id.wikipedia.org/wiki/CAPTCHA\" title=\"Lebih lanjut tentang Captcha di Wikipedia\" target=\"_blank\">Captcha</a>.  <a href=\"javascript:history.back();\">mundur satu halaman</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Berkas-Bahasa");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Aktifkan negosiasi konten otomatis");
-$LANG_CONF['main.titleFAQ'] = array("input", "Judul Materi");
-$LANG_CONF['main.currentVersion'] = array("print", "Revisi Materi");
-$LANG_CONF["main.metaDescription"] = array("input", "Keterangan Halaman");
-$LANG_CONF["main.metaPublisher"] = array("input", "Nama Penerbit");
-$LANG_CONF['main.administrationMail'] = array("input", "Alamat Email Admin");
-$LANG_CONF["main.contactInformation"] = array("area", "Informasi Kontak");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "ukuran maksimal untuk lampiran dalam Bytes (maks. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Buat Link ke lampiran di bawah entri?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "gunakan Log Admin?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Apakah anda ingin alamat IP dicek saat memeriksa UIN dalam admin.php?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Jumlah topik yang ditampilkan per halaman");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Jumlah artikel berita");
-$LANG_CONF['security.bannedIPs'] = array("area", "Blokir IP ini");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Aktifkan dukungan LDAP? (default: non-aktif)");
-$LANG_CONF["main.referenceURL"] = array("input", "URL dasar untuk verifikasi link (mis.: https://www.situsanda.com/faq)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "Nonaktifkan link untuk membuat Pertanyaan Baru?");
-$LANG_CONF['security.permLevel'] = array("select", "Level Hak Akses");
+$LANG_CONF['main.language'] = ["select", "Berkas-Bahasa"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Aktifkan negosiasi konten otomatis"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Judul Materi"];
+$LANG_CONF['main.currentVersion'] = ["print", "Revisi Materi"];
+$LANG_CONF["main.metaDescription"] = ["input", "Keterangan Halaman"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Nama Penerbit"];
+$LANG_CONF['main.administrationMail'] = ["input", "Alamat Email Admin"];
+$LANG_CONF["main.contactInformation"] = ["area", "Informasi Kontak"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "ukuran maksimal untuk lampiran dalam Bytes (maks. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Buat Link ke lampiran di bawah entri?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "gunakan Log Admin?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Apakah anda ingin alamat IP dicek saat memeriksa UIN dalam admin.php?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Jumlah topik yang ditampilkan per halaman"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Jumlah artikel berita"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Blokir IP ini"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Aktifkan dukungan LDAP? (default: non-aktif)"];
+$LANG_CONF["main.referenceURL"] = ["input", "URL dasar untuk verifikasi link (mis.: https://www.situsanda.com/faq)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "Nonaktifkan link untuk membuat Pertanyaan Baru?"];
+$LANG_CONF['security.permLevel'] = ["select", "Level Hak Akses"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "sebagai kategori utama baru";
 $PMF_LANG["ad_categ_paste_error"] = "Memidahkan kategori ini tidak dimungkinkan.";
@@ -543,9 +543,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'Pencarian lanjutan';
 
 // added v1.6.1 - 2006-04-25 by Matteo?and?Thorsten
 $PMF_LANG['spamControlCenter'] = 'Pusat Kendali Spam';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Tampilkan alamat email dengan cara yang aman (default: aktif).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Periksa form atas kata-kata terlarang (default: aktif).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Gunakan kode captcha pada form publik (default: aktif).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Tampilkan alamat email dengan cara yang aman (default: aktif)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Periksa form atas kata-kata terlarang (default: aktif)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Gunakan kode captcha pada form publik (default: aktif)."];
 $PMF_LANG['ad_session_expiring'] = 'Sesi anda akan berakhir dalam %d menit: anda ingin melanjutkan bekerja?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -642,7 +642,7 @@ $PMF_LANG['msg_tags'] = 'Tag';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'Entri terkait';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Jumlah entri terkait");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Jumlah entri terkait"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Terjemahkan';
@@ -719,8 +719,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'Komentar pada berita:';
 $PMF_LANG['ad_groups'] = 'Grup';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Pengurutan data (menurut properti)');
-$LANG_CONF['records.sortby'] = array('select', 'Pengurutan data (biasa atau terbalik)');
+$LANG_CONF['records.orderby'] = ['select', 'Pengurutan data (menurut properti)'];
+$LANG_CONF['records.sortby'] = ['select', 'Pengurutan data (biasa atau terbalik)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (default)';
 $PMF_LANG['ad_conf_order_thema'] = 'Judul';
 $PMF_LANG['ad_conf_order_visits'] = 'Jumlah pengunjung';
@@ -732,8 +732,8 @@ $PMF_LANG['mainControlCenter'] = 'Konfigurasi utama';
 $PMF_LANG['recordsControlCenter'] = 'Konfigurasi konten materi';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Aktifkan data baru (default: non-aktif)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Bolehkan komentar atas data baru (default: tidak-boleh)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Aktifkan data baru (default: non-aktif)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Bolehkan komentar atas data baru (default: tidak-boleh)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'Data dalam kategori ini';
@@ -756,7 +756,7 @@ $PMF_LANG['emailRegSubject'] = 'Registrasi [%sitename%]: pengguna baru';
 
 // added 2.5.0-alpha2 - 2009-01-24 by Thorsten
 $PMF_LANG['msgMostPopularSearches'] = 'Pencarian yang paling populer adalah:';
-$LANG_CONF['main.enableWysiwygEditor'] = array("checkbox", "Aktifkan editor WYSIWYG yang terbundel (default: aktif)");
+$LANG_CONF['main.enableWysiwygEditor'] = ["checkbox", "Aktifkan editor WYSIWYG yang terbundel (default: aktif)"];
 
 // added 2.5.0-beta - 2009-03-30 by Anatoliy
 $PMF_LANG['msgAdminElasticsearchStats'] = 'Statistik Pencarian';
@@ -814,7 +814,7 @@ $PMF_LANG['msgTransToolErrorSendingFile'] = 'terjadi kesalahan saat mengirim ber
 $PMF_LANG['msgTransToolPercent'] = 'Persentase';
 
 // added 2.5.0-RC3 - 2009-06-23 by Anatoliy
-$LANG_CONF['records.attachmentsPath'] = array("input", "Lokasi dimana lampiran akan disimpan. Lokasi relatif berarti folder dalam web root");
+$LANG_CONF['records.attachmentsPath'] = ["input", "Lokasi dimana lampiran akan disimpan. Lokasi relatif berarti folder dalam web root"];
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "berkas yang ingin anda unduh tidak ditemukan dalam server ini";

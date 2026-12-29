@@ -475,25 +475,25 @@ $PMF_LANG["err_bannedIP"] = "Vaša IP adresa bola odmietnutá.";
 $PMF_LANG["err_SaveQuestion"] = "Povinné polia sú Vaše meno, Váš e-mail, Vaša otázka a, na požiadanie, <a href=\"https://en.wikipedia.org/wiki/Captcha\" title=\"Viac čítajte na Captcha at Wikipedia\" target=\"_blank\">Captcha</a> code.  <a href=\"javascript:history.back();\">o jednu stránku späť</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Language-File");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Povoliť automatický obsah jednania");
-$LANG_CONF['main.titleFAQ'] = array("input", "Názov FAQ");
-$LANG_CONF['main.currentVersion'] = array("tlačiť", "Verzia FAQ");
-$LANG_CONF["main.metaDescription"] = array("input", "Popis stránky");
-$LANG_CONF["main.metaPublisher"] = array("input", "Meno vydavateľa");
-$LANG_CONF['main.administrationMail'] = array("input", "E-mailová adresa administrátora");
-$LANG_CONF["main.contactInformation"] = array("area", "Kontaktné informácie");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "maximumálna veľkosť prílohy v Bytoch (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Pripojiť prílohu k položkám?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "použiť Adminlog?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Chcete aby bola IP skontrolovaná pri kontrole UINs v admin.php?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Počet tém na stránku");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Počet článkov");
-$LANG_CONF['security.bannedIPs'] = array("area", "Zakázať tieto IP");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Chcete povoliť LDAP podporu? (Prednastavené: nepovoliť)");
-$LANG_CONF["main.referenceURL"] = array("input", "Overiť URL (e.g.: https://www.example.org/faq/)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "Vypnúť viditeľnosť nových otázok?");
-$LANG_CONF['security.permLevel'] = array("select", "Úroveň povolenia");
+$LANG_CONF['main.language'] = ["select", "Language-File"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Povoliť automatický obsah jednania"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Názov FAQ"];
+$LANG_CONF['main.currentVersion'] = ["tlačiť", "Verzia FAQ"];
+$LANG_CONF["main.metaDescription"] = ["input", "Popis stránky"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Meno vydavateľa"];
+$LANG_CONF['main.administrationMail'] = ["input", "E-mailová adresa administrátora"];
+$LANG_CONF["main.contactInformation"] = ["area", "Kontaktné informácie"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "maximumálna veľkosť prílohy v Bytoch (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Pripojiť prílohu k položkám?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "použiť Adminlog?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Chcete aby bola IP skontrolovaná pri kontrole UINs v admin.php?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Počet tém na stránku"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Počet článkov"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Zakázať tieto IP"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Chcete povoliť LDAP podporu? (Prednastavené: nepovoliť)"];
+$LANG_CONF["main.referenceURL"] = ["input", "Overiť URL (e.g.: https://www.example.org/faq/)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "Vypnúť viditeľnosť nových otázok?"];
+$LANG_CONF['security.permLevel'] = ["select", "Úroveň povolenia"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "ako novú hlavnú kategóriu";
 $PMF_LANG["ad_categ_paste_error"] = "Presunúť túto kategóriu nie je možné.";
@@ -543,9 +543,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'Rozšírené vyhľadávanie';
 
 // added v1.6.1 - 2006-04-25 by Matteoï¿½andï¿½Thorsten
 $PMF_LANG['spamControlCenter'] = 'Spam kontrolné centrum';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Vytlačiť užívateľov e-mail v bezpečnom móde (prednastavené: povoliť).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Skontrolovať obsahovú formu proti zakázaným slovám (prednastavené: povoliť).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Použiť captcha kód pre povolenie verejnej formy podania (prednastavené: povoliť).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Vytlačiť užívateľov e-mail v bezpečnom móde (prednastavené: povoliť)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Skontrolovať obsahovú formu proti zakázaným slovám (prednastavené: povoliť)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Použiť captcha kód pre povolenie verejnej formy podania (prednastavené: povoliť)."];
 $PMF_LANG['ad_session_expiring'] = 'Vaše sedenie vyprší o %d minút: chcete pokračovať v práci?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -642,7 +642,7 @@ $PMF_LANG['msg_tags'] = 'Tagy';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'Súvisiace položky';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Počet súvisiacich položiek");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Počet súvisiacich položiek"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Preložiť';
@@ -719,8 +719,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'Komentáre v záznamoch noviniek:';
 $PMF_LANG['ad_groups'] = 'Skupiny';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Triedenie záznamov (podľa zakladateľa)');
-$LANG_CONF['records.sortby'] = array('select', 'Triedenie záznamov (zostupne alebo vzostupne)');
+$LANG_CONF['records.orderby'] = ['select', 'Triedenie záznamov (podľa zakladateľa)'];
+$LANG_CONF['records.sortby'] = ['select', 'Triedenie záznamov (zostupne alebo vzostupne)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (prednastavené)';
 $PMF_LANG['ad_conf_order_thema'] = 'Názov';
 $PMF_LANG['ad_conf_order_visits'] = 'Počet návštev';
@@ -732,8 +732,8 @@ $PMF_LANG['mainControlCenter'] = 'Hlavné nastavenia';
 $PMF_LANG['recordsControlCenter'] = 'Nastavenia FAQ záznamov';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Aktivovať nový záznam (prednastavené: deaktivované)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Povoliť komentáre pre nové záznamy (prednastavené: nepovoliť)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Aktivovať nový záznam (prednastavené: deaktivované)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Povoliť komentáre pre nové záznamy (prednastavené: nepovoliť)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'Záznamy v tejto kategórii';
@@ -756,7 +756,7 @@ $PMF_LANG['emailRegSubject'] = '[%sitename%] Registrácia: nový užívateľ';
 
 // added 2.5.0-alpha2 - 2009-01-24 by Thorsten
 $PMF_LANG['msgMostPopularSearches'] = 'Najčastejšie vyhľadávania sú:';
-$LANG_CONF['main.enableWysiwygEditor'] = array("checkbox", "Povoliť WYSIWYG editor (prednastavené: povoliť)");
+$LANG_CONF['main.enableWysiwygEditor'] = ["checkbox", "Povoliť WYSIWYG editor (prednastavené: povoliť)"];
 
 // added 2.5.0-beta - 2009-03-30 by Anatoliy
 $PMF_LANG['msgAdminElasticsearchStats'] = 'Štatistiky vyhľadávania';
@@ -814,7 +814,7 @@ $PMF_LANG['msgTransToolErrorSendingFile'] = 'Počas posielania jazykového súbo
 $PMF_LANG['msgTransToolPercent'] = 'Percento';
 
 // added 2.5.0-RC3 - 2009-06-23 by Anatoliy
-$LANG_CONF['records.attachmentsPath'] = array("input", "Cesta k uloženým prílohám. Relative path means a folder within web root");
+$LANG_CONF['records.attachmentsPath'] = ["input", "Cesta k uloženým prílohám. Relative path means a folder within web root"];
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "Súbor, ktorý sa pokúšate stiahnuť nebol na tomto serveri nájdený.";
@@ -825,7 +825,7 @@ $PMF_LANG["plmsgUserOnline"][0] = "%d užívateľ online";
 $PMF_LANG["plmsgUserOnline"][1] = "%d užívatelia online";
 
 // added 2.6.0-alpha - 2009-08-02 by Anatoliy
-$LANG_CONF['layout.templateSet'] = array("select", "Šablóna nastavená na použitie");
+$LANG_CONF['layout.templateSet'] = ["select", "Šablóna nastavená na použitie"];
 
 // added 2.6.0-alpha - 2009-08-16 by Aurimas Fišeras - Plural messages
 $PMF_LANG["plmsgHomeArticlesOnline"][0] = "Je tu %d FAQ online";
@@ -854,13 +854,13 @@ $PMF_LANG['permission::deltranslation'] = "vymazať preklad";
 $PMF_LANG['permission::approverec'] = "schváliť záznamy";
 
 // added 2.6.0-alpha - 2009-09-9 by Anatoliy Belsky
-$LANG_CONF["records.enableAttachmentEncryption"] = array("checkbox", "Povoliť šifrovanie príloh  Ignorovať, keď sú prílohy nepovolené");
-$LANG_CONF["records.defaultAttachmentEncKey"] = array("input", 'Predvolený šifrovací kľúč príloh  Ignorovať, keď je šifrovanie príloh nepovolené WARNING: Toto nastavenie nemeňte, pokiaľ ste už povolili šifrovanie súborov!!!');
+$LANG_CONF["records.enableAttachmentEncryption"] = ["checkbox", "Povoliť šifrovanie príloh  Ignorovať, keď sú prílohy nepovolené"];
+$LANG_CONF["records.defaultAttachmentEncKey"] = ["input", 'Predvolený šifrovací kľúč príloh  Ignorovať, keď je šifrovanie príloh nepovolené WARNING: Toto nastavenie nemeňte, pokiaľ ste už povolili šifrovanie súborov!!!'];
 
 // added 2.6.0-alpha - 2009-09-06 by Thorsten
 $PMF_LANG['msgAdminHeaderUpdate'] = 'phpMyFAQ Upgrade';
 $PMF_LANG['ad_you_shouldnt_update'] = 'Máte najnovšiu verziu phpMyFAQ. Teraz nepotrebujete upgrade.';
-$LANG_CONF['security.useSslForLogins'] = array('checkbox', "Povoliť iba prihlásenia cez zabezpečené pripojenie? (prednastavené: nepovoliť)");
+$LANG_CONF['security.useSslForLogins'] = ['checkbox', "Povoliť iba prihlásenia cez zabezpečené pripojenie? (prednastavené: nepovoliť)"];
 $PMF_LANG['msgSecureSwitch'] = "Prepnúť na bezpečný mód pre prihlásenie!";
 
 // added 2.6.0-alpha - 2009-10-03 by Anatoliy Belsky
@@ -876,8 +876,8 @@ $PMF_LANG['ad_record_active'] = 'Aktívny';
 $PMF_LANG['msgAttachmentInvalid'] = 'Príloha je chybná, prosím informujte administrátora';
 
 // added 2.6.0-alpha - 2009-11-02 by max
-$LANG_CONF['search.numberSearchTerms'] = array("input", 'Počet nájdených položiek');
-$LANG_CONF['records.orderingPopularFaqs'] = array("select", "Triedenie top FAQ");
+$LANG_CONF['search.numberSearchTerms'] = ["input", 'Počet nájdených položiek'];
+$LANG_CONF['records.orderingPopularFaqs'] = ["select", "Triedenie top FAQ"];
 $PMF_LANG['list_all_users'] = 'Zobraziť všetkých užívateľov';
 
 $PMF_LANG['records.orderingPopularFaqs.visits'] = "zobraziť najnavštevovanejšie položky";
