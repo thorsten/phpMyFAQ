@@ -57,7 +57,7 @@ class SearchTest extends TestCase
         $this->setDatabaseType('sqlite3');
         $this->configuration = new Configuration($this->dbHandle);
         $this->configuration->setLanguage(
-            new Language($this->configuration, $this->createMock(SessionInterface::class)),
+            new Language($this->configuration, $this->createStub(SessionInterface::class)),
         );
         $this->search = new Search($this->configuration);
 

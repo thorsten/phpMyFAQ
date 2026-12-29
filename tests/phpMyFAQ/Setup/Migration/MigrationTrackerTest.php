@@ -31,7 +31,7 @@ class MigrationTrackerTest extends TestCase
         $rowMock->cnt = 1;
 
         $this->database->method('escape')->willReturnArgument(0);
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $this->assertTrue($this->tracker->isApplied('4.0.0'));
@@ -43,7 +43,7 @@ class MigrationTrackerTest extends TestCase
         $rowMock->cnt = 0;
 
         $this->database->method('escape')->willReturnArgument(0);
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $this->assertFalse($this->tracker->isApplied('4.0.0'));
@@ -105,7 +105,7 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetAppliedMigrationsReturnsEmptyArrayWhenNoMigrations(): void
     {
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn(null);
 
         $migrations = $this->tracker->getAppliedMigrations();
@@ -130,7 +130,7 @@ class MigrationTrackerTest extends TestCase
         $row2->checksum = 'def456';
         $row2->description = 'Second migration';
 
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturnOnConsecutiveCalls($row1, $row2, null);
 
         $migrations = $this->tracker->getAppliedMigrations();
@@ -159,7 +159,7 @@ class MigrationTrackerTest extends TestCase
         $row2->checksum = null;
         $row2->description = null;
 
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturnOnConsecutiveCalls($row1, $row2, null);
 
         $versions = $this->tracker->getAppliedVersions();
@@ -169,7 +169,7 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetLastAppliedVersionReturnsNullWhenEmpty(): void
     {
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn(null);
 
         $version = $this->tracker->getLastAppliedVersion();
@@ -182,7 +182,7 @@ class MigrationTrackerTest extends TestCase
         $rowMock = new stdClass();
         $rowMock->version = '4.2.0-alpha';
 
-        $this->database->method('query')->willReturn($this->createMock(stdClass::class));
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $version = $this->tracker->getLastAppliedVersion();
@@ -202,7 +202,7 @@ class MigrationTrackerTest extends TestCase
                 // Should use LIMIT 1 for MySQL/PostgreSQL/SQLite
                 return str_contains($query, 'LIMIT 1') && str_contains($query, 'ORDER BY id DESC');
             }))
-            ->willReturn($this->createMock(stdClass::class));
+            ->willReturn($this->createStub(stdClass::class));
 
         $this->database->method('fetchObject')->willReturn($rowMock);
 

@@ -123,7 +123,7 @@ class NotificationTest extends TestCase
         $dbDriver->method('query')->willReturn(false);
         $dbDriver->method('fetchObject')->willReturn(null);
         $this->configuration->method('getDb')->willReturn($dbDriver);
-        $this->configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $this->configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $this->mail->method('setReplyTo')->willReturn(true);
         $this->mail->method('addTo')->willReturn(true);
@@ -317,7 +317,7 @@ class NotificationTest extends TestCase
 
     public function testSendFaqCommentNotification(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 10,
             'email' => 'faqauthor@example.com',
@@ -347,7 +347,7 @@ class NotificationTest extends TestCase
 
     public function testSendFaqCommentNotificationUsesAdminEmailWhenFaqEmailEmpty(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 10,
             'email' => '',
@@ -368,7 +368,7 @@ class NotificationTest extends TestCase
 
     public function testSendFaqCommentNotificationAddsCcForCategoryOwner(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 11,
             'email' => 'faqauthor@example.com',
@@ -400,7 +400,7 @@ class NotificationTest extends TestCase
 
     public function testSendFaqCommentNotificationCopiesACategoryOwnerUsingTheAdminAddress(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 11,
             'email' => 'faqauthor@example.com',
@@ -478,7 +478,7 @@ class NotificationTest extends TestCase
 
     public function testSendFaqCommentNotificationSkipsCategoryOwnerWithoutEmailAddress(): void
     {
-        $faq = $this->createMock(Faq::class);
+        $faq = $this->createStub(Faq::class);
         $faq->faqRecord = [
             'id' => 11,
             'email' => 'faqauthor@example.com',

@@ -191,8 +191,8 @@ final class FaqControllerRedirectTest extends TestCase
         $faq->setUser(-1)->setGroups([-1]);
 
         $controller = new FaqController(
-            $this->createMock(CaptchaInterface::class),
-            $this->createMock(CaptchaHelperInterface::class),
+            $this->createStub(CaptchaInterface::class),
+            $this->createStub(CaptchaHelperInterface::class),
             $faq,
             $category,
             new Bookmark($this->configuration, $currentUser),

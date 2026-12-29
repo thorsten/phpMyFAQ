@@ -166,7 +166,7 @@ class AbstractMigrationTest extends TestCase
         $migration = new TestMigration($this->configuration);
 
         // Should not throw
-        $migration->down($this->createMock(OperationRecorder::class));
+        $migration->down($this->createStub(OperationRecorder::class));
         $this->assertTrue(true);
     }
 
