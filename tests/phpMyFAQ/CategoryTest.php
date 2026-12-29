@@ -463,7 +463,7 @@ class CategoryTest extends TestCase
         $this->assertCount(3, $this->category->getCategoryTree());
 
         $cache = $this->readProperty($this->category, 'categoryCache');
-        assert($cache instanceof CategoryCache);
+        $this->assertInstanceOf(CategoryCache::class, $cache);
         $cache->setTreeTab([
             ['id' => 201, 'symbol' => 'minus', 'numChildren' => 1],
             ['id' => 202, 'symbol' => 'plus', 'numChildren' => 1],
@@ -568,7 +568,7 @@ class CategoryTest extends TestCase
     public function testGetOwnerAndModeratorGroupIdReadPermissionContext(): void
     {
         $permissionContext = $this->readProperty($this->category, 'categoryPermissionContext');
-        assert($permissionContext instanceof CategoryPermissionContext);
+        $this->assertInstanceOf(CategoryPermissionContext::class, $permissionContext);
 
         $permissionContext->setOwner(701, 99);
         $permissionContext->setModerator(701, 13);
@@ -629,7 +629,7 @@ class CategoryTest extends TestCase
         $this->category->transform(0);
 
         $cache = $this->readProperty($this->category, 'categoryCache');
-        assert($cache instanceof CategoryCache);
+        $this->assertInstanceOf(CategoryCache::class, $cache);
         $this->assertSame(2, $cache->countTreeTab());
         $this->assertSame(911, $cache->getTreeTabEntry(0)['id']);
 
