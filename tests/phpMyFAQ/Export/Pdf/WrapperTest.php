@@ -240,14 +240,14 @@ class WrapperTest extends TestCase
         $testDir = __DIR__ . '/../../../content/user/images';
         $testFile = $testDir . '/image with spaces.jpg';
 
-        $this->assertTrue(file_exists($testFile), 'Test image should exist: ' . $testFile);
+        $this->assertFileExists($testFile, 'Test image should exist: ' . $testFile);
 
         $urlEncodedPath = '/content/user/images/image%20with%20spaces.jpg';
         $decodedPath = urldecode($urlEncodedPath);
 
         $fullPath = $this->wrapper->concatenatePaths($testDir . '/../../..', $decodedPath);
 
-        $this->assertTrue(file_exists($fullPath), 'File should exist: ' . $fullPath);
+        $this->assertFileExists($fullPath, 'File should exist: ' . $fullPath);
     }
 
     // Phase 1: Core Methods Tests

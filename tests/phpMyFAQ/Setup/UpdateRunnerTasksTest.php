@@ -116,7 +116,7 @@ final class UpdateRunnerTasksTest extends TestCase
 
         $this->assertSame(Command::SUCCESS, $result);
         $this->assertStringContainsString('Health-Check successful.', $this->output->fetch());
-        $this->assertTrue(is_dir($this->upgradeDirectory));
+        $this->assertDirectoryExists($this->upgradeDirectory);
     }
 
     public function testUpdateCheckRemembersTheAvailableVersion(): void

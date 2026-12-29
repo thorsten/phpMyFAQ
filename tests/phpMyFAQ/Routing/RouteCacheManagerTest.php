@@ -28,7 +28,7 @@ class RouteCacheManagerTest extends TestCase
 
     public function testConstructorCreatesCacheDirectory(): void
     {
-        $this->assertTrue(is_dir($this->cacheDir));
+        $this->assertDirectoryExists($this->cacheDir);
     }
 
     public function testGetRoutesCallsLoaderWhenCacheDoesNotExist(): void

@@ -116,13 +116,14 @@ final class PluginDocumentationTest extends TestCase
      */
     private function assertMentions(string $needle, string $text, string $message): void
     {
-        $this->assertTrue(str_contains($text, $needle), $message);
+        $this->assertStringContainsString($needle, $text, $message);
     }
 
     public function testThePluginSystemIsNoLongerCalledExperimental(): void
     {
-        $this->assertFalse(
-            str_contains(strtolower(self::documentation()), 'experimental'),
+        $this->assertStringNotContainsString(
+            'experimental',
+            strtolower(self::documentation()),
             'docs/plugins.md calls something "experimental"; the plugin system is stable since 4.3.',
         );
     }
@@ -491,8 +492,9 @@ final class PluginDocumentationTest extends TestCase
                 continue;
             }
 
-            $this->assertFalse(
-                str_contains($text, $name),
+            $this->assertStringNotContainsString(
+                $name,
+                $text,
                 sprintf('The API v1 name "%s" appears in "%s"; move it into the migration guide.', $name, $heading),
             );
         }

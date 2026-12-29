@@ -332,7 +332,7 @@ class ImageTest extends TestCase
         $result = $this->image->delete();
 
         $this->assertTrue($result);
-        $this->assertFalse(file_exists($testFile));
+        $this->assertFileDoesNotExist($testFile);
     }
 
     public function testUploadOfAClientInstanceGoesIntoItsOwnDirectory(): void
@@ -438,7 +438,7 @@ class ImageTest extends TestCase
         $result = $this->image->delete();
 
         $this->assertFalse($result);
-        $this->assertTrue(file_exists($targetFile));
+        $this->assertFileExists($targetFile);
 
         unlink($targetFile);
     }
