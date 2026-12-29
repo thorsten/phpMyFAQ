@@ -177,6 +177,43 @@ class ConfigurationTest extends TestCase
         $this->configuration->delete($key);
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function protectedKeyVariantProvider(): array
+    {
+        return [
+            'leading space' => [' upgrade.lastDownloadedPackage'],
+            'trailing space' => ['upgrade.lastDownloadedPackage '],
+            'surrounding whitespace' => ["\tupgrade.lastDownloadedPackage\n"],
+            'upper case' => ['Upgrade.lastDownloadedPackage'],
+            'accented' => ["\u{00FA}pgrade.lastDownloadedPackage"],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('protectedKeyVariantProvider')]
+    public function testUpdateIgnoresVariantsOfProtectedUpgradePackageKey(string $variant): void
+    {
+        $key = 'upgrade.lastDownloadedPackage';
+        $this->configuration->delete($key);
+        $this->configuration->add($key, 'original-package.zip');
+
+        // Keys that only match the protected row after trimming or through a
+        // case/accent-insensitive collation must not reach the database.
+        $this->configuration->update([$variant => '/evil/package.zip']);
+
+        $this->assertSame('original-package.zip', $this->configuration->getAll()[$key]);
+    }
+
+    public function testUpdateIgnoresUnknownConfigKey(): void
+    {
+        $this->configuration->delete('test.unknownKey');
+
+        $this->configuration->update(['test.unknownKey' => 'value']);
+
+        $this->assertArrayNotHasKey('test.unknownKey', $this->configuration->getAll());
+    }
+
     public function testUpdateWritesRegularConfigKey(): void
     {
         $key = 'records.numberOfRecordsPerPage';

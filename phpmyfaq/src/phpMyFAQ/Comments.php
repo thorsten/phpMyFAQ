@@ -20,8 +20,10 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 use DateTimeInterface;
+use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Comment\CommentEvents;
 use phpMyFAQ\Comment\CommentsRepository;
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\CommentType;
 
@@ -34,8 +36,10 @@ class Comments
 
     private CommentEvents $commentEvents;
 
-    public function __construct(Configuration $configuration, ?CommentsRepository $commentsRepository = null)
-    {
+    public function __construct(
+        private readonly Configuration $configuration,
+        ?CommentsRepository $commentsRepository = null,
+    ) {
         $this->commentEvents = new CommentEvents($configuration);
         $this->commentsRepository = $commentsRepository ?? new CommentsRepository($configuration);
     }
@@ -209,6 +213,83 @@ class Comments
         }
 
         return $comments;
+    }
+
+    /**
+     * Returns the comments the scope allows to moderate, with their categories.
+     *
+     * @param string $type Type of comment: faq or page
+     * @return Comment[]
+     */
+    public function getCommentsWithin(ModerationScope $scope, string $type = CommentType::FAQ): array
+    {
+        $comments = $this->getAllComments($type);
+        if ($scope->isUnrestricted()) {
+            return $comments;
+        }
+
+        $allowedRecords = $this->recordsWithin($scope, $type, array_map(
+            static fn(Comment $comment): int => $comment->getRecordId(),
+            $comments,
+        ));
+
+        return array_values(array_filter(
+            $comments,
+            static fn(Comment $comment): bool => $allowedRecords[$comment->getRecordId()] ?? false,
+        ));
+    }
+
+    /**
+     * Returns those of the given comments the scope does not allow to moderate. Comments that
+     * do not exist are not reported: there is nothing to protect.
+     *
+     * @param string     $type Type of comment: faq or page
+     * @param array<int> $commentIds
+     * @return list<int>
+     */
+    public function findCommentsOutside(ModerationScope $scope, string $type, array $commentIds): array
+    {
+        if ($scope->isUnrestricted()) {
+            return [];
+        }
+
+        $recordIds = $this->commentsRepository->fetchRecordIdsByCommentIds($type, $commentIds);
+        $allowedRecords = $this->recordsWithin($scope, $type, array_values($recordIds));
+
+        return array_keys(array_filter(
+            $recordIds,
+            static fn(int $recordId): bool => !($allowedRecords[$recordId] ?? false),
+        ));
+    }
+
+    /**
+     * @param array<int> $recordIds
+     * @return array<int, bool> whether the scope allows the comments of the record, keyed by record ID
+     */
+    private function recordsWithin(ModerationScope $scope, string $type, array $recordIds): array
+    {
+        $recordIds = array_values(array_unique($recordIds));
+        $allowed = [];
+
+        if ($type === CommentType::FAQ) {
+            $placements = $this->commentsRepository->fetchFaqPlacements($recordIds);
+            $adminFaq = new AdminFaq($this->configuration);
+            foreach ($recordIds as $recordId) {
+                $allowed[$recordId] = $scope->allowsFaqComment(
+                    $placements[$recordId] ?? [],
+                    static fn(): bool => $adminFaq->isPermittedByRecordAcl($recordId, $scope->userId, $scope->groupIds),
+                );
+            }
+
+            return $allowed;
+        }
+
+        $languages = $this->commentsRepository->fetchPageLanguages($recordIds);
+        foreach ($recordIds as $recordId) {
+            $allowed[$recordId] = $scope->allowsPageComment($languages[$recordId] ?? []);
+        }
+
+        return $allowed;
     }
 
     /**

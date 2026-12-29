@@ -1296,6 +1296,65 @@ final class ConfigurationTabControllerTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string}>
+     */
+    public static function upgradeDirectoryPathProvider(): array
+    {
+        return [
+            'upgrade directory' => [PMF_CONTENT_DIR . '/upgrades'],
+            'upgrade directory with traversal' => [PMF_CONTENT_DIR . '/user/../upgrades'],
+            'directory inside upgrade directory' => [PMF_CONTENT_DIR . '/upgrades/attachments-test'],
+        ];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('upgradeDirectoryPathProvider')]
+    public function testAttachmentsPathInsideUpgradeDirectoryIsRejected(string $path): void
+    {
+        // Uploaded attachments must never be stored where the updater looks for packages.
+        $upgradeDirectory = PMF_CONTENT_DIR . '/upgrades';
+        $nestedDirectory = $upgradeDirectory . '/attachments-test';
+        $createdUpgradeDirectory = !is_dir($upgradeDirectory) && mkdir($upgradeDirectory);
+        self::assertTrue(mkdir($nestedDirectory));
+
+        try {
+            $before = (string) $this->configuration->get('records.attachmentsPath');
+
+            $stored = $this->saveConfiguration(['records.attachmentsPath' => $path]);
+
+            self::assertSame($before, $stored['records.attachmentsPath']);
+        } finally {
+            rmdir($nestedDirectory);
+            if ($createdUpgradeDirectory) {
+                rmdir($upgradeDirectory);
+            }
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAttachmentsPathOutsideUpgradeDirectoryIsPersisted(): void
+    {
+        $previousDocumentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $_SERVER['DOCUMENT_ROOT'] = dirname((string) realpath(PMF_CONTENT_DIR));
+
+        try {
+            $stored = $this->saveConfiguration(['records.attachmentsPath' => PMF_CONTENT_DIR . '/user']);
+        } finally {
+            if ($previousDocumentRoot === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $previousDocumentRoot;
+            }
+        }
+
+        self::assertSame('content' . DIRECTORY_SEPARATOR . 'user', $stored['records.attachmentsPath']);
+    }
+
+    /**
      * @throws \Exception
      */
     public function testEnablingMarkdownEditorDisablesWysiwygEditor(): void

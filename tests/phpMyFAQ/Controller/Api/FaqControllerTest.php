@@ -1126,6 +1126,8 @@ class FaqControllerTest extends TestCase
             ]);
 
         $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(-1);
+        $tags->expects($this->once())->method('setGroups')->with([-1]);
         $tags->expects($this->once())->method('getFaqsByTagId')->with(3)->willReturn([5, 8]);
 
         $controller = new FaqController(
@@ -1162,6 +1164,8 @@ class FaqControllerTest extends TestCase
             ->willThrowException(new \Exception('tag lookup failed'));
 
         $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(-1);
+        $tags->expects($this->once())->method('setGroups')->with([-1]);
         $tags->expects($this->once())->method('getFaqsByTagId')->with(3)->willReturn([5, 8]);
 
         $controller = new FaqController(

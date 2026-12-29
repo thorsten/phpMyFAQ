@@ -632,6 +632,8 @@ class ConfigurationMethodsTraitTest extends TestCase
 
     public function testUpdateProcessesRegularConfig(): void
     {
+        $this->configurationRepository->method('fetchAll')->willReturn([(object) ['config_name' => 'main.titleFAQ', 'config_value' => 'Old Title']]);
+
         $this->configurationRepository
             ->expects($this->once())
             ->method('updateConfigValue')
@@ -644,6 +646,7 @@ class ConfigurationMethodsTraitTest extends TestCase
     {
         $this->subject->config['main.titleFAQ'] = 'Old Title';
 
+        $this->configurationRepository->method('fetchAll')->willReturn([(object) ['config_name' => 'main.titleFAQ', 'config_value' => 'Old Title']]);
         $this->configurationRepository->method('updateConfigValue')->willReturn(true);
 
         $this->subject->update(['main.titleFAQ' => 'New Title']);
@@ -653,13 +656,36 @@ class ConfigurationMethodsTraitTest extends TestCase
 
     public function testUpdateHandlesNullValue(): void
     {
+        $this->configurationRepository->method('fetchAll')->willReturn([(object) ['config_name' => 'main.titleFAQ', 'config_value' => 'Old Title']]);
         $this->configurationRepository->expects($this->once())->method('updateConfigValue')->with('main.titleFAQ', '');
 
         $this->assertTrue($this->subject->update(['main.titleFAQ' => null]));
     }
 
+    public function testUpdateSkipsConfigNamesThatAreNotStored(): void
+    {
+        // Only a byte-for-byte match of a stored name is written: the UPDATE query would
+        // otherwise match " main.titleFAQ" or "Main.titleFAQ" loosely.
+        $this->configurationRepository->method('fetchAll')->willReturn([(object) ['config_name' => 'main.titleFAQ', 'config_value' => 'Old Title']]);
+
+        $this->configurationRepository->expects($this->never())->method('updateConfigValue');
+
+        $this->assertTrue($this->subject->update([
+            ' main.titleFAQ' => 'should-skip',
+            'Main.titleFAQ' => 'should-skip',
+            'main.unknownKey' => 'should-skip',
+        ]));
+    }
+
     public function testUpdateProcessesMultipleConfigs(): void
     {
+        $this->configurationRepository
+            ->method('fetchAll')
+            ->willReturn([
+                (object) ['config_name' => 'main.titleFAQ', 'config_value' => 'Old Title'],
+                (object) ['config_name' => 'main.language', 'config_value' => 'en'],
+            ]);
+
         $this->configurationRepository->expects($this->exactly(2))->method('updateConfigValue');
 
         $this->assertTrue($this->subject->update([

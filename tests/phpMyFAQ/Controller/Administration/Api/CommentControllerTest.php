@@ -6,12 +6,15 @@ namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Comments;
 use phpMyFAQ\Configuration;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -106,9 +109,10 @@ class CommentControllerTest extends TestCase
         parent::tearDown();
     }
 
-    private function createAuthenticatedContainer(): ContainerInterface
+    private function createAuthenticatedContainer(?RightScope $scope = null): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('getScopeForRight')->willReturn($scope ?? RightScope::unrestricted());
         $permission
             ->method('hasPermission')
             ->willReturnCallback(
@@ -387,5 +391,135 @@ class CommentControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertFalse($payload['success']);
+    }
+
+    /**
+     * A moderator whose right is restricted to category 1 must not delete a comment on an FAQ
+     * of category 2 by sending its ID.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteRejectsCommentsOutsideTheCategoryScopeOfTheUser(): void
+    {
+        $this->insertFaqWithComment(faqId: 91001, categoryId: 1, commentId: 9101);
+        $this->insertFaqWithComment(faqId: 91002, categoryId: 2, commentId: 9102);
+
+        $controller = new CommentController(new Comments($this->configuration));
+        $controller->setContainer($sessionContainer = $this->createAuthenticatedContainer(RightScope::ofGrants(
+            new RightGrant([1]),
+        )));
+
+        try {
+            $controller->delete($this->deleteRequest($sessionContainer, [9101, 9102]));
+            self::fail('The out-of-scope comment was not rejected.');
+        } catch (ForbiddenException $exception) {
+            self::assertStringContainsString('9102', $exception->getMessage());
+        }
+
+        // Nothing is deleted, not even the comment the user may moderate.
+        self::assertSame([9101, 9102], $this->storedCommentIds());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testDeleteRemovesCommentsWithinTheCategoryScopeOfTheUser(): void
+    {
+        $this->insertFaqWithComment(faqId: 91001, categoryId: 1, commentId: 9101);
+        $this->insertFaqWithComment(faqId: 91002, categoryId: 2, commentId: 9102);
+
+        $controller = new CommentController(new Comments($this->configuration));
+        $controller->setContainer($sessionContainer = $this->createAuthenticatedContainer(RightScope::ofGrants(
+            new RightGrant([1]),
+        )));
+
+        $response = $controller->delete($this->deleteRequest($sessionContainer, [9101]));
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+        self::assertSame([9102], $this->storedCommentIds());
+    }
+
+    /**
+     * The record ACL hides FAQ 91002 from the moderator, who holds no right to edit it: its
+     * comment must not be deletable even though the category is within the moderator's scope.
+     *
+     * @throws \Exception
+     */
+    public function testDeleteRejectsCommentsOfFaqsTheRecordAclHidesFromTheUser(): void
+    {
+        $this->insertFaqWithComment(faqId: 91001, categoryId: 1, commentId: 9101);
+        $this->insertFaqWithComment(faqId: 91002, categoryId: 1, commentId: 9102);
+        $this->dbHandle->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (91002, 77)');
+
+        $controller = new CommentController(new Comments($this->configuration));
+        $controller->setContainer($sessionContainer = $this->createAuthenticatedContainer());
+
+        try {
+            $controller->delete($this->deleteRequest($sessionContainer, [9102]));
+            self::fail('The comment of the hidden FAQ was not rejected.');
+        } catch (ForbiddenException $exception) {
+            self::assertStringContainsString('9102', $exception->getMessage());
+        }
+
+        self::assertSame([9101, 9102], $this->storedCommentIds());
+    }
+
+    /**
+     * @param list<int> $commentIds
+     * @throws \Exception
+     */
+    private function deleteRequest(ContainerInterface $container, array $commentIds): Request
+    {
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+
+        return new Request([], [], [], [], [], [], json_encode([
+            'data' => [
+                'pmf-csrf-token' => $this->createValidCsrfToken($session, 'delete-comment'),
+                'comments[]' => $commentIds,
+            ],
+            'type' => 'faq',
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private function insertFaqWithComment(int $faqId, int $categoryId, int $commentId): void
+    {
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata (id, lang, solution_id, status, sticky, thema, content, author, email, updated)'
+            . " VALUES (%d, 'en', %d, 'draft', 0, 'Question %d', 'Answer', 'Tester', 'tester@example.org', '%s')",
+            $faqId,
+            1000 + $faqId,
+            $faqId,
+            date('YmdHis'),
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang)'
+            . " VALUES (%d, 'en', %d, 'en')",
+            $categoryId,
+            $faqId,
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum)'
+            . " VALUES (%d, %d, 'faq', 'Commenter', 'commenter@example.org', 'Comment %d', '%d')",
+            $commentId,
+            $faqId,
+            $commentId,
+            time(),
+        ));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function storedCommentIds(): array
+    {
+        $result = $this->dbHandle->query(
+            'SELECT id_comment FROM faqcomments WHERE id_comment IN (9101, 9102) ORDER BY id_comment',
+        );
+
+        return array_map(
+            static fn(\stdClass $row): int => (int) $row->id_comment,
+            $this->dbHandle->fetchAll($result) ?? [],
+        );
     }
 }
