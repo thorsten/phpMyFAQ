@@ -65,7 +65,7 @@ final readonly class AccessControlListener
                     'reason' => $exception->getMessage(),
                 ]);
 
-            throw new ForbiddenException(message: 'Access to this route is not declared.');
+            throw new ForbiddenException(message: 'Access to this route is not declared.', previous: $exception);
         }
 
         $verdict = new AccessDecision()->decide($requirement, $this->actingUser(

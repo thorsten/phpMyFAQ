@@ -111,7 +111,10 @@ readonly class UpdateToken
         try {
             $token = bin2hex(random_bytes(16));
         } catch (RandomException $randomException) {
-            throw new Exception('Cannot create the update token: ' . $randomException->getMessage());
+            throw new Exception(
+                'Cannot create the update token: ' . $randomException->getMessage(),
+                previous: $randomException,
+            );
         }
 
         $content = self::FILE_HEADER . PHP_EOL . (string) json_encode(['token' => $token, 'created' => time()]);

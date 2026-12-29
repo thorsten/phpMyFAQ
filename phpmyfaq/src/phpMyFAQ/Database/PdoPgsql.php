@@ -350,7 +350,7 @@ class PdoPgsql implements DatabaseDriver
         try {
             $result = $this->pdo()->query($query);
         } catch (PDOException $pdoException) {
-            throw new Exception($pdoException->getMessage());
+            throw new Exception($pdoException->getMessage(), previous: $pdoException);
         }
 
         if (false === $result) {
@@ -384,7 +384,7 @@ class PdoPgsql implements DatabaseDriver
 
             $statement->execute($params);
         } catch (PDOException $pdoException) {
-            throw new Exception($pdoException->getMessage() . ' in query: ' . $query);
+            throw new Exception($pdoException->getMessage() . ' in query: ' . $query, previous: $pdoException);
         }
 
         $this->lastStatement = $statement;

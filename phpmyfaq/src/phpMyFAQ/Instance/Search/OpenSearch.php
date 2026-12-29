@@ -110,7 +110,7 @@ readonly class OpenSearch
 
             return $this->putMapping();
         } catch (HttpException|ClientExceptionInterface $e) {
-            throw new CoreException($e->getMessage());
+            throw new CoreException($e->getMessage(), previous: $e);
         }
     }
 
@@ -249,7 +249,7 @@ readonly class OpenSearch
         try {
             return $this->client->indices()->delete(['index' => $this->openSearchConfiguration->getIndex()]);
         } catch (HttpException|ClientExceptionInterface $e) {
-            throw new CoreException($e->getMessage());
+            throw new CoreException($e->getMessage(), previous: $e);
         }
     }
 

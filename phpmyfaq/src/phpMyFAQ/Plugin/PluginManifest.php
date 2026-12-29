@@ -141,11 +141,10 @@ final readonly class PluginManifest
             /** @var mixed $data */
             $data = json_decode($contents, associative: true, depth: 16, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $jsonException) {
-            throw new InvalidManifest(sprintf(
-                'Plugin manifest "%s" is not valid JSON: %s',
-                $manifestFile,
-                $jsonException->getMessage(),
-            ));
+            throw new InvalidManifest(
+                sprintf('Plugin manifest "%s" is not valid JSON: %s', $manifestFile, $jsonException->getMessage()),
+                previous: $jsonException,
+            );
         }
 
         if (!is_array($data) || array_is_list($data)) {
@@ -556,12 +555,15 @@ final readonly class PluginManifest
         try {
             return VersionConstraint::fromString($expression);
         } catch (InvalidArgumentException $invalidArgumentException) {
-            throw new InvalidManifest(sprintf(
-                'Plugin "%s": "%s" holds an invalid version constraint. %s',
-                $name,
-                $key,
-                $invalidArgumentException->getMessage(),
-            ));
+            throw new InvalidManifest(
+                sprintf(
+                    'Plugin "%s": "%s" holds an invalid version constraint. %s',
+                    $name,
+                    $key,
+                    $invalidArgumentException->getMessage(),
+                ),
+                previous: $invalidArgumentException,
+            );
         }
     }
 }

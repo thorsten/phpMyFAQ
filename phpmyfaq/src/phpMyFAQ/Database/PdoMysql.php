@@ -365,7 +365,7 @@ class PdoMysql implements DatabaseDriver
         try {
             $result = $this->pdo()->query($query);
         } catch (PDOException $pdoException) {
-            throw new Exception($pdoException->getMessage() . ' in query: ' . $query);
+            throw new Exception($pdoException->getMessage() . ' in query: ' . $query, previous: $pdoException);
         }
 
         if (false === $result) {
@@ -399,7 +399,7 @@ class PdoMysql implements DatabaseDriver
 
             $statement->execute($params);
         } catch (PDOException $pdoException) {
-            throw new Exception($pdoException->getMessage() . ' in query: ' . $query);
+            throw new Exception($pdoException->getMessage() . ' in query: ' . $query, previous: $pdoException);
         }
 
         $this->lastStatement = $statement;
