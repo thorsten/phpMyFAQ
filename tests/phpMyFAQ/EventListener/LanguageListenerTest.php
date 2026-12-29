@@ -57,10 +57,10 @@ final class LanguageListenerTest extends TestCase
     {
         $container = $this->createMock(ContainerInterface::class);
         $container
+            ->expects($this->atLeast(1))
             ->method('has')
             ->willReturnMap([
                 ['phpmyfaq.configuration', false],
-                ['phpmyfaq.language',      false],
             ]);
 
         $listener = new LanguageListener($container);
@@ -76,12 +76,14 @@ final class LanguageListenerTest extends TestCase
         $language = $this->createMock(Language::class);
 
         $container
+            ->expects($this->atLeast(2))
             ->method('has')
             ->willReturnMap([
                 ['phpmyfaq.configuration', true],
                 ['phpmyfaq.language',      true],
             ]);
         $container
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['phpmyfaq.configuration', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $configuration],
@@ -114,12 +116,14 @@ final class LanguageListenerTest extends TestCase
         $language = $this->createMock(Language::class);
 
         $container
+            ->expects($this->atLeast(2))
             ->method('has')
             ->willReturnMap([
                 ['phpmyfaq.configuration', true],
                 ['phpmyfaq.language',      true],
             ]);
         $container
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['phpmyfaq.configuration', ContainerInterface::EXCEPTION_ON_INVALID_REFERENCE, $configuration],

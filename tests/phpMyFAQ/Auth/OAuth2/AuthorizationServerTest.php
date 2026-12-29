@@ -60,6 +60,7 @@ class AuthorizationServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',         'true'],
@@ -78,6 +79,7 @@ class AuthorizationServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.privateKeyPath', ''],
@@ -142,6 +144,7 @@ class AuthorizationServerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $logger = $this->createMock(\Monolog\Logger::class);
         $configuration
+            ->expects($this->atLeast(1))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.publicKeyPath', '  /tmp/key.pem  '],
@@ -192,6 +195,7 @@ class AuthorizationServerTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(5))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.privateKeyPath',  $privateKeyPath],
@@ -217,6 +221,7 @@ class AuthorizationServerTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(6))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',          'true'],
@@ -239,7 +244,10 @@ class AuthorizationServerTest extends TestCase
     public function testIssueTokenFallsBackToAServerErrorWhenTheTokenResponseBodyIsNotJson(): void
     {
         $configuration = $this->createMock(Configuration::class);
-        $configuration->method('get')->willReturnMap([['oauth2.enable', 'true']]);
+        $configuration
+            ->expects($this->atLeast(1))
+            ->method('get')
+            ->willReturnMap([['oauth2.enable', 'true']]);
 
         $leagueServer = $this->createMock(LeagueAuthorizationServer::class);
         $leagueServer
@@ -265,6 +273,7 @@ class AuthorizationServerTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(5))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.privateKeyPath',  $privateKeyPath],

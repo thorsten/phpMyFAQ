@@ -87,6 +87,7 @@ class PhpMyFaqMcpServerTest extends TestCase
         $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock->method('setLanguage');
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', false],
@@ -115,6 +116,7 @@ class PhpMyFaqMcpServerTest extends TestCase
         $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock->method('setLanguage');
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', true],
@@ -140,6 +142,7 @@ class PhpMyFaqMcpServerTest extends TestCase
         $configMock = $this->createMock(Configuration::class);
         $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', false],
