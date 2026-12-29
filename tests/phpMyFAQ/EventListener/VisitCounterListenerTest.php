@@ -70,9 +70,10 @@ final class VisitCounterListenerTest extends TestCase
         $this->repository
             ->expects($this->once())
             ->method('increment')
-            ->with($this->callback(
-                static fn(DateTimeImmutable $day): bool => $day->format('Y-m-d H:i:s') === '2026-12-07 00:00:00',
-            ))
+            ->with($this->callback(static function (DateTimeImmutable $day): bool {
+                self::assertSame('2026-12-07 00:00:00', $day->format('Y-m-d H:i:s'));
+                return true;
+            }))
             ->willReturn(true);
 
         $response = new Response('<html></html>');

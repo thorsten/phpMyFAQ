@@ -132,7 +132,9 @@ class SmtpTest extends TestCase
             ->method('send')
             ->with($this->callback(function (Email $email): bool {
                 $from = $email->getFrom();
-                return count($from) === 1 && $from[0]->getAddress() === 'bounce@example.com';
+                $this->assertCount(1, $from);
+                $this->assertSame('bounce@example.com', $from[0]->getAddress());
+                return true;
             }));
 
         $result = $this->smtp->send($recipients, $headers, $body);
@@ -212,7 +214,9 @@ class SmtpTest extends TestCase
             ->method('send')
             ->with($this->callback(function (Email $email): bool {
                 $replyTo = $email->getReplyTo();
-                return count($replyTo) === 1 && $replyTo[0]->getAddress() === 'reply@example.com';
+                $this->assertCount(1, $replyTo);
+                $this->assertSame('reply@example.com', $replyTo[0]->getAddress());
+                return true;
             }));
 
         $result = $this->smtp->send($recipients, $headers, $body);
@@ -274,7 +278,9 @@ class SmtpTest extends TestCase
             ->method('send')
             ->with($this->callback(function (Email $email): bool {
                 $from = $email->getFrom();
-                return count($from) === 1 && $from[0]->getAddress() === 'test@example.com';
+                $this->assertCount(1, $from);
+                $this->assertSame('test@example.com', $from[0]->getAddress());
+                return true;
             }));
 
         $result = $this->smtp->send($recipients, $headers, $body);
@@ -339,7 +345,8 @@ class SmtpTest extends TestCase
             ->expects($this->once())
             ->method('send')
             ->with($this->callback(function (Email $email): bool {
-                return $email->getSubject() === '';
+                $this->assertSame('', $email->getSubject());
+                return true;
             }));
 
         $result = $this->smtp->send($recipients, $headers, $body);

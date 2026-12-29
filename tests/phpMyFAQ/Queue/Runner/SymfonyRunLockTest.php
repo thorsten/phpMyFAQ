@@ -72,7 +72,10 @@ class SymfonyRunLockTest extends TestCase
             ->method('error')
             ->with(
                 $this->stringContains('skipped because the lock store is unusable'),
-                $this->callback(static fn(array $context): bool => $context['directory'] === $directory),
+                $this->callback(static function (array $context) use ($directory): bool {
+                    self::assertSame($directory, $context['directory']);
+                    return true;
+                }),
             );
 
         try {

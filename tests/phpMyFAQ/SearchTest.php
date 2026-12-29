@@ -749,7 +749,8 @@ class SearchTest extends TestCase
             ->expects($this->once())
             ->method('search')
             ->with($this->callback(static function (array $params): bool {
-                return $params['body']['query']['bool']['filter']['term']['lang'] === 'en';
+                self::assertSame('en', $params['body']['query']['bool']['filter']['term']['lang']);
+                return true;
             }))
             ->willReturn([
                 'hits' => [
@@ -822,11 +823,12 @@ class SearchTest extends TestCase
             ->expects($this->once())
             ->method('search')
             ->with($this->callback(static function (array $params): bool {
-                return $params['body']['query']['bool']['should'][0]['bool']['filter']['terms']['category_id'] === [
+                self::assertSame([
                     2,
                     4,
                     5,
-                ];
+                ], $params['body']['query']['bool']['should'][0]['bool']['filter']['terms']['category_id']);
+                return true;
             }))
             ->willReturn([
                 'hits' => [

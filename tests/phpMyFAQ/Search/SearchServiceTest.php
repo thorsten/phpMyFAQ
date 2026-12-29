@@ -481,7 +481,10 @@ class SearchServiceTest extends TestCase
         $searchResultSet
             ->expects($this->once())
             ->method('reviewResultSet')
-            ->with($this->callback(static fn(array $results): bool => array_keys($results) === [0]));
+            ->with($this->callback(static function (array $results): bool {
+                self::assertSame([0], array_keys($results));
+                return true;
+            }));
         $searchResultSet->method('getNumberOfResults')->willReturn(1);
 
         $reflection = new \ReflectionClass($searchService);
@@ -527,7 +530,10 @@ class SearchServiceTest extends TestCase
         $searchResultSet
             ->expects($this->once())
             ->method('reviewResultSet')
-            ->with($this->callback(static fn(array $results): bool => $results === [$page]));
+            ->with($this->callback(static function (array $results) use ($page): bool {
+                self::assertSame([$page], $results);
+                return true;
+            }));
         $searchResultSet->method('getNumberOfResults')->willReturn(1);
 
         $reflection = new \ReflectionClass($searchService);

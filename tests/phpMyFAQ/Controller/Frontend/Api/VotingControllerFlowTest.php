@@ -264,7 +264,10 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
             ->expects($this->once())
             ->method('create')
             ->with($this->callback(static function (Vote $vote): bool {
-                return $vote->getFaqId() === 42 && $vote->getVote() === 4 && $vote->getIp() === '127.0.0.1';
+                self::assertSame(42, $vote->getFaqId());
+                self::assertSame(4, $vote->getVote());
+                self::assertSame('127.0.0.1', $vote->getIp());
+                return true;
             }))
             ->willReturn(true);
         $rating->expects($this->never())->method('update');
@@ -301,7 +304,10 @@ final class VotingControllerFlowTest extends ApiControllerTestCase
             ->expects($this->once())
             ->method('update')
             ->with($this->callback(static function (Vote $vote): bool {
-                return $vote->getFaqId() === 42 && $vote->getVote() === 2 && $vote->getIp() === '127.0.0.1';
+                self::assertSame(42, $vote->getFaqId());
+                self::assertSame(2, $vote->getVote());
+                self::assertSame('127.0.0.1', $vote->getIp());
+                return true;
             }))
             ->willReturn(true);
         $rating->expects($this->once())->method('get')->with(42)->willReturn('updated-rating');

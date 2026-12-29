@@ -513,7 +513,10 @@ final class AuthKeycloakTest extends TestCase
         $user
             ->expects($this->once())
             ->method('setUserData')
-            ->with($this->callback(static fn(array $data): bool => $data['display_name'] === 'resolved-login'))
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame('resolved-login', $data['display_name']);
+                return true;
+            }))
             ->willReturn(true);
 
         $auth = new AuthKeycloak(
