@@ -164,10 +164,9 @@ class AbstractMigrationTest extends TestCase
     public function testDownDoesNothingByDefault(): void
     {
         $migration = new TestMigration($this->configuration);
-        $recorder = $this->createMock(OperationRecorder::class);
 
         // Should not throw
-        $migration->down($recorder);
+        $migration->down($this->createMock(OperationRecorder::class));
         $this->assertTrue(true);
     }
 

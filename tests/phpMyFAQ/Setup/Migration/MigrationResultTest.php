@@ -108,9 +108,8 @@ class MigrationResultTest extends TestCase
     public function testAddOperationResult(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $operation = $this->createMock(OperationInterface::class);
 
-        $result->addOperationResult($operation, true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
 
         $this->assertCount(1, $result->getOperationResults());
     }
@@ -118,18 +117,16 @@ class MigrationResultTest extends TestCase
     public function testAddOperationResultReturnsSelf(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $operation = $this->createMock(OperationInterface::class);
 
-        $this->assertSame($result, $result->addOperationResult($operation, true));
+        $this->assertSame($result, $result->addOperationResult($this->createMock(OperationInterface::class), true));
     }
 
     public function testAddFailedOperationSetsSuccessToFalse(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $operation = $this->createMock(OperationInterface::class);
 
         $this->assertTrue($result->isSuccess());
-        $result->addOperationResult($operation, false, 'Failed');
+        $result->addOperationResult($this->createMock(OperationInterface::class), false, 'Failed');
 
         $this->assertFalse($result->isSuccess());
     }
@@ -137,13 +134,10 @@ class MigrationResultTest extends TestCase
     public function testGetSuccessCount(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $op1 = $this->createMock(OperationInterface::class);
-        $op2 = $this->createMock(OperationInterface::class);
-        $op3 = $this->createMock(OperationInterface::class);
 
-        $result->addOperationResult($op1, true);
-        $result->addOperationResult($op2, false, 'Error');
-        $result->addOperationResult($op3, true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), false, 'Error');
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
 
         $this->assertSame(2, $result->getSuccessCount());
     }
@@ -151,13 +145,10 @@ class MigrationResultTest extends TestCase
     public function testGetFailureCount(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $op1 = $this->createMock(OperationInterface::class);
-        $op2 = $this->createMock(OperationInterface::class);
-        $op3 = $this->createMock(OperationInterface::class);
 
-        $result->addOperationResult($op1, true);
-        $result->addOperationResult($op2, false, 'Error 1');
-        $result->addOperationResult($op3, false, 'Error 2');
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), false, 'Error 1');
+        $result->addOperationResult($this->createMock(OperationInterface::class), false, 'Error 2');
 
         $this->assertSame(2, $result->getFailureCount());
     }
@@ -165,11 +156,9 @@ class MigrationResultTest extends TestCase
     public function testGetOperationCount(): void
     {
         $result = new MigrationResult('4.0.0', 'Test');
-        $op1 = $this->createMock(OperationInterface::class);
-        $op2 = $this->createMock(OperationInterface::class);
 
-        $result->addOperationResult($op1, true);
-        $result->addOperationResult($op2, true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
+        $result->addOperationResult($this->createMock(OperationInterface::class), true);
 
         $this->assertSame(2, $result->getOperationCount());
     }

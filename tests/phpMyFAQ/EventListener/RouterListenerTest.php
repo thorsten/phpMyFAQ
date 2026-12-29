@@ -20,8 +20,7 @@ class RouterListenerTest extends TestCase
 {
     private function createEvent(Request $request, int $type = HttpKernelInterface::MAIN_REQUEST): RequestEvent
     {
-        $kernel = $this->createMock(HttpKernelInterface::class);
-        return new RequestEvent($kernel, $request, $type);
+        return new RequestEvent($this->createMock(HttpKernelInterface::class), $request, $type);
     }
 
     public function testMatchesRoute(): void

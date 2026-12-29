@@ -20,10 +20,8 @@ class OperationRecorderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $database = $this->createMock(DatabaseDriver::class);
         $this->configuration = $this->createMock(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($database);
+        $this->configuration->method('getDb')->willReturn($this->createMock(DatabaseDriver::class));
 
         $this->filesystem = $this->createMock(Filesystem::class);
     }

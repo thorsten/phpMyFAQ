@@ -156,11 +156,10 @@ class McpSdkRuntimeTest extends TestCase
     {
         $configuration = $this->createConfigurationMock();
         $search = $this->createMock(Search::class);
-        $faq = $this->createMock(Faq::class);
 
         $search->method('search')->willThrowException(new \Exception('DB error'));
 
-        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $faq), [
+        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $this->createMock(Faq::class)), [
             'name' => 'phpMyFAQ MCP Server',
             'version' => '0.1.0-dev',
         ]);
@@ -175,12 +174,11 @@ class McpSdkRuntimeTest extends TestCase
     {
         $configuration = $this->createConfigurationMock();
         $search = $this->createMock(Search::class);
-        $faq = $this->createMock(Faq::class);
 
         $search->expects($this->once())->method('setCategoryId')->with(3);
         $search->expects($this->once())->method('search')->with('install', true)->willReturn([]);
 
-        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $faq), [
+        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $this->createMock(Faq::class)), [
             'name' => 'phpMyFAQ MCP Server',
             'version' => '0.1.0-dev',
         ]);

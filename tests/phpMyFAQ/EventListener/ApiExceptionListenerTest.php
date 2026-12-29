@@ -41,8 +41,12 @@ class ApiExceptionListenerTest extends TestCase
 
     private function createEvent(Request $request, \Throwable $exception): ExceptionEvent
     {
-        $kernel = $this->createMock(HttpKernelInterface::class);
-        return new ExceptionEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST, $exception);
+        return new ExceptionEvent(
+            $this->createMock(HttpKernelInterface::class),
+            $request,
+            HttpKernelInterface::MAIN_REQUEST,
+            $exception,
+        );
     }
 
     private function invokePrivateMethod(string $method, mixed ...$arguments): mixed
