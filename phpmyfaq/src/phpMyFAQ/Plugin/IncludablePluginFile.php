@@ -199,7 +199,7 @@ final class IncludablePluginFile
     {
         $path = $realDirectory;
         foreach (explode('/', $relativePath) as $segment) {
-            if ($segment === '' || $segment === '.' || $segment === '..') {
+            if (in_array($segment, ['', '.', '..'], true)) {
                 return ExcludedFile::tampered('is no plain path inside the plugin directory');
             }
 

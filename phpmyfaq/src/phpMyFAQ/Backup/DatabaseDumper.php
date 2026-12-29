@@ -222,7 +222,7 @@ final readonly class DatabaseDumper
         $lastRow = null;
         while (true) {
             $row = $database->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 

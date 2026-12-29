@@ -79,6 +79,6 @@ final readonly class KeycloakProviderConfigFactory
 
     private function toBool(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+        return in_array($value, [true, 1, '1', 'true'], true);
     }
 }

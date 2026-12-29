@@ -114,7 +114,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($result) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -146,7 +146,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($result) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -176,7 +176,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($result) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -260,7 +260,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($result) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -377,7 +377,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($this->configuration->getDb()->numRows($result) > 0) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -573,7 +573,7 @@ class CategoryRepository implements CategoryRepositoryInterface
         if ($result) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 

@@ -178,7 +178,7 @@ class AuthDatabase extends Auth implements AuthDriverInterface
         // if multiple accounts are ok, just 1 valid required
         while (true) {
             $user = $this->databaseDriver->fetchArray($check);
-            if ($user === false || $user === null || $user === []) {
+            if (in_array($user, [false, null, []], true)) {
                 break;
             }
 

@@ -142,7 +142,7 @@ final readonly class TenantQuotaEnforcer
 
     private function extractFirstInt(array|false|null $row): int
     {
-        if ($row === false || $row === null || $row === []) {
+        if (in_array($row, [false, null, []], true)) {
             return 0;
         }
 
