@@ -20,7 +20,9 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration\Api;
 
 use Exception;
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Comments;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Enums\AdminLogType;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Session\Token;
@@ -59,13 +61,30 @@ final class CommentController extends AbstractAdministrationApiController
         $commentIds = is_array($rawIds) ? $rawIds : [$rawIds];
 
         $type = (string) ($data->type ?? '');
-        $result = false;
+        $validIds = [];
         foreach ($commentIds as $commentId) {
             $commentId = filter_var($commentId, FILTER_VALIDATE_INT);
             if ($commentId === false || $commentId === 0) {
                 continue;
             }
 
+            $validIds[] = $commentId;
+        }
+
+        // The right can be limited to categories and languages. One comment outside that scope
+        // rejects the whole request, before anything is deleted.
+        $scope = ModerationScope::forUser($this->currentUser->perm, $this->currentUser->getUserId());
+        $outsideScope = $this->comments->findCommentsOutside($scope, $type, $validIds);
+        if ($outsideScope !== []) {
+            throw new ForbiddenException(message: sprintf(
+                'User has no "%s" permission for the comments %s.',
+                PermissionType::COMMENT_DELETE->name,
+                implode(', ', $outsideScope),
+            ));
+        }
+
+        $result = false;
+        foreach ($validIds as $commentId) {
             $result = $this->comments->delete($type, $commentId);
         }
 

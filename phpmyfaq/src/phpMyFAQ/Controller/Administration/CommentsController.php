@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration;
 
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\CommentType;
@@ -60,8 +61,10 @@ final class CommentsController extends AbstractAdministrationController
         $page = max(1, $page);
 
         $itemsPerPage = 10;
-        $allFaqComments = $this->comments->getAllComments();
-        $allNewsComments = $this->comments->getAllComments(CommentType::NEWS);
+        // The right can be limited to categories and languages: list only what the user may delete.
+        $scope = ModerationScope::forUser($this->currentUser->perm, $this->currentUser->getUserId());
+        $allFaqComments = $this->comments->getCommentsWithin($scope);
+        $allNewsComments = $this->comments->getCommentsWithin($scope, CommentType::NEWS);
 
         $faqComments = array_slice($allFaqComments, ($page - 1) * $itemsPerPage, $itemsPerPage);
         $newsComments = array_slice($allNewsComments, ($page - 1) * $itemsPerPage, $itemsPerPage);

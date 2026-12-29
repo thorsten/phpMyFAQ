@@ -36,5 +36,23 @@ interface CommentsRepositoryInterface
     /** @return array<int, \stdClass> */
     public function fetchAllWithCategories(string $type = \phpMyFAQ\Entity\CommentType::FAQ): array;
 
+    /**
+     * @param array<int> $commentIds
+     * @return array<int, int> record ID of every existing comment, keyed by comment ID
+     */
+    public function fetchRecordIdsByCommentIds(string $type, array $commentIds): array;
+
+    /**
+     * @param array<int> $faqIds
+     * @return array<int, array<string, list<int>>> category IDs of every translation, keyed by FAQ ID and language
+     */
+    public function fetchFaqPlacements(array $faqIds): array;
+
+    /**
+     * @param array<int> $newsIds
+     * @return array<int, string> language of every existing news entry, keyed by news ID
+     */
+    public function fetchNewsLanguages(array $newsIds): array;
+
     public function isCommentAllowed(int $recordId, string $recordLang, string $commentType = 'faq'): bool;
 }
