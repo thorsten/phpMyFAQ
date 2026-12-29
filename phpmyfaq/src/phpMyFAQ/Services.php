@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 /**
- * Class Services
- *
  * @package phpMyFAQ
  */
 class Services

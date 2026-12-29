@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Twig;
 
 /**
- * Class TwigCacheResolver
- *
  * Decides whether compiled Twig templates are cached and where, mirroring
  * the route-cache configuration: enabled by default in production, disabled
  * in debug mode, and overridable via TWIG_CACHE_ENABLED / TWIG_CACHE_DIR.

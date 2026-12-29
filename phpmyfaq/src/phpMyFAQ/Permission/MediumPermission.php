@@ -26,8 +26,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\User\CurrentUser;
 
 /**
- * Class MediumPermission
- *
  * @package phpMyFAQ\Permission
  */
 /* @mago-expect lint:too-many-methods - implements the full group-permission contract */
@@ -492,7 +490,6 @@ class MediumPermission extends BasicPermission implements PermissionInterface
     }
 
     /**
-     * Refuses all group rights.
      * Returns true for success, otherwise false.
      *
      * @param int $groupId Group ID

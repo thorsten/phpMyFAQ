@@ -24,8 +24,6 @@ use phpMyFAQ\Visits\VisitsRepositoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Visits
- *
  * @package phpMyFAQ
  */
 readonly class Visits

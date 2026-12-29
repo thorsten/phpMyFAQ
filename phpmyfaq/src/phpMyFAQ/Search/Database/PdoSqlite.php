@@ -24,8 +24,6 @@ use Exception;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class PdoSqlite
- *
  * @package phpMyFAQ\Search\Database
  */
 class PdoSqlite extends SearchDatabase implements DatabaseInterface

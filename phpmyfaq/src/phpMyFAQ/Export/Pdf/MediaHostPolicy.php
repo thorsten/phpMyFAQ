@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Export\Pdf;
 
 /**
- * Class MediaHostPolicy
- *
  * Decides whether a URL's origin (scheme, host and port) is covered by the configured media host
  * allowlist. Shared by the Wrapper (which neutralizes disallowed images in the HTML) and the
  * ExternalImageFetcher (which re-checks every redirect hop) so both apply the exact same rules.

@@ -110,7 +110,6 @@ interface PermissionInterface
     public function getAllRightsData(string $order = 'ASC'): array;
 
     /**
-     * Refuses all user rights.
      * Returns true on success, otherwise false.
      */
     public function refuseAllUserRights(int $userId): bool;

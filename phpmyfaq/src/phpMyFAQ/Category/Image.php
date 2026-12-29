@@ -56,9 +56,6 @@ class Image
         $this->uploadDirectory = ($imageDirectory ?? ImageDirectory::ofCurrentInstance())->path . '/';
     }
 
-    /**
-     * Sets the uploaded file
-     */
     public function setUploadedFile(UploadedFile $uploadedFile): Image
     {
         if ($uploadedFile->isValid()) {

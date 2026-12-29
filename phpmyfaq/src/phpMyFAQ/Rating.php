@@ -24,8 +24,6 @@ use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Search\Rating\RatingRepository;
 
 /**
- * Class Rating
- *
  * @package phpMyFAQ
  */
 readonly class Rating

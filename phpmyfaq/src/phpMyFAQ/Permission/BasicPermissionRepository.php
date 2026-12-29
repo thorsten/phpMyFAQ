@@ -353,8 +353,6 @@ readonly class BasicPermissionRepository
     }
 
     /**
-     * Refuses all user rights.
-     *
      * @param int $userId User ID
      */
     public function refuseAllUserRights(int $userId): bool

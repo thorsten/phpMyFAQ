@@ -23,8 +23,6 @@ namespace phpMyFAQ\Database;
 use SensitiveParameter;
 
 /**
- * Interface DatabaseDriver
- *
  * @package phpMyFAQ\Database
  */
 interface DatabaseDriver

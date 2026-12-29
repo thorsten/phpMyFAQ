@@ -24,8 +24,6 @@ use phpMyFAQ\Glossary\GlossaryRepository;
 use phpMyFAQ\Glossary\GlossaryRepositoryInterface;
 
 /**
- * Class Glossary
- *
  * @package phpMyFAQ
  */
 class Glossary

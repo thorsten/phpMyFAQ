@@ -23,8 +23,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database\DatabaseDriver;
 
 /**
- * Class Database
- *
  * @package phpMyFAQ
  */
 class Database
@@ -139,9 +137,6 @@ class Database
             </html>';
     }
 
-    /**
-     * Sets the table prefix.
-     */
     public static function setTablePrefix(string $tablePrefix): void
     {
         self::$tablePrefix = $tablePrefix;

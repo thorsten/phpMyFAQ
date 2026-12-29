@@ -24,8 +24,6 @@ use Symfony\Component\Routing\RouteCollection;
 use Throwable;
 
 /**
- * Class RouteCacheManager
- *
  * Manages route caching for improved performance in production.
  * Caches compiled RouteCollection to a PHP file and handles cache invalidation.
  *

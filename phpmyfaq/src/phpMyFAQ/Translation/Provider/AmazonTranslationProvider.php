@@ -25,8 +25,6 @@ use phpMyFAQ\Translation\Exception\ApiException;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * Class AmazonTranslationProvider
- *
  * Implements translation using Amazon Translate API.
  * API Documentation: https://docs.aws.amazon.com/translate/
  */

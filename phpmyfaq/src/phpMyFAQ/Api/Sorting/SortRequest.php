@@ -23,8 +23,6 @@ use phpMyFAQ\Filter;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class SortRequest
- *
  * Parses and validates sorting query parameters from HTTP requests.
  * Provides safe SQL ORDER BY clause generation.
  */

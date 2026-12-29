@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Export\Pdf;
 
 /**
- * Interface HttpRequesterInterface
- *
  * @package phpMyFAQ\Export\Pdf
  */
 interface HttpRequesterInterface

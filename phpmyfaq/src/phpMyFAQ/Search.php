@@ -35,8 +35,6 @@ use stdClass;
 use Throwable;
 
 /**
- * Class Search
- *
  * @package phpMyFAQ
  */
 class Search
@@ -562,9 +560,6 @@ class Search
         return (bool) $this->configuration->getDb()->query($query);
     }
 
-    /**
-     * Deletes all search terms.
-     */
     public function deleteAllSearchTerms(): bool
     {
         $query = sprintf('DELETE FROM %s', $this->table);

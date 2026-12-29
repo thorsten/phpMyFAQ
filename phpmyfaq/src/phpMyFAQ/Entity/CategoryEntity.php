@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Entity;
 
 /**
- * Class CategoryEntity
- *
  * @package phpMyFAQ\Category
  */
 class CategoryEntity

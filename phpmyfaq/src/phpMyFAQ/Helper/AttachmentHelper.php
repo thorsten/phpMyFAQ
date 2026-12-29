@@ -22,7 +22,6 @@ namespace phpMyFAQ\Helper;
 use phpMyFAQ\Attachment\AbstractAttachment;
 
 /**
- * Class AttachmentHelper
  * @package phpMyFAQ\Helper
  */
 class AttachmentHelper

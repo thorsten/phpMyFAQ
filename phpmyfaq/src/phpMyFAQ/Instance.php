@@ -23,8 +23,6 @@ use phpMyFAQ\Entity\InstanceEntity;
 use stdClass;
 
 /**
- * Class Instance
- *
  * @package phpMyFAQ
  */
 class Instance

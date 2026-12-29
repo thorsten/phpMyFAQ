@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Api\Pagination;
 
 /**
- * Class PaginationMetadata
- *
  * Generates pagination metadata for API responses including page counts, links, and status flags.
  */
 class PaginationMetadata

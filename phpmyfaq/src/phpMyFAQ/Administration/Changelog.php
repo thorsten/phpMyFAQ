@@ -24,8 +24,6 @@ use phpMyFAQ\Database;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Changelog
- *
  * @package phpMyFAQ
  */
 readonly class Changelog

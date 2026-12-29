@@ -28,8 +28,6 @@ use phpMyFAQ\Database;
 use SensitiveParameter;
 
 /**
- * Class Pgsql
- *
  * @package phpMyFAQ\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

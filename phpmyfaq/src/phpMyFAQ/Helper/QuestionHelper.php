@@ -31,7 +31,6 @@ use phpMyFAQ\Utils;
 use stdClass;
 
 /**
- * Class QuestionHelper
  * @package phpMyFAQ\Helper
  */
 class QuestionHelper extends AbstractHelper

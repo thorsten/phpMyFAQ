@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation;
 
 /**
- * Class HtmlPreserver
- *
  * Replaces HTML tags with placeholders before translation and restores them after,
  * preventing translation services from breaking HTML structure.
  */

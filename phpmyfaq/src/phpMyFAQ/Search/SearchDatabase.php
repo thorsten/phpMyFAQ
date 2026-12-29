@@ -23,8 +23,6 @@ use InvalidArgumentException;
 use phpMyFAQ\Strings;
 
 /**
- * Class SearchDatabase
- *
  * @package phpMyFAQ\Search
  */
 class SearchDatabase extends AbstractSearch implements SearchInterface

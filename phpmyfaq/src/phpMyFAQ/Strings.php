@@ -28,8 +28,6 @@ use phpMyFAQ\Strings\Mbstring;
 use phpMyFAQ\Strings\StringBasic;
 
 /**
- * Class Strings
- *
  * @package phpMyFAQ
  */
 class Strings

@@ -33,8 +33,6 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 
 /**
- * Class CategoryHelper
- *
  * @package phpMyFAQ\Helper
  */
 class CategoryHelper extends AbstractHelper
@@ -178,8 +176,6 @@ class CategoryHelper extends AbstractHelper
     }
 
     /**
-     * Builds a category list
-     *
      * @param array<int, array<string, mixed>> $categoryTree
      * @param array<int, int> $aggregatedNumbers
      * @param array<int, array<string, mixed>> $categoryNumbers

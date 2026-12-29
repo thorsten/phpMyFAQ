@@ -25,8 +25,6 @@ use phpMyFAQ\Translation\Exception\ApiException;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * Class GoogleTranslationProvider
- *
  * Google Cloud Translation API implementation.
  */
 class GoogleTranslationProvider extends AbstractTranslationProvider

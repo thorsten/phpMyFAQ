@@ -25,8 +25,6 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\User\CurrentUser;
 
 /**
- * Class BasicPermission
- *
  * @package phpMyFAQ\Permission
  */
 class BasicPermission implements PermissionInterface
@@ -294,7 +292,6 @@ class BasicPermission implements PermissionInterface
     }
 
     /**
-     * Refuses all user rights.
      * Returns true on success, otherwise false.
      *
      * @param int $userId User ID

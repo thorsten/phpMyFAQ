@@ -313,8 +313,6 @@ class Category
     }
 
     /**
-     * Gets all category IDs
-     *
      * @return int[]
      */
     public function getAllCategoryIds(): array
@@ -379,9 +377,6 @@ class Category
         );
     }
 
-    /**
-     * Builds the category tree.
-     */
     public function buildCategoryTree(int $parentId = 0, int $indent = 0): void
     {
         $this->categoryCache->setCatTree($this->getTreeFacade()->buildLinearTree(

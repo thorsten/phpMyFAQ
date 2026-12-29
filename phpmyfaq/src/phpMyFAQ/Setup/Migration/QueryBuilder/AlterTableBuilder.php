@@ -124,9 +124,6 @@ class AlterTableBuilder
         return $this;
     }
 
-    /**
-     * Drops a column.
-     */
     public function dropColumn(string $name): self
     {
         $this->alterations[] = [

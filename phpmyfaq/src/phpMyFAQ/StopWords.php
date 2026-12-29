@@ -21,8 +21,6 @@ declare(strict_types=1);
 namespace phpMyFAQ;
 
 /**
- * Class StopWords
- *
  * @package phpMyFAQ
  */
 class StopWords

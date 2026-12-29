@@ -22,8 +22,6 @@ namespace phpMyFAQ\Language;
 use phpMyFAQ\Translation;
 
 /**
- * Class Plurals
- *
  * @package phpMyFAQ\Language
  */
 readonly class Plurals

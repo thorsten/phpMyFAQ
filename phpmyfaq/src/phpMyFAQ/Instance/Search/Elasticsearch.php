@@ -34,8 +34,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\FaqStatus;
 
 /**
- * Class Elasticsearch
- *
  * @package phpMyFAQ\Instance
  */
 class Elasticsearch

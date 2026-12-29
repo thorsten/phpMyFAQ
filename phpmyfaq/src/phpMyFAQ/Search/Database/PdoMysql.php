@@ -24,8 +24,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class PdoMysql
- *
  * @package phpMyFAQ\Search\Database
  */
 class PdoMysql extends SearchDatabase implements DatabaseInterface

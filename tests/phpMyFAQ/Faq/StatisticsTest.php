@@ -15,8 +15,6 @@ use ReflectionClass;
 use stdClass;
 
 /**
- * Class StatisticsTest
- *
  * @package phpMyFAQ\Faq
  */
 #[AllowMockObjectsWithoutExpectations]

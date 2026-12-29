@@ -28,8 +28,6 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\User;
 
 /**
- * Class AuthDatabase
- *
  * @package phpMyFAQ\Auth
  */
 class AuthDatabase extends Auth implements AuthDriverInterface

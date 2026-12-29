@@ -27,8 +27,6 @@ use phpMyFAQ\System;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Installer
- *
  * @package phpMyFAQ
  */
 class Installer extends Setup

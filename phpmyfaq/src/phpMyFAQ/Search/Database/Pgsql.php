@@ -25,8 +25,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class Pgsql
- *
  * @package phpMyFAQ\Search\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

@@ -27,8 +27,6 @@ use phpMyFAQ\Faq;
 use phpMyFAQ\Strings;
 
 /**
- * Class JSON
- *
  * @package phpMyFAQ\Export
  */
 class Json extends Export

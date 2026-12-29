@@ -23,8 +23,6 @@ use phpMyFAQ\Encryption;
 use SensitiveParameter;
 
 /**
- * Class Bcrypt
- *
  * @package phpMyFAQ\EncryptionTypes
  */
 class Bcrypt extends Encryption

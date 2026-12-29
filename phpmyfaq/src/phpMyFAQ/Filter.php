@@ -25,8 +25,6 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Filter
- *
  * @package phpMyFAQ
  */
 class Filter

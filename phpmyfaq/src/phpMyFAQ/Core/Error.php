@@ -25,8 +25,6 @@ use phpMyFAQ\Environment;
 use phpMyFAQ\Strings;
 
 /**
- * Class Error
- *
  * @package phpMyFAQ
  */
 class Error

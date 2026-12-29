@@ -34,8 +34,6 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 
 /**
- * Class PDF
- *
  * @package phpMyFAQ\Export
  */
 class Pdf extends Export

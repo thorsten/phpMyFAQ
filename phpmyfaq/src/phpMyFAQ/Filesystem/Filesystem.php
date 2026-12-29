@@ -88,9 +88,6 @@ class Filesystem
         return true;
     }
 
-    /**
-     * Creates directory.
-     */
     public function createDirectory(string $pathname, int $mode = 0o777, bool $recursive = false): bool
     {
         if (is_dir($pathname)) {

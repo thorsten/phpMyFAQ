@@ -24,8 +24,6 @@ use phpMyFAQ\Api\Pagination\PaginationMetadata;
 use phpMyFAQ\Api\Sorting\SortRequest;
 
 /**
- * Class ApiResponse
- *
  * Provides a standardized response envelope for API responses including
  * success/error status, data payload, and metadata (pagination, sorting, filtering).
  */

@@ -29,8 +29,6 @@ use phpMyFAQ\Enums\PageType;
 use stdClass;
 
 /**
- * Class CustomPage
- *
  * @package phpMyFAQ
  */
 readonly class CustomPage

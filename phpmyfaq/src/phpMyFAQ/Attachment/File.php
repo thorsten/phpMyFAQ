@@ -31,8 +31,6 @@ use phpseclib4\Exception\LengthException;
 use Throwable;
 
 /**
- * Class File
- *
  * @package phpMyFAQ\Attachment
  */
 class File extends AbstractAttachment implements AttachmentInterface

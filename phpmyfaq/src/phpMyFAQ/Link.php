@@ -35,8 +35,6 @@ use phpMyFAQ\Link\Util\TitleSlugifier;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Link
- *
  * @package phpMyFAQ
  */
 class Link
@@ -557,8 +555,6 @@ class Link
     }
 
     /**
-     * Appends the session id.
-     *
      * @param string $url URL
      * @param int $sids Session ID
      */

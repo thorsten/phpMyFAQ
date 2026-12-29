@@ -26,8 +26,6 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Class PdoPgsql
- *
  * @package phpMyFAQ\Database
  */
 class PdoPgsql implements DatabaseDriver

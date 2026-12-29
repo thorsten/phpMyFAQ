@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Helper;
 
 /**
- * Class PermissionHelper
- *
  * @package phpMyFAQ\Helper
  */
 class PermissionHelper

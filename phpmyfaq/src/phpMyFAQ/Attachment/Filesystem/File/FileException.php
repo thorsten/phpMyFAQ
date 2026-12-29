@@ -22,8 +22,6 @@ namespace phpMyFAQ\Attachment\Filesystem\File;
 use phpMyFAQ\Attachment\AttachmentException;
 
 /**
- * Class FileException
- *
  * @package phpMyFAQ\Attachment\Filesystem\File
  */
 class FileException extends AttachmentException {}

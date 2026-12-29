@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation\DTO;
 
 /**
- * Class TranslationRequest
- *
  * DTO for translation requests containing content type, languages, and fields to translate.
  */
 readonly class TranslationRequest

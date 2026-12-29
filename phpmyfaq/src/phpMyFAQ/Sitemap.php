@@ -30,8 +30,6 @@ use phpMyFAQ\Link\Util\TitleSlugifier;
 use stdClass;
 
 /**
- * Class Sitemap
- *
  * @package phpMyFAQ
  */
 class Sitemap

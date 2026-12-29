@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Storage;
 
 /**
- * Class StorageException
- *
  * @package phpMyFAQ\Storage
  */
 class StorageException extends \RuntimeException {}

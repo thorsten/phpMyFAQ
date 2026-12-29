@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation\Exception;
 
 /**
- * Class UnsupportedLanguageException
- *
  * Thrown when a requested language pair is not supported by the translation provider.
  */
 class UnsupportedLanguageException extends TranslationException {}

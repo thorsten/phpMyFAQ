@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Storage;
 
 /**
- * Interface StorageInterface
- *
  * @package phpMyFAQ\Storage
  */
 interface StorageInterface

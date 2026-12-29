@@ -22,8 +22,6 @@ namespace phpMyFAQ\Translation\Exception;
 use Exception;
 
 /**
- * Class TranslationException
- *
  * Base exception class for all translation-related errors.
  */
 class TranslationException extends Exception {}

@@ -39,8 +39,6 @@ use SodiumException;
 use ZipArchive;
 
 /**
- * Class Backup
- *
  * @package phpMyFAQ
  */
 readonly class Backup

@@ -20,8 +20,6 @@ use ReflectionMethod;
 use RuntimeException;
 
 /**
- * Class FileTest
- *
  * @package phpMyFAQ\Attachment
  */
 #[AllowMockObjectsWithoutExpectations]

@@ -13,8 +13,6 @@ use ReflectionClass;
 use stdClass;
 
 /**
- * Class AttachmentFactoryTest
- *
  * @package phpMyFAQ\Attachment
  */
 #[AllowMockObjectsWithoutExpectations]

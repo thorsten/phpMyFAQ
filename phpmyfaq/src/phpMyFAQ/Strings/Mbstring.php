@@ -22,8 +22,6 @@ namespace phpMyFAQ\Strings;
 use phpMyFAQ\Language;
 
 /**
- * Class Mbstring
- *
  * @package phpMyFAQ\Strings
  */
 class Mbstring extends AbstractString

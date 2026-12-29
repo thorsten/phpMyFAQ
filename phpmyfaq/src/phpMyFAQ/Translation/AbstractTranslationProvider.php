@@ -24,8 +24,6 @@ use phpMyFAQ\Translation\Exception\TranslationException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Class AbstractTranslationProvider
- *
  * Base class providing common translation logic with HTML preservation support.
  */
 abstract class AbstractTranslationProvider implements TranslationProviderInterface

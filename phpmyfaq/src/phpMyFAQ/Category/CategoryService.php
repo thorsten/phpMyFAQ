@@ -33,8 +33,6 @@ final readonly class CategoryService
     }
 
     /**
-     * Gets all categories.
-     *
      * @return array<int, array<string, mixed>>
      */
     public function getAllCategories(?string $language = null): array
@@ -43,8 +41,6 @@ final readonly class CategoryService
     }
 
     /**
-     * Gets all category IDs.
-     *
      * @return array<int>
      */
     public function getAllCategoryIds(?string $language = null): array
@@ -83,9 +79,6 @@ final readonly class CategoryService
         return array_keys($categories);
     }
 
-    /**
-     * Gets category ID from name.
-     */
     public function getCategoryIdFromName(string $categoryName): int|bool
     {
         $id = $this->categoryRepository->findCategoryIdByName($categoryName);
@@ -141,9 +134,6 @@ final readonly class CategoryService
         return $this->categoryRepository->hasLanguage($categoryId, $categoryLanguage);
     }
 
-    /**
-     * Updates the parent category.
-     */
     public function updateParentCategory(int $categoryId, int $parentId): bool
     {
         if ($categoryId === $parentId) {
@@ -153,9 +143,6 @@ final readonly class CategoryService
         return $this->categoryRepository->updateParentCategory($categoryId, $parentId);
     }
 
-    /**
-     * Checks if a category exists.
-     */
     public function checkIfCategoryExists(CategoryEntity $categoryEntity): int
     {
         return $this->categoryRepository->countByNameLangParent(
@@ -166,8 +153,6 @@ final readonly class CategoryService
     }
 
     /**
-     * Gets category languages translated.
-     *
      * @return array<string, string>
      */
     public function getCategoryLanguagesTranslated(int $categoryId): array
@@ -176,8 +161,6 @@ final readonly class CategoryService
     }
 
     /**
-     * Gets missing categories.
-     *
      * @return array<int, array<string, mixed>>
      */
     public function getMissingCategories(?string $language = null): array

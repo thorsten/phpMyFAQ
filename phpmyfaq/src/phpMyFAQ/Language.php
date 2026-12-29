@@ -26,8 +26,6 @@ use phpMyFAQ\Language\LanguageDetector;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
- * Class Language
- *
  * @package phpMyFAQ
  */
 class Language

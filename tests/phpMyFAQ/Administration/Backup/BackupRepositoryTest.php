@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 
 /**
- * Class BackupRepositoryTest
- *
  * @package phpMyFAQ\Administration\Backup
  */
 #[AllowMockObjectsWithoutExpectations]

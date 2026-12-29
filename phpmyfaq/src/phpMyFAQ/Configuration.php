@@ -31,8 +31,6 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Plugin\PluginException;
 
 /**
- * Class Configuration
- *
  * @package phpMyFAQ
  */
 class Configuration

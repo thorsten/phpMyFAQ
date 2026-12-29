@@ -20,7 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Entity;
 
 /**
- * Class Comment
  * @package phpMyFAQ\Entity
  */
 class Comment implements \JsonSerializable

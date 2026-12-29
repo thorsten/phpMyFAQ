@@ -44,8 +44,6 @@ final class CategoryTreeFacade
     }
 
     /**
-     * Builds the admin category tree.
-     *
      * @param array<int, array<string, mixed>> $categories
      * @return array<int, array<array-key, mixed>>
      */

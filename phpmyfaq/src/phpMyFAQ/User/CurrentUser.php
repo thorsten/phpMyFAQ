@@ -38,8 +38,6 @@ use SensitiveParameter;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class CurrentUser
- *
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>

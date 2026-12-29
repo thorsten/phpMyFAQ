@@ -26,8 +26,6 @@ use Override;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class Sqlite3
- *
  * @package phpMyFAQ\Search\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

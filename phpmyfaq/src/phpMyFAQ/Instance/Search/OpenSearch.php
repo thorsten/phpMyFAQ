@@ -30,8 +30,6 @@ use phpMyFAQ\Enums\FaqStatus;
 use Psr\Http\Client\ClientExceptionInterface;
 
 /**
- * Class OpenSearch
- *
  * @package phpMyFAQ\Instance
  */
 readonly class OpenSearch

@@ -30,8 +30,6 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Throwable;
 
 /**
- * Class OAuth
- *
  * @package phpMyFAQ\Auth\Azure
  */
 class OAuth

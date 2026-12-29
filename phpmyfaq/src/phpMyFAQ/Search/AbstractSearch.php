@@ -23,8 +23,6 @@ use phpMyFAQ\Configuration;
 use stdClass;
 
 /**
- * Class AbstractSearch
- *
  * @package phpMyFAQ\Search
  */
 abstract class AbstractSearch

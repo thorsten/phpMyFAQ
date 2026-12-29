@@ -24,8 +24,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\User;
 
 /**
- * Class Setup
- *
  * @package phpMyFAQ\Instance
  */
 class Setup

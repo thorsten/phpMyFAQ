@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Service;
 
 /**
- * Class Gravatar
- *
  * @package phpMyFAQ\Services
  */
 class Gravatar

@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation\Exception;
 
 /**
- * Class ApiException
- *
  * Thrown when translation API requests fail (network errors, invalid credentials, etc.).
  */
 class ApiException extends TranslationException {}

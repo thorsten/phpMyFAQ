@@ -43,8 +43,6 @@ use phpMyFAQ\Tenant\TenantQuotaEnforcer;
 use stdClass;
 
 /**
- * Class Faq
- *
  * @todo Refactor this class and split it into smaller classes.
  *
  * @package phpMyFAQ

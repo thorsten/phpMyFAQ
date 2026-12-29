@@ -29,8 +29,6 @@ use SensitiveParameter;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Class MailHelper
- *
  * @package phpMyFAQ\Helper
  */
 readonly class MailHelper

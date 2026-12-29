@@ -24,8 +24,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Instance\Database;
 
 /**
- * Class Mysqli
- *
  * @package phpMyFAQ\Instance\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

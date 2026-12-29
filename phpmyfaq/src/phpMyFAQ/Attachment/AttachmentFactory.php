@@ -25,8 +25,6 @@ use phpMyFAQ\Enums\AttachmentStorageType;
 use phpMyFAQ\Language;
 
 /**
- * Class AttachmentFactory
- *
  * @package phpMyFAQ\Attachment
  */
 class AttachmentFactory

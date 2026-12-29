@@ -23,8 +23,6 @@ use phpMyFAQ\Filter;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class PaginationRequest
- *
  * Parses and validates pagination query parameters from HTTP requests.
  * Supports both page-based (page + per_page) and offset-based (limit + offset) pagination.
  */

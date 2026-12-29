@@ -26,8 +26,6 @@ use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\StatusScope;
 
 /**
- * Class Report
- *
  * @package phpMyFAQ
  */
 readonly class Report

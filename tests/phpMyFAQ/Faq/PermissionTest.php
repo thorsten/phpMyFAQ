@@ -11,8 +11,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class PermissionTest
- *
  * @package phpMyFAQ\Faq
  */
 #[AllowMockObjectsWithoutExpectations]

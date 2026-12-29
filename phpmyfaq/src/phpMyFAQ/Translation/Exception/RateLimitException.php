@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Translation\Exception;
 
 /**
- * Class RateLimitException
- *
  * Thrown when translation API rate limits or quotas are exceeded.
  */
 class RateLimitException extends TranslationException {}

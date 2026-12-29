@@ -126,17 +126,11 @@ final class FaqCreationService
         return $this->currentUser->perm->hasPermission($this->currentUser->getUserId(), PermissionType::FAQ_ADD->value);
     }
 
-    /**
-     * Gets the default user email
-     */
     public function getDefaultUserEmail(): string
     {
         return $this->currentUser->getUserId() > 0 ? (string) $this->currentUser->getUserData('email') : '';
     }
 
-    /**
-     * Gets the default user name
-     */
     public function getDefaultUserName(): string
     {
         return $this->currentUser->getUserId() > 0 ? (string) $this->currentUser->getUserData('display_name') : '';
