@@ -121,7 +121,7 @@ class ResumableWorkerTest extends TestCase
         $worker->registerHandler(SendMailMessage::class, $this->handler(JobOutcome::finished(), $seen));
         $worker->run(new RunBudget(0, 3600));
 
-        $this->assertNotNull($seen);
+        $this->assertInstanceOf(JobContext::class, $seen);
         $this->assertSame(1020.0, $seen->deadline);
         $this->assertLessThanOrEqual(20.0, $seen->deadline - $now);
     }
