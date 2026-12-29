@@ -213,12 +213,11 @@ final class WebAuthnControllerDirectTest extends ApiControllerTestCase
         $user
             ->expects($this->once())
             ->method('setWebAuthnKeys')
-            ->with($this->callback(static function (string $keys) use (&$persistedKeys): bool {
+            ->willReturnCallback(static function (string $keys) use (&$persistedKeys): bool {
                 $persistedKeys = $keys;
 
                 return true;
-            }))
-            ->willReturn(true);
+            });
 
         $controller = new WebAuthnController(new AuthWebAuthn($this->configuration), $user);
         $this->injectControllerState($controller, $this->createAuthenticatedUserMock(), $this->createSession());
