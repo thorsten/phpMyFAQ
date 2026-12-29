@@ -924,7 +924,10 @@ final class FaqControllerTest extends TestCase
         $faq->method('create')->willReturn($this->createPublishedFaqEntity());
 
         $permission = $this->createMock(MediumPermission::class);
-        $permission->method('getGroupMembers')->willReturnMap([[5, [7, 11]], [6, [11, 13]]]);
+        $permission
+            ->expects($this->atLeast(2))
+            ->method('getGroupMembers')
+            ->willReturnMap([[5, [7, 11]], [6, [11, 13]]]);
 
         $webPushService = $this->createMock(WebPushService::class);
         $webPushService->expects($this->never())->method('sendToAll');

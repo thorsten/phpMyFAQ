@@ -103,6 +103,7 @@ class ResourceServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        'true'],
@@ -119,6 +120,7 @@ class ResourceServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        '1'],
@@ -204,6 +206,7 @@ class ResourceServerTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        'true'],

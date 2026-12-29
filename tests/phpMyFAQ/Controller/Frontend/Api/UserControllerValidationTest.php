@@ -444,6 +444,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getLogin')->willReturn('testuser');
         $currentUser->method('getAuthContainer')->willReturn([$authDriver]);
         $currentUser
+            ->expects($this->atLeast(2))
             ->method('getUserData')
             ->willReturnMap([['email', 'jane@example.com'], ['twofactor_enabled', 0]]);
         $currentUser->expects($this->never())->method('stepUpFailure');
@@ -484,7 +485,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getUserAuthSource')->willReturn('local');
         $currentUser->method('getLogin')->willReturn('testuser');
         $currentUser->method('getAuthContainer')->willReturn([$authDriver]);
-        $currentUser->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
         $currentUser->expects($this->never())->method('stepUpFailure');
         $currentUser
             ->expects($this->once())
@@ -527,7 +528,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getUserAuthSource')->willReturn('local');
         $currentUser->method('getLogin')->willReturn('testuser');
         $currentUser->method('getAuthContainer')->willReturn([$authDriver]);
-        $currentUser->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
         $currentUser->method('isStepUpLockedOut')->willReturn(false);
         $currentUser->expects($this->once())->method('stepUpFailure');
         // The new address must never be written when the step-up fails.
@@ -570,6 +571,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getLogin')->willReturn('testuser');
         $currentUser->method('getAuthContainer')->willReturn([$authDriver]);
         $currentUser
+            ->expects($this->atLeast(2))
             ->method('getUserData')
             ->willReturnMap([['email', 'jane@example.com'], ['twofactor_enabled', 0]]);
         $currentUser->method('isStepUpLockedOut')->willReturn(false);
@@ -613,7 +615,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getUserAuthSource')->willReturn('local');
         $currentUser->method('getLogin')->willReturn('testuser');
         $currentUser->method('getAuthContainer')->willReturn([$authDriver]);
-        $currentUser->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([['email', 'jane@example.com']]);
         $currentUser->method('isStepUpLockedOut')->willReturn(true);
         $currentUser->expects($this->never())->method('stepUpFailure');
         $currentUser->expects($this->never())->method('setUserData');
@@ -1165,11 +1167,6 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->expects($this->never())->method('getUserById');
         $currentUser->method('getUserId')->willReturn(1);
         $currentUser->method('getLogin')->willReturn('testuser');
-        $currentUser
-            ->method('getUserData')
-            ->willReturnMap([
-                ['email', 'test@example.com'],
-            ]);
 
         $this->injectControllerState($controller, $currentUser, $session);
 
@@ -1419,9 +1416,8 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
-            ['secret', ''],
         ]);
         $currentUser->expects($this->never())->method('setUserData');
 
@@ -1445,9 +1441,8 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
-            ['secret', ''],
         ]);
         $currentUser->expects($this->never())->method('setUserData');
 
@@ -1475,9 +1470,8 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
-            ['secret', ''],
         ]);
         $currentUser->method('isTwoFactorLockedOut')->willReturn(true);
         $currentUser->expects($this->never())->method('twoFactorFailure');
@@ -1507,7 +1501,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(2))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
             ['secret', ''],
         ]);
@@ -1545,7 +1539,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
         $currentUser->method('getUserId')->willReturn(1);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(2))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
             ['secret', $secret],
         ]);
@@ -1583,7 +1577,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         // and no attempt is recorded; the secret is simply rotated.
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('isLoggedIn')->willReturn(true);
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(1))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 0],
         ]);
         $currentUser->expects($this->never())->method('isTwoFactorLockedOut');
@@ -1615,7 +1609,7 @@ final class UserControllerValidationTest extends ApiControllerTestCase
         $currentUser->method('getUserAuthSource')->willReturn('local');
         // The submitted address equals the stored one, so the e-mail step-up stays out of the
         // way and this test keeps asserting only the 2FA flag behaviour.
-        $currentUser->method('getUserData')->willReturnMap([
+        $currentUser->expects($this->atLeast(2))->method('getUserData')->willReturnMap([
             ['twofactor_enabled', 1],
             ['email', 'test@example.com'],
         ]);

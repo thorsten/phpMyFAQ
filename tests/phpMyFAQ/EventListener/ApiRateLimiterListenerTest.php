@@ -181,7 +181,7 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '100'],
             ['api.rateLimit.interval', '3600'],
         ]);
@@ -211,7 +211,7 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '0'],
             ['api.rateLimit.interval', '3600'],
         ]);
@@ -233,7 +233,7 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '1'],
             ['api.rateLimit.interval', '3600'],
         ]);
