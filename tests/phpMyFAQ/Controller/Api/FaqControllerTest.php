@@ -2542,7 +2542,7 @@ class FaqControllerTest extends TestCase
             ->expects($this->once())
             ->method('update')
             ->with($this->callback(static function (FaqEntity $entity): bool {
-                self::assertSame(null, $entity->getPublicationWindow());
+                self::assertNull($entity->getPublicationWindow());
                 return true;
             }))
             ->willReturn(new FaqEntity()->setId(7));

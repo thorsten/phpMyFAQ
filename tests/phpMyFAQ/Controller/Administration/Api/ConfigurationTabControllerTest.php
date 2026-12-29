@@ -693,7 +693,7 @@ final class ConfigurationTabControllerTest extends TestCase
         self::assertSame('Tenant title', $this->configuration->get('main.titleFAQ'));
         self::assertSame($originalPrefix, $this->configuration->get('storage.redisPrefix'));
         self::assertSame($originalDsn, $this->configuration->get('storage.redisDsn'));
-        self::assertNotSame(true, $this->configuration->get('storage.useRedisForConfiguration'));
+        self::assertNotTrue($this->configuration->get('storage.useRedisForConfiguration'));
         $this->removeCsrfCookie('configuration');
     }
 
@@ -1071,7 +1071,7 @@ final class ConfigurationTabControllerTest extends TestCase
             sprintf(Translation::get('msgWidgetInvalidOrigin'), 'https://shop.example.com/path'),
             $payload['error'],
         );
-        self::assertNotSame(true, $this->configuration->get('widget.enabled'));
+        self::assertNotTrue($this->configuration->get('widget.enabled'));
     }
 
     /**

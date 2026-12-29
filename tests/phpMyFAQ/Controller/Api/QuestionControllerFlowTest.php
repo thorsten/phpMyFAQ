@@ -195,7 +195,7 @@ final class QuestionControllerFlowTest extends TestCase
             ->expects($this->once())
             ->method('sendQuestionSuccessMail')
             ->with($this->callback(static function (QuestionEntity $entity): bool {
-                self::assertSame(true, $entity->isVisible());
+                self::assertTrue($entity->isVisible());
                 return true;
             }), $this->isArray());
 
