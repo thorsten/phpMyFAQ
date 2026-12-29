@@ -97,7 +97,7 @@ class MigrationExecutorTest extends TestCase
         $this->tracker
             ->expects($this->once())
             ->method('recordMigration')
-            ->with($this->equalTo('4.0.0'), $this->anything(), $this->anything(), $this->equalTo('Test'));
+            ->with('4.0.0', $this->anything(), $this->anything(), 'Test');
 
         $this->executor->setDryRun(false);
         $this->executor->executeMigration($migration);
