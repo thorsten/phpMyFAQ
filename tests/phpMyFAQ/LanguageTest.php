@@ -127,8 +127,7 @@ class LanguageTest extends TestCase
     public function testSetLanguageByAcceptLanguageUsesDetectorValue(): void
     {
         $session = $this->createStub(SessionInterface::class);
-        $configuration = $this->createMock(Configuration::class);
-        $language = new Language($configuration, $session);
+        $language = new Language($this->createMock(Configuration::class), $session);
 
         $detector = $this->createMock(LanguageDetector::class);
         $detector->expects($this->once())->method('detectAllWithBrowser')->with('')->willReturn([]);

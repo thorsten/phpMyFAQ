@@ -993,10 +993,11 @@ class AbstractControllerTest extends TestCase
 
     public function testVerifySessionCsrfTokenRemovesAnExpiredToken(): void
     {
-        $tokenSession = $this->createMock(\Symfony\Component\HttpFoundation\Session\SessionInterface::class);
         \phpMyFAQ\Session\Token::resetInstanceForTests();
         try {
-            $storedToken = \phpMyFAQ\Session\Token::getInstance($tokenSession)
+            $storedToken = \phpMyFAQ\Session\Token::getInstance($this->createMock(
+                \Symfony\Component\HttpFoundation\Session\SessionInterface::class,
+            ))
                 ->setPage('faq')
                 ->setExpiry(time() - 10)
                 ->setSessionToken('stored');

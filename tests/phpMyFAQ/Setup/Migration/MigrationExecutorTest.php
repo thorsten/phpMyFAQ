@@ -23,15 +23,12 @@ class MigrationExecutorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $database = $this->createMock(DatabaseDriver::class);
         $configuration = $this->createMock(Configuration::class);
-        $configuration->method('getDb')->willReturn($database);
+        $configuration->method('getDb')->willReturn($this->createMock(DatabaseDriver::class));
 
         $this->tracker = $this->createMock(MigrationTracker::class);
-        $filesystem = $this->createMock(Filesystem::class);
 
-        $this->executor = new MigrationExecutor($configuration, $this->tracker, $filesystem);
+        $this->executor = new MigrationExecutor($configuration, $this->tracker, $this->createMock(Filesystem::class));
     }
 
     public function testSetDryRunReturnsSelf(): void

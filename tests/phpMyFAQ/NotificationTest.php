@@ -123,9 +123,7 @@ class NotificationTest extends TestCase
         $dbDriver->method('query')->willReturn(false);
         $dbDriver->method('fetchObject')->willReturn(null);
         $this->configuration->method('getDb')->willReturn($dbDriver);
-
-        $logger = $this->createMock(Logger::class);
-        $this->configuration->method('getLogger')->willReturn($logger);
+        $this->configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
 
         $this->mail->method('setReplyTo')->willReturn(true);
         $this->mail->method('addTo')->willReturn(true);

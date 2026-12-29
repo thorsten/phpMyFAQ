@@ -33,7 +33,6 @@ class McpServerCommandTest extends TestCase
     public function testExecuteWithInfoOptionShowsServerInfo(): void
     {
         $input = $this->createMock(InputInterface::class);
-        $output = $this->createMock(OutputInterface::class);
 
         $input->method('getOption')->willReturn(true);
 
@@ -48,7 +47,7 @@ class McpServerCommandTest extends TestCase
                 'tools' => [['name' => 'faq_search', 'description' => 'Search tool']],
             ]);
 
-        $result = $this->callExecute($input, $output);
+        $result = $this->callExecute($input, $this->createMock(OutputInterface::class));
         $this->assertSame(0, $result);
     }
 
@@ -149,13 +148,12 @@ class McpServerCommandTest extends TestCase
     public function testExecuteHandlesException(): void
     {
         $input = $this->createMock(InputInterface::class);
-        $output = $this->createMock(OutputInterface::class);
 
         $input->method('getOption')->willReturn(false);
 
         $this->serverMock->method('runConsole')->willThrowException(new \Exception('fail'));
 
-        $result = $this->callExecute($input, $output);
+        $result = $this->callExecute($input, $this->createMock(OutputInterface::class));
         $this->assertSame(1, $result);
     }
 }

@@ -353,11 +353,11 @@ final class UserControllerTest extends TestCase
 
     private function createController(): UserController
     {
-        $captcha = $this->createMock(CaptchaInterface::class);
-        $captchaHelper = $this->createMock(CaptchaHelperInterface::class);
-        $gravatar = $this->createMock(Gravatar::class);
-
-        return new UserController($captcha, $captchaHelper, $gravatar);
+        return new UserController(
+            $this->createMock(CaptchaInterface::class),
+            $this->createMock(CaptchaHelperInterface::class),
+            $this->createMock(Gravatar::class),
+        );
     }
 
     private function createLoggedInCurrentUser(): CurrentUser

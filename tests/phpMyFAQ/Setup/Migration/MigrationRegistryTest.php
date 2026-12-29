@@ -24,8 +24,7 @@ class MigrationRegistryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $configuration = $this->createMock(Configuration::class);
-        $this->registry = new MigrationRegistry($configuration);
+        $this->registry = new MigrationRegistry($this->createMock(Configuration::class));
     }
 
     public function testRegisterMigration(): void

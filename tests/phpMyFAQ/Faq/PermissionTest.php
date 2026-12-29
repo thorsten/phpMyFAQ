@@ -56,9 +56,10 @@ class PermissionTest extends TestCase
 
     public function testAddUserPermissionSuccessfully(): void
     {
-        // First call: SELECT check, second call: INSERT
-        $resultMock = $this->createMock(\SQLite3Result::class);
-        $this->dbMock->expects($this->exactly(2))->method('query')->willReturn($resultMock);
+        $this->dbMock
+            ->expects($this->exactly(2))
+            ->method('query')
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->expects($this->once())->method('numRows')->willReturn(0); // Permission doesn't exist yet
 
@@ -68,9 +69,10 @@ class PermissionTest extends TestCase
 
     public function testAddGroupPermissionSuccessfully(): void
     {
-        // First call: SELECT check, second call: INSERT
-        $resultMock = $this->createMock(\SQLite3Result::class);
-        $this->dbMock->expects($this->exactly(2))->method('query')->willReturn($resultMock);
+        $this->dbMock
+            ->expects($this->exactly(2))
+            ->method('query')
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->expects($this->once())->method('numRows')->willReturn(0); // Permission doesn't exist yet
 
@@ -80,9 +82,10 @@ class PermissionTest extends TestCase
 
     public function testAddMultipleIdsSuccessfully(): void
     {
-        // 3 IDs: each needs a SELECT check + INSERT = 6 queries total
-        $resultMock = $this->createMock(\SQLite3Result::class);
-        $this->dbMock->expects($this->exactly(6))->method('query')->willReturn($resultMock);
+        $this->dbMock
+            ->expects($this->exactly(6))
+            ->method('query')
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->expects($this->exactly(3))->method('numRows')->willReturn(0); // Permissions don't exist yet
 
@@ -108,12 +111,11 @@ class PermissionTest extends TestCase
 
     public function testAddGeneratesCorrectUserQuery(): void
     {
-        $resultMock = $this->createMock(\SQLite3Result::class);
         $this->dbMock
             ->expects($this->exactly(2))
             ->method('query')
             ->with($this->stringContains('faqdata_user'))
-            ->willReturn($resultMock);
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 
@@ -122,12 +124,11 @@ class PermissionTest extends TestCase
 
     public function testAddGeneratesCorrectGroupQuery(): void
     {
-        $resultMock = $this->createMock(\SQLite3Result::class);
         $this->dbMock
             ->expects($this->exactly(2))
             ->method('query')
             ->with($this->stringContains('faqdata_group'))
-            ->willReturn($resultMock);
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 
@@ -326,8 +327,10 @@ class PermissionTest extends TestCase
 
     public function testAddWithNegativeFaqIdIsHandled(): void
     {
-        $resultMock = $this->createMock(\SQLite3Result::class);
-        $this->dbMock->expects($this->exactly(2))->method('query')->willReturn($resultMock);
+        $this->dbMock
+            ->expects($this->exactly(2))
+            ->method('query')
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 
@@ -370,10 +373,11 @@ class PermissionTest extends TestCase
     public function testAddWithLargeArrayOfIds(): void
     {
         $largeIdArray = range(1, 100);
-
-        $resultMock = $this->createMock(\SQLite3Result::class);
         // 100 IDs: each needs a SELECT check + INSERT = 200 queries total
-        $this->dbMock->expects($this->exactly(200))->method('query')->willReturn($resultMock);
+        $this->dbMock
+            ->expects($this->exactly(200))
+            ->method('query')
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 
@@ -405,13 +409,12 @@ class PermissionTest extends TestCase
 
     public function testAddSkipsWhenPermissionAlreadyExists(): void
     {
-        $resultMock = $this->createMock(\SQLite3Result::class);
         // Only 1 query: the SELECT check (no INSERT since permission exists)
         $this->dbMock
             ->expects($this->once())
             ->method('query')
             ->with($this->stringContains('SELECT 1'))
-            ->willReturn($resultMock);
+            ->willReturn($this->createMock(\SQLite3Result::class));
 
         $this->dbMock->expects($this->once())->method('numRows')->willReturn(1); // Permission already exists
 
@@ -432,8 +435,10 @@ class PermissionTest extends TestCase
 
     public function testAddContinuesWhenInsertFails(): void
     {
-        $resultMock = $this->createMock(\SQLite3Result::class);
-        $this->dbMock->expects($this->exactly(2))->method('query')->willReturnOnConsecutiveCalls($resultMock, false); // SELECT ok, INSERT fails
+        $this->dbMock
+            ->expects($this->exactly(2))
+            ->method('query')
+            ->willReturnOnConsecutiveCalls($this->createMock(\SQLite3Result::class), false); // SELECT ok, INSERT fails
 
         $this->dbMock->expects($this->once())->method('numRows')->willReturn(0); // Permission doesn't exist
 

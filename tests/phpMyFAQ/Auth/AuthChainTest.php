@@ -71,8 +71,7 @@ class AuthChainTest extends TestCase
     {
         $currentUser = $this->createMock(CurrentUser::class);
         $configuration = $this->createMock(Configuration::class);
-        $db = $this->createMock(DatabaseDriver::class);
-        $configuration->method('getDb')->willReturn($db);
+        $configuration->method('getDb')->willReturn($this->createMock(DatabaseDriver::class));
         $apiKeyAuthenticator = new ApiKeyAuthenticator($configuration);
 
         Database::setTablePrefix('');
@@ -90,8 +89,7 @@ class AuthChainTest extends TestCase
     {
         $currentUser = $this->createMock(CurrentUser::class);
         $configuration = $this->createMock(Configuration::class);
-        $db = $this->createMock(DatabaseDriver::class);
-        $configuration->method('getDb')->willReturn($db);
+        $configuration->method('getDb')->willReturn($this->createMock(DatabaseDriver::class));
         $apiKeyAuthenticator = new ApiKeyAuthenticator($configuration);
 
         Database::setTablePrefix('');
