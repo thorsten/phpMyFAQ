@@ -204,7 +204,7 @@ class BackupTest extends TestCase
         $this->mockDb->method('nextId')->willReturn(1);
         $this->mockDb
             ->method('escape')
-            ->willReturnCallback(function ($input) {
+            ->willReturnCallback(function (string $input): string {
                 return str_replace("'", "\\'", $input);
             });
         $this->mockDb->method('query')->willReturn(true);

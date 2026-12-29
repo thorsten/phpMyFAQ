@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use phpMyFAQ\User;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ConfigurationTabController::class)]
@@ -1753,7 +1754,7 @@ final class ConfigurationTabControllerTest extends TestCase
         $adminLog = $this->createStub(AdminLog::class);
         $adminLog
             ->method('log')
-            ->willReturnCallback(static function ($user, string $message) use (&$logged): bool {
+            ->willReturnCallback(static function (User $user, string $message) use (&$logged): bool {
                 $logged[] = $message;
 
                 return true;

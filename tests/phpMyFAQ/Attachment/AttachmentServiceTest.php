@@ -289,7 +289,7 @@ final class AttachmentServiceTest extends TestCase
 
         $this->faqPermission
             ->method('get')
-            ->willReturnCallback(static function (string $mode) {
+            ->willReturnCallback(static function (string $mode): array {
                 return match ($mode) {
                     Permission::GROUP => [5, 20],
                     Permission::USER => [42],
@@ -324,7 +324,7 @@ final class AttachmentServiceTest extends TestCase
 
         $this->faqPermission
             ->method('get')
-            ->willReturnCallback(static function (string $mode) {
+            ->willReturnCallback(static function (string $mode): array {
                 return match ($mode) {
                     Permission::GROUP => [99, 100],
                     Permission::USER => [42],
@@ -359,7 +359,7 @@ final class AttachmentServiceTest extends TestCase
 
         $this->faqPermission
             ->method('get')
-            ->willReturnCallback(static function (string $mode) {
+            ->willReturnCallback(static function (string $mode): array {
                 return match ($mode) {
                     Permission::GROUP => [],
                     Permission::USER => [42],
@@ -392,7 +392,7 @@ final class AttachmentServiceTest extends TestCase
 
         $this->faqPermission
             ->method('get')
-            ->willReturnCallback(static function (string $mode) {
+            ->willReturnCallback(static function (string $mode): array {
                 return match ($mode) {
                     Permission::GROUP => [5],
                     Permission::USER => [99],
@@ -421,7 +421,7 @@ final class AttachmentServiceTest extends TestCase
         $attachment = $this->createMock(AbstractAttachment::class);
         $attachment->method('getRecordId')->willReturn(1);
 
-        $this->faqPermission->method('get')->willReturnCallback(static fn(string $mode) => [-1]);
+        $this->faqPermission->method('get')->willReturnCallback(static fn(string $mode): array => [-1]);
 
         $service = $this->createService();
 

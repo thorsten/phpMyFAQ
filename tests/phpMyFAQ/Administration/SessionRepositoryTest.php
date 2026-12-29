@@ -54,7 +54,7 @@ class SessionRepositoryTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 $this->assertStringContainsString('SELECT COUNT(*)', $query);
                 $this->assertStringContainsString('faquser', $query);
                 $this->assertStringContainsString('session_id IS NOT NULL', $query);

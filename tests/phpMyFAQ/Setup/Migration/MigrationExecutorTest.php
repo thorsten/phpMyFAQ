@@ -450,7 +450,7 @@ class MigrationExecutorTest extends TestCase
         $migration->method('getDescription')->willReturn($description);
         $migration
             ->method('up')
-            ->willReturnCallback(function (OperationRecorder $recorder) {
+            ->willReturnCallback(function (OperationRecorder $recorder): void {
                 // Empty migration - no operations
             });
 

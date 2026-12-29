@@ -38,7 +38,7 @@ class RecentUsersTest extends TestCase
         $this->databaseMock
             ->expects($this->once())
             ->method('fetchArray')
-            ->willReturnCallback(static function ($resource) use ($resultResource) {
+            ->willReturnCallback(static function ($resource) use ($resultResource): array|false|null {
                 self::assertSame($resultResource, $resource);
                 return false;
             });
@@ -71,7 +71,11 @@ class RecentUsersTest extends TestCase
         $this->databaseMock
             ->expects($this->exactly(2))
             ->method('fetchArray')
-            ->willReturnCallback(static function ($resource) use ($resultResource, $row, &$callCount) {
+            ->willReturnCallback(static function ($resource) use (
+                $resultResource,
+                $row,
+                &$callCount,
+            ): array|false|null {
                 self::assertSame($resultResource, $resource);
 
                 $callCount++;
@@ -122,7 +126,11 @@ class RecentUsersTest extends TestCase
         $this->databaseMock
             ->expects($this->exactly(3))
             ->method('fetchArray')
-            ->willReturnCallback(static function ($resource) use ($resultResource, $rows, &$callCount) {
+            ->willReturnCallback(static function ($resource) use (
+                $resultResource,
+                $rows,
+                &$callCount,
+            ): array|false|null {
                 self::assertSame($resultResource, $resource);
 
                 $callCount++;
@@ -168,7 +176,11 @@ class RecentUsersTest extends TestCase
         $this->databaseMock
             ->expects($this->exactly(2))
             ->method('fetchArray')
-            ->willReturnCallback(static function ($resource) use ($resultResource, $row, &$callCount) {
+            ->willReturnCallback(static function ($resource) use (
+                $resultResource,
+                $row,
+                &$callCount,
+            ): array|false|null {
                 self::assertSame($resultResource, $resource);
 
                 $callCount++;
@@ -205,7 +217,11 @@ class RecentUsersTest extends TestCase
         $this->databaseMock
             ->expects($this->exactly(2))
             ->method('fetchArray')
-            ->willReturnCallback(static function ($resource) use ($resultResource, $row, &$callCount) {
+            ->willReturnCallback(static function ($resource) use (
+                $resultResource,
+                $row,
+                &$callCount,
+            ): array|false|null {
                 self::assertSame($resultResource, $resource);
 
                 $callCount++;

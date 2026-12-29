@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Frontend\Api;
 
+use phpMyFAQ\Entity\PushSubscriptionEntity;
 use phpMyFAQ\Push\PushEndpointValidator;
 use phpMyFAQ\Push\PushSubscriptionRepository;
 use phpMyFAQ\Push\WebPushService;
@@ -143,7 +144,7 @@ final class PushControllerTest extends ApiControllerTestCase
         $repository
             ->expects($this->once())
             ->method('save')
-            ->with($this->callback(static function ($entity): bool {
+            ->with($this->callback(static function (PushSubscriptionEntity $entity): bool {
                 return (
                     $entity->getUserId() === 1
                     && $entity->getEndpoint() === 'https://push.example.test/subscription'
