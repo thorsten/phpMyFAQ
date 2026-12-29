@@ -43,10 +43,10 @@ class LinkTest extends TestCase
         $method = $class->getMethod('isHomeIndex');
 
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertFalse($method->invokeArgs($this->link, array()));
+        $this->assertFalse($method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://example.com/my-test-faq/index.php', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
     }
 
     public function testisInternalReference(): void
@@ -55,16 +55,16 @@ class LinkTest extends TestCase
         $method = $class->getMethod('isInternalReference');
 
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertFalse($method->invokeArgs($this->link, array()));
+        $this->assertFalse($method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://example.com/my-test-faq/index.php#foobar', $this->configuration);
-        $this->assertFalse($method->invokeArgs($this->link, array()));
+        $this->assertFalse($method->invokeArgs($this->link, []));
 
         $this->link = new Link('#foobar', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
 
         $this->link = new Link('/my-test-faq/index.php', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
     }
 
     /**
@@ -76,13 +76,13 @@ class LinkTest extends TestCase
         $method = $class->getMethod('isSystemLink');
 
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
 
         $this->link = new Link('/my-test-faq/index.php', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://external.example.org/faq', $this->configuration);
-        $this->assertFalse($method->invokeArgs($this->link, array()));
+        $this->assertFalse($method->invokeArgs($this->link, []));
     }
 
     /**
@@ -94,10 +94,10 @@ class LinkTest extends TestCase
         $method = $class->getMethod('hasScheme');
 
         $this->link = new Link('https://example.com/my-test-faq/', $this->configuration);
-        $this->assertTrue($method->invokeArgs($this->link, array()));
+        $this->assertTrue($method->invokeArgs($this->link, []));
 
         $this->link = new Link('example.com/my-test-faq/', $this->configuration);
-        $this->assertFalse($method->invokeArgs($this->link, array()));
+        $this->assertFalse($method->invokeArgs($this->link, []));
     }
 
     public function testGetSEOTitle(): void
@@ -121,13 +121,13 @@ class LinkTest extends TestCase
         $method = $class->getMethod('getHttpGetParameters');
 
         $this->link = new Link('https://example.com/my-test-faq/?foo=bar', $this->configuration);
-        $this->assertEquals(array('foo' => 'bar'), $method->invokeArgs($this->link, array()));
+        $this->assertEquals(['foo' => 'bar'], $method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://example.com/my-test-faq/?foo=bar&amp;action=noaction', $this->configuration);
-        $this->assertEquals(array('foo' => 'bar', 'action' => 'noaction'), $method->invokeArgs($this->link, array()));
+        $this->assertEquals(['foo' => 'bar', 'action' => 'noaction'], $method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://example.com/my-test-faq/?foo=bar&action=noaction', $this->configuration);
-        $this->assertEquals(array('foo' => 'bar', 'action' => 'noaction'), $method->invokeArgs($this->link, array()));
+        $this->assertEquals(['foo' => 'bar', 'action' => 'noaction'], $method->invokeArgs($this->link, []));
     }
 
     /**
@@ -139,10 +139,10 @@ class LinkTest extends TestCase
         $method = $class->getMethod('getQuery');
 
         $this->link = new Link('https://example.com/my-test-faq/?foo=bar', $this->configuration);
-        $this->assertEquals(array('main' => 'foo=bar'), $method->invokeArgs($this->link, array()));
+        $this->assertEquals(['main' => 'foo=bar'], $method->invokeArgs($this->link, []));
 
         $this->link = new Link('https://example.com/my-test-faq/?foo=bar#baz', $this->configuration);
-        $this->assertEquals(array('main' => 'foo=bar', 'fragment' => 'baz'), $method->invokeArgs($this->link, array()));
+        $this->assertEquals(['main' => 'foo=bar', 'fragment' => 'baz'], $method->invokeArgs($this->link, []));
     }
 
     /**
@@ -253,12 +253,12 @@ class LinkTest extends TestCase
         $method = $class->getMethod('appendSessionId');
 
         $this->link = new Link('http://example.com/my-test-faq/', $this->configuration);
-        $actual = $method->invokeArgs($this->link, array('http://example.com/my-test-faq/', 4711));
+        $actual = $method->invokeArgs($this->link, ['http://example.com/my-test-faq/', 4711]);
         $expected = 'http://example.com/my-test-faq/?sid=4711';
 
         $this->assertEquals($expected, $actual);
 
-        $actual = $method->invokeArgs($this->link, array('http://example.com/my-test-faq/?foo=bar', 4711));
+        $actual = $method->invokeArgs($this->link, ['http://example.com/my-test-faq/?foo=bar', 4711]);
         $expected = 'http://example.com/my-test-faq/?foo=bar&amp;sid=4711';
 
         $this->assertEquals($expected, $actual);

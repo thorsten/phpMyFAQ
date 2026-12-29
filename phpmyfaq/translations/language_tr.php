@@ -474,26 +474,26 @@ $PMF_LANG["err_bannedIP"] = "IP adresiniz yasaklandı.";
 $PMF_LANG["err_SaveQuestion"] = "Doldurulması zorunlu alanlar adınız, e-mail adresiniz, sorunuz ve, eğer isteniyorsa <a href=\"https://en.wikipedia.org/wiki/Captcha\" title=\"Wikipediada Captcha hakkında daha fazlasını oku\" target=\"_blank\">Captcha</a> kodu!";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Language");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Enable automatic language detection");
-$LANG_CONF['main.titleFAQ'] = array("input", "Title of your FAQ");
-$LANG_CONF['main.currentVersion'] = array("print", "phpMyFAQ Version");
-$LANG_CONF["main.metaDescription"] = array("input", "Description");
-$LANG_CONF["main.metaPublisher"] = array("input", "Name of the Publisher");
-$LANG_CONF['main.administrationMail'] = array("input", "Email address of the Admin");
-$LANG_CONF["main.contactInformation"] = array("area", "Contact information");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "Maximum size for attachments in Bytes (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Enable visibilty of attachments");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "use Adminlog?");
-$LANG_CONF["main.enableCategoryRestrictions"] = array("checkbox", "Enable category restrictions");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Check the IP in administration");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Number of displayed topics per page");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Number of news articles");
-$LANG_CONF['security.bannedIPs'] = array("area", "Ban these IPs");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Enable LDAP support? (default: disabled)");
-$LANG_CONF["main.referenceURL"] = array("input", "URL of your FAQ (e.g.: https://www.example.org/faq/)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "Disable visibility of new questions?");
-$LANG_CONF['security.permLevel'] = array("select", "Permission level");
+$LANG_CONF['main.language'] = ["select", "Language"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Enable automatic language detection"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Title of your FAQ"];
+$LANG_CONF['main.currentVersion'] = ["print", "phpMyFAQ Version"];
+$LANG_CONF["main.metaDescription"] = ["input", "Description"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Name of the Publisher"];
+$LANG_CONF['main.administrationMail'] = ["input", "Email address of the Admin"];
+$LANG_CONF["main.contactInformation"] = ["area", "Contact information"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "Maximum size for attachments in Bytes (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Enable visibilty of attachments"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "use Adminlog?"];
+$LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Enable category restrictions"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Check the IP in administration"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Number of displayed topics per page"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Number of news articles"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Ban these IPs"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Enable LDAP support? (default: disabled)"];
+$LANG_CONF["main.referenceURL"] = ["input", "URL of your FAQ (e.g.: https://www.example.org/faq/)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "Disable visibility of new questions?"];
+$LANG_CONF['security.permLevel'] = ["select", "Permission level"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "ana kategori olarak";
 $PMF_LANG["ad_categ_paste_error"] = "Bu kategori taşınamaz.";
@@ -543,9 +543,9 @@ $PMF_LANG['msgAdvancedSearch'] = "Gelişmiş arama";
 
 // added v1.6.1 - 2006-04-25 by Matteoï and Thorsten
 $PMF_LANG['spamControlCenter'] = "Spam kontrol merkezi";
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Print user email in a safe way.");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Check public form content against banned words.");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Use a captcha code to allow public form submission.");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Print user email in a safe way."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Check public form content against banned words."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Use a captcha code to allow public form submission."];
 $PMF_LANG['ad_session_expiring'] = "Oturumunuz %d dakika içerisinde sona erecek. çalışmaya devam etmek istiyor musunuz?";
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -641,7 +641,7 @@ $PMF_LANG['msg_tags'] = "Etiketler";
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = "İlişkili gönderiler";
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Number of related entries");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Number of related entries"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = "Çevir";
@@ -719,8 +719,8 @@ $PMF_LANG['msgPDF'] = "PDF versiyonu";
 $PMF_LANG['ad_groups'] = "Gruplar";
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Record sorting (according to property)');
-$LANG_CONF['records.sortby'] = array('select', 'Record sorting (descending or ascending)');
+$LANG_CONF['records.orderby'] = ['select', 'Record sorting (according to property)'];
+$LANG_CONF['records.sortby'] = ['select', 'Record sorting (descending or ascending)'];
 $PMF_LANG['ad_conf_order_id'] = "ID (varsayılan)";
 $PMF_LANG['ad_conf_order_thema'] = "Başlık";
 $PMF_LANG['ad_conf_order_visits'] = "Ziyaretçi sayısı";
@@ -732,8 +732,8 @@ $PMF_LANG['mainControlCenter'] = "AnasayfaMain";
 $PMF_LANG['recordsControlCenter'] = "Sorular";
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Activate new records");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Allow comments for new records (default: disallowed)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Activate new records"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Allow comments for new records (default: disallowed)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = "Bu kategorideki sorular";
@@ -756,7 +756,7 @@ $PMF_LANG['emailRegSubject'] = "[%sitename%] Kullanıcı hesabınız hakkında";
 
 // added 2.5.0-alpha2 - 2009-01-24 by Thorsten
 $PMF_LANG['msgMostPopularSearches'] = "En çok aranan içerikler";
-$LANG_CONF['main.enableWysiwygEditor'] = array("checkbox", "Enable bundled WYSIWYG editor");
+$LANG_CONF['main.enableWysiwygEditor'] = ["checkbox", "Enable bundled WYSIWYG editor"];
 
 // added 2.5.0-beta - 2009-03-30 by Anatoliy
 $PMF_LANG['msgAdminElasticsearchStats'] = "Arama İstatistikleri";
@@ -814,7 +814,7 @@ $PMF_LANG['msgTransToolErrorSendingFile'] = "Dil dosyası gönderilirken hata ol
 $PMF_LANG['msgTransToolPercent'] = "Yüzde";
 
 // added 2.5.0-RC3 - 2009-06-23 by Anatoliy
-$LANG_CONF['records.attachmentsPath'] = array("input", "Path where attachments will be saved. Relative path means a folder within web root");
+$LANG_CONF['records.attachmentsPath'] = ["input", "Path where attachments will be saved. Relative path means a folder within web root"];
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "İndirmeye çalıştığınız dosya sunucuda mevcut değil";
@@ -825,7 +825,7 @@ $PMF_LANG["plmsgUserOnline"][0] = "%d kullanıcı çevrimiçi";
 $PMF_LANG["plmsgUserOnline"][1] = "%d kullanıcı çevrimiçi";
 
 // added 2.6.0-alpha - 2009-08-02 by Anatoliy
-$LANG_CONF['layout.templateSet'] = array("select", "Template set to be used");
+$LANG_CONF['layout.templateSet'] = ["select", "Template set to be used"];
 
 // added 2.6.0-alpha - 2009-08-16 by Aurimas Fišeras - Plural messages
 $PMF_LANG["plmsgHomeArticlesOnline"][0] = "Toplam %d içerik mevcut";
@@ -854,13 +854,13 @@ $PMF_LANG['permission::deltranslation'] = "çeviri sil";
 $PMF_LANG['permission::approverec'] = "kayıt onayla";
 
 // added 2.6.0-alpha - 2009-09-9 by Anatoliy Belsky
-$LANG_CONF["records.enableAttachmentEncryption"] = array("checkbox", "Enable attachment encryption  Ignored when attachments is disabled");
-$LANG_CONF["records.defaultAttachmentEncKey"] = array("input", 'Default attachment encryption key  Ignored if attachment encryption is disabled <^font color="red">WARNING: Do not change this once set and enabled file encryption!!!');
+$LANG_CONF["records.enableAttachmentEncryption"] = ["checkbox", "Enable attachment encryption  Ignored when attachments is disabled"];
+$LANG_CONF["records.defaultAttachmentEncKey"] = ["input", 'Default attachment encryption key  Ignored if attachment encryption is disabled <^font color="red">WARNING: Do not change this once set and enabled file encryption!!!'];
 
 // added 2.6.0-alpha - 2009-09-06 by Thorsten
 $PMF_LANG['msgAdminHeaderUpdate'] = "phpMyFAQ Yükselt";
 $PMF_LANG['ad_you_shouldnt_update'] = "Şu an phpMyFAQ yazılımının son sürümünü kullanıyorsunuz. Yükseltme işlemi gerekli değil.";
-$LANG_CONF['security.useSslForLogins'] = array('checkbox', "Only allow logins over SSL connection?");
+$LANG_CONF['security.useSslForLogins'] = ['checkbox', "Only allow logins over SSL connection?"];
 $PMF_LANG['msgSecureSwitch'] = "Giriş yapabilmek için güvenli moda geçin!";
 
 // added 2.6.0-alpha - 2009-10-03 by Anatoliy Belsky
@@ -876,8 +876,8 @@ $PMF_LANG['ad_record_active'] = "Etkin";
 $PMF_LANG['msgAttachmentInvalid'] = "Eklenti hatalı, lütfen yöneticiyle iletişim kurun";
 
 // added 2.6.0-alpha - 2009-11-02 by max
-$LANG_CONF['search.numberSearchTerms'] = array('input', 'Number of listed search terms');
-$LANG_CONF['records.orderingPopularFaqs'] = array("select", "Sorting of the top FAQ's");
+$LANG_CONF['search.numberSearchTerms'] = ['input', 'Number of listed search terms'];
+$LANG_CONF['records.orderingPopularFaqs'] = ["select", "Sorting of the top FAQ's"];
 $PMF_LANG['list_all_users'] = "Tüm kullanıcıları listele";
 
 $PMF_LANG['records.orderingPopularFaqs.visits'] = "En çok görüntülenen içerikleri listele";
@@ -892,8 +892,8 @@ $PMF_LANG['msgKeepFaqDate'] = "sakla";
 $PMF_LANG['msgEditFaqDate'] = "düzenle";
 
 // added v2.6.99 - 2010-11-24 by Gustavo Solt
-$LANG_CONF['search.relevance'] = array('select', 'Sort by relevance');
-$LANG_CONF["search.enableRelevance"] = array("checkbox", "Activate relevance support?");
+$LANG_CONF['search.relevance'] = ['select', 'Sort by relevance'];
+$LANG_CONF["search.enableRelevance"] = ["checkbox", "Activate relevance support?"];
 $PMF_LANG['searchControlCenter'] = "Ara";
 $PMF_LANG['search.relevance.thema-content-keywords'] = "Soru - Cevap - Anahtar sözcük";
 $PMF_LANG['search.relevance.thema-keywords-content'] = "Soru - Anahtar sözcük - Cevap";
@@ -941,10 +941,10 @@ $PMF_LANG['msgRegistrationNote'] = "Kayıt işlemini tamamlamanızın ardından,
 $PMF_LANG['ad_entry_changelog_history'] = "Değişiklik geçmişi";
 
 // added v2.7.0-beta2 - 2011-06-22 by Thorsten
-$LANG_CONF['security.ssoSupport'] = array('checkbox', 'Single Sign On Support');
-$LANG_CONF['security.ssoLogoutRedirect'] = array('input', 'Single Sign On logout redirect service URL');
-$LANG_CONF['main.dateFormat'] = array('input', 'Date format (default: Y-m-d H:i)');
-$LANG_CONF['security.enableLoginOnly'] = array('checkbox', 'Complete secured FAQ');
+$LANG_CONF['security.ssoSupport'] = ['checkbox', 'Single Sign On Support'];
+$LANG_CONF['security.ssoLogoutRedirect'] = ['input', 'Single Sign On logout redirect service URL'];
+$LANG_CONF['main.dateFormat'] = ['input', 'Date format (default: Y-m-d H:i)'];
+$LANG_CONF['security.enableLoginOnly'] = ['checkbox', 'Complete secured FAQ'];
 
 // added v2.7.0-RC - 2011-08-18 by Thorsten
 $PMF_LANG['securityControlCenter'] = "Güvenlik";
@@ -953,7 +953,7 @@ $PMF_LANG['ad_search_delfail'] = "Arama terimi silinemedi";
 
 // added 2.7.1 - 2011-09-30 by Thorsten
 $PMF_LANG['msgAboutFAQ'] = "hakkında";
-$LANG_CONF['security.useSslOnly'] = array('checkbox', 'FAQ with SSL only');
+$LANG_CONF['security.useSslOnly'] = ['checkbox', 'FAQ with SSL only'];
 $PMF_LANG['msgTableOfContent'] = "İçindekiler";
 
 // added 2.7.5 - 2012-03-02 by Thorsten
@@ -967,8 +967,8 @@ $PMF_LANG["ad_verification_okay"] = "phpMyFAQ kurulumunuz başarıyla doğruland
 $PMF_LANG['msgAdminSearchFaqs'] = "İçeriklerde ara";
 
 // added v2.8.0-alpha - 2012-01-13 by Peter
-$LANG_CONF["records.enableCloseQuestion"] = array("checkbox", "Close open question after answer?");
-$LANG_CONF["records.enableDeleteQuestion"] = array("checkbox", "Delete open question after answer?");
+$LANG_CONF["records.enableCloseQuestion"] = ["checkbox", "Close open question after answer?"];
+$LANG_CONF["records.enableDeleteQuestion"] = ["checkbox", "Delete open question after answer?"];
 $PMF_LANG["msg2answerFAQ"] = "Cevaplanmış";
 
 // added v2.8.0-alpha - 2012-01-16 by Thorsten
@@ -980,7 +980,7 @@ $PMF_LANG["ad_menu_instances"] = "Çoklu site";
 
 // added v2.8.0-alpha2 - 2012-08-06 by Thorsten
 $PMF_LANG['ad_record_inactive'] = "Yayınlanmamış SSS";
-$LANG_CONF["main.maintenanceMode"] = array("checkbox", "Set FAQ in maintenance mode");
+$LANG_CONF["main.maintenanceMode"] = ["checkbox", "Set FAQ in maintenance mode"];
 $PMF_LANG['msgMode'] = "Modus";
 $PMF_LANG['msgMaintenanceMode'] = "Site bakımda";
 $PMF_LANG['msgOnlineMode'] = "Site aktif";
@@ -1004,11 +1004,11 @@ $PMF_LANG['permission::delinstances'] = "Çoklu site örneklerini sil";
 $PMF_LANG['permission::export'] = "SSS'leri dışa aktar";
 
 // added v2.8.0-beta - 2012-12-24 by Thorsten
-$LANG_CONF["records.randomSort"] = array("checkbox", "Sort FAQs randomly");
-$LANG_CONF['main.enableWysiwygEditorFrontend'] = array("checkbox", "Enable bundled WYSIWYG editor in frontend");
+$LANG_CONF["records.randomSort"] = ["checkbox", "Sort FAQs randomly"];
+$LANG_CONF['main.enableWysiwygEditorFrontend'] = ["checkbox", "Enable bundled WYSIWYG editor in frontend"];
 
 // added v2.8.0-beta3 - 2013-01-15 by Thorsten
-$LANG_CONF["main.enableGravatarSupport"] = array("checkbox", "Gravatar Support");
+$LANG_CONF["main.enableGravatarSupport"] = ["checkbox", "Gravatar Support"];
 
 // added v2.8.0-RC - 2013-01-29 by Thorsten
 $PMF_LANG["ad_stopwords_desc"] = "Yasaklı kelime eklemek ya da düzenlemek için bir dil seçin.";
@@ -1039,54 +1039,54 @@ $PMF_LANG['msgSeeFAQinFrontend'] = "Siteyi ziyaret et";
 // added v.2.9.0-alpha - 2013-12-26 by Thorsten
 $PMF_LANG["msgRelatedTags"] = "Arama terimi ekle";
 $PMF_LANG["msgPopularTags"] = "Aranan popüler kelimeler";
-$LANG_CONF["search.enableHighlighting"] = array("checkbox", "Highlight search terms");
-$LANG_CONF["records.allowCommentsForGuests"] = array("checkbox", "Allow comments for guests");
-$LANG_CONF["records.allowQuestionsForGuests"] = array("checkbox", "Allow adding questions for guests");
-$LANG_CONF["records.allowNewFaqsForGuests"] = array("checkbox", "Allow adding new FAQs for guests");
+$LANG_CONF["search.enableHighlighting"] = ["checkbox", "Highlight search terms"];
+$LANG_CONF["records.allowCommentsForGuests"] = ["checkbox", "Allow comments for guests"];
+$LANG_CONF["records.allowQuestionsForGuests"] = ["checkbox", "Allow adding questions for guests"];
+$LANG_CONF["records.allowNewFaqsForGuests"] = ["checkbox", "Allow adding new FAQs for guests"];
 $PMF_LANG["ad_searchterm_del"] = "Kaydedilen tüm arama terimleri silindi";
 $PMF_LANG["ad_searchterm_del_suc"] = "Tüm arama terimleri başarıyla silindi.";
 $PMF_LANG["ad_searchterm_del_err"] = "Arama terimleri silinemedi.";
-$LANG_CONF["records.hideEmptyCategories"] = array("checkbox", "Hide empty categories");
-$LANG_CONF["search.searchForSolutionId"] = array("checkbox", "Search for solution ID");
+$LANG_CONF["records.hideEmptyCategories"] = ["checkbox", "Hide empty categories"];
+$LANG_CONF["search.searchForSolutionId"] = ["checkbox", "Search for solution ID"];
 
 // added v2.9.0-alpha2 - 2014-08-16 by Thorsten
 $PMF_LANG["ad_tag_delete_success"] = "Etiket başarıyla silindi.";
 $PMF_LANG["ad_tag_delete_error"] = "Etiket silinirken bir hata oluştu.";
 $PMF_LANG["msgSeoCenter"] = "SEO";
-$LANG_CONF["seo.metaTagsHome"] = array("select", "Meta Tags start page");
-$LANG_CONF["seo.metaTagsFaqs"] = array("select", "Meta Tags FAQs");
-$LANG_CONF["seo.metaTagsCategories"] = array("select", "Meta Tags category pages");
-$LANG_CONF["seo.metaTagsPages"] = array("select", "Meta Tags static pages");
-$LANG_CONF["seo.metaTagsAdmin"] = array("select", "Meta Tags Admin");
+$LANG_CONF["seo.metaTagsHome"] = ["select", "Meta Tags start page"];
+$LANG_CONF["seo.metaTagsFaqs"] = ["select", "Meta Tags FAQs"];
+$LANG_CONF["seo.metaTagsCategories"] = ["select", "Meta Tags category pages"];
+$LANG_CONF["seo.metaTagsPages"] = ["select", "Meta Tags static pages"];
+$LANG_CONF["seo.metaTagsAdmin"] = ["select", "Meta Tags Admin"];
 $PMF_LANG["msgMatchingQuestions"] = "Sorunuzla ilgili olabilecek sonuçlar şunlardır";
 $PMF_LANG["msgFinishSubmission"] = "Eğer gösterilecek sonuçlar aradığınız cevabı içermiyorsa, sorunuzu hemen bize iletebilirsiniz!";
-$LANG_CONF['spam.manualActivation'] = array('checkbox', 'Manually activate new users (default: activated)');
+$LANG_CONF['spam.manualActivation'] = ['checkbox', 'Manually activate new users (default: activated)'];
 
 // added v2.9.0-alpha2 - 2014-10-13 by Christopher Andrews ( Chris--A )
 $PMF_LANG['mailControlCenter'] = "Mail kurulumu";
-$LANG_CONF['mail.remoteSMTP'] = array('checkbox', 'Use remote SMTP server (default: deactivated)');
-$LANG_CONF['mail.remoteSMTPServer'] = array('input', 'Server address');
-$LANG_CONF['mail.remoteSMTPUsername'] = array('input', 'User name');
-$LANG_CONF['mail.remoteSMTPPassword'] = array('password', 'Password');
-$LANG_CONF['security.enableRegistration'] = array('checkbox', 'Enable registration for visitors');
+$LANG_CONF['mail.remoteSMTP'] = ['checkbox', 'Use remote SMTP server (default: deactivated)'];
+$LANG_CONF['mail.remoteSMTPServer'] = ['input', 'Server address'];
+$LANG_CONF['mail.remoteSMTPUsername'] = ['input', 'User name'];
+$LANG_CONF['mail.remoteSMTPPassword'] = ['password', 'Password'];
+$LANG_CONF['security.enableRegistration'] = ['checkbox', 'Enable registration for visitors'];
 
 // added v2.9.0-alpha3 - 2015-02-08 by Thorsten
-$LANG_CONF['main.customPdfHeader'] = array('area', 'Custom PDF Header (HTML allowed)');
-$LANG_CONF['main.customPdfFooter'] = array('area', 'Custom PDF Footer (HTML allowed)');
-$LANG_CONF['records.allowDownloadsForGuests'] = array('checkbox', 'Allow downloads for guests');
+$LANG_CONF['main.customPdfHeader'] = ['area', 'Custom PDF Header (HTML allowed)'];
+$LANG_CONF['main.customPdfFooter'] = ['area', 'Custom PDF Footer (HTML allowed)'];
+$LANG_CONF['records.allowDownloadsForGuests'] = ['checkbox', 'Allow downloads for guests'];
 $PMF_LANG["ad_msgNoteAboutPasswords"] = "Dikkat! girdiğiniz şifre kullanıcı şifresinin üzerine yazılacaktır.";
 $PMF_LANG["ad_delete_all_votings"] = "Tüm oylamaları temizle";
 $PMF_LANG["categoryModeratorLabel"] = "Moderatörler";
 $PMF_LANG['ad_reset_visits_success'] = "Ziyaretçi kayıtları başarıyla sıfırlandı.";
-$LANG_CONF['main.enableMarkdownEditor'] = array('checkbox', 'Enable bundled Markdown editor');
+$LANG_CONF['main.enableMarkdownEditor'] = ['checkbox', 'Enable bundled Markdown editor'];
 
 // added v2.9.0-beta - 2015-09-27 by Thorsten
 $PMF_LANG['faqOverview'] = "Özet bilgi";
 $PMF_LANG['ad_dir_missing'] = "%s dizini bulunamadı.";
-$LANG_CONF['main.enableSmartAnswering'] = array('checkbox', 'Enable smart answering for user questions');
+$LANG_CONF['main.enableSmartAnswering'] = ['checkbox', 'Enable smart answering for user questions'];
 
 // added v2.9.0-beta2 - 2015-12-23 by Thorsten
-$LANG_CONF['search.enableElasticsearch'] = array('checkbox', 'Enable Elasticsearch support');
+$LANG_CONF['search.enableElasticsearch'] = ['checkbox', 'Enable Elasticsearch support'];
 $PMF_LANG['msgAdminHeaderElasticsearch'] = "Elasticsearch yapılandırması";
 $PMF_LANG['msgAdminElasticsearchCreateIndex'] = "Index oluştur";
 $PMF_LANG['msgAdminElasticsearchDropIndex'] = "Index kaldır";
@@ -1102,20 +1102,20 @@ $PMF_LANG['ad_admin_notes'] = "Özel Not";
 $PMF_LANG['ad_admin_notes_hint'] = " (yalnızca editörler tarafından görülebilir)";
 
 // added 2.10.0-alpha - 2016-08-08 by Thorsten
-$LANG_CONF['ldap.ldap_mapping.name'] = array('input', 'LDAP mapping for name, "cn" when using an ADS');
-$LANG_CONF['ldap.ldap_mapping.username'] = array('input', 'LDAP mapping for username, "samAccountName" when using an ADS');
-$LANG_CONF['ldap.ldap_mapping.mail'] = array('input', 'LDAP mapping for email, "mail" when using an ADS');
-$LANG_CONF['ldap.ldap_mapping.memberOf'] = array('input', 'LDAP mapping for "member of" when using LDAP groups');
-$LANG_CONF['ldap.ldap_use_domain_prefix'] = array('checkbox', 'LDAP domain prefix, e.g. "DOMAIN\username"');
-$LANG_CONF['ldap.ldap_options.LDAP_OPT_PROTOCOL_VERSION'] = array('input', 'LDAP protocol version (default: 3)');
-$LANG_CONF['ldap.ldap_options.LDAP_OPT_REFERRALS'] = array('input', 'LDAP referrals (default: 0)');
-$LANG_CONF['ldap.ldap_use_memberOf'] = array('checkbox', 'Enable LDAP group support, e.g. "DOMAIN\username"');
-$LANG_CONF['ldap.ldap_use_sasl'] = array('checkbox', 'Enable LDAP SASL support');
-$LANG_CONF['ldap.ldap_use_multiple_servers'] = array('checkbox', 'Enable multiple LDAP servers support');
-$LANG_CONF['ldap.ldap_use_anonymous_login'] = array('checkbox', 'Enable anonymous LDAP connections');
-$LANG_CONF['ldap.ldap_use_dynamic_login'] = array('checkbox', 'Enable LDAP dynamic user binding');
-$LANG_CONF['ldap.ldap_dynamic_login_attribute'] = array('input', 'LDAP attribute for dynamic user binding, "uid" when using an ADS');
-$LANG_CONF['seo.enableXMLSitemap'] = array('checkbox', 'Enable XML sitemap');
+$LANG_CONF['ldap.ldap_mapping.name'] = ['input', 'LDAP mapping for name, "cn" when using an ADS'];
+$LANG_CONF['ldap.ldap_mapping.username'] = ['input', 'LDAP mapping for username, "samAccountName" when using an ADS'];
+$LANG_CONF['ldap.ldap_mapping.mail'] = ['input', 'LDAP mapping for email, "mail" when using an ADS'];
+$LANG_CONF['ldap.ldap_mapping.memberOf'] = ['input', 'LDAP mapping for "member of" when using LDAP groups'];
+$LANG_CONF['ldap.ldap_use_domain_prefix'] = ['checkbox', 'LDAP domain prefix, e.g. "DOMAIN\username"'];
+$LANG_CONF['ldap.ldap_options.LDAP_OPT_PROTOCOL_VERSION'] = ['input', 'LDAP protocol version (default: 3)'];
+$LANG_CONF['ldap.ldap_options.LDAP_OPT_REFERRALS'] = ['input', 'LDAP referrals (default: 0)'];
+$LANG_CONF['ldap.ldap_use_memberOf'] = ['checkbox', 'Enable LDAP group support, e.g. "DOMAIN\username"'];
+$LANG_CONF['ldap.ldap_use_sasl'] = ['checkbox', 'Enable LDAP SASL support'];
+$LANG_CONF['ldap.ldap_use_multiple_servers'] = ['checkbox', 'Enable multiple LDAP servers support'];
+$LANG_CONF['ldap.ldap_use_anonymous_login'] = ['checkbox', 'Enable anonymous LDAP connections'];
+$LANG_CONF['ldap.ldap_use_dynamic_login'] = ['checkbox', 'Enable LDAP dynamic user binding'];
+$LANG_CONF['ldap.ldap_dynamic_login_attribute'] = ['input', 'LDAP attribute for dynamic user binding, "uid" when using an ADS'];
+$LANG_CONF['seo.enableXMLSitemap'] = ['checkbox', 'Enable XML sitemap'];
 $PMF_LANG['categoryImageLabel'] = "Kategori görseli";
 $PMF_LANG["categoryShowHomeLabel"] = "başlangıç sayfasında göster";
 

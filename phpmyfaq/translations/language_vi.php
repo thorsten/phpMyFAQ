@@ -469,25 +469,25 @@ $PMF_LANG["err_bannedIP"] = "Địa chỉ IP của bạn không hợp lệ.";
 $PMF_LANG["err_SaveQuestion"] = "Những thông tin sau là bắt buộc tên của bạn, email của bạn, câu hỏi của bạn và, khi được yêu cầu <a href=\"https://en.wikipedia.org/wiki/Captcha\" title=\"Xem thêm về Captcha trên Wikipedia\" target=\"_blank\">Captcha</a> code.  <a href=\"javascript:history.back();\">trở về trang trước</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Ngôn ngữ tập tin");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Kích hoạt tự động từ chối nội dung");
-$LANG_CONF['main.titleFAQ'] = array("input", "Tiêu đề của phần Câu hỏi thường gặp");
-$LANG_CONF['main.currentVersion'] = array("print", "Câu hỏi thường gặp Phiên bản ");
-$LANG_CONF["main.metaDescription"] = array("input", "Mô tả trang");
-$LANG_CONF["main.metaPublisher"] = array("input", "Tên của Publisher");
-$LANG_CONF['main.administrationMail'] = array("input", "Địa chỉ email của Quản trị viên");
-$LANG_CONF["main.contactInformation"] = array("area", "Thông tin liên lạc");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "maximum cỡ tối đa cho tập tin đính kèm (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Hiện đường dẫn đến tài liệu đính kèm ở cuối trang?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "sử dụng Adminlog?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Bạn có muốn kiểm tra IP khi xác nhận UINs trong admin.php?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Số lượng nội dung hiện trên mỗi trang");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Số lượng bài mới");
-$LANG_CONF['security.bannedIPs'] = array("area", "Loại bỏ các IP này");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Bạn có muốn kích hoạt hỗ trợ LDAP? (mặc định: không kích hoạt)");
-$LANG_CONF["main.referenceURL"] = array("input", "Tham chiếu URL để kiểm tra đường dẫn (vd.: https://www.example.org/faq/)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "Không chọn chức năng cho xem các câu hỏi mới?");
-$LANG_CONF['security.permLevel'] = array("select", "Permission level");
+$LANG_CONF['main.language'] = ["select", "Ngôn ngữ tập tin"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Kích hoạt tự động từ chối nội dung"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Tiêu đề của phần Câu hỏi thường gặp"];
+$LANG_CONF['main.currentVersion'] = ["print", "Câu hỏi thường gặp Phiên bản "];
+$LANG_CONF["main.metaDescription"] = ["input", "Mô tả trang"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Tên của Publisher"];
+$LANG_CONF['main.administrationMail'] = ["input", "Địa chỉ email của Quản trị viên"];
+$LANG_CONF["main.contactInformation"] = ["area", "Thông tin liên lạc"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "maximum cỡ tối đa cho tập tin đính kèm (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Hiện đường dẫn đến tài liệu đính kèm ở cuối trang?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "sử dụng Adminlog?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Bạn có muốn kiểm tra IP khi xác nhận UINs trong admin.php?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Số lượng nội dung hiện trên mỗi trang"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Số lượng bài mới"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Loại bỏ các IP này"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Bạn có muốn kích hoạt hỗ trợ LDAP? (mặc định: không kích hoạt)"];
+$LANG_CONF["main.referenceURL"] = ["input", "Tham chiếu URL để kiểm tra đường dẫn (vd.: https://www.example.org/faq/)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "Không chọn chức năng cho xem các câu hỏi mới?"];
+$LANG_CONF['security.permLevel'] = ["select", "Permission level"];
 
 $PMF_LANG['msgNewCategory_main_cat'] = 'như mục chính';
 $PMF_LANG["ad_categ_paste_error"] = "Không thể di chuyển mục này.";
@@ -535,9 +535,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'Tìm kiếu nâng cao';
 
 // added v1.6.1 - 2006-04-25 by Matteo�and�Thorsten
 $PMF_LANG["spamControlCenter"] = 'Trung tâm kiểm soát Spam';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Xem email của thành viên dưới hình thức an toàn  (mặc định: kích hoạt).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Kiểm tra nội dung các public form để tránh những từ cấm (mặc định: kích hoạt).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Sử dụng mã catpcha để cho phép trình các public form (mặc định: kích hoạt).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Xem email của thành viên dưới hình thức an toàn  (mặc định: kích hoạt)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Kiểm tra nội dung các public form để tránh những từ cấm (mặc định: kích hoạt)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Sử dụng mã catpcha để cho phép trình các public form (mặc định: kích hoạt)."];
 $PMF_LANG['ad_session_expiring'] = 'Phiên của bạn sẽ hết hạn trong %d phút: bạn có muốn tiếp tục làm việc không?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -633,7 +633,7 @@ $PMF_LANG['msg_tags'] = 'Tag';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG["msg_related_articles"] = 'Những nội dung liên quan';
-$LANG_CONF["records.numberOfRelatedArticles"] = array("input", "Số lượng nội dung liên quan");
+$LANG_CONF["records.numberOfRelatedArticles"] = ["input", "Số lượng nội dung liên quan"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Dịch';
@@ -710,8 +710,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'Bình luận trong các nội dung mới:';
 $PMF_LANG['ad_groups'] = 'Nhóm';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Liệt kê nội dung theo thứ tự (tùy theo tính chất)');
-$LANG_CONF['records.sortby'] = array('select', 'Liệt kê nội dung theo thứ tự (tăng hoặc giảm)');
+$LANG_CONF['records.orderby'] = ['select', 'Liệt kê nội dung theo thứ tự (tùy theo tính chất)'];
+$LANG_CONF['records.sortby'] = ['select', 'Liệt kê nội dung theo thứ tự (tăng hoặc giảm)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (mặc định)';
 $PMF_LANG['ad_conf_order_thema'] = 'Tiêu đề';
 $PMF_LANG['ad_conf_order_visits'] = 'Số lượng khách thăm';
@@ -723,8 +723,8 @@ $PMF_LANG['mainControlCenter'] = 'Cấu hình chính';
 $PMF_LANG['recordsControlCenter'] = 'Cấu hình nội dung Câu hỏi thường gặp';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Kích hoạt một nội dung mới (mặc định: không kích hoạt)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Cho phép bình luận nội dung mới (mặc định: không cho phép)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Kích hoạt một nội dung mới (mặc định: không kích hoạt)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Cho phép bình luận nội dung mới (mặc định: không cho phép)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'Nội dung trong mục này';

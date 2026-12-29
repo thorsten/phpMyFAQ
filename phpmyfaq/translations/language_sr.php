@@ -476,22 +476,22 @@ $PMF_LANG["err_bannedIP"] = "Va&#353;a IP adresa je blokirana.";
 $PMF_LANG["err_SaveQuestion"] = "Obavezna polja su va&#353;e ime, email adresa i pitanje.  <a href=\"javascript:history.back();\">nazad</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Language-File");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Automatsko tra&#382;enje odgovora");
-$LANG_CONF['main.titleFAQ'] = array("input", "Naslov FAQ");
-$LANG_CONF['main.currentVersion'] = array("print", "FAQ Verzija");
-$LANG_CONF["main.metaDescription"] = array("input", "Opis Stranice");
-$LANG_CONF["main.metaPublisher"] = array("input", "Ime izdava&#269;a");
-$LANG_CONF['main.administrationMail'] = array("input", "Admin email adresa");
-$LANG_CONF["main.contactInformation"] = array("area", "Kontakt info");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "maximalna veli&#269;ina priloga u bajtovima (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Linkuj priloge ispod unosa?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "Koristi Adminlog?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Da li &#382;elite da se IP proverava kada se proverava UINs u admin.php?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Broj prikazanih tema po stranici");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Broj &#269;lanaka vesti");
-$LANG_CONF['security.bannedIPs'] = array("area", "Banuj ove IP");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Da li &#382;elite LDAP podr&scaron;ku? (isklju&#269;eno)");
+$LANG_CONF['main.language'] = ["select", "Language-File"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Automatsko tra&#382;enje odgovora"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Naslov FAQ"];
+$LANG_CONF['main.currentVersion'] = ["print", "FAQ Verzija"];
+$LANG_CONF["main.metaDescription"] = ["input", "Opis Stranice"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Ime izdava&#269;a"];
+$LANG_CONF['main.administrationMail'] = ["input", "Admin email adresa"];
+$LANG_CONF["main.contactInformation"] = ["area", "Kontakt info"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "maximalna veli&#269;ina priloga u bajtovima (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Linkuj priloge ispod unosa?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "Koristi Adminlog?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Da li &#382;elite da se IP proverava kada se proverava UINs u admin.php?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Broj prikazanih tema po stranici"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Broj &#269;lanaka vesti"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Banuj ove IP"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Da li &#382;elite LDAP podr&scaron;ku? (isklju&#269;eno)"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "kao nova glavna kategorija";
 $PMF_LANG["ad_categ_paste_error"] = "Preme&scaron;tanje ove kategorije nije mogu&#263;e.";
@@ -541,9 +541,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'Napredna pretraga';
 
 // added v1.6.1 - 2006-04-25 by Matteo&nbsp;and&nbsp;Thorsten
 $PMF_LANG['spamControlCenter'] = 'Spam kontrolni centar';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Ispisuj korisni&#269;ke email adrese na siguran na&#269;in (uklju&#269;eno).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Proveri javnu formu za zabranjene re&#269;i (uklju&#269;eno).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Koristi catpcha slike za kori&scaron;&#263;enje javne forme (uklju&#269;eno).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Ispisuj korisni&#269;ke email adrese na siguran na&#269;in (uklju&#269;eno)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Proveri javnu formu za zabranjene re&#269;i (uklju&#269;eno)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Koristi catpcha slike za kori&scaron;&#263;enje javne forme (uklju&#269;eno)."];
 $PMF_LANG['ad_session_expiring'] = 'Va&scaron;a sesija &#263;e iste&#263;i za %d minuta: da li &#382;elite da nastavite sa radom?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -640,7 +640,7 @@ $PMF_LANG['msg_tags'] = 'Oznake';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'Srodne teme';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Broj srodnih temi");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Broj srodnih temi"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Prevedi';
@@ -717,8 +717,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'Komentari u Vestima:';
 $PMF_LANG['ad_groups'] = 'Grupe';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Sortiranje unosa (po atributima)');
-$LANG_CONF['records.sortby'] = array('select', 'Sortiranje unosa (uzlazno ili silazno)');
+$LANG_CONF['records.orderby'] = ['select', 'Sortiranje unosa (po atributima)'];
+$LANG_CONF['records.sortby'] = ['select', 'Sortiranje unosa (uzlazno ili silazno)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (default)';
 $PMF_LANG['ad_conf_order_thema'] = 'Naslov';
 $PMF_LANG['ad_conf_order_visits'] = 'Broj posetilaca';
@@ -730,8 +730,8 @@ $PMF_LANG['mainControlCenter'] = 'Glavna konfiguracija';
 $PMF_LANG['recordsControlCenter'] = 'FAQ konfiguracija unosa';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Ukljucite nove unose (iskljuceno)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Dozvolite komentare na nove unose (nedozvoljeno)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Ukljucite nove unose (iskljuceno)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Dozvolite komentare na nove unose (nedozvoljeno)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'Unosi u ovoj kategoriji';

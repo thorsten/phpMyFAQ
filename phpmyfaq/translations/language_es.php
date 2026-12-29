@@ -477,7 +477,7 @@ $LANG_CONF['main.contactInformation'] = ["area", "Informaciones de contacto"];
 $LANG_CONF['records.maxAttachmentSize'] = ["input", "Tamaño máximo de los adjuntos en Bytes (máx. %sByte)"];
 $LANG_CONF['records.disableAttachments'] = ["checkbox", "Mostrar adjuntos bajo las entradas"];
 $LANG_CONF['main.enableAdminLog'] = ["checkbox", "¿Habilitar Adminlog?"];
-$LANG_CONF["main.enableCategoryRestrictions"] = array("checkbox", "Habilitar las restricciones de categoría");
+$LANG_CONF["main.enableCategoryRestrictions"] = ["checkbox", "Habilitar las restricciones de categoría"];
 $LANG_CONF['security.ipCheck'] = ["checkbox", "¿Debería usarse la IP para el control en el área de administración?"];
 $LANG_CONF['records.numberOfRecordsPerPage'] = ["input", "Número de FAQs por página"];
 $LANG_CONF['records.numberOfShownNewsEntries'] = ["input", "Número de noticias mostradas"];
@@ -628,7 +628,7 @@ $PMF_LANG['msg_tags'] = 'Etiquetas';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'Artículos relacionados';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Número de FAQs relacionadas");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Número de FAQs relacionadas"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Traducir';
@@ -706,8 +706,8 @@ $PMF_LANG['msgPDF'] = 'Versión PDF';
 $PMF_LANG['ad_groups'] = 'Grupos';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Ordenar (por propiedad)');
-$LANG_CONF['records.sortby'] = array('select', 'Ordenar (descendente/ascendente)');
+$LANG_CONF['records.orderby'] = ['select', 'Ordenar (por propiedad)'];
+$LANG_CONF['records.sortby'] = ['select', 'Ordenar (descendente/ascendente)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (Estándar)';
 $PMF_LANG['ad_conf_order_thema'] = 'Pregunta';
 $PMF_LANG['ad_conf_order_visits'] = 'Número de visitas';
@@ -719,8 +719,8 @@ $PMF_LANG['mainControlCenter'] = 'General';
 $PMF_LANG['recordsControlCenter'] = 'FAQs';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "¿Las nuevas FAQs son visibles de inmediato?");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "¿Se permiten comentarios en las FAQs?");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "¿Las nuevas FAQs son visibles de inmediato?"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "¿Se permiten comentarios en las FAQs?"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'FAQs en esta categoría';
@@ -743,7 +743,7 @@ $PMF_LANG['emailRegSubject'] = '[%sitename%] Registro: nuevo usuario';
 
 // added 2.5.0-alpha2 - 2009-01-24 by Thorsten
 $PMF_LANG['msgMostPopularSearches'] = 'Los términos de búsqueda más populares son';
-$LANG_CONF['main.enableWysiwygEditor'] = array('checkbox', 'Habilitar editor WYSIWYG');
+$LANG_CONF['main.enableWysiwygEditor'] = ['checkbox', 'Habilitar editor WYSIWYG'];
 
 // added 2.5.0-beta - 2009-03-30 by Anatoliy
 $PMF_LANG['msgAdminElasticsearchStats'] = 'Estadística de búsqueda';
@@ -801,7 +801,7 @@ $PMF_LANG['msgTransToolErrorSendingFile'] = 'Se ha producido un error al enviar 
 $PMF_LANG['msgTransToolPercent'] = 'Porcentaje';
 
 // added 2.5.0-RC3 - 2009-06-23 by Anatoliy
-$LANG_CONF['records.attachmentsPath'] = array('input', 'Ruta donde se guardarán los archivos adjuntos. La ruta relativa se busca desde Webroot.');
+$LANG_CONF['records.attachmentsPath'] = ['input', 'Ruta donde se guardarán los archivos adjuntos. La ruta relativa se busca desde Webroot.'];
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = 'El archivo no se encontró en el servidor';
@@ -812,7 +812,7 @@ $PMF_LANG['plmsgUserOnline']['0'] = '%d visitante en línea';
 $PMF_LANG['plmsgUserOnline']['1'] = '%d visitante en línea';
 
 // added 2.6.0-alpha - 2009-08-02 by Anatoliy
-$LANG_CONF['layout.templateSet'] = array("select", "Plantilla seleccionada");
+$LANG_CONF['layout.templateSet'] = ["select", "Plantilla seleccionada"];
 
 // added 2.6.0-alpha - 2009-08-16 by Aurimas Fišeras - Plural messages
 $PMF_LANG['plmsgHomeArticlesOnline']['0'] = 'Hay %d FAQ online.';
@@ -841,13 +841,13 @@ $PMF_LANG['permission::deltranslation'] = 'Eliminar traducción';
 $PMF_LANG['permission::approverec'] = 'Aprobar registros';
 
 // added 2.6.0-alpha - 2009-09-9 by Anatoliy Belsky
-$LANG_CONF['records.enableAttachmentEncryption'] = array("checkbox", "Encriptación de archivos adjuntos");
-$LANG_CONF['records.defaultAttachmentEncKey'] = array("input", 'Clave predeterminada para el cifrado<br/><small style=\"color: red\">¡Advertencia: No la cambie después de habilitar la encriptación!');
+$LANG_CONF['records.enableAttachmentEncryption'] = ["checkbox", "Encriptación de archivos adjuntos"];
+$LANG_CONF['records.defaultAttachmentEncKey'] = ["input", 'Clave predeterminada para el cifrado<br/><small style=\"color: red\">¡Advertencia: No la cambie después de habilitar la encriptación!'];
 
 // added 2.6.0-alpha - 2009-09-06 by Thorsten
 $PMF_LANG['msgAdminHeaderUpdate'] = 'phpMyFAQ Actualizar';
 $PMF_LANG['ad_you_shouldnt_update'] = 'Estás usando la versión actual de phpMyFAQ. No es necesaria una actualización.';
-$LANG_CONF['security.useSslForLogins'] = array('checkbox', "¿Permitir los inicios de sesión sólo vía SSL/TLS?");
+$LANG_CONF['security.useSslForLogins'] = ['checkbox', "¿Permitir los inicios de sesión sólo vía SSL/TLS?"];
 $PMF_LANG['msgSecureSwitch'] = 'Cambiar a modo seguro de inicio de sesión';
 
 // added 2.6.0-alpha - 2009-10-03 by Anatoliy Belsky
@@ -863,8 +863,8 @@ $PMF_LANG['ad_record_active'] = 'activado';
 $PMF_LANG['msgAttachmentInvalid'] = 'El archivo adjunto es inválido, por favor, informa al administrador';
 
 // added 2.6.0-alpha - 2009-11-02 by max
-$LANG_CONF['search.numberSearchTerms'] = array('input', 'Número de términos de búsqueda más populares');
-$LANG_CONF['records.orderingPopularFaqs'] = array('select', 'Orden de FAQs más populares');
+$LANG_CONF['search.numberSearchTerms'] = ['input', 'Número de términos de búsqueda más populares'];
+$LANG_CONF['records.orderingPopularFaqs'] = ['select', 'Orden de FAQs más populares'];
 $PMF_LANG['list_all_users'] = 'Mostrar todos los usuarios';
 
 $PMF_LANG['records.orderingPopularFaqs.visits'] = 'por número de visitas';
@@ -879,8 +879,8 @@ $PMF_LANG['msgKeepFaqDate'] = 'mantener';
 $PMF_LANG['msgEditFaqDate'] = 'editar';
 
 // added v2.6.99 - 2010-11-24 by Gustavo Solt
-$LANG_CONF['search.relevance'] = array('select', 'Ordenar por relevancia');
-$LANG_CONF['search.enableRelevance'] = array('checkbox', '¿Activar soporte para la relevancia');
+$LANG_CONF['search.relevance'] = ['select', 'Ordenar por relevancia'];
+$LANG_CONF['search.enableRelevance'] = ['checkbox', '¿Activar soporte para la relevancia'];
 $PMF_LANG['searchControlCenter'] = 'Búsqueda';
 $PMF_LANG['search.relevance.thema-content-keywords'] = 'Pregunta - Respuesta - Palabras clave';
 $PMF_LANG['search.relevance.thema-keywords-content'] = 'Pregunta - Palabras clave - Respuesta';
@@ -928,10 +928,10 @@ $PMF_LANG['msgRegistrationNote'] = 'Después de registrarte correctamente, recib
 $PMF_LANG['ad_entry_changelog_history'] = 'Historial de cambios';
 
 // added v2.7.0-beta2 - 2011-06-22 by Thorsten
-$LANG_CONF['security.ssoSupport'] = array('checkbox', 'Soporte Single Sign On ');
-$LANG_CONF['security.ssoLogoutRedirect'] = array('input', 'URL del servicio de redirección de Single Sign On al cerrar sesión');
-$LANG_CONF['main.dateFormat'] = array('input', 'Formato de fecha (por defecto: Y-m-d H:i)');
-$LANG_CONF['security.enableLoginOnly'] = array('checkbox', 'FAQ con seguridad completa');
+$LANG_CONF['security.ssoSupport'] = ['checkbox', 'Soporte Single Sign On '];
+$LANG_CONF['security.ssoLogoutRedirect'] = ['input', 'URL del servicio de redirección de Single Sign On al cerrar sesión'];
+$LANG_CONF['main.dateFormat'] = ['input', 'Formato de fecha (por defecto: Y-m-d H:i)'];
+$LANG_CONF['security.enableLoginOnly'] = ['checkbox', 'FAQ con seguridad completa'];
 
 // added v2.7.0-RC - 2011-08-18 by Thorsten
 $PMF_LANG['securityControlCenter'] = 'Seguridad';
@@ -940,7 +940,7 @@ $PMF_LANG['ad_search_delfail'] = 'El término de búsqueda no pudo ser eliminado
 
 // added 2.7.1 - 2011-09-30 by Thorsten
 $PMF_LANG['msgAboutFAQ'] = 'Acerca de esta FAQ';
-$LANG_CONF['security.useSslOnly'] = array('checkbox', 'Usar FAQ solo con SSL');
+$LANG_CONF['security.useSslOnly'] = ['checkbox', 'Usar FAQ solo con SSL'];
 $PMF_LANG['msgTableOfContent'] = 'Tabla de Contenidos';
 
 // added 2.7.5 - 2012-03-02 by Thorsten
@@ -954,8 +954,8 @@ $PMF_LANG['ad_verification_okay'] = 'Esta instalación de phpMyFAQ ha sido verif
 $PMF_LANG['msgAdminSearchFaqs'] = 'Buscar FAQs';
 
 // added v2.8.0-alpha - 2012-01-13 by Peter
-$LANG_CONF['records.enableCloseQuestion'] = array('checkbox', '¿Cerrar pregunta abierta después de la respuesta?');
-$LANG_CONF['records.enableDeleteQuestion'] = array('checkbox', '¿Eliminar pregunta abierta después de la respuesta?');
+$LANG_CONF['records.enableCloseQuestion'] = ['checkbox', '¿Cerrar pregunta abierta después de la respuesta?'];
+$LANG_CONF['records.enableDeleteQuestion'] = ['checkbox', '¿Eliminar pregunta abierta después de la respuesta?'];
 $PMF_LANG['msg2answerFAQ'] = 'Contestada';
 
 // added v2.8.0-alpha - 2012-01-16 by Thorsten
@@ -1052,7 +1052,7 @@ $PMF_LANG['msgFinishSubmission'] = "Si ninguna de las sugerencias coincide, pued
 $PMF_LANG['mailControlCenter'] = 'E-mail';
 $LANG_CONF['mail.remoteSMTP'] = ['checkbox', 'Usar servidor SMTP externo'];
 $LANG_CONF['mail.remoteSMTPServer'] = ['input', 'Servidor SMTP'];
-$LANG_CONF['security.enableRegistration'] = array('checkbox', 'Permitir el registro de visitantes');
+$LANG_CONF['security.enableRegistration'] = ['checkbox', 'Permitir el registro de visitantes'];
 
 // Añadido v2.9.0-alpha3 - 2015-02-08 por Thorsten
 $LANG_CONF['main.customPdfHeader'] = ['area', 'Encabezado personalizado del PDF (HTML permitido)'];

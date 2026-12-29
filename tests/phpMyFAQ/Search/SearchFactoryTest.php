@@ -52,7 +52,7 @@ class SearchFactoryTest extends TestCase
 
     public function testCreate(): void
     {
-        $search = SearchFactory::create($this->configuration, array('database' => Database::getType()));
+        $search = SearchFactory::create($this->configuration, ['database' => Database::getType()]);
 
         $this->assertInstanceOf('phpMyFAQ\Search\Database\PdoSqlite', $search);
     }
