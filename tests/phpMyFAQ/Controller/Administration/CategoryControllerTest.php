@@ -336,7 +336,7 @@ final class CategoryControllerTest extends TestCase
         $this->insertTestCategory();
 
         $categoryPermission = $this->createMock(CategoryPermission::class);
-        $categoryPermission->method('get')->willReturnOnConsecutiveCalls([-1], [-1]);
+        $categoryPermission->method('get')->willReturn([-1]);
 
         $seoData = new \phpMyFAQ\Entity\SeoEntity();
         $seoData->setTitle('SEO title')->setDescription('SEO description');
@@ -525,7 +525,7 @@ final class CategoryControllerTest extends TestCase
         $adminCategory->method('setLanguage')->willReturnSelf();
 
         $categoryPermission = $this->createMock(CategoryPermission::class);
-        $categoryPermission->method('get')->willReturnOnConsecutiveCalls([-1], [-1]);
+        $categoryPermission->method('get')->willReturn([-1]);
 
         $controller = new CategoryController(
             $adminCategory,
