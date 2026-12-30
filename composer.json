@@ -73,7 +73,7 @@
     "symfony/uid": "~8.1.0",
     "tecnickcom/tcpdf": "~7.1.1",
     "tivie/htaccess-parser": "~0.4.0",
-    "twig/intl-extra": "~3.31.0",
+    "twig/intl-extra": "~3.32.0",
     "twig/twig": "~3.32.1"
   },
   "require-dev": {
