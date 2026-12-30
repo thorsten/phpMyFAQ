@@ -243,6 +243,59 @@ class FaqDisplayServiceTest extends TestCase
     }
 
     /**
+     * The search page highlights terms of three characters and links here with the same
+     * term in the "highlight" parameter, so the FAQ page has to highlight them too.
+     *
+     * @throws Exception
+     */
+    public function testProcessQuestionHighlightsAThreeCharacterTerm(): void
+    {
+        $this->faq->method('getQuestion')->willReturn('How to use PHP safely');
+
+        $result = $this->service->processQuestion('PHP');
+
+        static::assertSame('How to use <mark class="pmf-highlighted-string">PHP</mark> safely', $result);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testProcessAnswerHighlightsAThreeCharacterTerm(): void
+    {
+        $this->configuration->set('main.enableMarkdownEditor', false);
+        $this->faq->faqRecord['content'] = 'Learn PHP today';
+        $this->faq->method('getQuestion')->willReturn('Test Question');
+
+        $result = $this->service->processAnswer('http://example.com/faq.html', 'PHP');
+
+        static::assertStringContainsString('<mark class="pmf-highlighted-string">PHP</mark>', $result);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testProcessQuestionLeavesATwoCharacterTermAlone(): void
+    {
+        $this->faq->method('getQuestion')->willReturn('An ab example');
+
+        $result = $this->service->processQuestion('ab');
+
+        static::assertSame('An ab example', $result);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testProcessQuestionSkipsShortWordsInsideALongerHighlight(): void
+    {
+        $this->faq->method('getQuestion')->willReturn('An ab example');
+
+        $result = $this->service->processQuestion('ab cd');
+
+        static::assertSame('An ab example', $result);
+    }
+
+    /**
      * @throws Exception
      */
     public function testGetAttachmentListWhenDisabled(): void
