@@ -29,6 +29,7 @@ use RobThree\Auth\Algorithm;
 use RobThree\Auth\Providers\Qr\EndroidQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 use RobThree\Auth\TwoFactorAuthException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class TwoFactor
 {
@@ -62,6 +63,15 @@ class TwoFactor
             30,
             Algorithm::Sha1,
         );
+    }
+
+    /**
+     * Returns true if a password authentication succeeded in this session and
+     * the second factor is still awaiting verification.
+     */
+    public static function isPending(SessionInterface $session): bool
+    {
+        return (int) $session->get('2fa_pending_user_id', 0) > 0;
     }
 
     /**

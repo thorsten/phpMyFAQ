@@ -10,6 +10,8 @@ use ReflectionClass;
 use RobThree\Auth\Providers\Qr\EndroidQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 use RobThree\Auth\TwoFactorAuthException;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[AllowMockObjectsWithoutExpectations]
 class TwoFactorTest extends TestCase
@@ -29,6 +31,30 @@ class TwoFactorTest extends TestCase
         $this->configuration = $this->createStub(Configuration::class);
         $this->currentUser = $this->createMock(CurrentUser::class);
         $this->twoFactor = new TwoFactor($this->configuration, $this->currentUser);
+    }
+
+    public function testIsPendingReturnsFalseWithoutPendingUser(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+
+        $this->assertFalse(TwoFactor::isPending($session));
+    }
+
+    public function testIsPendingReturnsTrueWithPendingUser(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('2fa_pending_user_id', 42);
+
+        $this->assertTrue(TwoFactor::isPending($session));
+    }
+
+    public function testIsPendingReturnsFalseAfterPendingUserWasRemoved(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('2fa_pending_user_id', 42);
+        $session->remove('2fa_pending_user_id');
+
+        $this->assertFalse(TwoFactor::isPending($session));
     }
 
     public function testGenerateSecret(): void

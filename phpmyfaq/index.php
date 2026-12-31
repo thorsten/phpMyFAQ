@@ -513,9 +513,15 @@ if ($action !== 'main') {
 //
 // Check if the FAQ should be secured
 //
+// The two-factor token step is only reachable while a password authentication is pending,
+// otherwise users with 2FA enabled would be redirected back to the login page.
+$isTwoFactorStep = $action === 'twofactor' && TwoFactor::isPending($container->get('session'));
+
 if (
     $faqConfig->get('security.enableLoginOnly') && (
-        !$user->isLoggedIn() && ($action !== 'login' && $action !== 'password' && $action !== 'resetpw')
+        !$user->isLoggedIn()
+        && !$isTwoFactorStep
+        && ($action !== 'login' && $action !== 'password' && $action !== 'resetpw')
     )
 ) {
     $redirect = new RedirectResponse($faqSystem->getSystemUri($faqConfig) . 'login');
