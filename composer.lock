@@ -8857,27 +8857,27 @@
         },
         {
             "name": "tecnickcom/tcpdf",
-            "version": "7.1.1",
+            "version": "7.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/TCPDF.git",
-                "reference": "ba6c76752e396b0532ed97be3f48631778f876ff"
+                "reference": "765ad9560f97df8ef4c018c3795b22ea41a63f4f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/ba6c76752e396b0532ed97be3f48631778f876ff",
-                "reference": "ba6c76752e396b0532ed97be3f48631778f876ff",
+                "url": "https://api.github.com/repos/tecnickcom/TCPDF/zipball/765ad9560f97df8ef4c018c3795b22ea41a63f4f",
+                "reference": "765ad9560f97df8ef4c018c3795b22ea41a63f4f",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "php": ">=8.3",
-                "tecnickcom/tc-lib-pdf": "~8.95.1"
+                "tecnickcom/tc-lib-pdf": "~8.95.2"
             },
             "require-dev": {
-                "carthage-software/mago": "1.68.0",
+                "carthage-software/mago": "1.69.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
             },
             "suggest": {
                 "ext-gd": "Enables additional image handling in some workflows.",
@@ -8923,7 +8923,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T18:26:56+00:00"
+            "time": "2026-12-23T13:54:42+00:00"
         },
         {
             "name": "tivie/htaccess-parser",
