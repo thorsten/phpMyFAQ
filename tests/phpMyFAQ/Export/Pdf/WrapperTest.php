@@ -240,14 +240,14 @@ class WrapperTest extends TestCase
         $testDir = __DIR__ . '/../../../content/user/images';
         $testFile = $testDir . '/image with spaces.jpg';
 
-        $this->assertTrue(file_exists($testFile), 'Test image should exist: ' . $testFile);
+        $this->assertFileExists($testFile, 'Test image should exist: ' . $testFile);
 
         $urlEncodedPath = '/content/user/images/image%20with%20spaces.jpg';
         $decodedPath = urldecode($urlEncodedPath);
 
         $fullPath = $this->wrapper->concatenatePaths($testDir . '/../../..', $decodedPath);
 
-        $this->assertTrue(file_exists($fullPath), 'File should exist: ' . $fullPath);
+        $this->assertFileExists($fullPath, 'File should exist: ' . $fullPath);
     }
 
     // Phase 1: Core Methods Tests
@@ -630,7 +630,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -656,7 +656,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '<b>Custom Header</b>',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -691,7 +691,7 @@ class WrapperTest extends TestCase
         $config = $this->createStub(Configuration::class);
         $config
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string => match ($key) {
                 'main.customPdfHeader' => '<b>Custom Header</b>',
                 default => '',
             });
@@ -742,7 +742,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -771,7 +771,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|true|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -797,7 +797,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '<i>Custom Footer Content</i>',
                 'main.metaPublisher' => 'Publisher',
@@ -823,7 +823,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -854,7 +854,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Test',
@@ -1026,7 +1026,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Publisher',
@@ -1063,7 +1063,7 @@ class WrapperTest extends TestCase
     {
         $this->mockConfig
             ->method('get')
-            ->willReturnCallback(static fn(string $key) => match ($key) {
+            ->willReturnCallback(static fn(string $key): string|false|null => match ($key) {
                 'main.customPdfHeader' => '',
                 'main.customPdfFooter' => '',
                 'main.metaPublisher' => 'Pub',

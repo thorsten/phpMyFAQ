@@ -9,7 +9,7 @@
  *
  * @package    phpMyFAQ\Helper
  * @author     Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright  2021-2026 phpMyFAQ Team
+ * @copyright  2021-2027 phpMyFAQ Team
  * @license    https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link       https://www.phpmyfaq.de
  * @since      2021-03-14
@@ -22,8 +22,6 @@ namespace phpMyFAQ\Helper;
 use phpMyFAQ\User;
 
 /**
- * Class UserHelper
- *
  * @package phpMyFAQ\Helper
  */
 readonly class UserHelper

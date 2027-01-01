@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-10-26
@@ -424,10 +424,11 @@ class PdoPgsql extends Database implements DriverInterface
 
         foreach ($this->createTableStatements as $key => $stmt) {
             if (
-                $key === 'idx_records'
-                || $key === 'faqquestion_history_idx'
-                || $key === 'faqcustompages_type_idx'
-                || $key === 'faqrating_feedback_idx'
+                in_array(
+                    $key,
+                    ['idx_records', 'faqquestion_history_idx', 'faqcustompages_type_idx', 'faqrating_feedback_idx'],
+                    true,
+                )
                 || str_starts_with($key, 'faqsearches_')
                 || str_starts_with($key, 'faqchat_messages_idx_')
             ) {

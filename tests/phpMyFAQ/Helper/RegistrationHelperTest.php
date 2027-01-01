@@ -119,11 +119,11 @@ class RegistrationHelperTest extends TestCase
         $this->configurationMock->method('getDb')->willReturn($database);
         $this->configurationMock
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): ?string => match ($item) {
                 'security.permLevel' => 'basic',
                 default => null,
             });
-        $this->configurationMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $this->configurationMock->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $result = $this->registrationHelper->createUser($userName, 'Full Name', $email, false);
 
@@ -417,6 +417,7 @@ class RegistrationHelperTest extends TestCase
         $this->assertEquals('isVisible', $parameters[3]->getName());
 
         $returnType = $method->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('array', $returnType->getName());
     }
 

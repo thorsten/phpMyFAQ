@@ -53,13 +53,11 @@
                 {{ (client.confidential ? 'msgOAuth2ClientConfidential' : 'msgOAuth2ClientPublic') | translate }}
               </td>
               <td>
-                {% for grant in client.grants %}
-                  <span class="badge text-bg-secondary">{{ grant }}</span>
-                {% endfor %}
+                {{ client.grants | join(', ') }}
               </td>
               <td class="text-break">{{ client.redirectUri }}</td>
               <td class="text-end text-nowrap">
-                <button type="button" class="btn btn-sm btn-info pmf-oauth2-client-edit"
+                <button type="button" class="btn btn-sm btn-outline-secondary pmf-oauth2-client-edit"
                         data-client-id="{{ client.id }}"
                         data-client-name="{{ client.name }}"
                         data-client-redirect-uri="{{ client.redirectUri }}"
@@ -69,7 +67,7 @@
                         title="{{ 'msgOAuth2ClientEdit' | translate }}">
                   <i aria-hidden="true" class="bi bi-pencil"></i>
                 </button>
-                <button type="button" class="btn btn-sm btn-danger pmf-oauth2-client-delete"
+                <button type="button" class="btn btn-sm btn-outline-secondary pmf-oauth2-client-delete"
                         data-client-id="{{ client.id }}"
                         aria-label="{{ 'msgOAuth2ClientDelete' | translate }}: {{ client.name }}"
                         title="{{ 'msgOAuth2ClientDelete' | translate }}">

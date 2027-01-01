@@ -11,11 +11,11 @@
     <div class="col">
       <ul class="nav nav-tabs" id="navigation" role="tablist">
         <li class="nav-item">
-          <a class="nav-link active" id="ask-question-tab" data-toggle="tab" href="#" role="tab"
+          <a class="nav-link active" id="ask-question-tab" href="#" role="tab"
              aria-controls="home" aria-selected="true">{{ 'msgQuestion' | translate }}</a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" id="add-content-tab" data-toggle="tab" href="#" role="tab"
+          <a class="nav-link" id="add-content-tab" href="#" role="tab"
              aria-controls="profile" aria-selected="false">{{ 'msgAddContent' | translate }}</a>
         </li>
       </ul>
@@ -55,9 +55,9 @@
                   {% endif %}
                 </td>
                 <td>
-                  <a href="./forms/translate/{{ input.form_id }}/{{ input.input_id }}">
-                  <span class="badge bg-primary">
-                    <i aria-hidden="true" class="bi bi-globe bi-white"></i></span>
+                  <a class="btn btn-sm btn-outline-secondary" href="./forms/translate/{{ input.form_id }}/{{ input.input_id }}"
+                     title="{{ 'ad_categ_translate' | translate }}" aria-label="{{ 'ad_categ_translate' | translate }}: {{ input.input_label }}">
+                    <i aria-hidden="true" class="bi bi-globe"></i>
                   </a>
                 </td>
               </tr>
@@ -100,9 +100,9 @@
                   {% endif %}
                 </td>
                 <td>
-                  <a href="/forms/translate/{{ input.form_id }}/{{ input.input_id }}">
-                  <span class="badge bg-primary">
-                    <i aria-hidden="true" class="bi bi-globe bi-white"></i></span>
+                  <a class="btn btn-sm btn-outline-secondary" href="./forms/translate/{{ input.form_id }}/{{ input.input_id }}"
+                     title="{{ 'ad_categ_translate' | translate }}" aria-label="{{ 'ad_categ_translate' | translate }}: {{ input.input_label }}">
+                    <i aria-hidden="true" class="bi bi-globe"></i>
                   </a>
                 </td>
               </tr>

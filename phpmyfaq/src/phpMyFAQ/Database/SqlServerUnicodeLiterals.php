@@ -11,7 +11,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-08-17
@@ -22,8 +22,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Database;
 
 /**
- * Class SqlServerUnicodeLiterals
- *
  * @package phpMyFAQ\Database
  */
 final class SqlServerUnicodeLiterals

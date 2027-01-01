@@ -16,10 +16,6 @@
 <div class="row">
   <div class="col-lg-12">
 
-    <p>
-      {{ 'msgPluginListing' | translate }}
-    </p>
-
     {% if registryUnreadable %}
     <div class="alert alert-danger" role="alert">
       {{ 'msgPluginRegistryUnreadable' | translate }}
@@ -48,9 +44,6 @@
         </thead>
         <tbody>
           {% set badges = {
-            'available': 'text-bg-secondary',
-            'installed': 'text-bg-info',
-            'active': 'text-bg-success',
             'deactivated': 'text-bg-warning',
             'needs-migration': 'text-bg-warning',
             'invalid': 'text-bg-danger',
@@ -75,9 +68,13 @@
             </td>
             <td>{{ plugin.manifest ? plugin.manifest.author : '' }}</td>
             <td>
+              {% if badges[plugin.status.value] is defined %}
               <span class="badge {{ badges[plugin.status.value] }}">
                 {{ ('msgPluginStatus' ~ plugin.status.name) | translate }}
               </span>
+              {% else %}
+              {{ ('msgPluginStatus' ~ plugin.status.name) | translate }}
+              {% endif %}
               {% if plugin.status.value == 'needs-migration' %}
               <div class="small text-body-secondary">{{ 'msgPluginNeedsMigrationInfo' | translate }}</div>
               {% elseif plugin.status.value == 'missing-files' %}
@@ -108,9 +105,7 @@
             </td>
             <td>
               {% if plugin.manifest %}
-              {% for capability in plugin.manifest.capabilities %}
-              <span class="badge text-bg-light border">{{ capability.value }}</span>
-              {% endfor %}
+              {{ plugin.manifest.capabilities | map(capability => capability.value) | join(', ') }}
               {% endif %}
             </td>
             <td class="text-end text-nowrap">
@@ -123,7 +118,7 @@
               {% for transition in row.transitions %}
               {% set label = ('msgPluginTransition' ~ transition.name) | translate %}
               <button type="button"
-                      class="btn btn-sm {{ transition.value == 'uninstall' ? 'btn-outline-danger' : 'btn-outline-primary' }} pmf-plugin-transition"
+                      class="btn btn-sm {{ transition.value == 'uninstall' ? 'btn-outline-secondary' : 'btn-outline-primary' }} pmf-plugin-transition"
                       data-pmf-plugin="{{ plugin.name }}" data-pmf-transition="{{ transition.value }}"
                       data-pmf-csrf-token="{{ csrfToken }}"
                       {% if transition.value == 'uninstall' %}
@@ -139,12 +134,6 @@
         </tbody>
       </table>
     </div>
-
-    <p class="mt-3">
-      <a target="_blank" rel="noopener" href="https://phpmyfaq.readthedocs.io/en/main/plugins/">
-        {{ 'msgDocumentation' | translate }}
-      </a>
-    </p>
 
   </div>
 </div>

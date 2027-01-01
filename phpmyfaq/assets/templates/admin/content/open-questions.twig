@@ -46,7 +46,7 @@
                 {{ question.question | raw }}
               </td>
               <td>
-                <button type="button" class="btn btn-info pmf-toggle-visibility"
+                <button type="button" class="btn btn-outline-secondary pmf-toggle-visibility"
                         data-pmf-visibility="{{ question.isVisible == 'Y' ? 'no' : 'yes' }}"
                         data-pmf-question-id="{{ question.id }}" data-pmf-csrf="{{ csrfTokenToggleVisibility }}">
                   {{ question.isVisible == 'Y' ? yes : no }}
@@ -55,15 +55,15 @@
               <td>
                 {% if enableCloseQuestion and question.answerId %}
                   <a href="./faq/answer/{{ question.answerId }}/{{ currentLocale }}"
-                     class="btn btn-success">
+                     class="btn btn-outline-primary">
                     {{ msg2answerFAQ }}
                   </a>
-                  <button type="button" class="btn btn-warning pmf-reopen-question"
+                  <button type="button" class="btn btn-outline-secondary pmf-reopen-question"
                           data-pmf-question-id="{{ question.id }}" data-pmf-csrf="{{ csrfTokenReopenQuestion }}">
                     {{ msgReopenQuestion }}
                   </button>
                 {% else %}
-                  <a href="./faq/answer/{{ question.id }}/{{ currentLocale }}" class="btn btn-success">
+                  <a href="./faq/answer/{{ question.id }}/{{ currentLocale }}" class="btn btn-outline-primary">
                     {{ msgTakeQuestion }}
                   </a>
                 {% endif %}
@@ -104,15 +104,9 @@
               {% for code, data in otherLangsData %}
                   <li class="d-flex justify-content-between align-items-center p-2 border-bottom" style="cursor: default;"> 
                       <div class="d-flex align-items-center">
-                          <strong class="text-uppercase" style="width: 25px; display: inline-block;">
-                              {{ code }}
-                          </strong>
-                          <span class="mx-2 text-muted">-</span>
-                          <span class="text-uppercase">
-                              {{ data.label }}
-                          </span>
+                          <span>{{ data.label }}</span>
                       </div>                      
-                      <span class="badge bg-primary rounded-pill">
+                      <span>
                           {{ data.count }} {{ data.count == 1 ? msgOpenQuestion : msgOpenQuestions }}
                       </span>
                   </li>

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025-2026 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-11-01
@@ -51,7 +51,7 @@ final readonly class RecentUsers
         if ($result) {
             while (true) {
                 $row = $databaseDriver->fetchArray($result);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 

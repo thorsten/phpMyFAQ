@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-07-14
@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Twig;
 
 /**
- * Class TwigCacheResolver
- *
  * Decides whether compiled Twig templates are cached and where, mirroring
  * the route-cache configuration: enabled by default in production, disabled
  * in debug mode, and overridable via TWIG_CACHE_ENABLED / TWIG_CACHE_DIR.

@@ -189,7 +189,10 @@ class AuthEntraIdTest extends TestCase
         $user->method('getUserIdByEntraOid')->willReturn(0);
         $user->expects($this->once())->method('getUserByLogin')->with('john@example.com', false)->willReturn(true);
         $user->method('getUserAuthSource')->willReturn(AuthenticationSourceType::AUTH_AZURE->value);
-        $user->method('getUserData')->willReturnMap([['entra_oid', '']]);
+        $user
+            ->expects($this->atLeast(1))
+            ->method('getUserData')
+            ->willReturnMap([['entra_oid', '']]);
         $user->method('getStatus')->willReturn('active');
         $user->method('getUserId')->willReturn(7);
         $user->expects($this->once())->method('setUserData')->with(['entra_oid' => 'oid-123'])->willReturn(true);

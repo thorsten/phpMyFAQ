@@ -14,7 +14,7 @@
  * obtain one at https://mozilla.org/MPL/2.0/.
  *
  * @package   phpMyFAQ
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  */
 

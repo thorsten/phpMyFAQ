@@ -10,7 +10,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025-2026 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-02-09
@@ -27,8 +27,6 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Class PdoSqlsrv
- *
  * @package phpMyFAQ\Database
  */
 class PdoSqlsrv implements DatabaseDriver

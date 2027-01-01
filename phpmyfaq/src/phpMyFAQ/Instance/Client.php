@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2012-2026 phpMyFAQ Team
+ * @copyright 2012-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2012-03-31
@@ -28,8 +28,6 @@ use phpMyFAQ\Instance;
 use phpMyFAQ\Instance\Database as InstanceDatabase;
 
 /**
- * Class Client
- *
  * @package phpMyFAQ\Instance
  */
 /* @mago-expect lint:too-many-methods - covers the full tenant-provisioning lifecycle; split planned with the multi-tenancy rework */
@@ -65,9 +63,6 @@ class Client extends Instance
         $this->clientFolder = (string) PMF_ROOT_DIR . '/multisite/';
     }
 
-    /**
-     * Sets client URL.
-     */
     public function setClientUrl(string $clientUrl): void
     {
         $this->clientUrl = $clientUrl;
@@ -83,9 +78,6 @@ class Client extends Instance
         $this->clientTemplateSet = $templateSet;
     }
 
-    /**
-     * Sets the Filesystem.
-     */
     public function setFileSystem(Filesystem $fileSystem): void
     {
         $this->filesystem = $fileSystem;

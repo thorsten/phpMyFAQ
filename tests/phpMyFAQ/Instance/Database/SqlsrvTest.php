@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class SqlsrvTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private Sqlsrv $sqlsrv;
 
@@ -24,9 +23,9 @@ class SqlsrvTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->sqlsrv = new Sqlsrv($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->sqlsrv = new Sqlsrv($configuration);
     }
 
     public function testImplementsDriverInterface(): void

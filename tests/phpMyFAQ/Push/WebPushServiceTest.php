@@ -29,6 +29,7 @@ class WebPushServiceTest extends TestCase
     public function testIsEnabledReturnsTrueWhenConfigured(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -42,6 +43,7 @@ class WebPushServiceTest extends TestCase
     public function testIsEnabledReturnsFalseWhenDisabled(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'false'],
@@ -55,6 +57,7 @@ class WebPushServiceTest extends TestCase
     public function testIsEnabledReturnsFalseWithoutPublicKey(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -68,6 +71,7 @@ class WebPushServiceTest extends TestCase
     public function testIsEnabledReturnsFalseWithoutPrivateKey(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -125,6 +129,7 @@ class WebPushServiceTest extends TestCase
     public function testSendToAllSkipsWhenDisabled(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'false'],
@@ -140,6 +145,7 @@ class WebPushServiceTest extends TestCase
     public function testSendToAllSkipsWhenNoSubscriptions(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -157,6 +163,7 @@ class WebPushServiceTest extends TestCase
     public function testSendToUserSkipsWhenDisabled(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'false'],
@@ -172,6 +179,7 @@ class WebPushServiceTest extends TestCase
     public function testSendToUserSkipsWhenNoSubscriptions(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -195,6 +203,7 @@ class WebPushServiceTest extends TestCase
     public function testSendToUsersSkipsWhenNoSubscriptions(): void
     {
         $this->configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -243,6 +252,7 @@ class WebPushServiceTest extends TestCase
             ->setCreatedAt(new \DateTimeImmutable('2026-03-09 12:00:00'));
 
         $this->configuration
+            ->expects($this->atLeast(4))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -278,6 +288,7 @@ class WebPushServiceTest extends TestCase
             ->setCreatedAt(new \DateTimeImmutable('2026-03-09 12:00:00'));
 
         $this->configuration
+            ->expects($this->atLeast(4))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   true],
@@ -313,6 +324,7 @@ class WebPushServiceTest extends TestCase
             ->setCreatedAt(new \DateTimeImmutable('2026-03-09 12:00:00'));
 
         $this->configuration
+            ->expects($this->atLeast(4))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush',   'true'],
@@ -350,6 +362,7 @@ class WebPushServiceTest extends TestCase
             ->setCreatedAt(new \DateTimeImmutable('2026-03-09 12:00:00'));
 
         $this->configuration
+            ->expects($this->atLeast(4))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush', 'true'],
@@ -387,6 +400,7 @@ class WebPushServiceTest extends TestCase
             ->setCreatedAt(new \DateTimeImmutable('2026-03-09 12:00:00'));
 
         $this->configuration
+            ->expects($this->atLeast(4))
             ->method('get')
             ->willReturnMap([
                 ['push.enableWebPush', 'true'],

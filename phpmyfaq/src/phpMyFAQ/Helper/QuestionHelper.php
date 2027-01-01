@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ\Helper
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2019-2026 phpMyFAQ Team
+ * @copyright 2019-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2019-11-26
@@ -31,7 +31,6 @@ use phpMyFAQ\Utils;
 use stdClass;
 
 /**
- * Class QuestionHelper
  * @package phpMyFAQ\Helper
  */
 class QuestionHelper extends AbstractHelper

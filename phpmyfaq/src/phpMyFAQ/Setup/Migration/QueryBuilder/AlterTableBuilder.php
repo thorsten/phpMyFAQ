@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-25
@@ -124,9 +124,6 @@ class AlterTableBuilder
         return $this;
     }
 
-    /**
-     * Drops a column.
-     */
     public function dropColumn(string $name): self
     {
         $this->alterations[] = [

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-02-09
@@ -159,7 +159,7 @@ final class ApiKeyAuthenticator
             return true;
         }
 
-        return array_all($requiredScopes, static fn($requiredScope) => in_array(
+        return array_all($requiredScopes, static fn($requiredScope): bool => in_array(
             $requiredScope,
             $grantedScopes,
             strict: true,

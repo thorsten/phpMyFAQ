@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-25
@@ -91,9 +91,6 @@ class MigrationResult
         return $this;
     }
 
-    /**
-     * Adds an operation result.
-     */
     public function addOperationResult(OperationInterface $operation, bool $success, ?string $error = null): self
     {
         $this->operationResults[] = [
@@ -130,7 +127,7 @@ class MigrationResult
      */
     public function getFailureCount(): int
     {
-        return count(array_filter($this->operationResults, static fn($r) => !$r['success']));
+        return count(array_filter($this->operationResults, static fn($r): bool => !$r['success']));
     }
 
     /**
@@ -158,7 +155,7 @@ class MigrationResult
             'operationCount' => $this->getOperationCount(),
             'successCount' => $this->getSuccessCount(),
             'failureCount' => $this->getFailureCount(),
-            'operations' => array_map(static fn($r) => [
+            'operations' => array_map(static fn($r): array => [
                 'type' => $r['operation']->getType(),
                 'description' => $r['operation']->getDescription(),
                 'success' => $r['success'],

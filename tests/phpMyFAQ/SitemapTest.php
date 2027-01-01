@@ -267,7 +267,7 @@ class SitemapTest extends TestCase
         $letters = $sitemap->getAllFirstLetters();
 
         $this->assertIsArray($letters);
-        $sLetters = array_filter($letters, fn($l) => $l->letter === 'S');
+        $sLetters = array_filter($letters, fn($l): bool => $l->letter === 'S');
         $this->assertNotEmpty($sLetters);
 
         $sLetter = array_values($sLetters)[0];
@@ -282,7 +282,7 @@ class SitemapTest extends TestCase
         $letters = $sitemap->getAllFirstLetters();
 
         $this->assertNotEmpty($letters);
-        $sLetters = array_filter($letters, fn($l) => $l->letter === 'S');
+        $sLetters = array_filter($letters, fn($l): bool => $l->letter === 'S');
         $this->assertNotEmpty($sLetters);
     }
 

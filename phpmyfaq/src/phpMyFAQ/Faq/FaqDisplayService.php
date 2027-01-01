@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-02
@@ -302,9 +302,11 @@ final class FaqDisplayService
      */
     private function shouldApplyHighlighting(?string $highlight): bool
     {
+        // Three characters is the shortest term the search page highlights, and it links
+        // here with the same term, so the gate has to let three-character terms through.
         return (
             !in_array(needle: $highlight, haystack: [null, '/', '<', '>'], strict: true)
-            && Strings::strlen($highlight) > 3
+            && Strings::strlen($highlight) > 2
         );
     }
 

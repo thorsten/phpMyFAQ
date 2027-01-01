@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2015-2026 phpMyFAQ Team
+ * @copyright 2015-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2015-04-16
@@ -23,8 +23,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Instance\Database;
 
 /**
- * Class Pgsql
- *
  * @package phpMyFAQ\Instance\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */
@@ -425,10 +423,11 @@ class Pgsql extends Database implements DriverInterface
 
         foreach ($this->createTableStatements as $key => $stmt) {
             $needsTwoPrefixes =
-                $key === 'idx_records'
-                || $key === 'faqquestion_history_idx'
-                || $key === 'faqcustompages_type_idx'
-                || $key === 'faqrating_feedback_idx'
+                in_array(
+                    $key,
+                    ['idx_records', 'faqquestion_history_idx', 'faqcustompages_type_idx', 'faqrating_feedback_idx'],
+                    true,
+                )
                 || str_starts_with($key, 'faqsearches_')
                 || str_starts_with($key, 'faqchat_messages_idx_');
 

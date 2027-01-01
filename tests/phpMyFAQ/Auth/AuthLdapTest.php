@@ -279,7 +279,7 @@ class AuthLdapTest extends TestCase
         $permission
             ->expects($this->exactly(2))
             ->method('addToGroup')
-            ->with($this->equalTo(7), $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
+            ->with(7, $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
 
         $this->logger->expects($this->exactly(2))->method('info');
 

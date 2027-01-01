@@ -7,7 +7,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2022-2026 phpMyFAQ Team
+ * @copyright 2022-2027 phpMyFAQ Team
  * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2022-02-28
@@ -55,7 +55,7 @@ export const handleInstances = (): void => {
                 'a',
                 {
                   href: `./instance/edit/${response.added}`,
-                  classList: 'btn btn-info',
+                  classList: 'btn btn-outline-secondary',
                 },
                 [addElement('i', { classList: 'bi bi-pencil', ariaHidden: true })]
               ),
@@ -64,7 +64,7 @@ export const handleInstances = (): void => {
               addElement(
                 'button',
                 {
-                  classList: 'btn btn-danger',
+                  classList: 'btn btn-outline-secondary',
                   'data-delete-instance-id': `${response.added}`,
                   type: 'button',
                 },

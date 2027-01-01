@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2022-2026 phpMyFAQ Team
+ * @copyright 2022-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2022-09-09
@@ -31,8 +31,6 @@ use SensitiveParameter;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
- * Class AuthEntraId
- *
  * Local accounts are bound to the immutable Entra ID object identifier. An existing
  * account is only ever used by the identity whose object identifier it stores; it is
  * never claimed by a matching login or mail address.

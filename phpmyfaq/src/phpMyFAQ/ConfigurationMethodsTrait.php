@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-02-24
@@ -620,7 +620,22 @@ trait ConfigurationMethodsTrait
             'upgrade.lastDownloadedPackage',
         ];
 
+        // Only configuration names that already exist are updated, compared
+        // byte for byte. The UPDATE query matches config_name loosely (the key
+        // is trimmed, and MySQL/MariaDB *_ci collations ignore case and
+        // accents), so " upgrade.lastDownloadedPackage" or
+        // "Upgrade.lastDownloadedPackage" would otherwise slip past the strict
+        // checks below and still hit the protected row.
+        $knownConfigs = [];
+        foreach ($this->configurationRepository->fetchAll() as $row) {
+            $knownConfigs[(string) $row->config_name] = true;
+        }
+
         foreach ($newConfigs as $name => $value) {
+            if (!array_key_exists($name, $knownConfigs)) {
+                continue;
+            }
+
             // Plugin settings are written by PluginSettings and the plugin's own context only: the
             // plugin settings route is for super admins and checks every value by its type.
             if (str_starts_with($name, 'plugin.')) {

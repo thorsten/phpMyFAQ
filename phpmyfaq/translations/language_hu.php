@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Tóth Balázs <tbalazs@uhulinux.hu>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-02-19
@@ -1402,7 +1402,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Tartalom a robots.txt-hez', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Tartalom a llms.txt-hez', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Karbantartási mód aktiválása';
 $PMF_LANG['msgPlugins'] = 'Bővítmények';
-$PMF_LANG['msgPluginListing'] = 'A telepített bővítmények és verzióik listája';
 $PMF_LANG['msgPluginName'] = 'Bővítmény neve';
 $PMF_LANG['msgPluginVersion'] = 'Verzió';
 $PMF_LANG['msgPluginAuthor'] = 'Szerző';
@@ -1454,7 +1453,6 @@ $PMF_LANG['msgToggleTheme'] = 'Téma váltása';
 $PMF_LANG['msgBackupLast'] = 'Utolsó biztonsági mentés dátuma';
 $PMF_LANG['msgBackupNoneFound'] = 'Nem található biztonsági mentés.';
 $PMF_LANG['msgBackupTooOld'] = 'Az utolsó biztonsági mentés régebbi, mint 30 nap.';
-$PMF_LANG['msgBackupRecent'] = 'A jelenlegi biztonsági mentés aktuális.';
 $PMF_LANG['msgBackupGoTo'] = 'Ugrás a Biztonsági mentés oldalra';
 $PMF_LANG['msgNewestUsers'] = 'Legújabb felhasználók';
 $PMF_LANG['msgMemberSince'] = 'Tag ettől';

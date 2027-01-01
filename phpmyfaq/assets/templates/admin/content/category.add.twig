@@ -6,8 +6,8 @@
     <i aria-hidden="true" class="bi bi-folder"></i> {{ 'msgNewCategory' | translate }}
   </h1>
   <div class="btn-toolbar mb-2 mb-md-0">
-    <div class="btn-group mr-2">
-      <a class="btn btn-info" href="./category">
+    <div class="btn-group me-2">
+      <a class="btn btn-outline-secondary" href="./category">
         <i aria-hidden="true" class="bi bi-list"></i> {{ 'msgCategoryMatrix' | translate }}
       </a>
     </div>
@@ -25,7 +25,7 @@
         {% for group in groupsAllowed %}
           <input type="hidden" name="restricted_groups[]" value="{{ group }}">
         {% endfor %}
-        <div class="row mb-2"><label class="col-lg-2 col-form-label">{{ msgMainCategory }}:</label>
+        <div class="row mb-2"><label class="col-lg-2 col-form-label">{{ msgMainCategory }}</label>
           <div class="col-lg-4">
             <input type="text" readonly class="form-control-plaintext" id="staticEmail"
                    value="{{ categoryName }} ({{ categoryNameLangCode }})">

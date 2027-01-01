@@ -679,7 +679,7 @@ class UserTest extends TestCase
 
     public function testGetAuthContainerReturnsAddedAuthDrivers(): void
     {
-        $auth = $this->createMock(AuthDatabase::class);
+        $auth = $this->createStub(AuthDatabase::class);
         $this->user->addAuth($auth, 'api');
 
         $container = $this->user->getAuthContainer();

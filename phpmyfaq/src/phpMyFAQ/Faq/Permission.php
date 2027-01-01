@@ -8,7 +8,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2020-2026 phpMyFAQ Team
+ * @copyright 2020-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2020-11-04
@@ -154,8 +154,6 @@ class Permission
     }
 
     /**
-     * Creates the permission array.
-     *
      * @param Request|null $request the request carrying the permission payload; defaults to the
      *                              current request built from the PHP globals
      * @return array<string, array<int>>

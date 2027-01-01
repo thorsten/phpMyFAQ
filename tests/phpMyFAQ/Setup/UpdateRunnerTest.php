@@ -16,7 +16,7 @@ class UpdateRunnerTest extends TestCase
 {
     private function createRunner(): UpdateRunner
     {
-        return new UpdateRunner($this->createMock(Configuration::class), new System());
+        return new UpdateRunner($this->createStub(Configuration::class), new System());
     }
 
     public function testClassNamespaceAndConstruction(): void
@@ -39,7 +39,7 @@ class UpdateRunnerTest extends TestCase
         $property = $reflection->getProperty('version');
         $this->assertTrue($property->isPrivate());
         $type = $property->getType();
-        $this->assertNotNull($type);
+        $this->assertInstanceOf(\ReflectionType::class, $type);
         $this->assertEquals('string', $type->getName());
     }
 
@@ -74,7 +74,11 @@ class UpdateRunnerTest extends TestCase
             );
 
             $returnType = $method->getReturnType();
-            $this->assertNotNull($returnType, sprintf('Method %s should have a return type', $methodName));
+            $this->assertInstanceOf(
+                \ReflectionType::class,
+                $returnType,
+                sprintf('Method %s should have a return type', $methodName),
+            );
             $this->assertEquals('int', $returnType->getName(), sprintf('Method %s should return int', $methodName));
         }
     }
@@ -94,7 +98,7 @@ class UpdateRunnerTest extends TestCase
         $this->assertEquals('symfonyStyle', $parameters[0]->getName());
 
         $returnType = $method->getReturnType();
-        $this->assertNotNull($returnType);
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('int', $returnType->getName());
     }
 
@@ -169,13 +173,21 @@ class UpdateRunnerTest extends TestCase
         $style
             ->expects($this->once())
             ->method('table')
-            ->with([
-                'Version',
-                'Description',
-                'Operations',
-                'Time',
-                'Status',
-            ], $this->callback(static fn(array $rows): bool => $rows[0][0] === '4.2.0-alpha' && $rows[0][1] === 'Example migration' && $rows[0][2] === 3));
+            ->with(
+                [
+                    'Version',
+                    'Description',
+                    'Operations',
+                    'Time',
+                    'Status',
+                ],
+                $this->callback(static function (array $rows): bool {
+                    self::assertSame('4.2.0-alpha', $rows[0][0]);
+                    self::assertSame('Example migration', $rows[0][1]);
+                    self::assertSame(3, $rows[0][2]);
+                    return true;
+                }),
+            );
 
         $method->invoke($runner, $style, [$result]);
     }

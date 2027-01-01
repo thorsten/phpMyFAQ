@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class DatabaseHelperTest
- *
  * @package phpMyFAQ
  */
 #[AllowMockObjectsWithoutExpectations]

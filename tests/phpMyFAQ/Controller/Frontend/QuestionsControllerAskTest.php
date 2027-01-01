@@ -99,8 +99,8 @@ final class QuestionsControllerAskTest extends TestCase
         ]);
 
         $controller = new QuestionsController(
-            $this->createMock(CaptchaInterface::class),
-            $this->createMock(CaptchaHelperInterface::class),
+            $this->createStub(CaptchaInterface::class),
+            $this->createStub(CaptchaHelperInterface::class),
         );
 
         $currentUserProperty = new \ReflectionProperty($controller, 'currentUser');

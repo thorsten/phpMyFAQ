@@ -259,9 +259,10 @@ class HandlersTest extends TestCase
         $elasticsearch
             ->expects($this->once())
             ->method('index')
-            ->with($this->callback(
-                static fn(array $document): bool => $document['category_id'] === $expectedCategoryId,
-            ));
+            ->with($this->callback(static function (array $document) use ($expectedCategoryId): bool {
+                self::assertSame($expectedCategoryId, $document['category_id']);
+                return true;
+            }));
 
         $handler = new IndexFaqHandler(
             $configuration,

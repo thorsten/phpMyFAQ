@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025-2026 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-08-04
@@ -45,7 +45,7 @@ class EnvironmentTest extends TestCase
     private function withHandlerCleanup(callable $fn): void
     {
         // Capture current handler count by setting temporary handlers
-        $origError = set_error_handler(static fn() => false);
+        $origError = set_error_handler(static fn(): false => false);
         restore_error_handler();
         $origException = set_exception_handler(null);
         restore_exception_handler();
@@ -55,7 +55,7 @@ class EnvironmentTest extends TestCase
         // Remove handlers added by setupDebugMode by restoring until we get back to the original
         // Pop error handlers until we get back to original
         while (true) {
-            $current = set_error_handler(static fn() => false);
+            $current = set_error_handler(static fn(): false => false);
             restore_error_handler();
             if ($current === $origError) {
                 break;

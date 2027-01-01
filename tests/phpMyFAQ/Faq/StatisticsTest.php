@@ -15,14 +15,11 @@ use ReflectionClass;
 use stdClass;
 
 /**
- * Class StatisticsTest
- *
  * @package phpMyFAQ\Faq
  */
 #[AllowMockObjectsWithoutExpectations]
 class StatisticsTest extends TestCase
 {
-    private Statistics $statistics;
     private Configuration $configurationMock;
     private Sqlite3 $dbMock;
     private ?Configuration $previousConfiguration = null;
@@ -345,7 +342,7 @@ class StatisticsTest extends TestCase
             ->expects($this->once())
             ->method('query')
             ->with($this->stringContains($escapedLanguage))
-            ->willReturn($this->createMock(\SQLite3Result::class));
+            ->willReturn($this->createStub(\SQLite3Result::class));
 
         $this->dbMock->method('numRows')->willReturn(0);
 

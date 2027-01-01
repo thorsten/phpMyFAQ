@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ\Template
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-11-08
@@ -24,8 +24,6 @@ use Twig\Attribute\AsTwigFunction;
 use Twig\Extension\AbstractExtension;
 
 /**
- * Class ContentSecurityPolicyTwigExtension
- *
  * Every inline <script> in a template needs nonce="{{ cspNonce() }}", because
  * script-src no longer allows 'unsafe-inline'. Without the attribute the
  * browser refuses to run the script.

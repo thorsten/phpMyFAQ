@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-25
@@ -267,7 +267,7 @@ class OperationRecorder
      */
     public function getOperationsByType(string $type): array
     {
-        return array_filter($this->operations, static fn(OperationInterface $op) => $op->getType() === $type);
+        return array_filter($this->operations, static fn(OperationInterface $op): bool => $op->getType() === $type);
     }
 
     /**
@@ -277,7 +277,7 @@ class OperationRecorder
      */
     public function getSqlQueries(): array
     {
-        return array_map(static fn(OperationInterface $op) => $op instanceof SqlOperation
+        return array_map(static fn(OperationInterface $op): string => $op instanceof SqlOperation
             ? $op->getQuery()
             : '', $this->getOperationsByType('sql'));
     }

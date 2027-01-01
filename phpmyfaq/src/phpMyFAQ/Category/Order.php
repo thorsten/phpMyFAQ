@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2020-2026 phpMyFAQ Team
+ * @copyright 2020-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2020-09-06
@@ -264,7 +264,7 @@ readonly class Order
 
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -298,7 +298,7 @@ readonly class Order
         $missingCategories = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 

@@ -1052,6 +1052,7 @@ final class OidcAuthenticationControllerTest extends TestCase
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->method('getUserByLogin')->willReturn(true);
         $currentUser
+            ->expects($this->atLeast(3))
             ->method('getUserData')
             ->willReturnMap([['oidc_sub', 'subject-123'], ['oidc_iss', self::ISSUER], ['twofactor_enabled', 0]]);
         $currentUser->expects($this->once())->method('setLoggedIn')->with(true);

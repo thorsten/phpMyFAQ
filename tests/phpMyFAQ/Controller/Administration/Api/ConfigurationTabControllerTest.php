@@ -33,6 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use phpMyFAQ\User;
 
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(ConfigurationTabController::class)]
@@ -692,7 +693,7 @@ final class ConfigurationTabControllerTest extends TestCase
         self::assertSame('Tenant title', $this->configuration->get('main.titleFAQ'));
         self::assertSame($originalPrefix, $this->configuration->get('storage.redisPrefix'));
         self::assertSame($originalDsn, $this->configuration->get('storage.redisDsn'));
-        self::assertNotSame(true, $this->configuration->get('storage.useRedisForConfiguration'));
+        self::assertNotTrue($this->configuration->get('storage.useRedisForConfiguration'));
         $this->removeCsrfCookie('configuration');
     }
 
@@ -1070,7 +1071,7 @@ final class ConfigurationTabControllerTest extends TestCase
             sprintf(Translation::get('msgWidgetInvalidOrigin'), 'https://shop.example.com/path'),
             $payload['error'],
         );
-        self::assertNotSame(true, $this->configuration->get('widget.enabled'));
+        self::assertNotTrue($this->configuration->get('widget.enabled'));
     }
 
     /**
@@ -1292,6 +1293,65 @@ final class ConfigurationTabControllerTest extends TestCase
         ]);
 
         self::assertSame('1', $stored['records.numberOfRecordsPerPage']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function upgradeDirectoryPathProvider(): array
+    {
+        return [
+            'upgrade directory' => [PMF_CONTENT_DIR . '/upgrades'],
+            'upgrade directory with traversal' => [PMF_CONTENT_DIR . '/user/../upgrades'],
+            'directory inside upgrade directory' => [PMF_CONTENT_DIR . '/upgrades/attachments-test'],
+        ];
+    }
+
+    /**
+     * @throws \Exception
+     */
+    #[DataProvider('upgradeDirectoryPathProvider')]
+    public function testAttachmentsPathInsideUpgradeDirectoryIsRejected(string $path): void
+    {
+        // Uploaded attachments must never be stored where the updater looks for packages.
+        $upgradeDirectory = PMF_CONTENT_DIR . '/upgrades';
+        $nestedDirectory = $upgradeDirectory . '/attachments-test';
+        $createdUpgradeDirectory = !is_dir($upgradeDirectory) && mkdir($upgradeDirectory);
+        self::assertTrue(mkdir($nestedDirectory));
+
+        try {
+            $before = (string) $this->configuration->get('records.attachmentsPath');
+
+            $stored = $this->saveConfiguration(['records.attachmentsPath' => $path]);
+
+            self::assertSame($before, $stored['records.attachmentsPath']);
+        } finally {
+            rmdir($nestedDirectory);
+            if ($createdUpgradeDirectory) {
+                rmdir($upgradeDirectory);
+            }
+        }
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testAttachmentsPathOutsideUpgradeDirectoryIsPersisted(): void
+    {
+        $previousDocumentRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+        $_SERVER['DOCUMENT_ROOT'] = dirname((string) realpath(PMF_CONTENT_DIR));
+
+        try {
+            $stored = $this->saveConfiguration(['records.attachmentsPath' => PMF_CONTENT_DIR . '/user']);
+        } finally {
+            if ($previousDocumentRoot === null) {
+                unset($_SERVER['DOCUMENT_ROOT']);
+            } else {
+                $_SERVER['DOCUMENT_ROOT'] = $previousDocumentRoot;
+            }
+        }
+
+        self::assertSame('content' . DIRECTORY_SEPARATOR . 'user', $stored['records.attachmentsPath']);
     }
 
     /**
@@ -1753,7 +1813,7 @@ final class ConfigurationTabControllerTest extends TestCase
         $adminLog = $this->createStub(AdminLog::class);
         $adminLog
             ->method('log')
-            ->willReturnCallback(static function ($user, string $message) use (&$logged): bool {
+            ->willReturnCallback(static function (User $user, string $message) use (&$logged): bool {
                 $logged[] = $message;
 
                 return true;

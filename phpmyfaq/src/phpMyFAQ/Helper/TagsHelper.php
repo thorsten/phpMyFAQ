@@ -9,7 +9,7 @@
  *
  * @package    phpMyFAQ
  * @author     Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright  2013-2026 phpMyFAQ Team
+ * @copyright  2013-2027 phpMyFAQ Team
  * @license    https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link       https://www.phpmyfaq.de
  * @since      2013-12-26
@@ -23,7 +23,6 @@ use phpMyFAQ\Filter;
 use phpMyFAQ\Strings;
 
 /**
- * Class TagsHelper
  * @package phpMyFAQ\Helper
  */
 class TagsHelper extends AbstractHelper
@@ -34,8 +33,6 @@ class TagsHelper extends AbstractHelper
     private ?array $taggingIds = null;
 
     /**
-     * Renders the tag list.
-     *
      * @param array<int, string> $tags Array of tags.
      */
     public function renderTagList(array $tags): string
@@ -49,8 +46,6 @@ class TagsHelper extends AbstractHelper
     }
 
     /**
-     * Renders a search tag.
-     *
      * @param int    $tagId   The ID of the tag
      * @param string $tagName The tag name
      */
@@ -102,8 +97,6 @@ class TagsHelper extends AbstractHelper
     }
 
     /**
-     * Renders the related tag.
-     *
      * @param int     $tagId     The given Tag ID.
      * @param string  $tagName   The name of the tag.
      * @param int     $relevance The relevance of the tag.

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2003-2026 phpMyFAQ Team
+ * @copyright 2003-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2003-02-24
@@ -23,8 +23,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database\DatabaseDriver;
 
 /**
- * Class Database
- *
  * @package phpMyFAQ
  */
 class Database
@@ -139,9 +137,6 @@ class Database
             </html>';
     }
 
-    /**
-     * Sets the table prefix.
-     */
     public static function setTablePrefix(string $tablePrefix): void
     {
         self::$tablePrefix = $tablePrefix;

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-18
@@ -22,8 +22,6 @@ namespace phpMyFAQ\Routing;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * Class RouteCollectionBuilder
- *
  * Builds a RouteCollection from controller attributes using PHP 8+ Route attributes.
  * All routes are defined using #[Route] attributes directly on controller methods.
  */

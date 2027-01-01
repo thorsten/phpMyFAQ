@@ -10,7 +10,7 @@
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    Gustavo Solt <gustavo.solt@mayflower.de>
- * @copyright 2011-2026 phpMyFAQ Team
+ * @copyright 2011-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2011-02-04
@@ -26,8 +26,6 @@ use phpMyFAQ\Faq\QueryHelper;
 use phpMyFAQ\Faq\StatusScope;
 
 /**
- * Class Report
- *
  * @package phpMyFAQ
  */
 readonly class Report

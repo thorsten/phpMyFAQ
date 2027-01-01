@@ -214,8 +214,11 @@ class OpenSearchTest extends TestCase
         $this->indicesMock
             ->expects($this->once())
             ->method('putMapping')
-            ->with($this->callback(function (array $params) {
-                return $params['index'] === 'phpmyfaq_os_test' && isset($params['body']['properties']);
+            ->with($this->callback(function (array $params): bool {
+                $this->assertSame('phpmyfaq_os_test', $params['index']);
+                $this->assertArrayHasKey('properties', $params['body']);
+                $this->assertNotNull($params['body']['properties']);
+                return true;
             }))
             ->willReturn(['acknowledged' => true]);
 
@@ -890,7 +893,10 @@ class OpenSearchTest extends TestCase
         $this->clientMock
             ->expects($this->once())
             ->method('bulk')
-            ->with($this->callback(static fn(array $params): bool => count($params['body']) === 2000))
+            ->with($this->callback(static function (array $params): bool {
+                self::assertCount(2000, $params['body']);
+                return true;
+            }))
             ->willReturn(['errors' => false, 'items' => []]);
 
         $this->assertSame(['success' => []], $this->openSearch->bulkIndex($faqs));

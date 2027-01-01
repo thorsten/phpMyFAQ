@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2014-2026 phpMyFAQ Team
+ * @copyright 2014-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2014-08-14
@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Entity;
 
 /**
- * Class CategoryEntity
- *
  * @package phpMyFAQ\Category
  */
 class CategoryEntity

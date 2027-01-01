@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Sumeet Raj Aggarwal <sumeetrajaggarwal@shubhkriti.co.in>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-07-01
@@ -473,25 +473,25 @@ $PMF_LANG["err_bannedIP"] = "आपके IP पते को प्रतिब
 $PMF_LANG["err_SaveQuestion"] = "आवश्यक जानकारियाँ आपका नाम, आपका ईमेल पता, आपका सवाल और, कण अनुरोध किया गया,  <a href=\"https://en.wikipedia.org/wiki/Captcha\" title=\"Read more on Captcha at Wikipedia\" target=\"_blank\">Captcha</a> code.  <a href=\"javascript:history.back();\">एक पृष्ठ पीछे</a>  \n";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "भाषा");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "विषय का मोलतोल स्वतः ही होने दें");
-$LANG_CONF['main.titleFAQ'] = array("input", "FAQ का नाम");
-$LANG_CONF['main.currentVersion'] = array("print", "FAQ का संस्करण");
-$LANG_CONF["main.metaDescription"] = array("input", "पृष्ठ का वर्णन");
-$LANG_CONF["main.metaPublisher"] = array("input", "प्रकाशक का नाम");
-$LANG_CONF['main.administrationMail'] = array("input", "प्रबंधक का ईमेल पता");
-$LANG_CONF["main.contactInformation"] = array("area", "संपर्क करने की जानकारी");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "फाइल जोड़ने के लिए अधिकतम साइज़ (अधिकतम. " . ini_get("upload_max_filesize") . "बाइट्स)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "फाइलों को एंट्री के निचे जोडें?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "प्रबंधक लॉग का प्रयोग करें?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "admin.php में UINs देखते समय IP भी देखें?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "एक पृष्ठ पर कितने विषय दिखायें");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "समाचार लेखों की संख्या");
-$LANG_CONF['security.bannedIPs'] = array("area", "इन IPs को प्रतिबंधित करें");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "क्या आप LDAP को सक्रिय करना चाहते हैं? (पूर्वनिर्धारित: असक्रिय)");
-$LANG_CONF["main.referenceURL"] = array("input", "कड़ी सत्यापन के लिए आधार URL (e.g.: https://www.example.org/faq/)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "नए सवाल न दिखायें?");
-$LANG_CONF['security.permLevel'] = array("input", "आज्ञा समतल");
+$LANG_CONF['main.language'] = ["select", "भाषा"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "विषय का मोलतोल स्वतः ही होने दें"];
+$LANG_CONF['main.titleFAQ'] = ["input", "FAQ का नाम"];
+$LANG_CONF['main.currentVersion'] = ["print", "FAQ का संस्करण"];
+$LANG_CONF["main.metaDescription"] = ["input", "पृष्ठ का वर्णन"];
+$LANG_CONF["main.metaPublisher"] = ["input", "प्रकाशक का नाम"];
+$LANG_CONF['main.administrationMail'] = ["input", "प्रबंधक का ईमेल पता"];
+$LANG_CONF["main.contactInformation"] = ["area", "संपर्क करने की जानकारी"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "फाइल जोड़ने के लिए अधिकतम साइज़ (अधिकतम. " . ini_get("upload_max_filesize") . "बाइट्स)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "फाइलों को एंट्री के निचे जोडें?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "प्रबंधक लॉग का प्रयोग करें?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "admin.php में UINs देखते समय IP भी देखें?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "एक पृष्ठ पर कितने विषय दिखायें"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "समाचार लेखों की संख्या"];
+$LANG_CONF['security.bannedIPs'] = ["area", "इन IPs को प्रतिबंधित करें"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "क्या आप LDAP को सक्रिय करना चाहते हैं? (पूर्वनिर्धारित: असक्रिय)"];
+$LANG_CONF["main.referenceURL"] = ["input", "कड़ी सत्यापन के लिए आधार URL (e.g.: https://www.example.org/faq/)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "नए सवाल न दिखायें?"];
+$LANG_CONF['security.permLevel'] = ["input", "आज्ञा समतल"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "नए मुख्य वर्ग के रूप में";
 $PMF_LANG["ad_categ_paste_error"] = "इस वर्ग को यहाँ से हटाना संभव नहीं है.";
@@ -541,9 +541,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'आधुनिक खोज';
 
 // added v1.6.1 - 2006-04-25 by Matteo and Thorsten
 $PMF_LANG['spamControlCenter'] = 'अन्वान्चित क्रिया नियंत्रण केंद्र';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "प्रयोगकर्ताओं का ईमेल पता सुरक्षित तरीके से छापें (पूर्वनिर्धारित: सक्रिय).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "सार्वजनिक लेखों की जांच प्रतिबंधित शब्दों के साथ करें (पूर्वनिर्धारित: सक्रिय).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "सार्वजनिक फॉर्म को जमा करने के लिए Captcha code का प्रयोग करें (पूर्वनिर्धारित: सक्रिय).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "प्रयोगकर्ताओं का ईमेल पता सुरक्षित तरीके से छापें (पूर्वनिर्धारित: सक्रिय)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "सार्वजनिक लेखों की जांच प्रतिबंधित शब्दों के साथ करें (पूर्वनिर्धारित: सक्रिय)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "सार्वजनिक फॉर्म को जमा करने के लिए Captcha code का प्रयोग करें (पूर्वनिर्धारित: सक्रिय)."];
 $PMF_LANG['ad_session_expiring'] = 'आपका सत्र %d minutes: में समाप्त हो जाएगा. क्या आप काम आगे जारी रखना चाहते हैं?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -640,7 +640,7 @@ $PMF_LANG['msg_tags'] = 'टैग';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'सम्बंधित लेख';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "सम्बंधित लेखों की संख्या");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "सम्बंधित लेखों की संख्या"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'अनुवाद करें';
@@ -717,8 +717,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'नए लेखों में टिप�
 $PMF_LANG['ad_groups'] = 'दल';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'रिकॉर्ड छांटें (according to property)');
-$LANG_CONF['records.sortby'] = array('select', 'रिकॉर्ड छांटें (घटते या बढ़ते क्रम में)');
+$LANG_CONF['records.orderby'] = ['select', 'रिकॉर्ड छांटें (according to property)'];
+$LANG_CONF['records.sortby'] = ['select', 'रिकॉर्ड छांटें (घटते या बढ़ते क्रम में)'];
 $PMF_LANG['ad_conf_order_id'] = 'ID (पूर्वनिर्धारित)';
 $PMF_LANG['ad_conf_order_thema'] = 'शीर्षक';
 $PMF_LANG['ad_conf_order_visits'] = 'दर्शनार्थियों की संख्या';
@@ -730,8 +730,8 @@ $PMF_LANG['mainControlCenter'] = 'मुख्य सरंचना';
 $PMF_LANG['recordsControlCenter'] = 'FAQ की सरंचना';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "नया लेख सक्रिय करें (पूर्वनिर्धारित: असक्रिय)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "नए लेखों के लिए टिप्पणी करनें दें (पूर्वनिर्धारित: असक्रिय)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "नया लेख सक्रिय करें (पूर्वनिर्धारित: असक्रिय)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "नए लेखों के लिए टिप्पणी करनें दें (पूर्वनिर्धारित: असक्रिय)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'इस वर्ग के लेख';
@@ -1410,7 +1410,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'robots.txt के लिए स�
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'llms.txt के लिए सामग्री', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'रखरखाव मोड सक्रिय करें';
 $PMF_LANG['msgPlugins'] = 'प्लगइन्स';
-$PMF_LANG['msgPluginListing'] = 'इंस्टॉल किए गए प्लगइन्स और उनके संस्करणों की सूची';
 $PMF_LANG['msgPluginName'] = 'प्लगइन नाम';
 $PMF_LANG['msgPluginVersion'] = 'संस्करण';
 $PMF_LANG['msgPluginAuthor'] = 'लेखक';
@@ -1462,7 +1461,6 @@ $PMF_LANG['msgToggleTheme'] = 'थीम टॉगल करें';
 $PMF_LANG['msgBackupLast'] = 'अंतिम बैकअप की तारीख';
 $PMF_LANG['msgBackupNoneFound'] = 'कोई बैकअप नहीं मिला।';
 $PMF_LANG['msgBackupTooOld'] = 'अंतिम बैकअप 30 दिनों से अधिक पुराना है।';
-$PMF_LANG['msgBackupRecent'] = 'वर्तमान बैकअप हाल का है।';
 $PMF_LANG['msgBackupGoTo'] = 'बैकअप पृष्ठ पर जाएं';
 $PMF_LANG['msgNewestUsers'] = 'नवीनतम उपयोगकर्ता';
 $PMF_LANG['msgMemberSince'] = 'सदस्य बनने की तारीख';

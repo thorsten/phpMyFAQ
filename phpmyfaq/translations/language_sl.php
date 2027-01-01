@@ -9,7 +9,7 @@
  *
  * @package phpMyFAQ
  * @author Igor Isak <igor.isak@sgn.net>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2004-06-24
@@ -476,21 +476,21 @@ $PMF_LANG["err_bannedIP"] = "Tvoj IP naslov je prepovedan.";
 $PMF_LANG["err_SaveQuestion"] = "Obvezna polja so tvoje ime, tvoj email in tvoje vprašanje.";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Jezikovna datoteka");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Omogoči samodejno pogajanje o vsebini");
-$LANG_CONF['main.titleFAQ'] = array("input", "Naslov FAQ");
-$LANG_CONF['main.currentVersion'] = array("print", "Različica FAQ");
-$LANG_CONF["main.metaDescription"] = array("input", "Opis strani");
-$LANG_CONF["main.metaPublisher"] = array("input", "Ime izdajatelja");
-$LANG_CONF['main.administrationMail'] = array("input", "E-poštni naslov administratorja");
-$LANG_CONF["main.contactInformation"] = array("area", "Kontaktne informacije");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "Največja velikost za priloge v bajtih (max. %s bajtov)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Poveži priloge pod vnosi?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "Uporabi dnevnik administratorja?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Število prikazanih tem na stran");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Število novic");
-$LANG_CONF['security.bannedIPs'] = array("area", "Blokiraj te IP naslove");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Želite omogočiti podporo za LDAP? (privzeto: onemogočeno)");
+$LANG_CONF['main.language'] = ["select", "Jezikovna datoteka"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Omogoči samodejno pogajanje o vsebini"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Naslov FAQ"];
+$LANG_CONF['main.currentVersion'] = ["print", "Različica FAQ"];
+$LANG_CONF["main.metaDescription"] = ["input", "Opis strani"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Ime izdajatelja"];
+$LANG_CONF['main.administrationMail'] = ["input", "E-poštni naslov administratorja"];
+$LANG_CONF["main.contactInformation"] = ["area", "Kontaktne informacije"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "Največja velikost za priloge v bajtih (max. %s bajtov)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Poveži priloge pod vnosi?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "Uporabi dnevnik administratorja?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Število prikazanih tem na stran"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Število novic"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Blokiraj te IP naslove"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Želite omogočiti podporo za LDAP? (privzeto: onemogočeno)"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "kot nova glavna kategorija";
 $PMF_LANG["ad_categ_paste_error"] = "Premikanje te kategorije ni mogoče.";
@@ -1408,7 +1408,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Vsebina za robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Vsebina za llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktiviraj vzdrževalni način';
 $PMF_LANG['msgPlugins'] = 'Vtičniki';
-$PMF_LANG['msgPluginListing'] = 'Seznam nameščenih vtičnikov in njihovih različic';
 $PMF_LANG['msgPluginName'] = 'Ime vtičnika';
 $PMF_LANG['msgPluginVersion'] = 'Različica';
 $PMF_LANG['msgPluginAuthor'] = 'Avtor';
@@ -1460,7 +1459,6 @@ $PMF_LANG['msgToggleTheme'] = 'Preklopi temo';
 $PMF_LANG['msgBackupLast'] = 'Datum zadnje varnostne kopije';
 $PMF_LANG['msgBackupNoneFound'] = 'Ni najdenih varnostnih kopij.';
 $PMF_LANG['msgBackupTooOld'] = 'Zadnja varnostna kopija je starejša od 30 dni.';
-$PMF_LANG['msgBackupRecent'] = 'Trenutna varnostna kopija je nedavna.';
 $PMF_LANG['msgBackupGoTo'] = 'Pojdi na stran za varnostne kopije';
 $PMF_LANG['msgNewestUsers'] = 'Najnovejši uporabniki';
 $PMF_LANG['msgMemberSince'] = 'Član od';

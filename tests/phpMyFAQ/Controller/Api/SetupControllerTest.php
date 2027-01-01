@@ -19,8 +19,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Class SetupControllerTest
- *
  * The setup endpoints run without a login, so they have to reject every caller that
  * neither has an administrator session nor knows the update token from the file system.
  */

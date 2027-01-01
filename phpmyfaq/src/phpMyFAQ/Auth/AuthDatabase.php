@@ -10,7 +10,7 @@
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-09-30
@@ -28,8 +28,6 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\User;
 
 /**
- * Class AuthDatabase
- *
  * @package phpMyFAQ\Auth
  */
 class AuthDatabase extends Auth implements AuthDriverInterface
@@ -180,7 +178,7 @@ class AuthDatabase extends Auth implements AuthDriverInterface
         // if multiple accounts are ok, just 1 valid required
         while (true) {
             $user = $this->databaseDriver->fetchArray($check);
-            if ($user === false || $user === null || $user === []) {
+            if (in_array($user, [false, null, []], true)) {
                 break;
             }
 

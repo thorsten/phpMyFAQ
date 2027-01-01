@@ -10,8 +10,6 @@ use ReflectionClass;
 use stdClass;
 
 /**
- * Class AbstractAttachmentTest
- *
  * @package phpMyFAQ\Attachment
  */
 #[AllowMockObjectsWithoutExpectations]

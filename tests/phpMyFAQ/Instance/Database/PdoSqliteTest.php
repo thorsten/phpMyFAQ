@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class PdoSqliteTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private PdoSqlite $pdoSqlite;
 
@@ -24,9 +23,9 @@ class PdoSqliteTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->pdoSqlite = new PdoSqlite($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->pdoSqlite = new PdoSqlite($configuration);
     }
 
     public function testCreateTablesWithoutPrefixSucceeds(): void
@@ -230,7 +229,7 @@ class PdoSqliteTest extends TestCase
         $this->pdoSqlite->createTables('test_');
 
         // Find CREATE INDEX statements and verify prefix is applied
-        $indexQueries = array_filter($executedQueries, fn($q) => str_contains($q, 'CREATE INDEX'));
+        $indexQueries = array_filter($executedQueries, fn($q): bool => str_contains($q, 'CREATE INDEX'));
         $this->assertNotEmpty($indexQueries);
 
         foreach ($indexQueries as $query) {

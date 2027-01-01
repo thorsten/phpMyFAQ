@@ -17,7 +17,7 @@
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-09-30
@@ -32,8 +32,6 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Class Auth
- *
  * Manages user authentication in phpMyFAQ. Concrete adapters (e.g., AuthDatabase, AuthLdap, AuthHttp)
  * implement the actual operations like creating, deleting, and validating login/password pairs.
  * Passwords are encrypted via an Encryption implementation configured at runtime.

@@ -151,6 +151,7 @@ class SqlsrvTest extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlsrv, 'connect');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('bool', $returnType->getName());
     }
@@ -181,6 +182,7 @@ class SqlsrvTest extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlsrv, 'fetchArray');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }
@@ -207,6 +209,7 @@ class SqlsrvTest extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlsrv, 'fetchAll');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }

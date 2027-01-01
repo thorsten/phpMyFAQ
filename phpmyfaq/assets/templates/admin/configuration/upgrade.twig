@@ -49,7 +49,7 @@
             <button type="button" class="btn btn-primary mb-2" id="pmf-button-check-updates">
               {{ 'buttonCheckUpdates' | translate }}
               <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-check-versions" role="status">
-                <span class="visually-hidden">Loading...</span>
+                <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
               </div>
             </button>
             <output id="result-check-versions"></output>
@@ -80,7 +80,7 @@
                 {{ 'buttonDownloadPackage' | translate }}
                 <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-download-new-version"
                      role="status">
-                  <span class="visually-hidden">Loading...</span>
+                  <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
                 </div>
               </button>
               <output id="result-download-new-version"></output>
@@ -92,7 +92,7 @@
                 {{ 'buttonDownloadPackage' | translate }}
                 <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-download-new-version"
                      role="status">
-                  <span class="visually-hidden">Loading...</span>
+                  <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
                 </div>
               </button>
               <output id="result-download-new-version"></output>
@@ -116,7 +116,7 @@
                       data-pmf-csrf="{{ csrfUpdatePackage }}">
                 {{ 'buttonExtractPackage' | translate }}
                 <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-extract-package" role="status">
-                  <span class="visually-hidden">Loading...</span>
+                  <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
                 </div>
               </button>
               <output id="result-extract-package"></output>
@@ -141,7 +141,7 @@
                         data-pmf-csrf="{{ csrfUpdatePackage }}">
                   {{ 'msgInstallDownloadedPackage' | translate }}
                   <div class="spinner-border spinner-border-sm ms-2 d-none" id="spinner-install-package" role="status">
-                    <span class="visually-hidden">Loading...</span>
+                    <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
                   </div>
                 </button>
               </div>

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Anatoliy Belsky <ab@php.net>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-04-06
@@ -22,8 +22,6 @@ namespace phpMyFAQ\Strings;
 use phpMyFAQ\Language;
 
 /**
- * Class Mbstring
- *
  * @package phpMyFAQ\Strings
  */
 class Mbstring extends AbstractString

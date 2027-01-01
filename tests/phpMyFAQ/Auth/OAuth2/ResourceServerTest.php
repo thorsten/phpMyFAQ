@@ -37,8 +37,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullWithoutBearerHeader(): void
     {
-        $configuration = $this->createMock(Configuration::class);
-        $server = new ResourceServer($configuration);
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $this->assertNull($server->authenticate(new Request()));
     }
@@ -82,8 +81,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateUsesConfiguredValidator(): void
     {
-        $configuration = $this->createMock(Configuration::class);
-        $server = new ResourceServer($configuration);
+        $server = new ResourceServer($this->createStub(Configuration::class));
         $server->setTokenValidator(static fn(Request $request): ?int => 123);
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => 'Bearer oauth-access-token']);
@@ -105,6 +103,7 @@ class ResourceServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        'true'],
@@ -121,6 +120,7 @@ class ResourceServerTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        '1'],
@@ -157,8 +157,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullForEmptyAuthorizationHeader(): void
     {
-        $configuration = $this->createMock(Configuration::class);
-        $server = new ResourceServer($configuration);
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => '']);
 
@@ -167,8 +166,7 @@ class ResourceServerTest extends TestCase
 
     public function testAuthenticateReturnsNullForBasicAuthHeader(): void
     {
-        $configuration = $this->createMock(Configuration::class);
-        $server = new ResourceServer($configuration);
+        $server = new ResourceServer($this->createStub(Configuration::class));
 
         $request = new Request(server: ['HTTP_AUTHORIZATION' => 'Basic dXNlcjpwYXNz']);
 
@@ -208,6 +206,7 @@ class ResourceServerTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['oauth2.enable',        'true'],

@@ -11,7 +11,6 @@ use stdClass;
 #[AllowMockObjectsWithoutExpectations]
 class MigrationTrackerTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $database;
     private MigrationTracker $tracker;
 
@@ -20,20 +19,19 @@ class MigrationTrackerTest extends TestCase
         parent::setUp();
 
         $this->database = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createMock(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->database);
+        $configuration = $this->createMock(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->database);
 
-        $this->tracker = new MigrationTracker($this->configuration);
+        $this->tracker = new MigrationTracker($configuration);
     }
 
     public function testIsAppliedReturnsTrueWhenMigrationExists(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
         $rowMock = new stdClass();
         $rowMock->cnt = 1;
 
         $this->database->method('escape')->willReturnArgument(0);
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $this->assertTrue($this->tracker->isApplied('4.0.0'));
@@ -41,12 +39,11 @@ class MigrationTrackerTest extends TestCase
 
     public function testIsAppliedReturnsFalseWhenMigrationDoesNotExist(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
         $rowMock = new stdClass();
         $rowMock->cnt = 0;
 
         $this->database->method('escape')->willReturnArgument(0);
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $this->assertFalse($this->tracker->isApplied('4.0.0'));
@@ -60,7 +57,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->exactly(2))
             ->method('query')
-            ->willReturnCallback(function ($query) use (&$executedQueries) {
+            ->willReturnCallback(function (string $query) use (&$executedQueries) {
                 $executedQueries[] = $query;
                 return true;
             });
@@ -82,7 +79,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->exactly(2))
             ->method('query')
-            ->willReturnCallback(function ($query) use (&$executedQueries) {
+            ->willReturnCallback(function (string $query) use (&$executedQueries) {
                 $executedQueries[] = $query;
                 return true;
             });
@@ -99,7 +96,7 @@ class MigrationTrackerTest extends TestCase
         $this->database
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(function ($query) {
+            ->with($this->callback(function (string $query) {
                 return str_contains($query, 'DELETE FROM') && str_contains($query, '4.0.0');
             }));
 
@@ -108,9 +105,7 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetAppliedMigrationsReturnsEmptyArrayWhenNoMigrations(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
-
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn(null);
 
         $migrations = $this->tracker->getAppliedMigrations();
@@ -121,8 +116,6 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetAppliedMigrationsReturnsMigrationData(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
-
         $row1 = new stdClass();
         $row1->version = '3.2.0-alpha';
         $row1->applied_at = '2024-01-01 00:00:00';
@@ -137,7 +130,7 @@ class MigrationTrackerTest extends TestCase
         $row2->checksum = 'def456';
         $row2->description = 'Second migration';
 
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturnOnConsecutiveCalls($row1, $row2, null);
 
         $migrations = $this->tracker->getAppliedMigrations();
@@ -152,8 +145,6 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetAppliedVersionsReturnsVersionStrings(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
-
         $row1 = new stdClass();
         $row1->version = '3.2.0-alpha';
         $row1->applied_at = '2024-01-01';
@@ -168,7 +159,7 @@ class MigrationTrackerTest extends TestCase
         $row2->checksum = null;
         $row2->description = null;
 
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturnOnConsecutiveCalls($row1, $row2, null);
 
         $versions = $this->tracker->getAppliedVersions();
@@ -178,9 +169,7 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetLastAppliedVersionReturnsNullWhenEmpty(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
-
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn(null);
 
         $version = $this->tracker->getLastAppliedVersion();
@@ -190,11 +179,10 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetLastAppliedVersionReturnsVersion(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
         $rowMock = new stdClass();
         $rowMock->version = '4.2.0-alpha';
 
-        $this->database->method('query')->willReturn($resultMock);
+        $this->database->method('query')->willReturn($this->createStub(stdClass::class));
         $this->database->method('fetchObject')->willReturn($rowMock);
 
         $version = $this->tracker->getLastAppliedVersion();
@@ -204,18 +192,17 @@ class MigrationTrackerTest extends TestCase
 
     public function testGetLastAppliedVersionUsesLimitForNonSqlServer(): void
     {
-        $resultMock = $this->createMock(stdClass::class);
         $rowMock = new stdClass();
         $rowMock->version = '4.2.0';
 
         $this->database
             ->expects($this->once())
             ->method('query')
-            ->with($this->callback(function ($query) {
+            ->with($this->callback(function (string $query) {
                 // Should use LIMIT 1 for MySQL/PostgreSQL/SQLite
                 return str_contains($query, 'LIMIT 1') && str_contains($query, 'ORDER BY id DESC');
             }))
-            ->willReturn($resultMock);
+            ->willReturn($this->createStub(stdClass::class));
 
         $this->database->method('fetchObject')->willReturn($rowMock);
 

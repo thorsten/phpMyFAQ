@@ -23,15 +23,12 @@ class MigrationExecutorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $database = $this->createMock(DatabaseDriver::class);
         $configuration = $this->createMock(Configuration::class);
-        $configuration->method('getDb')->willReturn($database);
+        $configuration->method('getDb')->willReturn($this->createStub(DatabaseDriver::class));
 
         $this->tracker = $this->createMock(MigrationTracker::class);
-        $filesystem = $this->createMock(Filesystem::class);
 
-        $this->executor = new MigrationExecutor($configuration, $this->tracker, $filesystem);
+        $this->executor = new MigrationExecutor($configuration, $this->tracker, $this->createStub(Filesystem::class));
     }
 
     public function testSetDryRunReturnsSelf(): void
@@ -100,7 +97,7 @@ class MigrationExecutorTest extends TestCase
         $this->tracker
             ->expects($this->once())
             ->method('recordMigration')
-            ->with($this->equalTo('4.0.0'), $this->anything(), $this->anything(), $this->equalTo('Test'));
+            ->with('4.0.0', $this->anything(), $this->anything(), 'Test');
 
         $this->executor->setDryRun(false);
         $this->executor->executeMigration($migration);
@@ -453,7 +450,7 @@ class MigrationExecutorTest extends TestCase
         $migration->method('getDescription')->willReturn($description);
         $migration
             ->method('up')
-            ->willReturnCallback(function (OperationRecorder $recorder) {
+            ->willReturnCallback(function (OperationRecorder $recorder): void {
                 // Empty migration - no operations
             });
 

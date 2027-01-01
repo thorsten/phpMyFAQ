@@ -12,7 +12,7 @@
  * @author    Lars Tiedemann <larstiedemann@yahoo.de>
  * @author    Matteo Scaramuccia <matteo@scaramuccia.com>
  * @author    Rudi Ferrari <bookcrossers@gmx.de>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-02-16
@@ -313,8 +313,6 @@ class Category
     }
 
     /**
-     * Gets all category IDs
-     *
      * @return int[]
      */
     public function getAllCategoryIds(): array
@@ -379,9 +377,6 @@ class Category
         );
     }
 
-    /**
-     * Builds the category tree.
-     */
     public function buildCategoryTree(int $parentId = 0, int $indent = 0): void
     {
         $this->categoryCache->setCatTree($this->getTreeFacade()->buildLinearTree(

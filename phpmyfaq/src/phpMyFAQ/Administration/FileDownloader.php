@@ -17,7 +17,7 @@
  *
  * @package   phpMyFAQ
  * @author    Matteo Scaramuccia <matteo@scaramuccia.com>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-11-02
@@ -34,8 +34,6 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Class FileDownloader
- *
  * @package phpMyFAQ
  */
 class FileDownloader
@@ -154,9 +152,6 @@ class FileDownloader
         $this->response->headers->set(key: 'Content-Length', values: (string) $this->size);
     }
 
-    /**
-     * Streams the content.
-     */
     private function streamContent(): string
     {
         return $this->content;

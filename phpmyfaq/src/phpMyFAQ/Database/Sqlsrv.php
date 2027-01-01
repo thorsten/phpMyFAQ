@@ -10,7 +10,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-02-18
@@ -25,8 +25,6 @@ use phpMyFAQ\Database;
 use SensitiveParameter;
 
 /**
- * Class Sqlsrv
- *
  * @package phpMyFAQ\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */
@@ -493,8 +491,6 @@ class Sqlsrv implements DatabaseDriver
     }
 
     /**
-     * Sets the connection options.
-     *
      * @param string $user Specifies the User ID to be used when connecting with SQL Server Authentication
      * @param string $password Specifies the password associated with the User ID to be used when connecting with
      *                         SQL Server Authentication

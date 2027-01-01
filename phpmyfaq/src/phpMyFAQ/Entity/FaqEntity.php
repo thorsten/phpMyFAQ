@@ -8,7 +8,7 @@
  *
  * @package   phpMyFAQ\Entity
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2020-2026 phpMyFAQ Team
+ * @copyright 2020-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2020-11-01
@@ -23,8 +23,6 @@ use phpMyFAQ\Enums\FaqStatus;
 use phpMyFAQ\Faq\PublicationWindow;
 
 /**
- * Class FaqEntity
- *
  * @package phpMyFAQ\Entity
  */
 /* @mago-expect lint:too-many-properties - mirrors the faqdata table columns */

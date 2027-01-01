@@ -9,8 +9,6 @@ use PHPUnit\Framework\TestCase;
 use stdClass;
 
 /**
- * Class BackupRepositoryTest
- *
  * @package phpMyFAQ\Administration\Backup
  */
 #[AllowMockObjectsWithoutExpectations]
@@ -335,7 +333,7 @@ class BackupRepositoryTest extends TestCase
     {
         $this->mockDb
             ->method('escape')
-            ->willReturnCallback(function ($input) {
+            ->willReturnCallback(function (string $input): string {
                 return str_replace("'", "\\'", $input);
             });
         $this->mockDb->method('query')->willReturn(true);

@@ -6,6 +6,7 @@ namespace phpMyFAQ\Controller\Administration;
 
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
@@ -15,6 +16,8 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\CommentType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Translation;
@@ -180,6 +183,54 @@ final class CommentsControllerTest extends TestCase
         self::assertStringContainsString('Product Update', (string) $response->getContent());
     }
 
+    /**
+     * A moderator whose right is restricted to category 1 must not be shown the comments, nor
+     * the titles, of FAQs in category 2.
+     *
+     * @throws \Exception
+     */
+    public function testIndexListsOnlyCommentsWithinTheCategoryScopeOfTheUser(): void
+    {
+        $this->insertFaqWithComment(faqId: 91001, categoryId: 1, commentId: 9101);
+        $this->insertFaqWithComment(faqId: 91002, categoryId: 2, commentId: 9102);
+
+        $controller = new CommentsController(new Comments($this->configuration), $this->createPagesMock());
+        $controller->setContainer($this->createControllerContainer(RightScope::ofGrants(new RightGrant([1]))));
+
+        $content = (string) $controller->index(Request::create('https://localhost/admin/comments'))->getContent();
+
+        self::assertStringContainsString('Comment 9101', $content);
+        self::assertStringNotContainsString('Comment 9102', $content);
+        self::assertStringNotContainsString('Question 91002', $content);
+        self::assertStringNotContainsString('comments_9102', $content);
+    }
+
+    private function insertFaqWithComment(int $faqId, int $categoryId, int $commentId): void
+    {
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqdata (id, lang, solution_id, status, sticky, thema, content, author, email, updated)'
+            . " VALUES (%d, 'en', %d, 'draft', 0, 'Question %d', 'Answer', 'Tester', 'tester@example.org', '%s')",
+            $faqId,
+            1000 + $faqId,
+            $faqId,
+            date('YmdHis'),
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang)'
+            . " VALUES (%d, 'en', %d, 'en')",
+            $categoryId,
+            $faqId,
+        ));
+        $this->dbHandle->query(sprintf(
+            'INSERT INTO faqcomments (id_comment, id, type, usr, email, comment, datum)'
+            . " VALUES (%d, %d, 'faq', 'Commenter', 'commenter@example.org', 'Comment %d', '%d')",
+            $commentId,
+            $faqId,
+            $commentId,
+            time(),
+        ));
+    }
+
     private function createCommentsMock(): Comments
     {
         $faqComments = [];
@@ -217,7 +268,9 @@ final class CommentsControllerTest extends TestCase
         ];
 
         $comments = $this->createMock(Comments::class);
-        $comments->method('getAllComments')->willReturnCallback(static fn(string $type = CommentType::FAQ) => $type
+        $comments
+            ->method('getCommentsWithin')
+            ->willReturnCallback(static fn(ModerationScope $scope, string $type = CommentType::FAQ): array => $type
             === CommentType::PAGE
                 ? $newsComments
                 : $faqComments);
@@ -233,10 +286,11 @@ final class CommentsControllerTest extends TestCase
         return $pages;
     }
 
-    private function createControllerContainer(): ContainerInterface
+    private function createControllerContainer(?RightScope $scope = null): ContainerInterface
     {
         $permission = $this->createMock(PermissionInterface::class);
         $permission->method('hasPermission')->willReturn(true);
+        $permission->method('getScopeForRight')->willReturn($scope ?? RightScope::unrestricted());
 
         $currentUser = $this->createMock(CurrentUser::class);
         $currentUser->perm = $permission;

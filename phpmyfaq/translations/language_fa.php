@@ -10,7 +10,7 @@
  * @package phpMyFAQ
  * @author Mehdi Hakimi <mehdi@doxdo.com>
  * @author Ali Yousefi Sabzevar <aysabzevar@gmail.com>
- * @copyright 2006-2026 phpMyFAQ Team
+ * @copyright 2006-2027 phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2006-11-24
@@ -1404,7 +1404,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'محتوا برای robots.txt',
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'محتوا برای llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'فعال‌سازی حالت تعمیر و نگهداری';
 $PMF_LANG['msgPlugins'] = 'افزونه‌ها';
-$PMF_LANG['msgPluginListing'] = 'لیست افزونه‌های نصب شده و نسخه‌های آنها';
 $PMF_LANG['msgPluginName'] = 'نام افزونه';
 $PMF_LANG['msgPluginVersion'] = 'نسخه';
 $PMF_LANG['msgPluginAuthor'] = 'نویسنده';
@@ -1456,7 +1455,6 @@ $PMF_LANG['msgToggleTheme'] = 'تغییر پوسته';
 $PMF_LANG['msgBackupLast'] = 'تاریخ آخرین پشتیبان‌گیری';
 $PMF_LANG['msgBackupNoneFound'] = 'هیچ پشتیبانی یافت نشد.';
 $PMF_LANG['msgBackupTooOld'] = 'آخرین پشتیبان قدیمی‌تر از 30 روز است.';
-$PMF_LANG['msgBackupRecent'] = 'پشتیبان فعلی اخیر است.';
 $PMF_LANG['msgBackupGoTo'] = 'رفتن به صفحه پشتیبان‌گیری';
 $PMF_LANG['msgNewestUsers'] = 'جدیدترین کاربران';
 $PMF_LANG['msgMemberSince'] = 'عضو از';

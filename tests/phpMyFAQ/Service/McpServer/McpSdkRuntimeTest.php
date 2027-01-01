@@ -30,8 +30,8 @@ class McpSdkRuntimeTest extends TestCase
         $runtime = new McpSdkRuntime(
             new FaqSearchTool(
                 $this->createConfigurationMock(),
-                $this->createMock(Search::class),
-                $this->createMock(Faq::class),
+                $this->createStub(Search::class),
+                $this->createStub(Faq::class),
             ),
             [
                 'name' => 'phpMyFAQ MCP Server',
@@ -76,8 +76,8 @@ class McpSdkRuntimeTest extends TestCase
         $runtime = new McpSdkRuntime(
             new FaqSearchTool(
                 $this->createConfigurationMock(),
-                $this->createMock(Search::class),
-                $this->createMock(Faq::class),
+                $this->createStub(Search::class),
+                $this->createStub(Faq::class),
             ),
             [
                 'name' => 'phpMyFAQ MCP Server',
@@ -99,8 +99,8 @@ class McpSdkRuntimeTest extends TestCase
         $runtime = new McpSdkRuntime(
             new FaqSearchTool(
                 $this->createConfigurationMock(),
-                $this->createMock(Search::class),
-                $this->createMock(Faq::class),
+                $this->createStub(Search::class),
+                $this->createStub(Faq::class),
             ),
             [
                 'name' => 'phpMyFAQ MCP Server',
@@ -112,8 +112,8 @@ class McpSdkRuntimeTest extends TestCase
         );
 
         $this->assertTrue(method_exists($runtime, 'runConsole'));
-        $this->assertInstanceOf(InputInterface::class, $this->createMock(InputInterface::class));
-        $this->assertInstanceOf(OutputInterface::class, $this->createMock(OutputInterface::class));
+        $this->assertInstanceOf(InputInterface::class, $this->createStub(InputInterface::class));
+        $this->assertInstanceOf(OutputInterface::class, $this->createStub(OutputInterface::class));
     }
 
     public function testImplementsMcpServerRuntimeInterface(): void
@@ -121,8 +121,8 @@ class McpSdkRuntimeTest extends TestCase
         $runtime = new McpSdkRuntime(
             new FaqSearchTool(
                 $this->createConfigurationMock(),
-                $this->createMock(Search::class),
-                $this->createMock(Faq::class),
+                $this->createStub(Search::class),
+                $this->createStub(Faq::class),
             ),
             [],
         );
@@ -143,8 +143,8 @@ class McpSdkRuntimeTest extends TestCase
         $runtime = new McpSdkRuntime(
             new FaqSearchTool(
                 $this->createConfigurationMock(),
-                $this->createMock(Search::class),
-                $this->createMock(Faq::class),
+                $this->createStub(Search::class),
+                $this->createStub(Faq::class),
             ),
             $serverInfo,
         );
@@ -156,11 +156,10 @@ class McpSdkRuntimeTest extends TestCase
     {
         $configuration = $this->createConfigurationMock();
         $search = $this->createMock(Search::class);
-        $faq = $this->createMock(Faq::class);
 
         $search->method('search')->willThrowException(new \Exception('DB error'));
 
-        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $faq), [
+        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $this->createStub(Faq::class)), [
             'name' => 'phpMyFAQ MCP Server',
             'version' => '0.1.0-dev',
         ]);
@@ -175,12 +174,11 @@ class McpSdkRuntimeTest extends TestCase
     {
         $configuration = $this->createConfigurationMock();
         $search = $this->createMock(Search::class);
-        $faq = $this->createMock(Faq::class);
 
         $search->expects($this->once())->method('setCategoryId')->with(3);
         $search->expects($this->once())->method('search')->with('install', true)->willReturn([]);
 
-        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $faq), [
+        $runtime = new McpSdkRuntime(new FaqSearchTool($configuration, $search, $this->createStub(Faq::class)), [
             'name' => 'phpMyFAQ MCP Server',
             'version' => '0.1.0-dev',
         ]);
@@ -220,7 +218,7 @@ class McpSdkRuntimeTest extends TestCase
         $this->placeFaqInPublicCategory($configuration->getDb(), 42, 'en', 3);
 
         $runtime = new McpSdkRuntime(
-            new FaqSearchTool($configuration, $search, $this->createMock(Faq::class)),
+            new FaqSearchTool($configuration, $search, $this->createStub(Faq::class)),
             ['name' => 'phpMyFAQ MCP Server', 'version' => '0.1.0-dev', 'description' => 'phpMyFAQ'],
         );
         $server = new ReflectionMethod($runtime, 'buildServer')->invoke($runtime);
@@ -266,7 +264,7 @@ class McpSdkRuntimeTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration->method('getDefaultUrl')->willReturn('https://example.com/');
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         return $configuration;
     }

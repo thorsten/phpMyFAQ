@@ -10,7 +10,7 @@
  * @package   phpMyFAQ
  * @author    Matteo Scaramuccia <matteo@phpmyfaq.de>
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-09-11
@@ -35,8 +35,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Throwable;
 
 /**
- * Class Mail
- *
  * @package phpMyFAQ
  */
 /* @mago-expect lint:too-many-properties - carries the full MIME envelope state */

@@ -14,7 +14,7 @@
  *
  * @package   phpMyFAQ
  * @author    Jan Harms <model_railroader@gmx-topmail.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2023-03-11
@@ -30,6 +30,7 @@ use RobThree\Auth\Algorithm;
 use RobThree\Auth\Providers\Qr\EndroidQrCodeProvider;
 use RobThree\Auth\TwoFactorAuth;
 use RobThree\Auth\TwoFactorAuthException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class TwoFactor
 {
@@ -68,6 +69,15 @@ class TwoFactor
             self::PERIOD,
             Algorithm::Sha1,
         );
+    }
+
+    /**
+     * Returns true if a password authentication succeeded in this session and
+     * the second factor is still awaiting verification.
+     */
+    public static function isPending(SessionInterface $session): bool
+    {
+        return (int) $session->get('2fa_pending_user_id', 0) > 0;
     }
 
     /**

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2016-2026 phpMyFAQ Team
+ * @copyright 2016-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2016-09-08
@@ -56,9 +56,6 @@ class Image
         $this->uploadDirectory = ($imageDirectory ?? ImageDirectory::ofCurrentInstance())->path . '/';
     }
 
-    /**
-     * Sets the uploaded file
-     */
     public function setUploadedFile(UploadedFile $uploadedFile): Image
     {
         if ($uploadedFile->isValid()) {

@@ -645,7 +645,7 @@ final class DashboardControllerTest extends TestCase
         $response = $controller->index($request);
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
-        self::assertStringContainsString('card bg-danger text-white', (string) $response->getContent());
+        self::assertStringContainsString('<a href="../update" class="alert-link">', (string) $response->getContent());
         self::assertStringContainsString('4.0.0', (string) $response->getContent());
     }
 

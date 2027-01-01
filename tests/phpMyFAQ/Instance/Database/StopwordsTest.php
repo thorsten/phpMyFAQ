@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class StopwordsTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private Stopwords $stopwords;
 
@@ -24,9 +23,9 @@ class StopwordsTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->stopwords = new Stopwords($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->stopwords = new Stopwords($configuration);
     }
 
     public function testExecuteInsertQueriesWithoutPrefixSucceeds(): void

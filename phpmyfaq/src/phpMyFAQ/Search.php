@@ -11,7 +11,7 @@
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    Matteo Scaramuccia <matteo@scaramuccia.com>
  * @author    Adrianna Musiol <musiol@imageaccess.de>
- * @copyright 2008-2026 phpMyFAQ Team
+ * @copyright 2008-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2008-01-26
@@ -35,8 +35,6 @@ use stdClass;
 use Throwable;
 
 /**
- * Class Search
- *
  * @package phpMyFAQ
  */
 class Search
@@ -562,9 +560,6 @@ class Search
         return (bool) $this->configuration->getDb()->query($query);
     }
 
-    /**
-     * Deletes all search terms.
-     */
     public function deleteAllSearchTerms(): bool
     {
         $query = sprintf('DELETE FROM %s', $this->table);

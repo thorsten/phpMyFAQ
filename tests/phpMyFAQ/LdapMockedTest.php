@@ -57,8 +57,6 @@ class LdapMockedTest extends TestCase
     /** @var array<string, mixed> */
     public static array $mockReturns = [];
 
-    private Configuration $configuration;
-
     private Ldap $ldap;
 
     protected function setUp(): void
@@ -67,9 +65,9 @@ class LdapMockedTest extends TestCase
 
         self::$mockReturns = [];
 
-        $this->configuration = $this->createStub(Configuration::class);
+        $configuration = $this->createStub(Configuration::class);
 
-        $this->configuration
+        $configuration
             ->method('getLdapConfig')
             ->willReturn([
                 'ldap_mapping' => [
@@ -80,11 +78,11 @@ class LdapMockedTest extends TestCase
                 ],
             ]);
 
-        $this->configuration->method('getLdapOptions')->willReturn([]);
+        $configuration->method('getLdapOptions')->willReturn([]);
 
-        $this->configuration
+        $configuration
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): false|string|null => match ($item) {
                 'ldap.ldap_use_dynamic_login' => false,
                 'ldap.ldap_use_anonymous_login' => false,
                 'ldap.ldap_dynamic_login_attribute' => 'uid',
@@ -94,7 +92,7 @@ class LdapMockedTest extends TestCase
                 default => null,
             });
 
-        $this->ldap = new Ldap($this->configuration);
+        $this->ldap = new Ldap($configuration);
 
         // Set a real LDAP connection and base for all tests
         $ds = \ldap_connect('ldap://127.0.0.1:9');
@@ -277,7 +275,7 @@ class LdapMockedTest extends TestCase
         $config->method('getLdapOptions')->willReturn([]);
         $config
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): string|true|null => match ($item) {
                 'ldap.ldap_mapping.username' => 'uid',
                 'ldap.ldap_use_memberOf' => true,
                 'ldap.ldap_mapping.memberOf' => 'CN=TestGroup,DC=example,DC=com',

@@ -124,6 +124,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'files'],
@@ -142,6 +143,7 @@ class PhpConfiguratorTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'files'],
@@ -161,6 +163,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'files'],
@@ -177,6 +180,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'invalid'],
@@ -194,6 +198,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'redis'],
@@ -213,6 +218,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'redis'],
@@ -236,6 +242,7 @@ class PhpConfiguratorTest extends TestCase
     {
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler', 'files'],
@@ -256,6 +263,7 @@ class PhpConfiguratorTest extends TestCase
 
         $configuration = $this->createMock(Configuration::class);
         $configuration
+            ->expects($this->atLeast(3))
             ->method('get')
             ->willReturnMap([
                 ['session.handler',  'files'],

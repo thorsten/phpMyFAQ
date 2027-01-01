@@ -924,7 +924,10 @@ final class FaqControllerTest extends TestCase
         $faq->method('create')->willReturn($this->createPublishedFaqEntity());
 
         $permission = $this->createMock(MediumPermission::class);
-        $permission->method('getGroupMembers')->willReturnMap([[5, [7, 11]], [6, [11, 13]]]);
+        $permission
+            ->expects($this->atLeast(2))
+            ->method('getGroupMembers')
+            ->willReturnMap([[5, [7, 11]], [6, [11, 13]]]);
 
         $webPushService = $this->createMock(WebPushService::class);
         $webPushService->expects($this->never())->method('sendToAll');
@@ -4707,9 +4710,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $faqEntity): bool => $faqEntity->getSolutionId() === 1001,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $faqEntity): bool {
+                self::assertSame(1001, $faqEntity->getSolutionId());
+                return true;
+            }))
             ->willReturnArgument(0);
 
         $controller = $this->createControllerWithFaq($faq);
@@ -4924,9 +4928,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('create')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $entity): bool => $entity->getAnswer() === self::HTML_ANSWER_SAVED,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $entity): bool {
+                self::assertSame(self::HTML_ANSWER_SAVED, $entity->getAnswer());
+                return true;
+            }))
             ->willReturn($faqEntity);
 
         $tags = $this->createMock(Tags::class);
@@ -5024,9 +5029,10 @@ final class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(
-                static fn(\phpMyFAQ\Entity\FaqEntity $entity): bool => $entity->getAnswer() === self::HTML_ANSWER_SAVED,
-            ))
+            ->with($this->callback(static function (\phpMyFAQ\Entity\FaqEntity $entity): bool {
+                self::assertSame(self::HTML_ANSWER_SAVED, $entity->getAnswer());
+                return true;
+            }))
             ->willReturn($faqEntity);
 
         $tags = $this->createMock(Tags::class);

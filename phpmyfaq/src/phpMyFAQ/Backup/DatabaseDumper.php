@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-12-08
@@ -222,7 +222,7 @@ final readonly class DatabaseDumper
         $lastRow = null;
         while (true) {
             $row = $database->fetchArray($result);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 

@@ -134,7 +134,7 @@ class BookmarkTest extends TestCase
         $this->bookmark->add(1);
         $result = $this->bookmark->getAll();
         $this->assertIsArray($result);
-        $this->assertSame(1, count($result));
+        $this->assertCount(1, $result);
 
         // Clean up
         $this->bookmark->remove(1);
@@ -161,7 +161,7 @@ class BookmarkTest extends TestCase
         $this->bookmark->add(1);
         $result = $this->bookmark->getBookmarkList();
         $this->assertIsArray($result);
-        $this->assertSame(1, count($result));
+        $this->assertCount(1, $result);
 
         // Clean up
         $this->bookmark->remove(1);

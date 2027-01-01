@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Matteo Scaramuccia <matteo@phpmyfaq.de>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-09-11
@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Mail;
 
 /**
- * Class Builtin
- *
  * @package phpMyFAQ\Mail
  */
 class Builtin implements MailUserAgentInterface

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2024-2026 phpMyFAQ Team
+ * @copyright 2024-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2024-03-03
@@ -206,7 +206,7 @@ final class QuestionController extends AbstractController
                 $faqPermission = new Permission($this->configuration);
                 $searchResultSet = new SearchResultSet($this->currentUser, $faqPermission, $this->configuration);
 
-                $searchResult = array_merge(...array_map(fn($word) => $this->search->search(
+                $searchResult = array_merge(...array_map(fn($word): array => $this->search->search(
                     $word,
                     allLanguages: false,
                 ), array_filter($cleanQuestion)));

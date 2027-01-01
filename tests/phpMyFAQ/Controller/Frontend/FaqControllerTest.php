@@ -164,9 +164,9 @@ final class FaqControllerTest extends TestCase
         $category->expects(self::once())->method('categoryHasLinkToFaq')->with(1, 999)->willReturn(false);
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             $faq,
             $category,
         );
@@ -203,9 +203,9 @@ final class FaqControllerTest extends TestCase
         $category->expects(self::never())->method('categoryHasLinkToFaq');
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             $faq,
             $category,
         );
@@ -241,9 +241,9 @@ final class FaqControllerTest extends TestCase
         $category->expects(self::never())->method('categoryHasLinkToFaq');
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             $faq,
             $category,
         );
@@ -280,9 +280,9 @@ final class FaqControllerTest extends TestCase
         $category->expects(self::never())->method('categoryHasLinkToFaq');
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             $faq,
             $category,
         );
@@ -378,8 +378,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -402,8 +402,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -430,8 +430,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(1, true),
         );
 
@@ -457,8 +457,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(1, true, inEditScope: false),
         );
 
@@ -482,8 +482,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             category: $category,
             currentUser: $this->createCurrentUserStub(1, true, scope: RightScope::ofGrants(new RightGrant([1]))),
         );
@@ -501,8 +501,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             category: $category,
             currentUser: $this->createCurrentUserStub(1, true, scope: RightScope::ofGrants(new RightGrant([2]))),
         );
@@ -556,9 +556,9 @@ final class FaqControllerTest extends TestCase
         $this->seedCategoryFor(faqId: 1);
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -582,9 +582,9 @@ final class FaqControllerTest extends TestCase
         $this->seedCategoryFor(faqId: 1);
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -614,9 +614,9 @@ final class FaqControllerTest extends TestCase
         $this->dbHandle->query('UPDATE faqcategory_user SET user_id = 7 WHERE category_id = 1');
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -637,9 +637,9 @@ final class FaqControllerTest extends TestCase
         $this->configuration->getAll();
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(1, true),
         );
 
@@ -668,9 +668,9 @@ final class FaqControllerTest extends TestCase
         $this->setDatabaseDriver($this->createDatabaseDriverWithForeignFormDataRow());
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(1, true),
         );
 
@@ -776,9 +776,9 @@ final class FaqControllerTest extends TestCase
 
         $guestUser = $this->createCurrentUserStub(-1, false);
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $guestUser,
         );
 
@@ -795,9 +795,9 @@ final class FaqControllerTest extends TestCase
     {
         $loggedInUser = $this->createCurrentUserStub(42, false);
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $loggedInUser,
         );
 
@@ -822,9 +822,9 @@ final class FaqControllerTest extends TestCase
         $this->setDatabaseDriver($databaseDriver);
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             faq: $faq,
         );
 
@@ -856,9 +856,9 @@ final class FaqControllerTest extends TestCase
         $this->setDatabaseDriver($databaseDriver);
 
         $controller = $this->createController(
-            $this->createMock(Date::class),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Date::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             faq: $faq,
         );
 
@@ -885,8 +885,8 @@ final class FaqControllerTest extends TestCase
         $bookmark ??= new Bookmark($this->configuration, $currentUser);
 
         $controller = new FaqController(
-            $this->createMock(CaptchaInterface::class),
-            $this->createMock(CaptchaHelperInterface::class),
+            $this->createStub(CaptchaInterface::class),
+            $this->createStub(CaptchaHelperInterface::class),
             $faq,
             $category,
             $bookmark,
@@ -997,8 +997,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -1023,8 +1023,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 
@@ -1070,8 +1070,8 @@ final class FaqControllerTest extends TestCase
 
             return $this->createController(
                 new Date($this->configuration),
-                $this->createMock(Mail::class),
-                $this->createMock(Gravatar::class),
+                $this->createStub(Mail::class),
+                $this->createStub(Gravatar::class),
                 currentUser: $currentUser,
             );
         };
@@ -1112,8 +1112,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(userId: 1, canAddFaq: false),
             bookmark: $bookmark,
         );
@@ -1154,8 +1154,8 @@ final class FaqControllerTest extends TestCase
 
         $controller = $this->createController(
             new Date($this->configuration),
-            $this->createMock(Mail::class),
-            $this->createMock(Gravatar::class),
+            $this->createStub(Mail::class),
+            $this->createStub(Gravatar::class),
             currentUser: $this->createCurrentUserStub(-1, false),
         );
 

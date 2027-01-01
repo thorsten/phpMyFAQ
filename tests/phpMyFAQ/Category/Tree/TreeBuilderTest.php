@@ -42,7 +42,7 @@ class TreeBuilderTest extends TestCase
 
         $result = $builder->buildLinearTree($categories);
 
-        $this->assertSame(3, count($result));
+        $this->assertCount(3, $result);
         $this->assertSame(0, $result[0]['indent']);
         $this->assertSame(1, $result[1]['indent']);
         $this->assertSame(1, $result[2]['indent']);

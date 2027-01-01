@@ -72,7 +72,7 @@ final class AuthKeycloakTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserWithoutStoredSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -94,7 +94,7 @@ final class AuthKeycloakTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserLinkedToAnotherSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -124,7 +124,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(true);
@@ -188,7 +188,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'basic',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('john', false)->willReturn(false);
@@ -234,7 +234,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('createUser')->with('john', '', '')->willReturn(true);
@@ -263,7 +263,7 @@ final class AuthKeycloakTest extends TestCase
         $permission
             ->expects($this->exactly(2))
             ->method('addToGroup')
-            ->with($this->equalTo(42), $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
+            ->with(42, $this->logicalOr($this->equalTo(10), $this->equalTo(11)));
 
         $auth = new AuthKeycloak(
             $configuration,
@@ -303,7 +303,7 @@ final class AuthKeycloakTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('createUser')->with('john', '', '')->willReturn(true);
@@ -513,7 +513,10 @@ final class AuthKeycloakTest extends TestCase
         $user
             ->expects($this->once())
             ->method('setUserData')
-            ->with($this->callback(static fn(array $data): bool => $data['display_name'] === 'resolved-login'))
+            ->with($this->callback(static function (array $data): bool {
+                self::assertSame('resolved-login', $data['display_name']);
+                return true;
+            }))
             ->willReturn(true);
 
         $auth = new AuthKeycloak(

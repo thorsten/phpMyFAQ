@@ -9,7 +9,7 @@
  *
  * @package phpMyFAQ
  * @author Kaspars Priedols <house@tvertne.nu>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2004-06-24
@@ -471,22 +471,22 @@ $PMF_LANG["err_bannedIP"] = "Tava IP adrese &eth;eit nav at&iuml;auta.";
 $PMF_LANG["err_SaveQuestion"] = "Oblig&acirc;ti aizpild&acirc;mie lauki ir V&acirc;rds, E-pasta adrese un Jaut&acirc;jums.  <a href=\"javascript:history.back();\">M&ccedil;&igrave;in&acirc;t v&ccedil;lreiz</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Language-File");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Enable automatic content negotiation");
-$LANG_CONF['main.titleFAQ'] = array("input", "Title of the FAQ");
-$LANG_CONF['main.currentVersion'] = array("print", "FAQ Version");
-$LANG_CONF["main.metaDescription"] = array("input", "Describtion of the Page");
-$LANG_CONF["main.metaPublisher"] = array("input", "Name of the Publisher");
-$LANG_CONF['main.administrationMail'] = array("input", "Emailadress of the Admin");
-$LANG_CONF["main.contactInformation"] = array("area", "Contactinformation");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "maximum Size for attachments in Bytes (max. %sByte)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Link the attachments below the entries?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "use Adminlog?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Do you want the IP to be checked when checking the UINs in admin.php?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Number of displayed topics per page");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Number of news articles");
-$LANG_CONF['security.bannedIPs'] = array("area", "Ban these IPs");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Do you want to enable LDAP support? (default: disabled)");
+$LANG_CONF['main.language'] = ["select", "Language-File"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Enable automatic content negotiation"];
+$LANG_CONF['main.titleFAQ'] = ["input", "Title of the FAQ"];
+$LANG_CONF['main.currentVersion'] = ["print", "FAQ Version"];
+$LANG_CONF["main.metaDescription"] = ["input", "Describtion of the Page"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Name of the Publisher"];
+$LANG_CONF['main.administrationMail'] = ["input", "Emailadress of the Admin"];
+$LANG_CONF["main.contactInformation"] = ["area", "Contactinformation"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "maximum Size for attachments in Bytes (max. %sByte)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Link the attachments below the entries?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "use Adminlog?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Do you want the IP to be checked when checking the UINs in admin.php?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Number of displayed topics per page"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Number of news articles"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Ban these IPs"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Do you want to enable LDAP support? (default: disabled)"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "as new main category";
 $PMF_LANG["ad_categ_paste_error"] = "Moving this category isn't possible.";
@@ -1404,7 +1404,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Saturs robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Saturs llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktivizēt apkopes režīmu';
 $PMF_LANG['msgPlugins'] = 'Spraudņi';
-$PMF_LANG['msgPluginListing'] = 'Instalēto spraudņu un to versiju saraksts';
 $PMF_LANG['msgPluginName'] = 'Spraudņa nosaukums';
 $PMF_LANG['msgPluginVersion'] = 'Versija';
 $PMF_LANG['msgPluginAuthor'] = 'Autors';
@@ -1456,7 +1455,6 @@ $PMF_LANG['msgToggleTheme'] = 'Pārslēgt tēmu';
 $PMF_LANG['msgBackupLast'] = 'Pēdējā dublējuma datums';
 $PMF_LANG['msgBackupNoneFound'] = 'Dublējumi nav atrasti.';
 $PMF_LANG['msgBackupTooOld'] = 'Pēdējais dublējums ir vecāks par 30 dienām.';
-$PMF_LANG['msgBackupRecent'] = 'Pašreizējais dublējums ir nesens.';
 $PMF_LANG['msgBackupGoTo'] = 'Doties uz dublējuma lapu';
 $PMF_LANG['msgNewestUsers'] = 'Jaunākie lietotāji';
 $PMF_LANG['msgMemberSince'] = 'Dalībnieks kopš';

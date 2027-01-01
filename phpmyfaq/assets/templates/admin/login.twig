@@ -18,7 +18,7 @@
                       <div class="alert alert-danger alert-dismissible fade show" role="alert">
                         <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                         {{ errorMessage }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
                       </div>
                     {% endif %}
 
@@ -26,7 +26,7 @@
                       <div class="alert alert-success alert-dismissible fade show" role="alert">
                         <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>
                         {{ logoutMessage }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
                       </div>
                     {% endif %}
 
@@ -34,7 +34,7 @@
                          role="alert">
                       <i class="bi bi-clock-history me-2" aria-hidden="true"></i>
                       <span id="session-timeout-text"></span>
-                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
                     </div>
 
                     {% if not isError and not isLogout %}
@@ -85,7 +85,7 @@
                   <div class="card-footer bg-transparent border-0 text-center px-4 pb-4">
                     <div class="d-flex align-items-center text-muted my-3">
                       <hr class="flex-grow-1">
-                      <span class="px-2 small text-uppercase">{{ 'msgLoginOrDivider' | translate }}</span>
+                      <span class="px-2 small">{{ 'msgLoginOrDivider' | translate }}</span>
                       <hr class="flex-grow-1">
                     </div>
                     {% if hasRegistrationEnabled %}

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2007-2026 phpMyFAQ Team
+ * @copyright 2007-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2007-03-31
@@ -24,8 +24,6 @@ use phpMyFAQ\Language\Plurals;
 use phpMyFAQ\Search\Rating\RatingRepository;
 
 /**
- * Class Rating
- *
  * @package phpMyFAQ
  */
 readonly class Rating

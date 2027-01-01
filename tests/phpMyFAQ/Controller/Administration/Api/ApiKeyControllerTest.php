@@ -644,10 +644,13 @@ final class ApiKeyControllerTest extends TestCase
     {
         $db = $this->createMock(DatabaseDriver::class);
         $db->method('escape')->willReturnCallback(static fn(string $value): string => $value);
-        $db->method('query')->willReturnMap([
-            [$this->stringContains('SELECT id FROM faqapi_keys'), 0, 0, new \stdClass()],
-            [$this->stringContains('UPDATE faqapi_keys'), 0, 0, false],
-        ]);
+        $db
+            ->expects($this->atLeast(2))
+            ->method('query')
+            ->willReturnMap([
+                [$this->stringContains('SELECT id FROM faqapi_keys'), 0, 0, new \stdClass()],
+                [$this->stringContains('UPDATE faqapi_keys'), 0, 0, false],
+            ]);
         $db->method('numRows')->willReturn(1);
         $db->method('error')->willReturn('update failed');
 

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-08-22
@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Export\Pdf;
 
 /**
- * Class ExternalImageFetcher
- *
  * Manually follows redirects (instead of delegating to the stream wrapper) so the
  * media host policy is re-checked on every hop. Without this, an allowed origin could
  * redirect the request to a disallowed destination and bypass the allowlist entirely.

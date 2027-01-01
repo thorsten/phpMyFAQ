@@ -10,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 require_once __DIR__ . '/../../../scripts/lib/ReleaseTools.php';
 
 /**
- * Class ReleaseToolsTest
- *
  * @package phpMyFAQ\Release
  */
 class ReleaseToolsTest extends TestCase

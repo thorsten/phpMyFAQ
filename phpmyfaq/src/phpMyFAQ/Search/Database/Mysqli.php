@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2010-2026 phpMyFAQ Team
+ * @copyright 2010-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2010-06-06
@@ -25,8 +25,6 @@ use phpMyFAQ\Configuration;
 use phpMyFAQ\Search\SearchDatabase;
 
 /**
- * Class Mysqli
- *
  * @package phpMyFAQ\Search\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

@@ -129,6 +129,7 @@ class PgsqlTest extends TestCase
 
         $reflection = new ReflectionMethod($this->pgsql, 'connect');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('bool', $returnType->getName());
     }
@@ -213,6 +214,7 @@ class PgsqlTest extends TestCase
         $this->assertEquals('result', $parameters[0]->getName());
 
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }
@@ -238,6 +240,7 @@ class PgsqlTest extends TestCase
 
         $reflection = new ReflectionMethod($this->pgsql, 'fetchArray');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }

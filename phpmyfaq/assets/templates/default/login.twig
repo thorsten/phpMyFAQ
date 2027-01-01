@@ -24,7 +24,7 @@
                       <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
                       {{ errorMessage }}
                       <button type="button" class="btn-close" data-bs-dismiss="alert"
-                              aria-label="Close"></button>
+                              aria-label="{{ 'msgClose' | translate }}"></button>
                     </div>
                   {% endif %}
 
@@ -86,7 +86,7 @@
                 <div class="card-footer bg-transparent border-0 text-center px-4 pb-4">
                   <div class="d-flex align-items-center text-muted my-3">
                     <hr class="flex-grow-1">
-                    <span class="px-2 small text-uppercase">{{ 'msgLoginOrDivider' | translate }}</span>
+                    <span class="px-2 small">{{ 'msgLoginOrDivider' | translate }}</span>
                     <hr class="flex-grow-1">
                   </div>
                   {% if enableRegistration %}

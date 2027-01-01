@@ -2222,4 +2222,4 @@ basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
 License for the specific language governing rights and limitations
 under the License.
 
-Copyright © 2001–2026 Thorsten Rinne and the phpMyFAQ Team
+Copyright © 2001-2027 Thorsten Rinne and the phpMyFAQ Team

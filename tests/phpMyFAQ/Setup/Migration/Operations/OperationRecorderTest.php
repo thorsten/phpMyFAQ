@@ -8,6 +8,7 @@ use phpMyFAQ\Database\DatabaseDriver;
 use phpMyFAQ\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -15,17 +16,15 @@ use ReflectionClass;
 class OperationRecorderTest extends TestCase
 {
     private MockObject&Configuration $configuration;
-    private MockObject&Filesystem $filesystem;
+    private Stub&Filesystem $filesystem;
 
     protected function setUp(): void
     {
         parent::setUp();
-
-        $database = $this->createMock(DatabaseDriver::class);
         $this->configuration = $this->createMock(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($database);
+        $this->configuration->method('getDb')->willReturn($this->createStub(DatabaseDriver::class));
 
-        $this->filesystem = $this->createMock(Filesystem::class);
+        $this->filesystem = $this->createStub(Filesystem::class);
     }
 
     public function testAddSql(): void

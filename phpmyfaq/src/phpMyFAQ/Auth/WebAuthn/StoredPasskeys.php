@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-11-08
@@ -74,7 +74,7 @@ final readonly class StoredPasskeys
 
     public function has(string $credentialId): bool
     {
-        return array_any($this->keys, fn($key) => hash_equals($this->credentialId($key), $credentialId));
+        return array_any($this->keys, fn($key): bool => hash_equals($this->credentialId($key), $credentialId));
     }
 
     public function without(string $credentialId): self

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Alen Durmo <dual_ze@hotmail.com>
- * @copyright 2012-2026 phpMyFAQ Team
+ * @copyright 2012-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2012-05-25
@@ -1408,7 +1408,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Sadržaj za robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Sadržaj za llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktiviraj mod održavanja';
 $PMF_LANG['msgPlugins'] = 'Dodaci';
-$PMF_LANG['msgPluginListing'] = 'Lista instaliranih dodataka i njihovih verzija';
 $PMF_LANG['msgPluginName'] = 'Naziv dodatka';
 $PMF_LANG['msgPluginVersion'] = 'Verzija';
 $PMF_LANG['msgPluginAuthor'] = 'Autor';
@@ -1460,7 +1459,6 @@ $PMF_LANG['msgToggleTheme'] = 'Promijeni temu';
 $PMF_LANG['msgBackupLast'] = 'Datum posljednje sigurnosne kopije';
 $PMF_LANG['msgBackupNoneFound'] = 'Nije pronađena nijedna sigurnosna kopija.';
 $PMF_LANG['msgBackupTooOld'] = 'Posljednja sigurnosna kopija je starija od 30 dana.';
-$PMF_LANG['msgBackupRecent'] = 'Trenutna sigurnosna kopija je nedavna.';
 $PMF_LANG['msgBackupGoTo'] = 'Idi na stranicu za sigurnosne kopije';
 $PMF_LANG['msgNewestUsers'] = 'Najnoviji korisnici';
 $PMF_LANG['msgMemberSince'] = 'Član od';

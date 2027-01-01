@@ -20,9 +20,7 @@ class Migration420AlphaTest extends TestCase
 
         Database::factory('pdo_sqlite');
         Database::setTablePrefix('');
-
-        $configuration = $this->createMock(Configuration::class);
-        $this->migration = new Migration420Alpha($configuration);
+        $this->migration = new Migration420Alpha($this->createStub(Configuration::class));
     }
 
     public function testImplementsMigrationInterface(): void

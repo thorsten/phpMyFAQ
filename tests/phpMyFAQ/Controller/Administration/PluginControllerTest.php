@@ -461,7 +461,7 @@ final class PluginControllerTest extends TestCase
 
         $content = $this->indexContent($this->controller($this->pluginRoot, $repository));
 
-        self::assertMatchesRegularExpression('/badge text-bg-info">\s*Installed\s*</', $content);
+        self::assertMatchesRegularExpression('/<td>\s*Installed\s*</', $content);
         self::assertStringContainsString('data-pmf-plugin="Waiting" data-pmf-transition="activate"', $content);
         self::assertStringContainsString('data-pmf-plugin="Waiting" data-pmf-transition="uninstall"', $content);
         self::assertStringContainsString('&lt;script&gt;alert(&quot;description&quot;)&lt;/script&gt;', $content);

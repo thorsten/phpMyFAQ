@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-11
@@ -24,8 +24,6 @@ use phpMyFAQ\Api\Pagination\PaginationMetadata;
 use phpMyFAQ\Api\Sorting\SortRequest;
 
 /**
- * Class ApiResponse
- *
  * Provides a standardized response envelope for API responses including
  * success/error status, data payload, and metadata (pagination, sorting, filtering).
  */

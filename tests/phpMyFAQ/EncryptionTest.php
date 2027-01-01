@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    GitHub Copilot
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-08-04
@@ -221,6 +221,7 @@ class EncryptionTest extends TestCase
     {
         $reflection = new \ReflectionClass(Encryption::class);
         $constructor = $reflection->getConstructor();
+        $this->assertInstanceOf(\ReflectionMethod::class, $constructor);
 
         $this->assertTrue($constructor->isPrivate());
     }

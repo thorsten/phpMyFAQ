@@ -6,8 +6,6 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Class BackupExecuteResultTest
- *
  * @package phpMyFAQ\Administration\Backup
  */
 #[AllowMockObjectsWithoutExpectations]

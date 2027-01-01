@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2012-2026 phpMyFAQ Team
+ * @copyright 2012-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2012-04-02
@@ -88,9 +88,6 @@ class Filesystem
         return true;
     }
 
-    /**
-     * Creates directory.
-     */
     public function createDirectory(string $pathname, int $mode = 0o777, bool $recursive = false): bool
     {
         if (is_dir($pathname)) {

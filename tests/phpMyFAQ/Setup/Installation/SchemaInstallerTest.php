@@ -236,9 +236,9 @@ class SchemaInstallerTest extends TestCase
         $this->assertGreaterThan(0, count($indexes), 'PostgreSQL should have separate CREATE INDEX statements');
 
         // No duplicate CREATE INDEX statements should be emitted
-        $this->assertSame(
+        $this->assertCount(
             count($indexes),
-            count(array_unique($indexes)),
+            array_unique($indexes),
             'PostgreSQL should not emit duplicate CREATE INDEX statements',
         );
     }

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ\Entity
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2019-2026 phpMyFAQ Team
+ * @copyright 2019-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2019-11-22
@@ -20,8 +20,6 @@ declare(strict_types=1);
 namespace phpMyFAQ\Entity;
 
 /**
- * Class QuestionEntity
- *
  * @package phpMyFAQ\Entity
  */
 class QuestionEntity

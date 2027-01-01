@@ -71,9 +71,9 @@
     "symfony/rate-limiter": "~8.1.0",
     "symfony/routing": "~8.1.0",
     "symfony/uid": "~8.1.0",
-    "tecnickcom/tcpdf": "~7.0.24",
+    "tecnickcom/tcpdf": "~7.1.1",
     "tivie/htaccess-parser": "~0.4.0",
-    "twig/intl-extra": "~3.31.0",
+    "twig/intl-extra": "~3.32.0",
     "twig/twig": "~3.32.1"
   },
   "require-dev": {
@@ -87,7 +87,7 @@
     "symfony/browser-kit": "~8.2.0",
     "symfony/css-selector": "~8.2.0",
     "symfony/yaml": "~8.1.2",
-    "zircote/swagger-php": "~7.15.0"
+    "zircote/swagger-php": "~7.16.0"
   },
   "suggest": {
     "ext-bcmath": "*",

@@ -14,22 +14,21 @@ use stdClass;
 class ReportTest extends TestCase
 {
     private Report $report;
-    private Configuration $mockConfiguration;
     private DatabaseDriver $mockDb;
 
     protected function setUp(): void
     {
         // Mock Configuration class
-        $this->mockConfiguration = $this->createStub(Configuration::class);
+        $mockConfiguration = $this->createStub(Configuration::class);
 
         // Mock Database class
         $this->mockDb = $this->createMock(DatabaseDriver::class);
 
         // Stub the getDb method of Configuration to return the mockDb object
-        $this->mockConfiguration->method('getDb')->willReturn($this->mockDb);
+        $mockConfiguration->method('getDb')->willReturn($this->mockDb);
 
         // Create the Report instance with the mocked configuration
-        $this->report = new Report($this->mockConfiguration);
+        $this->report = new Report($mockConfiguration);
     }
 
     public function testSanitize(): void
@@ -303,7 +302,7 @@ class ReportTest extends TestCase
         $this->mockDb
             ->expects($this->once())
             ->method('query')
-            ->willReturnCallback(function ($query) {
+            ->willReturnCallback(function (string $query) {
                 // Verify the query contains expected SQL components
                 $this->assertStringContainsString('SELECT', $query);
                 $this->assertStringContainsString('faqdata', $query);

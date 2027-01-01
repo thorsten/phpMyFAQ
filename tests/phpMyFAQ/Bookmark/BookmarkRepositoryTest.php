@@ -17,8 +17,6 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[AllowMockObjectsWithoutExpectations]
 class BookmarkRepositoryTest extends TestCase
 {
-    private Configuration $configuration;
-    private CurrentUser $currentUser;
     private BookmarkRepository $repository;
     private DatabaseDriver $dbHandle;
     private string $dbPath;
@@ -46,14 +44,14 @@ class BookmarkRepositoryTest extends TestCase
 
         $this->dbHandle = new PdoSqlite();
         $this->dbHandle->connect($this->dbPath, '', '');
-        $this->configuration = new Configuration($this->dbHandle);
+        $configuration = new Configuration($this->dbHandle);
 
-        $this->currentUser = CurrentUser::getCurrentUser($this->configuration);
-        $language = new Language($this->configuration, $this->createStub(Session::class));
+        $currentUser = CurrentUser::getCurrentUser($configuration);
+        $language = new Language($configuration, $this->createStub(Session::class));
         $language->setLanguageFromConfiguration('en');
-        $this->configuration->setLanguage($language);
+        $configuration->setLanguage($language);
 
-        $this->repository = new BookmarkRepository($this->configuration, $this->currentUser);
+        $this->repository = new BookmarkRepository($configuration, $currentUser);
     }
 
     protected function tearDown(): void

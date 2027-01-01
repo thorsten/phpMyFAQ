@@ -149,7 +149,7 @@ final class CategoryLanguageServiceTest extends TestCase
             $this->assertContains('de', $result[10]);
             $this->assertArrayHasKey(20, $result);
             $this->assertContains('fr', $result[20]);
-            $this->assertArrayNotHasKey(10, array_filter($result, static fn($codes) => in_array('fr', $codes)));
+            $this->assertArrayNotHasKey(10, array_filter($result, static fn($codes): bool => in_array('fr', $codes)));
         } finally {
             $this->tearDownRealDb();
         }

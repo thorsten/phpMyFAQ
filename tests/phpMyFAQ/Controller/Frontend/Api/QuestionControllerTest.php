@@ -262,7 +262,7 @@ class QuestionControllerTest extends TestCase
         $configurationMock = $this->createMock(Configuration::class);
         $configurationMock
             ->method('get')
-            ->willReturnCallback(fn(string $item) => match ($item) {
+            ->willReturnCallback(fn(string $item): ?bool => match ($item) {
                 'main.enableAskQuestions' => $enableAskQuestions,
                 'records.allowQuestionsForGuests' => $allowQuestionsForGuests,
                 default => null,

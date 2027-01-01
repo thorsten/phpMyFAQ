@@ -7,7 +7,7 @@
       {{ 'msgUserList' | translate }}
     </h1>
     <div class="btn-toolbar mb-2 mb-md-0">
-      <div class="btn-group mr-2">
+      <div class="btn-group me-2">
         <a class="btn btn-outline-primary" href="./user">
           <i class="bi bi-three-dots" aria-label="true"></i> {{ 'ad_user' | translate }}
         </a>
@@ -17,7 +17,7 @@
             <i class="bi bi-person-add" aria-label="true"></i> {{ 'ad_user_add' | translate }}
           </button>
         {% endif %}
-        <button type="button" class="btn btn-outline-info" id="pmf-button-export-users">
+        <button type="button" class="btn btn-outline-secondary" id="pmf-button-export-users">
           <i class="bi bi-download" aria-label="true"></i> {{ 'msgExportUsersAsCSV' | translate }}
         </button>
       </div>
@@ -25,7 +25,7 @@
   </div>
 
   <table class="table table-striped align-middle" id="pmf-admin-user-table">
-    <thead class="thead-dark">
+    <thead>
     <tr>
       <th>{{ 'msgNewContentName' | translate }}</th>
       <th>{{ 'msgNewContentMail' | translate }}</th>

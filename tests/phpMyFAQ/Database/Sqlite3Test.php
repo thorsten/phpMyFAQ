@@ -53,6 +53,7 @@ class Sqlite3Test extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlite3, 'connect');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('bool', $returnType->getName());
     }
@@ -85,6 +86,7 @@ class Sqlite3Test extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlite3, 'fetchObject');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('object', $returnType->getName());
     }
@@ -95,6 +97,7 @@ class Sqlite3Test extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlite3, 'fetchArray');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }
@@ -113,6 +116,7 @@ class Sqlite3Test extends TestCase
 
         $reflection = new ReflectionMethod($this->sqlite3, 'fetchAll');
         $returnType = $reflection->getReturnType();
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertTrue($returnType->allowsNull());
         $this->assertEquals('array', $returnType->getName());
     }

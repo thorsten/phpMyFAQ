@@ -227,7 +227,7 @@ final class UserControllerTest extends TestCase
 
             return true;
         });
-        $user->method('getUserId')->willReturnCallback(static fn() => $currentUserId);
+        $user->method('getUserId')->willReturnCallback(static fn(): int => $currentUserId);
         $user->method('getUserData')->willReturnCallback(static function (string $field) use (&$currentUserId): mixed {
             return match ($field) {
                 'display_name' => 'User ' . $currentUserId,
@@ -236,9 +236,11 @@ final class UserControllerTest extends TestCase
                 default => null,
             };
         });
-        $user->method('getStatus')->willReturnCallback(static fn() => $currentUserId === 2 ? 'blocked' : 'active');
-        $user->method('isSuperAdmin')->willReturnCallback(static fn() => $currentUserId === 1);
-        $user->method('getLogin')->willReturnCallback(static fn() => 'user' . $currentUserId);
+        $user->method('getStatus')->willReturnCallback(static fn(): string => $currentUserId === 2
+            ? 'blocked'
+            : 'active');
+        $user->method('isSuperAdmin')->willReturnCallback(static fn(): bool => $currentUserId === 1);
+        $user->method('getLogin')->willReturnCallback(static fn(): string => 'user' . $currentUserId);
 
         return $user;
     }

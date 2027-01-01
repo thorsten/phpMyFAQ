@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-17
@@ -26,8 +26,6 @@ use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * Class DeepLTranslationProvider
- *
  * DeepL Translation API implementation.
  */
 class DeepLTranslationProvider extends AbstractTranslationProvider
@@ -137,7 +135,7 @@ class DeepLTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate($text, $sourceLang, $targetLang, true), $texts);
+            return array_map(fn($text): string => $this->translate($text, $sourceLang, $targetLang, true), $texts);
         }
 
         return $this->doTranslateBatch($texts, $sourceLang, $targetLang);

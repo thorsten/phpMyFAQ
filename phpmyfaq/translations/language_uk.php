@@ -10,7 +10,7 @@
  * @package phpMyFAQ
  * @author Oleg P. Suvolokin
  * @author Denis A. Barybin
- * @copyright 2008-2026 phpMyFAQ Team
+ * @copyright 2008-2027 phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2008-02-03
@@ -1412,7 +1412,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Вміст для robots.txt', '
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Вміст для llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Активувати режим обслуговування';
 $PMF_LANG['msgPlugins'] = 'Плагіни';
-$PMF_LANG['msgPluginListing'] = 'Список встановлених плагінів та їх версій';
 $PMF_LANG['msgPluginName'] = 'Назва плагіна';
 $PMF_LANG['msgPluginVersion'] = 'Версія';
 $PMF_LANG['msgPluginAuthor'] = 'Автор';
@@ -1464,7 +1463,6 @@ $PMF_LANG['msgToggleTheme'] = 'Переключити тему';
 $PMF_LANG['msgBackupLast'] = 'Дата останньої резервної копії';
 $PMF_LANG['msgBackupNoneFound'] = 'Резервних копій не знайдено.';
 $PMF_LANG['msgBackupTooOld'] = 'Остання резервна копія старша 30 днів.';
-$PMF_LANG['msgBackupRecent'] = 'Поточна резервна копія свіжа.';
 $PMF_LANG['msgBackupGoTo'] = 'Перейти на сторінку резервного копіювання';
 $PMF_LANG['msgNewestUsers'] = 'Найновіші користувачі';
 $PMF_LANG['msgMemberSince'] = 'Учасник з';

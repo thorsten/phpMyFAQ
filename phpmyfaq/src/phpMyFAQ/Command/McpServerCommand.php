@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-08-16
@@ -30,8 +30,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Class McpServerCommand
- *
  * Console command to run the phpMyFAQ MCP (Model Context Protocol) server.
  * This command starts the MCP server that allows LLM models to query
  * the phpMyFAQ knowledge base through the MCP protocol.

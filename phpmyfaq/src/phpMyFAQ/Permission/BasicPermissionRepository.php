@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2025 phpMyFAQ Team
+ * @copyright 2025-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2025-11-09
@@ -190,7 +190,7 @@ readonly class BasicPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -223,7 +223,7 @@ readonly class BasicPermissionRepository
         $result = [];
         while (true) {
             $row = $this->configuration->getDb()->fetchArray($res);
-            if ($row === false || $row === null || $row === []) {
+            if (in_array($row, [false, null, []], true)) {
                 break;
             }
 
@@ -335,7 +335,7 @@ readonly class BasicPermissionRepository
         if ($res) {
             while (true) {
                 $row = $this->configuration->getDb()->fetchArray($res);
-                if ($row === false || $row === null || $row === []) {
+                if (in_array($row, [false, null, []], true)) {
                     break;
                 }
 
@@ -353,8 +353,6 @@ readonly class BasicPermissionRepository
     }
 
     /**
-     * Refuses all user rights.
-     *
      * @param int $userId User ID
      */
     public function refuseAllUserRights(int $userId): bool

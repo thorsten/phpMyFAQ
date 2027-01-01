@@ -164,10 +164,9 @@ class AbstractMigrationTest extends TestCase
     public function testDownDoesNothingByDefault(): void
     {
         $migration = new TestMigration($this->configuration);
-        $recorder = $this->createMock(OperationRecorder::class);
 
         // Should not throw
-        $migration->down($recorder);
+        $migration->down($this->createStub(OperationRecorder::class));
         $this->assertTrue(true);
     }
 
@@ -246,7 +245,7 @@ class AbstractMigrationTest extends TestCase
     public function testUpdateLanguageCode(): void
     {
         $db = $this->createMock(DatabaseDriver::class);
-        $db->method('escape')->willReturnCallback(fn($value) => addslashes($value));
+        $db->method('escape')->willReturnCallback(fn(string $value): string => addslashes($value));
 
         $this->configuration->method('getDb')->willReturn($db);
 
@@ -265,7 +264,7 @@ class AbstractMigrationTest extends TestCase
         $db
             ->expects($this->exactly(2))
             ->method('escape')
-            ->willReturnCallback(fn($value) => addslashes($value));
+            ->willReturnCallback(fn(string $value): string => addslashes($value));
 
         $this->configuration->method('getDb')->willReturn($db);
 
@@ -281,7 +280,7 @@ class AbstractMigrationTest extends TestCase
     public function testIndexExistsGeneratesQuery(): void
     {
         $db = $this->createMock(DatabaseDriver::class);
-        $db->method('escape')->willReturnCallback(fn($value) => addslashes($value));
+        $db->method('escape')->willReturnCallback(fn(string $value): string => addslashes($value));
 
         $this->configuration->method('getDb')->willReturn($db);
 
@@ -300,7 +299,7 @@ class AbstractMigrationTest extends TestCase
         $db
             ->expects($this->exactly(2))
             ->method('escape')
-            ->willReturnCallback(fn($value) => addslashes($value));
+            ->willReturnCallback(fn(string $value): string => addslashes($value));
 
         $this->configuration->method('getDb')->willReturn($db);
 

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-18
@@ -25,8 +25,6 @@ use phpMyFAQ\Translation\Exception\ApiException;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
- * Class AmazonTranslationProvider
- *
  * Implements translation using Amazon Translate API.
  * API Documentation: https://docs.aws.amazon.com/translate/
  */
@@ -128,7 +126,7 @@ class AmazonTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate(
+            return array_map(fn($text): string => $this->translate(
                 $text,
                 $sourceLang,
                 $targetLang,

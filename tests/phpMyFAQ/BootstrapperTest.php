@@ -130,7 +130,7 @@ class BootstrapperTest extends TestCase
         $dbConfig->method('getSchema')->willReturn('tenant; DROP TABLE faq--');
 
         $bootstrapper = new Bootstrapper();
-        $dbMock = $this->createMock(DatabaseDriver::class);
+        $dbMock = $this->createStub(DatabaseDriver::class);
         $this->setPrivateProperty($bootstrapper, 'db', $dbMock);
 
         $this->expectException(RuntimeException::class);

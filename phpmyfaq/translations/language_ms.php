@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Ahmad Kamil Zailani <register@kamilz.com>
- * @copyright 2011-2026 phpMyFAQ Team
+ * @copyright 2011-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2011-02-23
@@ -1400,7 +1400,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Kandungan untuk robots.txt', '']
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Kandungan untuk llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktifkan mod penyelenggaraan';
 $PMF_LANG['msgPlugins'] = 'Plugin';
-$PMF_LANG['msgPluginListing'] = 'Senarai plugin yang dipasang dan versinya';
 $PMF_LANG['msgPluginName'] = 'Nama plugin';
 $PMF_LANG['msgPluginVersion'] = 'Versi';
 $PMF_LANG['msgPluginAuthor'] = 'Pengarang';
@@ -1452,7 +1451,6 @@ $PMF_LANG['msgToggleTheme'] = 'Togol tema';
 $PMF_LANG['msgBackupLast'] = 'Tarikh sandaran terakhir';
 $PMF_LANG['msgBackupNoneFound'] = 'Tiada sandaran ditemui.';
 $PMF_LANG['msgBackupTooOld'] = 'Sandaran terakhir lebih lama daripada 30 hari.';
-$PMF_LANG['msgBackupRecent'] = 'Sandaran semasa adalah terkini.';
 $PMF_LANG['msgBackupGoTo'] = 'Pergi ke halaman Sandaran';
 $PMF_LANG['msgNewestUsers'] = 'Pengguna terbaharu';
 $PMF_LANG['msgMemberSince'] = 'Ahli sejak';

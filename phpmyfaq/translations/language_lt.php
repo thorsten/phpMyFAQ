@@ -9,7 +9,7 @@
  *
  * @package phpMyFAQ
  * @author Aurimas Fišeras <aurimas@gmail.com>
- * @copyright 2009-2026 Aurimas Fišeras, UAB „Avakompas“, phpMyFAQ Team
+ * @copyright 2009-2027 Aurimas Fišeras, UAB „Avakompas“, phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2009-07-12
@@ -475,25 +475,25 @@ $PMF_LANG["err_bannedIP"] = "Jūsų IP adresas buvo uždraustas.";
 $PMF_LANG["err_SaveQuestion"] = "Būtini laukai yra jūsų vardas, jūsų el. pašto adresas, jūsų klausimas ir, kai prašoma, <a href=\"https://lt.wikipedia.org/wiki/CAPTCHA\" title=\"Sužinokite daugiau apie CAPTCHA Vikipedijoje\" target=\"_blank\">CAPTCHA</a> kodas!  <a href=\"javascript:history.back();\">į ankstesnį tinklalapį</a>  ";
 
 // added v1.4.0 - 2003-12-04 by Thorsten / Mathias
-$LANG_CONF['main.language'] = array("select", "Kalbos failas");
-$LANG_CONF["main.languageDetection"] = array("checkbox", "Įjungti automatinį turinio atpažinimą");
-$LANG_CONF['main.titleFAQ'] = array("input", "DUK antraštė");
-$LANG_CONF['main.currentVersion'] = array("print", "DUK versija");
-$LANG_CONF["main.metaDescription"] = array("input", "Tinklalapio aprašas");
-$LANG_CONF["main.metaPublisher"] = array("input", "Leidėjo pavadinimas");
-$LANG_CONF['main.administrationMail'] = array("input", "Administratoriaus el. pašto adresas");
-$LANG_CONF["main.contactInformation"] = array("area", "Kontaktinė informacija");
-$LANG_CONF['records.maxAttachmentSize'] = array("input", "Maksimalus priedo dydis baitais (maks. %sB)");
-$LANG_CONF["records.disableAttachments"] = array("checkbox", "Rodyti priedų nuorodas po įrašais?");
-$LANG_CONF["main.enableAdminLog"] = array("checkbox", "Naudoti administravimo žurnalą?");
-$LANG_CONF["security.ipCheck"] = array("checkbox", "Ar norite, kad būtų tikrinamas IP, kai tikrinami UIN tinklalapyje „admin.php“?");
-$LANG_CONF["records.numberOfRecordsPerPage"] = array("input", "Puslapyje rodomų temų skaičius");
-$LANG_CONF["records.numberOfShownNewsEntries"] = array("input", "Naujienų straipsnių skaičius");
-$LANG_CONF['security.bannedIPs'] = array("area", "Drausti šiuos IP adresus");
-$LANG_CONF["ldap.ldapSupport"] = array("checkbox", "Ar įjungti LDAP palaikymą? (numatyta r.: išjungta)");
-$LANG_CONF["main.referenceURL"] = array("input", "Bazinis URL saitų tikrinimui (pvz., https://www.example.org/faq/)");
-$LANG_CONF["records.enableVisibilityQuestions"] = array("checkbox", "Išjungti naujų klausimų matomumą?");
-$LANG_CONF['security.permLevel'] = array("select", "Leidimų lygis");
+$LANG_CONF['main.language'] = ["select", "Kalbos failas"];
+$LANG_CONF["main.languageDetection"] = ["checkbox", "Įjungti automatinį turinio atpažinimą"];
+$LANG_CONF['main.titleFAQ'] = ["input", "DUK antraštė"];
+$LANG_CONF['main.currentVersion'] = ["print", "DUK versija"];
+$LANG_CONF["main.metaDescription"] = ["input", "Tinklalapio aprašas"];
+$LANG_CONF["main.metaPublisher"] = ["input", "Leidėjo pavadinimas"];
+$LANG_CONF['main.administrationMail'] = ["input", "Administratoriaus el. pašto adresas"];
+$LANG_CONF["main.contactInformation"] = ["area", "Kontaktinė informacija"];
+$LANG_CONF['records.maxAttachmentSize'] = ["input", "Maksimalus priedo dydis baitais (maks. %sB)"];
+$LANG_CONF["records.disableAttachments"] = ["checkbox", "Rodyti priedų nuorodas po įrašais?"];
+$LANG_CONF["main.enableAdminLog"] = ["checkbox", "Naudoti administravimo žurnalą?"];
+$LANG_CONF["security.ipCheck"] = ["checkbox", "Ar norite, kad būtų tikrinamas IP, kai tikrinami UIN tinklalapyje „admin.php“?"];
+$LANG_CONF["records.numberOfRecordsPerPage"] = ["input", "Puslapyje rodomų temų skaičius"];
+$LANG_CONF["records.numberOfShownNewsEntries"] = ["input", "Naujienų straipsnių skaičius"];
+$LANG_CONF['security.bannedIPs'] = ["area", "Drausti šiuos IP adresus"];
+$LANG_CONF["ldap.ldapSupport"] = ["checkbox", "Ar įjungti LDAP palaikymą? (numatyta r.: išjungta)"];
+$LANG_CONF["main.referenceURL"] = ["input", "Bazinis URL saitų tikrinimui (pvz., https://www.example.org/faq/)"];
+$LANG_CONF["records.enableVisibilityQuestions"] = ["checkbox", "Išjungti naujų klausimų matomumą?"];
+$LANG_CONF['security.permLevel'] = ["select", "Leidimų lygis"];
 
 $PMF_LANG["msgNewCategory_main_cat"] = "kaip naują pagrindinę grupę";
 $PMF_LANG["ad_categ_paste_error"] = "Šios grupės perkelti neįmanoma.";
@@ -543,9 +543,9 @@ $PMF_LANG['msgAdvancedSearch'] = 'Patikslintoji paieška';
 
 // added v1.6.1 - 2006-04-25 by Matteo�and�Thorsten
 $PMF_LANG['spamControlCenter'] = 'Brukalo kontrolės centras';
-$LANG_CONF["spam.enableSafeEmail"] = array("checkbox", "Spausdinti naudotojų el. laiškus saugiu būdu (numatyta r.: įjungta).");
-$LANG_CONF["spam.checkBannedWords"] = array("checkbox", "Tikrinti viešų formų turinį pagal draudžiamų žodžių sąrašą (numatyta r.: įjungta).");
-$LANG_CONF["spam.enableCaptchaCode"] = array("checkbox", "Naudoti CAPTCHA kodus viešam formų pateikimui (numatyta r.: įjungta).");
+$LANG_CONF["spam.enableSafeEmail"] = ["checkbox", "Spausdinti naudotojų el. laiškus saugiu būdu (numatyta r.: įjungta)."];
+$LANG_CONF["spam.checkBannedWords"] = ["checkbox", "Tikrinti viešų formų turinį pagal draudžiamų žodžių sąrašą (numatyta r.: įjungta)."];
+$LANG_CONF["spam.enableCaptchaCode"] = ["checkbox", "Naudoti CAPTCHA kodus viešam formų pateikimui (numatyta r.: įjungta)."];
 $PMF_LANG['ad_session_expiring'] = 'Jūsų seansas baigs galioti po %d minučių: ar norėtumėte tęsti darbą?';
 
 // added v1.6.2 - 2006-06-13 by Matteo
@@ -642,7 +642,7 @@ $PMF_LANG['msg_tags'] = 'Gairės';
 
 // added v2.0.0 - 2006-09-02 by Thomas
 $PMF_LANG['msg_related_articles'] = 'Susiję įrašai';
-$LANG_CONF['records.numberOfRelatedArticles'] = array("input", "Susijusių įrašų skaičius");
+$LANG_CONF['records.numberOfRelatedArticles'] = ["input", "Susijusių įrašų skaičius"];
 
 // added v2.0.0 - 2006-09-09 by Rudi
 $PMF_LANG['ad_categ_trans_1'] = 'Išversti';
@@ -719,8 +719,8 @@ $PMF_LANG['msgAdminCommentNews'] = 'Komentarai naujienų įrašuose:';
 $PMF_LANG['ad_groups'] = 'Grupės';
 
 // added v2.0.0 - 2007-03-10 by Thorsten
-$LANG_CONF['records.orderby'] = array('select', 'Įrašų rikiavimas (pagal savybes)');
-$LANG_CONF['records.sortby'] = array('select', 'Įrašų rikiavimas (didėjančiai ar mažėjančiai)');
+$LANG_CONF['records.orderby'] = ['select', 'Įrašų rikiavimas (pagal savybes)'];
+$LANG_CONF['records.sortby'] = ['select', 'Įrašų rikiavimas (didėjančiai ar mažėjančiai)'];
 $PMF_LANG['ad_conf_order_id'] = 'Identifikatorius (numatytas)';
 $PMF_LANG['ad_conf_order_thema'] = 'Antraštė';
 $PMF_LANG['ad_conf_order_visits'] = 'Lankytojų skaičius';
@@ -732,8 +732,8 @@ $PMF_LANG['mainControlCenter'] = 'Pagrindinė konfigūracija';
 $PMF_LANG['recordsControlCenter'] = 'DUK įrašų konfigūracija';
 
 // added v2.0.0 - 2007-03-29 by Thorsten
-$LANG_CONF['records.defaultActivation'] = array("checkbox", "Aktyvinti naujus įrašus (numatyta r.: neaktyvinti)");
-$LANG_CONF['records.defaultAllowComments'] = array("checkbox", "Leisti komentarus naujiems įrašams (numatyta r.: neleisti)");
+$LANG_CONF['records.defaultActivation'] = ["checkbox", "Aktyvinti naujus įrašus (numatyta r.: neaktyvinti)"];
+$LANG_CONF['records.defaultAllowComments'] = ["checkbox", "Leisti komentarus naujiems įrašams (numatyta r.: neleisti)"];
 
 // added v2.0.0 - 2007-04-04 by Thorsten
 $PMF_LANG['msgAllCatArticles'] = 'Įrašai šioje grupėje';
@@ -756,7 +756,7 @@ $PMF_LANG['emailRegSubject'] = '[%sitename%] registracija: naujas naudotojas';
 
 // added 2.5.0-alpha2 - 2009-01-24 by Thorsten
 $PMF_LANG['msgMostPopularSearches'] = 'Populiariausios paieškos yra:';
-$LANG_CONF['main.enableWysiwygEditor'] = array("checkbox", "Įjungti pridėtinį WYSIWYG redaktorių (numatyta r.: įjungti)");
+$LANG_CONF['main.enableWysiwygEditor'] = ["checkbox", "Įjungti pridėtinį WYSIWYG redaktorių (numatyta r.: įjungti)"];
 
 // added 2.5.0-beta - 2009-03-30 by Anatoliy
 $PMF_LANG['msgAdminElasticsearchStats'] = 'Paieškos statistika';
@@ -814,7 +814,7 @@ $PMF_LANG['msgTransToolErrorSendingFile'] = 'Įvyko klaida siunčiant kalbos fai
 $PMF_LANG['msgTransToolPercent'] = 'Procentai';
 
 // added 2.5.0-RC3 - 2009-06-23 by Anatoliy
-$LANG_CONF['records.attachmentsPath'] = array("input", "Kelias, kur bus saugomi priedai. Santykinis kelias reiškia katalogą žiniatinklio šakniniame kataloge");
+$LANG_CONF['records.attachmentsPath'] = ["input", "Kelias, kur bus saugomi priedai. Santykinis kelias reiškia katalogą žiniatinklio šakniniame kataloge"];
 
 // added 2.5.0-RC3 - 2009-06-24 by Anatoliy
 $PMF_LANG['msgAttachmentNotFound'] = "Failas, kurį mėginate atsisiųsti buvo nerastas serveryje";
@@ -825,7 +825,7 @@ $PMF_LANG["plmsgUserOnline"][1] = "%d prisijungę naudotojai";
 $PMF_LANG["plmsgUserOnline"][2] = "%d prisijungusių naudotojų";
 
 // added 2.6.0-alpha - 2009-08-02 by Anatoliy
-$LANG_CONF['layout.templateSet'] = array("select", "Naudojamas šablonų rinkinys");
+$LANG_CONF['layout.templateSet'] = ["select", "Naudojamas šablonų rinkinys"];
 
 // added 2.6.0-alpha - 2009-08-16 by Aurimas Fišeras - Plural messages
 $PMF_LANG["plmsgHomeArticlesOnline"][0] = "Yra pateiktas %d DUK";
@@ -862,13 +862,13 @@ $PMF_LANG['permission::deltranslation'] = "šalinti vertimą";
 $PMF_LANG['permission::approverec'] = "patvirtinti įrašus";
 
 // added 2.6.0-alpha - 2009-09-9 by Anatoliy Belsky
-$LANG_CONF["records.enableAttachmentEncryption"] = array("checkbox", "Įjungti priedų užšifravimą  Ignoruojama, kai priedai išjungti");
-$LANG_CONF["records.defaultAttachmentEncKey"] = array("input", 'Numatytasis priedų užšifravimo raktas  Ignoruojama, jei priedų užšifravimas išjungtas ĮSPĖJIMAS: Nekeiskite šio rakto, kai užšifravimas jau įjungtas!!!');
+$LANG_CONF["records.enableAttachmentEncryption"] = ["checkbox", "Įjungti priedų užšifravimą  Ignoruojama, kai priedai išjungti"];
+$LANG_CONF["records.defaultAttachmentEncKey"] = ["input", 'Numatytasis priedų užšifravimo raktas  Ignoruojama, jei priedų užšifravimas išjungtas ĮSPĖJIMAS: Nekeiskite šio rakto, kai užšifravimas jau įjungtas!!!'];
 
 // added 2.6.0-alpha - 2009-09-06 by Thorsten
 $PMF_LANG['msgAdminHeaderUpdate'] = 'phpMyFAQ Atnaujinti';
 $PMF_LANG['ad_you_shouldnt_update'] = 'Jūs turite naujausią phpMyFAQ versiją. Jums nereikia atnaujinti.';
-$LANG_CONF['security.useSslForLogins'] = array('checkbox', "Leisti prisijungimus tik per saugujį ryšį? (numatyta r.: išjungta)");
+$LANG_CONF['security.useSslForLogins'] = ['checkbox', "Leisti prisijungimus tik per saugujį ryšį? (numatyta r.: išjungta)"];
 $PMF_LANG['msgSecureSwitch'] = "Jei norite prisijungti, persijunkite į saugujį režimą!";
 
 // added 2.6.0-alpha - 2009-10-03 by Anatoliy Belsky
@@ -884,8 +884,8 @@ $PMF_LANG['ad_record_active'] = 'Aktyvus';
 $PMF_LANG['msgAttachmentInvalid'] = 'Priedas yra blogas, informuokite administratorių';
 
 // added 2.6.0-alpha - 2009-11-02 by max
-$LANG_CONF['search.numberSearchTerms'] = array('input', 'Rodomų paieškos raktažodžių skaičius');
-$LANG_CONF['records.orderingPopularFaqs'] = array("select", "Populiariausių DUK rikiavimas");
+$LANG_CONF['search.numberSearchTerms'] = ['input', 'Rodomų paieškos raktažodžių skaičius'];
+$LANG_CONF['records.orderingPopularFaqs'] = ["select", "Populiariausių DUK rikiavimas"];
 $PMF_LANG['list_all_users'] = 'Rodyti visus naudotojus';
 
 $PMF_LANG['records.orderingPopularFaqs.visits'] = "rodyti dažniausiai peržiūrėtus įrašus";
@@ -1420,7 +1420,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Turinys robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Turinys llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktyvuoti priežiūros režimą';
 $PMF_LANG['msgPlugins'] = 'Papildiniai';
-$PMF_LANG['msgPluginListing'] = 'Įdiegtų papildinių ir jų versijų sąrašas';
 $PMF_LANG['msgPluginName'] = 'Papildinio pavadinimas';
 $PMF_LANG['msgPluginVersion'] = 'Versija';
 $PMF_LANG['msgPluginAuthor'] = 'Autorius';
@@ -1472,7 +1471,6 @@ $PMF_LANG['msgToggleTheme'] = 'Perjungti temą';
 $PMF_LANG['msgBackupLast'] = 'Paskutinės atsarginės kopijos data';
 $PMF_LANG['msgBackupNoneFound'] = 'Atsarginių kopijų nerasta.';
 $PMF_LANG['msgBackupTooOld'] = 'Paskutinė atsarginė kopija yra senesnė nei 30 dienų.';
-$PMF_LANG['msgBackupRecent'] = 'Dabartinė atsarginė kopija yra nauja.';
 $PMF_LANG['msgBackupGoTo'] = 'Eiti į atsarginių kopijų puslapį';
 $PMF_LANG['msgNewestUsers'] = 'Naujausi vartotojai';
 $PMF_LANG['msgMemberSince'] = 'Narys nuo';

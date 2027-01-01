@@ -12,7 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class PdoSqlsrvTest extends TestCase
 {
-    private Configuration $configuration;
     private DatabaseDriver $dbMock;
     private PdoSqlsrv $pdoSqlsrv;
 
@@ -24,9 +23,9 @@ class PdoSqlsrvTest extends TestCase
         parent::setUp();
 
         $this->dbMock = $this->createMock(DatabaseDriver::class);
-        $this->configuration = $this->createStub(Configuration::class);
-        $this->configuration->method('getDb')->willReturn($this->dbMock);
-        $this->pdoSqlsrv = new PdoSqlsrv($this->configuration);
+        $configuration = $this->createStub(Configuration::class);
+        $configuration->method('getDb')->willReturn($this->dbMock);
+        $this->pdoSqlsrv = new PdoSqlsrv($configuration);
     }
 
     public function testImplementsDriverInterface(): void
@@ -294,7 +293,7 @@ class PdoSqlsrvTest extends TestCase
 
         $indexQueries = array_filter(
             $executedQueries,
-            fn($q) => str_contains($q, 'CREATE INDEX') || str_contains($q, 'CREATE UNIQUE INDEX'),
+            fn($q): bool => str_contains($q, 'CREATE INDEX') || str_contains($q, 'CREATE UNIQUE INDEX'),
         );
         $this->assertNotEmpty($indexQueries);
 

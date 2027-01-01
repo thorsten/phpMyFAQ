@@ -1126,6 +1126,8 @@ class FaqControllerTest extends TestCase
             ]);
 
         $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(-1);
+        $tags->expects($this->once())->method('setGroups')->with([-1]);
         $tags->expects($this->once())->method('getFaqsByTagId')->with(3)->willReturn([5, 8]);
 
         $controller = new FaqController(
@@ -1162,6 +1164,8 @@ class FaqControllerTest extends TestCase
             ->willThrowException(new \Exception('tag lookup failed'));
 
         $tags = $this->createMock(Tags::class);
+        $tags->expects($this->once())->method('setUser')->with(-1);
+        $tags->expects($this->once())->method('setGroups')->with([-1]);
         $tags->expects($this->once())->method('getFaqsByTagId')->with(3)->willReturn([5, 8]);
 
         $controller = new FaqController(
@@ -1589,7 +1593,10 @@ class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(static fn(FaqEntity $entity): bool => $entity->getStatus() === FaqStatus::Review))
+            ->with($this->callback(static function (FaqEntity $entity): bool {
+                self::assertSame(FaqStatus::Review, $entity->getStatus());
+                return true;
+            }))
             ->willReturn(new FaqEntity()->setId(7));
 
         $controller = new FaqController(
@@ -1669,7 +1676,10 @@ class FaqControllerTest extends TestCase
             ->method('getAllFaqs')
             ->with(
                 Faq::SORTING_TYPE_FAQTITLE,
-                $this->callback(static fn(array $condition): bool => $condition['lang'] === 'en'),
+                $this->callback(static function (array $condition): bool {
+                    self::assertSame('en', $condition['lang']);
+                    return true;
+                }),
                 'DESC',
                 10,
                 10,
@@ -1938,9 +1948,11 @@ class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(
-                static fn(FaqEntity $entity): bool => $entity->getId() === 7 && $entity->getLanguage() === 'en',
-            ))
+            ->with($this->callback(static function (FaqEntity $entity): bool {
+                self::assertSame(7, $entity->getId());
+                self::assertSame('en', $entity->getLanguage());
+                return true;
+            }))
             ->willReturn(new FaqEntity()->setId(7));
 
         $controller = $this->createFaqControllerWith($faq);
@@ -2290,7 +2302,10 @@ class FaqControllerTest extends TestCase
         $faq
             ->expects($this->once())
             ->method('update')
-            ->with($this->callback(static fn(FaqEntity $entity): bool => $entity->getStatus() === FaqStatus::Published))
+            ->with($this->callback(static function (FaqEntity $entity): bool {
+                self::assertSame(FaqStatus::Published, $entity->getStatus());
+                return true;
+            }))
             ->willReturn(new FaqEntity()->setId(7));
 
         $controller = $this->createFaqControllerWith($faq);
@@ -2531,7 +2546,8 @@ class FaqControllerTest extends TestCase
             ->expects($this->once())
             ->method('update')
             ->with($this->callback(static function (FaqEntity $entity): bool {
-                return $entity->getPublicationWindow() === null;
+                self::assertNull($entity->getPublicationWindow());
+                return true;
             }))
             ->willReturn(new FaqEntity()->setId(7));
 

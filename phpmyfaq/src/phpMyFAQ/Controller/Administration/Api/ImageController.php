@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2023-10-26
@@ -183,7 +183,7 @@ final class ImageController extends AbstractController
 
         // Build full URLs for Jodit editor
         $fileUrls = array_map(
-            fn($file) => $this->configuration->getDefaultUrl() . $this->imageDirectory->urlPath . $file,
+            fn($file): string => $this->configuration->getDefaultUrl() . $this->imageDirectory->urlPath . $file,
             $uploadedFiles,
         );
 
@@ -194,7 +194,7 @@ final class ImageController extends AbstractController
                 'messages' => ['Files uploaded successfully'],
                 'files' => $fileUrls, // For Jodit uploader
                 'isImages' => array_map(
-                    static fn($file) => !in_array(
+                    static fn($file): bool => !in_array(
                         pathinfo($file, PATHINFO_EXTENSION),
                         ['mov', 'mp4', 'webm'],
                         strict: true,

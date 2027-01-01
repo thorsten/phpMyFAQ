@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2019-2026 phpMyFAQ Team
+ * @copyright 2019-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2019-11-22
@@ -24,8 +24,6 @@ use phpMyFAQ\Database;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class Changelog
- *
  * @package phpMyFAQ
  */
 readonly class Changelog

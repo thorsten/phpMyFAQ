@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Anatoliy Belsky <ab@php.net>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-08-21
@@ -31,8 +31,6 @@ use phpseclib4\Exception\LengthException;
 use Throwable;
 
 /**
- * Class File
- *
  * @package phpMyFAQ\Attachment
  */
 class File extends AbstractAttachment implements AttachmentInterface

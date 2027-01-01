@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2002-2026 phpMyFAQ Team
+ * @copyright 2002-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-02
@@ -178,7 +178,9 @@ class CategoryController extends AbstractFrontController
         $subCategoryContent = $this->getSubCategoryContent($category, $selectedCategoryId, $records);
         $categoryLevelUp = $this->buildParentNavigationLink($category, $categoryEntity);
         $categoryImage = $this->getCategoryImageUrl($categoryEntity);
-        $categoryHeader = Translation::getString(key: 'msgEntriesIn') . $categoryEntity->getName();
+        // Names are stored entity-encoded, the Twig templates escape them on output
+        $categoryName = html_entity_decode($categoryEntity->getName(), ENT_QUOTES | ENT_HTML5, encoding: 'UTF-8');
+        $categoryHeader = Translation::getString(key: 'msgEntriesIn') . $categoryName;
 
         return [
             ...$this->getHeader($request),
@@ -190,7 +192,7 @@ class CategoryController extends AbstractFrontController
             'categoryHeader' => $categoryHeader,
             'isAllCategories' => false,
             'breadcrumb' => $category->getPathWithStartPage($selectedCategoryId, '/', true),
-            'categoryFaqsHeader' => $categoryEntity->getName(),
+            'categoryFaqsHeader' => $categoryName,
             'categoryDescription' => $categoryEntity->getDescription() ?? '',
             'categorySubsHeader' => Translation::get(key: 'msgSubCategories'),
             'categoryImage' => $categoryImage,
@@ -201,8 +203,6 @@ class CategoryController extends AbstractFrontController
     }
 
     /**
-     * Renders all categories
-     *
      * @return array<string, mixed>
      * @throws Exception
      */

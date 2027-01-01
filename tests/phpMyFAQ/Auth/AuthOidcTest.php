@@ -49,7 +49,7 @@ final class AuthOidcTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserWithoutStoredSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('jane', false)->willReturn(true);
@@ -71,7 +71,7 @@ final class AuthOidcTest extends TestCase
     public function testCheckCredentialsRejectsExistingUserLinkedToAnotherSubject(): void
     {
         $configuration = $this->createStub(Configuration::class);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('jane', false)->willReturn(true);
@@ -226,7 +226,7 @@ final class AuthOidcTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->method('createUser')->willReturn(true);
@@ -264,7 +264,7 @@ final class AuthOidcTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->expects($this->once())->method('getUserByLogin')->with('jane', false)->willReturn(true);
@@ -311,7 +311,7 @@ final class AuthOidcTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->method('getUserByLogin')->willReturn(true);
@@ -495,7 +495,7 @@ final class AuthOidcTest extends TestCase
                 'security.permLevel' => 'medium',
                 default => null,
             });
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $user = $this->createMock(User::class);
         $user->method('getUserByLogin')->willReturn(true);

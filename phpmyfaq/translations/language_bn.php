@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Md. Masum Billah <jewelurp@dhaka.net>
- * @copyright 2008-2026 phpMyFAQ Team
+ * @copyright 2008-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2008-04-01
@@ -1411,7 +1411,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'robots.txt-এর জন্য �
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'llms.txt-এর জন্য বিষয়বস্তু', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'রক্ষণাবেক্ষণ মোড সক্রিয় করুন';
 $PMF_LANG['msgPlugins'] = 'প্লাগইন';
-$PMF_LANG['msgPluginListing'] = 'ইনস্টল করা প্লাগইন এবং তাদের সংস্করণের তালিকা';
 $PMF_LANG['msgPluginName'] = 'প্লাগইন নাম';
 $PMF_LANG['msgPluginVersion'] = 'সংস্করণ';
 $PMF_LANG['msgPluginAuthor'] = 'লেখক';
@@ -1463,7 +1462,6 @@ $PMF_LANG['msgToggleTheme'] = 'থিম টগল করুন';
 $PMF_LANG['msgBackupLast'] = 'শেষ ব্যাকআপের তারিখ';
 $PMF_LANG['msgBackupNoneFound'] = 'কোনো ব্যাকআপ পাওয়া যায়নি।';
 $PMF_LANG['msgBackupTooOld'] = 'শেষ ব্যাকআপ 30 দিনের বেশি পুরানো।';
-$PMF_LANG['msgBackupRecent'] = 'বর্তমান ব্যাকআপ সাম্প্রতিক।';
 $PMF_LANG['msgBackupGoTo'] = 'ব্যাকআপ পৃষ্ঠায় যান';
 $PMF_LANG['msgNewestUsers'] = 'নতুনতম ব্যবহারকারীরা';
 $PMF_LANG['msgMemberSince'] = 'সদস্য থেকে';

@@ -148,7 +148,7 @@ final class PluginCommandsTest extends TestCase
 
         $this->assertSame(
             'phpmyfaq:plugin:list',
-            new PluginListCommand(static fn() => throw new RuntimeException('not needed'))->getName(),
+            new PluginListCommand(static fn(): never => throw new RuntimeException('not needed'))->getName(),
         );
     }
 
@@ -271,7 +271,7 @@ final class PluginCommandsTest extends TestCase
     {
         $command = new PluginTransitionCommand(
             PluginTransition::Activate,
-            static fn() => throw new RuntimeException('no database'),
+            static fn(): never => throw new RuntimeException('no database'),
             fn(): Configuration => $this->configuration,
         );
         $tester = new CommandTester($command);
@@ -318,7 +318,7 @@ final class PluginCommandsTest extends TestCase
 
     public function testListFailsWhenTheCatalogueCannotBeBuilt(): void
     {
-        $tester = new CommandTester(new PluginListCommand(static fn() => throw new RuntimeException('no database')));
+        $tester = new CommandTester(new PluginListCommand(static fn(): never => throw new RuntimeException('no database')));
         $tester->execute([], ['capture_stderr_separately' => true]);
 
         $this->assertSame(Command::FAILURE, $tester->getStatusCode());
@@ -345,8 +345,8 @@ final class PluginCommandsTest extends TestCase
         foreach (PluginTransition::cases() as $transition) {
             $command = new PluginTransitionCommand(
                 $transition,
-                static fn() => throw new RuntimeException('the lifecycle manager must not be built'),
-                static fn() => throw new RuntimeException('the configuration must not be read'),
+                static fn(): never => throw new RuntimeException('the lifecycle manager must not be built'),
+                static fn(): never => throw new RuntimeException('the configuration must not be read'),
             );
             $tester = new CommandTester($command);
             $tester->execute(['name' => $name, ...($transition === PluginTransition::Uninstall ? ['--force' => true] : [])], [

@@ -338,8 +338,8 @@ final class UserControllerTest extends TestCase
             ->willReturn('<img src="https://www.gravatar.com/avatar/abc" alt="">');
 
         $controller = new UserController(
-            $this->createMock(CaptchaInterface::class),
-            $this->createMock(CaptchaHelperInterface::class),
+            $this->createStub(CaptchaInterface::class),
+            $this->createStub(CaptchaHelperInterface::class),
             $gravatar,
         );
         $this->setCurrentUser($controller, $this->createLoggedInCurrentUser());
@@ -353,11 +353,11 @@ final class UserControllerTest extends TestCase
 
     private function createController(): UserController
     {
-        $captcha = $this->createMock(CaptchaInterface::class);
-        $captchaHelper = $this->createMock(CaptchaHelperInterface::class);
-        $gravatar = $this->createMock(Gravatar::class);
-
-        return new UserController($captcha, $captchaHelper, $gravatar);
+        return new UserController(
+            $this->createStub(CaptchaInterface::class),
+            $this->createStub(CaptchaHelperInterface::class),
+            $this->createStub(Gravatar::class),
+        );
     }
 
     private function createLoggedInCurrentUser(): CurrentUser

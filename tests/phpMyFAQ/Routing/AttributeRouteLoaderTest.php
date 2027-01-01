@@ -60,7 +60,7 @@ class AttributeRouteLoaderTest extends TestCase
 
         $routes = $this->loader->load($this->fixturesDir, 'public');
 
-        $this->assertTrue($routes->get('public.test.index') !== null);
+        $this->assertNotNull($routes->get('public.test.index'));
     }
 
     public function testLoadFiltersRoutesByContext(): void

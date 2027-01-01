@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-09-17
@@ -25,8 +25,6 @@ use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\User\CurrentUser;
 
 /**
- * Class BasicPermission
- *
  * @package phpMyFAQ\Permission
  */
 class BasicPermission implements PermissionInterface
@@ -294,7 +292,6 @@ class BasicPermission implements PermissionInterface
     }
 
     /**
-     * Refuses all user rights.
      * Returns true on success, otherwise false.
      *
      * @param int $userId User ID

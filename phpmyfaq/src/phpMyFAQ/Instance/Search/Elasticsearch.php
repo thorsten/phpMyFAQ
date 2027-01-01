@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2015-2026 phpMyFAQ Team
+ * @copyright 2015-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2015-12-25
@@ -34,8 +34,6 @@ use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Enums\FaqStatus;
 
 /**
- * Class Elasticsearch
- *
  * @package phpMyFAQ\Instance
  */
 class Elasticsearch

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2023-07-29
@@ -145,7 +145,7 @@ final class GroupController extends AbstractApiController
 
         // Apply sorting if needed
         if ($sort->getOrderSql() === 'DESC') {
-            usort($allGroups, static fn($a, $b) => (int) ($b['group-id'] ?? 0) <=> (int) ($a['group-id'] ?? 0));
+            usort($allGroups, static fn($a, $b): int => (int) ($b['group-id'] ?? 0) <=> (int) ($a['group-id'] ?? 0));
         }
 
         // Apply pagination

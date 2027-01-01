@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Lars Tiedemann <php@larstiedemann.de>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-09-17
@@ -26,8 +26,6 @@ use phpMyFAQ\Strings;
 use phpMyFAQ\User\CurrentUser;
 
 /**
- * Class MediumPermission
- *
  * @package phpMyFAQ\Permission
  */
 /* @mago-expect lint:too-many-methods - implements the full group-permission contract */
@@ -492,7 +490,6 @@ class MediumPermission extends BasicPermission implements PermissionInterface
     }
 
     /**
-     * Refuses all group rights.
      * Returns true for success, otherwise false.
      *
      * @param int $groupId Group ID

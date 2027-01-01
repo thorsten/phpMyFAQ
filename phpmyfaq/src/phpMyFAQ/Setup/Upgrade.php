@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2023-06-30
@@ -248,15 +248,13 @@ class Upgrade extends AbstractSetup
         // Defense in depth: the package must live inside the controlled upgrade
         // directory (where downloadPackage() stores verified downloads). This
         // prevents extraction of an arbitrary file path injected into the
-        // upgrade.lastDownloadedPackage configuration value.
+        // upgrade.lastDownloadedPackage configuration value. Verified downloads
+        // are stored directly in that directory, so files in subdirectories
+        // (extracted packages, misplaced uploads) are rejected as well.
         $realPath = realpath($path);
         $realUpgradeDirectory = realpath($this->upgradeDirectory);
 
-        if (
-            $realPath === false
-            || $realUpgradeDirectory === false
-            || !str_starts_with($realPath, $realUpgradeDirectory . DIRECTORY_SEPARATOR)
-        ) {
+        if ($realPath === false || $realUpgradeDirectory === false || dirname($realPath) !== $realUpgradeDirectory) {
             throw new Exception(message: 'Given path to download package is outside the upgrade directory.');
         }
 
@@ -550,7 +548,7 @@ class Upgrade extends AbstractSetup
         $normalizedPath = str_replace(search: '\\', replace: '/', subject: $relativePath);
         return array_any(
             self::PROTECTED_PACKAGE_PATHS,
-            fn($protectedPath) => $normalizedPath === $protectedPath
+            fn($protectedPath): bool => $normalizedPath === $protectedPath
             || str_starts_with($normalizedPath, $protectedPath . '/'),
         );
     }

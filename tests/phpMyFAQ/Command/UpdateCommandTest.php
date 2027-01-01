@@ -165,7 +165,7 @@ class UpdateCommandTest extends TestCase
         $this->assertEquals('output', $parameters[1]->getName());
 
         $returnType = $method->getReturnType();
-        $this->assertNotNull($returnType);
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('int', $returnType->getName());
     }
 
@@ -177,7 +177,7 @@ class UpdateCommandTest extends TestCase
         $this->assertTrue($method->isProtected());
 
         $returnType = $method->getReturnType();
-        $this->assertNotNull($returnType);
+        $this->assertInstanceOf(\ReflectionType::class, $returnType);
         $this->assertEquals('void', $returnType->getName());
     }
 }

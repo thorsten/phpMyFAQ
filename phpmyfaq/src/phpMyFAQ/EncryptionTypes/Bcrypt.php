@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2014-2026 phpMyFAQ Team
+ * @copyright 2014-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2014-03-29
@@ -23,8 +23,6 @@ use phpMyFAQ\Encryption;
 use SensitiveParameter;
 
 /**
- * Class Bcrypt
- *
  * @package phpMyFAQ\EncryptionTypes
  */
 class Bcrypt extends Encryption

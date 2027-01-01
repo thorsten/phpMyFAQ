@@ -523,7 +523,7 @@ final class CustomPageControllerTest extends TestCase
             $content,
         );
         self::assertSame(
-            2,
+            1,
             substr_count($content, 'O&#039;Brien &quot;Jr&quot; &amp; &lt;script&gt;alert(2)&lt;/script&gt;'),
         );
         self::assertStringContainsString(

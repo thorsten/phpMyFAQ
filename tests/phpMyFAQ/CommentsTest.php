@@ -3,9 +3,14 @@
 namespace phpMyFAQ;
 
 use phpMyFAQ\Category\Relation;
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Entity\Comment;
 use phpMyFAQ\Entity\CommentType;
+use phpMyFAQ\Enums\PermissionType;
+use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
@@ -206,6 +211,183 @@ class CommentsTest extends TestCase
 
         $this->assertTrue($this->comments->isCommentAllowed(1, 'en', CommentType::FAQ));
         $this->assertFalse($this->comments->isCommentAllowed(999999, 'en', CommentType::FAQ));
+    }
+
+    public function testGetCommentsWithinReturnsOnlyCommentsOfFaqsInScope(): void
+    {
+        $this->insertFaq(91001, 'en', [1]);
+        $this->insertFaq(91002, 'en', [2]);
+        $this->createCommentWithData(91001, 'In scope', 'a@example.org', 'a', 100);
+        $this->createCommentWithData(91002, 'Out of scope', 'b@example.org', 'b', 200);
+
+        $texts = array_map(
+            static fn(Comment $comment): string => $comment->getComment(),
+            $this->comments->getCommentsWithin($this->moderationScope(new RightGrant([1]))),
+        );
+
+        $this->assertSame(['In scope'], $texts);
+    }
+
+    public function testGetCommentsWithinReturnsEveryCommentForAnUnrestrictedScope(): void
+    {
+        $this->insertFaq(91001, 'en', [1]);
+        $this->insertFaq(91002, 'en', [2]);
+        $this->createCommentWithData(91001, 'First', 'a@example.org', 'a', 100);
+        $this->createCommentWithData(91002, 'Second', 'b@example.org', 'b', 200);
+
+        $this->assertCount(2, $this->comments->getCommentsWithin($this->moderationScope(new RightGrant())));
+    }
+
+    public function testGetCommentsWithinHidesPageCommentsFromCategoryRestrictedModerators(): void
+    {
+        $this->insertPage(91001, 'en');
+        $this->createCommentWithData(91001, 'On page', 'a@example.org', 'a', 100, CommentType::PAGE);
+
+        $this->assertSame([], $this->comments->getCommentsWithin(
+            $this->moderationScope(new RightGrant([1])),
+            CommentType::PAGE,
+        ));
+        $this->assertCount(1, $this->comments->getCommentsWithin(
+            $this->moderationScope(new RightGrant(languages: ['en'])),
+            CommentType::PAGE,
+        ));
+    }
+
+    public function testFindCommentsOutsideReportsCommentsOfFaqsOutOfScope(): void
+    {
+        $this->insertFaq(91001, 'en', [1]);
+        $this->insertFaq(91002, 'en', [2]);
+        $this->insertFaq(91003, 'en', [1]);
+        $this->insertFaq(91003, 'de', [2]);
+        $this->createCommentWithData(91001, 'In scope', 'a@example.org', 'a', 100);
+        $this->createCommentWithData(91002, 'Out of scope', 'b@example.org', 'b', 200);
+        $this->createCommentWithData(91003, 'Translation out of scope', 'c@example.org', 'c', 300);
+        $this->createCommentWithData(91999, 'FAQ is gone', 'd@example.org', 'd', 400);
+
+        $ids = [];
+        foreach ($this->comments->getAllComments() as $comment) {
+            $ids[$comment->getRecordId()] = $comment->getId();
+        }
+
+        $scope = $this->moderationScope(new RightGrant([1]));
+
+        $this->assertSame([], $this->comments->findCommentsOutside($scope, CommentType::FAQ, [$ids[91001], 999999]));
+        $this->assertEqualsCanonicalizing(
+            [$ids[91002], $ids[91003], $ids[91999]],
+            $this->comments->findCommentsOutside($scope, CommentType::FAQ, array_values($ids)),
+        );
+        $this->assertSame([], $this->comments->findCommentsOutside(
+            $this->moderationScope(new RightGrant()),
+            CommentType::FAQ,
+            array_values($ids),
+        ));
+    }
+
+    public function testRecordAclHidesCommentsFromModeratorsWhoMayNotEditTheFaq(): void
+    {
+        $this->insertFaq(91001, 'en', [1]);
+        $this->insertFaq(91002, 'en', [1]);
+        $this->insertFaq(91003, 'en', [1]);
+        $this->restrictFaqToUser(91002, 77);
+        $this->restrictFaqToUser(91003, 5);
+        $this->createCommentWithData(91001, 'Open FAQ', 'a@example.org', 'a', 100);
+        $this->createCommentWithData(91002, 'Hidden FAQ', 'b@example.org', 'b', 200);
+        $this->createCommentWithData(91003, 'FAQ of the moderator', 'c@example.org', 'c', 300);
+
+        $ids = [];
+        foreach ($this->comments->getAllComments() as $comment) {
+            $ids[$comment->getRecordId()] = $comment->getId();
+        }
+
+        $moderator = $this->moderationScope(new RightGrant([1]), mayEdit: false);
+        $editor = $this->moderationScope(new RightGrant([1]), mayEdit: true);
+
+        $this->assertSame(['Open FAQ', 'FAQ of the moderator'], array_map(
+            static fn(Comment $comment): string => $comment->getComment(),
+            $this->comments->getCommentsWithin($moderator),
+        ));
+        $this->assertSame(
+            [$ids[91002]],
+            $this->comments->findCommentsOutside($moderator, CommentType::FAQ, array_values($ids)),
+        );
+
+        $this->assertCount(3, $this->comments->getCommentsWithin($editor));
+        $this->assertSame([], $this->comments->findCommentsOutside($editor, CommentType::FAQ, array_values($ids)));
+    }
+
+    /**
+     * @param bool $mayEdit whether the user holds the FAQ edit right in the same scope
+     */
+    private function moderationScope(RightGrant $grant, bool $mayEdit = true): ModerationScope
+    {
+        $permission = $this->createStub(PermissionInterface::class);
+        $permission
+            ->method('hasPermission')
+            ->willReturnCallback(static fn(int $userId, mixed $right): bool => (
+                $mayEdit
+                || $right !== PermissionType::FAQ_EDIT->value
+            ));
+        $permission->method('getScopeForRight')->willReturn(RightScope::ofGrants($grant));
+
+        return ModerationScope::forUser($permission, 5);
+    }
+
+    private function restrictFaqToUser(int $faqId, int $userId): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                'INSERT INTO %sfaqdata_user (record_id, user_id) VALUES (%d, %d)',
+                Database::getTablePrefix(),
+                $faqId,
+                $userId,
+            ));
+    }
+
+    /**
+     * @param list<int> $categoryIds
+     */
+    private function insertFaq(int $id, string $language, array $categoryIds): void
+    {
+        $db = $this->configuration->getDb();
+        $db->query(sprintf(
+            'INSERT INTO %sfaqdata (id, lang, solution_id, status, sticky, thema, content, author, email, updated)'
+            . " VALUES (%d, '%s', %d, 'draft', 0, 'Question %d', 'Answer', 'Tester', 'tester@example.org', '%s')",
+            Database::getTablePrefix(),
+            $id,
+            $language,
+            1000 + $id,
+            $id,
+            date('YmdHis'),
+        ));
+
+        foreach ($categoryIds as $categoryId) {
+            $db->query(sprintf(
+                'INSERT INTO %sfaqcategoryrelations (category_id, category_lang, record_id, record_lang)'
+                . " VALUES (%d, '%s', %d, '%s')",
+                Database::getTablePrefix(),
+                $categoryId,
+                $language,
+                $id,
+                $language,
+            ));
+        }
+    }
+
+    private function insertPage(int $id, string $language): void
+    {
+        $this->configuration
+            ->getDb()
+            ->query(sprintf(
+                'INSERT INTO %sfaqcustompages (id, lang, page_title, slug, content, author_name, author_email, active,'
+                . ' created, seo_robots, page_type, allow_comments)'
+                . " VALUES (%d, '%s', 'News', 'slug-%d', 'Text', 'Author', 'author@example.com', 'y',"
+                . " '2026-01-01 00:00:00', 'index,follow', 'news', 1)",
+                Database::getTablePrefix(),
+                $id,
+                $language,
+                $id,
+            ));
     }
 
     private function getComment(): Comment

@@ -11,7 +11,7 @@
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    A. Neufang <B_A_F_F@gmx.de>
  * @author    René-Roger Ziesack <rr-phpmyfaq.de@inf99.de>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-02-19
@@ -1493,7 +1493,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Inhalt für die robots.txt', '']
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Inhalt für die llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Wartungs-Modus aktivieren';
 $PMF_LANG['msgPlugins'] = 'Plugins';
-$PMF_LANG['msgPluginListing'] = 'Liste der installierten Plugins und ihrer Versionen';
 $PMF_LANG['msgPluginName'] = 'Plugin-Name';
 $PMF_LANG['msgPluginVersion'] = 'Version';
 $PMF_LANG['msgPluginAuthor'] = 'Autor';
@@ -1553,7 +1552,6 @@ $PMF_LANG['msgToggleTheme'] = 'Erscheinungsbild wechseln';
 $PMF_LANG['msgBackupLast'] = 'Datum der letzten Datensicherung';
 $PMF_LANG['msgBackupNoneFound'] = 'Es wurden keine Datensicherungen gefunden.';
 $PMF_LANG['msgBackupTooOld'] = 'Die letzte Datensicherung ist älter als 30 Tage.';
-$PMF_LANG['msgBackupRecent'] = 'Die letzte Datensicherung ist aktuell.';
 $PMF_LANG['msgBackupGoTo'] = 'Gehe zum Sicherungsbereich';
 $PMF_LANG['msgNewestUsers'] = 'Neueste Benutzer';
 $PMF_LANG['msgMemberSince'] = 'Mitglied seit';

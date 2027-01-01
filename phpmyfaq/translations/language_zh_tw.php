@@ -10,7 +10,7 @@
  * @package   phpMyFAQ
  * @author    Aaron Lin <devilkintw@gmail.com>
  * @author    Barlos Lee <barlos.lee@gmail.com>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-08-01
@@ -1410,7 +1410,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'robots.txt 的內容', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'llms.txt 的內容', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = '啟用維護模式';
 $PMF_LANG['msgPlugins'] = '外掛程式';
-$PMF_LANG['msgPluginListing'] = '已安裝的外掛程式及其版本列表';
 $PMF_LANG['msgPluginName'] = '外掛程式名稱';
 $PMF_LANG['msgPluginVersion'] = '版本';
 $PMF_LANG['msgPluginAuthor'] = '作者';
@@ -1462,7 +1461,6 @@ $PMF_LANG['msgToggleTheme'] = '切換主題';
 $PMF_LANG['msgBackupLast'] = '最後備份日期';
 $PMF_LANG['msgBackupNoneFound'] = '找不到備份。';
 $PMF_LANG['msgBackupTooOld'] = '最後備份超過 30 天。';
-$PMF_LANG['msgBackupRecent'] = '目前的備份是最近的。';
 $PMF_LANG['msgBackupGoTo'] = '前往備份頁面';
 $PMF_LANG['msgNewestUsers'] = '最新的使用者';
 $PMF_LANG['msgMemberSince'] = '成員自';

@@ -10,7 +10,7 @@
  * @package   phpMyFAQ
  * @author    Max Andersen <max@militant.dk>
  * @author    Poul Melgaard <pcm@surfray.com>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-06-24
@@ -1403,7 +1403,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Indhold til robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Indhold til llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktiver vedligeholdelsestilstand';
 $PMF_LANG['msgPlugins'] = 'Plugins';
-$PMF_LANG['msgPluginListing'] = 'Liste over de installerede plugins og deres versioner';
 $PMF_LANG['msgPluginName'] = 'Plugin navn';
 $PMF_LANG['msgPluginVersion'] = 'Version';
 $PMF_LANG['msgPluginAuthor'] = 'Forfatter';
@@ -1455,7 +1454,6 @@ $PMF_LANG['msgToggleTheme'] = 'Skift tema';
 $PMF_LANG['msgBackupLast'] = 'Dato for sidste sikkerhedskopi';
 $PMF_LANG['msgBackupNoneFound'] = 'Ingen sikkerhedskopier fundet.';
 $PMF_LANG['msgBackupTooOld'] = 'Sidste sikkerhedskopi er ældre end 30 dage.';
-$PMF_LANG['msgBackupRecent'] = 'Den aktuelle sikkerhedskopi er nylig.';
 $PMF_LANG['msgBackupGoTo'] = 'Gå til sikkerhedskopiside';
 $PMF_LANG['msgNewestUsers'] = 'Nyeste brugere';
 $PMF_LANG['msgMemberSince'] = 'Medlem siden';

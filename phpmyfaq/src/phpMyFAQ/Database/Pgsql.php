@@ -11,7 +11,7 @@
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    Tom Rochester <tom.rochester@gmail.com>
- * @copyright 2005-2026 phpMyFAQ Team
+ * @copyright 2005-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2005-12-13
@@ -28,8 +28,6 @@ use phpMyFAQ\Database;
 use SensitiveParameter;
 
 /**
- * Class Pgsql
- *
  * @package phpMyFAQ\Database
  * @deprecated Use PDO instead. Will be removed in the v5.0 release.
  */

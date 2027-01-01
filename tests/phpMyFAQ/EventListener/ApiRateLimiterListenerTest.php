@@ -181,7 +181,7 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '100'],
             ['api.rateLimit.interval', '3600'],
         ]);
@@ -211,11 +211,11 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '0'],
             ['api.rateLimit.interval', '3600'],
         ]);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
 
         $listener = new ApiRateLimiterListener($configuration, $rateLimiter, $this->createTenantContext(1));
 
@@ -233,11 +233,11 @@ final class ApiRateLimiterListenerTest extends TestCase
         $configuration = $this->createMock(Configuration::class);
         $rateLimiter = new RateLimiter(storage: new InMemoryStorage());
 
-        $configuration->method('get')->willReturnMap([
+        $configuration->expects($this->atLeast(2))->method('get')->willReturnMap([
             ['api.rateLimit.requests', '1'],
             ['api.rateLimit.interval', '3600'],
         ]);
-        $configuration->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configuration->method('getLogger')->willReturn($this->createStub(Logger::class));
         $rateLimiter->check('127.0.0.1', 1, 3600);
 
         $listener = new ApiRateLimiterListener($configuration, $rateLimiter, $this->createTenantContext(1));

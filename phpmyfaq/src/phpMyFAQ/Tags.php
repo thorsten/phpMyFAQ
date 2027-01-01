@@ -11,7 +11,7 @@
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    Matteo Scaramuccia <matteo@scaramuccia.com>
  * @author    Georgi Korchev <korchev@yahoo.com>
- * @copyright 2006-2026 phpMyFAQ Team
+ * @copyright 2006-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2006-08-10
@@ -27,8 +27,6 @@ use phpMyFAQ\Faq\ReadScope;
 use phpMyFAQ\Faq\StatusScope;
 
 /**
- * Class Tags
- *
  * Manages FAQ tags with support for permission-based filtering.
  * Tags are filtered based on user and group permissions to ensure
  * that only tags from FAQs the current user can access are displayed.
@@ -52,9 +50,6 @@ class Tags
     ) {
     }
 
-    /**
-     * Sets the user.
-     */
     public function setUser(int $userId = -1): Tags
     {
         $this->user = $userId;
@@ -64,8 +59,6 @@ class Tags
     }
 
     /**
-     * Sets the groups.
-     *
      * @param array<int> $groups Array of group IDs
      */
     public function setGroups(array $groups): Tags

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2010-2026 phpMyFAQ Team
+ * @copyright 2010-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2010-01-13
@@ -31,8 +31,6 @@ use RecursiveIteratorIterator;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Class System
- *
  * @package phpMyFAQ
  */
 class System
@@ -482,7 +480,7 @@ class System
         $multisiteInstances = new MultisiteInstances((string) PMF_ROOT_DIR . '/multisite');
         return array_all(
             $multisiteInstances->configDirectories(),
-            fn($instanceConfigDir) => !self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null),
+            fn($instanceConfigDir): bool => !self::hasDatabaseConfigFile($instanceConfigDir, legacyConfigDir: null),
         );
     }
 

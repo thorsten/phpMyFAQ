@@ -422,10 +422,13 @@ class SearchServiceTest extends TestCase
         $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
 
         $tags = $this->createMock(Tags::class);
-        $tags->method('getTagNameById')->willReturnMap([
-            [13, 'Shared'],
-            [7, 'Related'],
-        ]);
+        $tags
+            ->expects($this->atLeast(2))
+            ->method('getTagNameById')
+            ->willReturnMap([
+                [13, 'Shared'],
+                [7, 'Related'],
+            ]);
         $tags->method('getFaqsByIntersectionTags')->willReturn(['1']);
         $tags->expects($this->once())->method('getAllTagsById')->with(1)->willReturn([13 => 'Shared', 7 => 'Related']);
         $tags->method('getPopularTags')->willReturn([]);
@@ -481,7 +484,10 @@ class SearchServiceTest extends TestCase
         $searchResultSet
             ->expects($this->once())
             ->method('reviewResultSet')
-            ->with($this->callback(static fn(array $results): bool => array_keys($results) === [0]));
+            ->with($this->callback(static function (array $results): bool {
+                self::assertSame([0], array_keys($results));
+                return true;
+            }));
         $searchResultSet->method('getNumberOfResults')->willReturn(1);
 
         $reflection = new \ReflectionClass($searchService);
@@ -527,7 +533,10 @@ class SearchServiceTest extends TestCase
         $searchResultSet
             ->expects($this->once())
             ->method('reviewResultSet')
-            ->with($this->callback(static fn(array $results): bool => $results === [$page]));
+            ->with($this->callback(static function (array $results) use ($page): bool {
+                self::assertSame([$page], $results);
+                return true;
+            }));
         $searchResultSet->method('getNumberOfResults')->willReturn(1);
 
         $reflection = new \ReflectionClass($searchService);
@@ -718,7 +727,10 @@ class SearchServiceTest extends TestCase
         $searchService = new SearchService($this->configuration, $this->currentUser, $this->currentGroups);
 
         $tags = $this->createMock(Tags::class);
-        $tags->method('getTagNameById')->willReturnMap([[13, 'Secret project']]);
+        $tags
+            ->expects($this->atLeast(1))
+            ->method('getTagNameById')
+            ->willReturnMap([[13, 'Secret project']]);
         $tags->expects($this->once())->method('getFaqsByIntersectionTags')->willReturn([]);
         $tags->expects($this->never())->method('getAllTagsById');
         $tags->method('getPopularTags')->willReturn([]);

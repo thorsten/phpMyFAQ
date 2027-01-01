@@ -8,6 +8,6 @@
   "requires": {},
   "capabilities": ["subscribers"],
   "files": {
-    "HelloWorldPlugin.php": "sha256:6a3b35d7f83717536368c77f362ee8323e97f5e4c2b5204d6c5630b1b8fea93f"
+    "HelloWorldPlugin.php": "sha256:5270d3688b2db4d6326eb7c3d0dc1f73c6448a2a6ded0b20dce9bdf3a49c59cb"
   }
 }

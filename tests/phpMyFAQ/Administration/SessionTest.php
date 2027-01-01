@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 #[AllowMockObjectsWithoutExpectations]
 class SessionTest extends TestCase
 {
-    private Configuration $configurationMock;
     private DatabaseDriver $databaseMock;
     private Session $session;
 
@@ -21,10 +20,10 @@ class SessionTest extends TestCase
     protected function setUp(): void
     {
         $this->databaseMock = $this->createMock(DatabaseDriver::class);
-        $this->configurationMock = $this->createStub(Configuration::class);
-        $this->configurationMock->method('getDb')->willReturn($this->databaseMock);
+        $configurationMock = $this->createStub(Configuration::class);
+        $configurationMock->method('getDb')->willReturn($this->databaseMock);
 
-        $this->session = new Session($this->configurationMock);
+        $this->session = new Session($configurationMock);
     }
 
     public function testGetNumberOfOnlineUsersCountsLoggedInUsers(): void

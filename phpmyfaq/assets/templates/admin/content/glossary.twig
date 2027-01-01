@@ -6,7 +6,7 @@
       <i aria-hidden="true" class="bi bi-list-ul"></i> {{ adminHeaderGlossary }}
     </h1>
     <div class="btn-toolbar mb-2 mb-md-0">
-      <div class="btn-group mr-2">
+      <div class="btn-group me-2">
         <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#addGlossaryModal">
           <i aria-hidden="true" class="bi bi-plus"></i> {{ msgAddGlossary }}
         </button>
@@ -35,7 +35,7 @@
             </td>
             <td>{{ glossary.definition }}</td>
             <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-primary btn-sm me-1" data-bs-toggle="modal"
+              <button type="button" class="btn btn-outline-secondary btn-sm me-1" data-bs-toggle="modal"
                       data-bs-target="#updateGlossaryModal" data-pmf-glossary-id="{{ glossary.id }}"
                       data-pmf-glossary-language="{{ glossary.language }}"
                       aria-label="{{ 'ad_user_edit' | translate }}: {{ glossary.item }}" title="{{ 'ad_user_edit' | translate }}">

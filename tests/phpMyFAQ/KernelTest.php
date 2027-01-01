@@ -605,7 +605,7 @@ class KernelTest extends TestCase
         $container = $this->createMock(ContainerBuilder::class);
         $container
             ->method('get')
-            ->willReturnCallback(static fn(string $id) => match ($id) {
+            ->willReturnCallback(static fn(string $id): ?\stdClass => match ($id) {
                 'phpmyfaq.event_dispatcher' => $notADispatcher,
                 default => null,
             });
@@ -632,7 +632,7 @@ class KernelTest extends TestCase
         $container = $this->createMock(ContainerBuilder::class);
         $container
             ->method('get')
-            ->willReturnCallback(static fn(string $id) => match ($id) {
+            ->willReturnCallback(static fn(string $id): ?EventDispatcher => match ($id) {
                 'phpmyfaq.event_dispatcher' => $dispatcher,
                 default => null,
             });
@@ -753,7 +753,7 @@ class KernelTest extends TestCase
         $container = $this->createMock(ContainerBuilder::class);
         $container
             ->method('has')
-            ->willReturnCallback(static fn(string $id) => in_array(
+            ->willReturnCallback(static fn(string $id): bool => in_array(
                 $id,
                 ['phpmyfaq.configuration', 'phpmyfaq.http.rate-limiter', 'phpmyfaq.tenant.context'],
                 true,
@@ -805,7 +805,7 @@ class KernelTest extends TestCase
 
         foreach (['public', 'admin', 'admin-api'] as $context) {
             $container = $this->createMock(ContainerBuilder::class);
-            $container->method('has')->willReturnCallback(static fn(string $id) => $id === 'phpmyfaq.configuration');
+            $container->method('has')->willReturnCallback(static fn(string $id): bool => $id === 'phpmyfaq.configuration');
             $container
                 ->method('get')
                 ->willReturnCallback(static fn(string $id) => $id === 'phpmyfaq.configuration' ? $configuration : null);
@@ -834,7 +834,7 @@ class KernelTest extends TestCase
         $container = $this->createMock(ContainerBuilder::class);
         $container
             ->method('has')
-            ->willReturnCallback(static fn(string $id) => in_array(
+            ->willReturnCallback(static fn(string $id): bool => in_array(
                 $id,
                 ['phpmyfaq.configuration', 'phpmyfaq.http.rate-limiter', 'phpmyfaq.tenant.context'],
                 true,
@@ -916,7 +916,7 @@ class KernelTest extends TestCase
         $dispatcher = new EventDispatcher();
         $container
             ->method('get')
-            ->willReturnCallback(static fn(string $id) => match ($id) {
+            ->willReturnCallback(static fn(string $id): ?EventDispatcher => match ($id) {
                 'phpmyfaq.event_dispatcher' => $dispatcher,
                 default => null,
             });

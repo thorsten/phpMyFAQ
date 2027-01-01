@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Ahmed Shalaby <ashalaby80@gmail.com>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-06-23
@@ -1410,7 +1410,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'محتوى ملف robots.txt', '
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'محتوى ملف llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'تفعيل وضع الصيانة';
 $PMF_LANG['msgPlugins'] = 'الإضافات';
-$PMF_LANG['msgPluginListing'] = 'قائمة الإضافات المثبتة وإصداراتها';
 $PMF_LANG['msgPluginName'] = 'اسم الإضافة';
 $PMF_LANG['msgPluginVersion'] = 'الإصدار';
 $PMF_LANG['msgPluginAuthor'] = 'المؤلف';
@@ -1462,7 +1461,6 @@ $PMF_LANG['msgToggleTheme'] = 'تبديل السمة';
 $PMF_LANG['msgBackupLast'] = 'تاريخ آخر نسخة احتياطية';
 $PMF_LANG['msgBackupNoneFound'] = 'لم يتم العثور على نسخ احتياطية.';
 $PMF_LANG['msgBackupTooOld'] = 'النسخة الاحتياطية الأخيرة أقدم من 30 يوماً.';
-$PMF_LANG['msgBackupRecent'] = 'النسخة الاحتياطية الحالية حديثة.';
 $PMF_LANG['msgBackupGoTo'] = 'الانتقال إلى صفحة النسخ الاحتياطي';
 $PMF_LANG['msgNewestUsers'] = 'أحدث المستخدمين';
 $PMF_LANG['msgMemberSince'] = 'عضو منذ';

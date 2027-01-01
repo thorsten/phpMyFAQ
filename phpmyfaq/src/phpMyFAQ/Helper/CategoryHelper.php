@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2009-09-07
@@ -33,8 +33,6 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User;
 
 /**
- * Class CategoryHelper
- *
  * @package phpMyFAQ\Helper
  */
 class CategoryHelper extends AbstractHelper
@@ -178,8 +176,6 @@ class CategoryHelper extends AbstractHelper
     }
 
     /**
-     * Builds a category list
-     *
      * @param array<int, array<string, mixed>> $categoryTree
      * @param array<int, int> $aggregatedNumbers
      * @param array<int, array<string, mixed>> $categoryNumbers

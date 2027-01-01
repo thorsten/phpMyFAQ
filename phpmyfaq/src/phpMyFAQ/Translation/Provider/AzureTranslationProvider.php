@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   http://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-17
@@ -23,8 +23,6 @@ use phpMyFAQ\Translation\AbstractTranslationProvider;
 use phpMyFAQ\Translation\Exception\ApiException;
 
 /**
- * Class AzureTranslationProvider
- *
  * Azure Translator API implementation.
  */
 class AzureTranslationProvider extends AbstractTranslationProvider
@@ -71,7 +69,7 @@ class AzureTranslationProvider extends AbstractTranslationProvider
             . '&to='
             . $this->mapLanguageCode($targetLang);
 
-        $body = array_map(static fn($text) => ['text' => $text], $texts);
+        $body = array_map(static fn($text): array => ['text' => $text], $texts);
 
         try {
             $response = $this->httpClient->request('POST', $url, [
@@ -101,7 +99,7 @@ class AzureTranslationProvider extends AbstractTranslationProvider
     ): array {
         if ($preserveHtml) {
             // Process each text individually with HTML preservation
-            return array_map(fn($text) => $this->translate($text, $sourceLang, $targetLang, true), $texts);
+            return array_map(fn($text): string => $this->translate($text, $sourceLang, $targetLang, true), $texts);
         }
 
         return $this->doTranslateBatch($texts, $sourceLang, $targetLang);

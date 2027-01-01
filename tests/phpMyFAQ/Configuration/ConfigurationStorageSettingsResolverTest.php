@@ -14,8 +14,6 @@ class ConfigurationStorageSettingsResolverTest extends TestCase
 {
     private string $databaseFile;
 
-    private Sqlite3 $databaseDriver;
-
     private DatabaseConfigurationStore $databaseConfigurationStore;
 
     protected function setUp(): void
@@ -25,15 +23,15 @@ class ConfigurationStorageSettingsResolverTest extends TestCase
         // sys_get_temp_dir(), not PMF_TEST_DIR: SQLite's locking can misbehave when the
         // database file lives on a network/virtiofs-mounted checkout.
         $this->databaseFile = sys_get_temp_dir() . '/config-storage-settings-' . uniqid('', true) . '.db';
-        $this->databaseDriver = new Sqlite3();
-        $this->databaseDriver->connect($this->databaseFile, '', '');
+        $databaseDriver = new Sqlite3();
+        $databaseDriver->connect($this->databaseFile, '', '');
 
         Database::setTablePrefix('');
-        $this->databaseDriver->query(
+        $databaseDriver->query(
             'CREATE TABLE IF NOT EXISTS faqconfig (config_name VARCHAR(255) NOT NULL PRIMARY KEY, config_value TEXT)',
         );
 
-        $this->databaseConfigurationStore = new DatabaseConfigurationStore($this->databaseDriver);
+        $this->databaseConfigurationStore = new DatabaseConfigurationStore($databaseDriver);
     }
 
     protected function tearDown(): void

@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2024-2026 phpMyFAQ Team
+ * @copyright 2024-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2024-12-01
@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration;
 
+use phpMyFAQ\Comment\ModerationScope;
 use phpMyFAQ\Comments;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\CustomPage;
@@ -60,8 +61,10 @@ final class CommentsController extends AbstractAdministrationController
         $page = max(1, $page);
 
         $itemsPerPage = 10;
-        $allFaqComments = $this->comments->getAllComments();
-        $allPageComments = $this->comments->getAllComments(CommentType::PAGE);
+        // The right can be limited to categories and languages: list only what the user may delete.
+        $scope = ModerationScope::forUser($this->currentUser->perm, $this->currentUser->getUserId());
+        $allFaqComments = $this->comments->getCommentsWithin($scope);
+        $allPageComments = $this->comments->getCommentsWithin($scope, CommentType::PAGE);
 
         $faqComments = array_slice($allFaqComments, ($page - 1) * $itemsPerPage, $itemsPerPage);
         $pageComments = array_slice($allPageComments, ($page - 1) * $itemsPerPage, $itemsPerPage);

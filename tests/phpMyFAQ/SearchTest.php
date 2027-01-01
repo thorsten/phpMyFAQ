@@ -57,7 +57,7 @@ class SearchTest extends TestCase
         $this->setDatabaseType('sqlite3');
         $this->configuration = new Configuration($this->dbHandle);
         $this->configuration->setLanguage(
-            new Language($this->configuration, $this->createMock(SessionInterface::class)),
+            new Language($this->configuration, $this->createStub(SessionInterface::class)),
         );
         $this->search = new Search($this->configuration);
 
@@ -608,7 +608,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(2);
 
-        $this->assertSame(2, count($actualSearches));
+        $this->assertCount(2, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -621,7 +621,7 @@ class SearchTest extends TestCase
 
         $actualSearches = $this->search->getMostPopularSearches(1);
 
-        $this->assertSame(1, count($actualSearches));
+        $this->assertCount(1, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -635,7 +635,7 @@ class SearchTest extends TestCase
         // Test existing signature still works (backward compatibility)
         $actualSearches = $this->search->getMostPopularSearches(2, false);
 
-        $this->assertSame(2, count($actualSearches));
+        $this->assertCount(2, $actualSearches);
         $this->assertEquals('foo', $actualSearches[0]['searchterm']);
         $this->assertEquals(2, $actualSearches[0]['number']);
     }
@@ -651,7 +651,7 @@ class SearchTest extends TestCase
 
     public function testSetAndGetCategory(): void
     {
-        $categoryMock = $this->createMock(Category::class);
+        $categoryMock = $this->createStub(Category::class);
         $this->search->setCategory($categoryMock);
 
         $this->assertEquals($categoryMock, $this->search->getCategory());
@@ -749,7 +749,8 @@ class SearchTest extends TestCase
             ->expects($this->once())
             ->method('search')
             ->with($this->callback(static function (array $params): bool {
-                return $params['body']['query']['bool']['filter']['term']['lang'] === 'en';
+                self::assertSame('en', $params['body']['query']['bool']['filter']['term']['lang']);
+                return true;
             }))
             ->willReturn([
                 'hits' => [
@@ -822,11 +823,12 @@ class SearchTest extends TestCase
             ->expects($this->once())
             ->method('search')
             ->with($this->callback(static function (array $params): bool {
-                return $params['body']['query']['bool']['should'][0]['bool']['filter']['terms']['category_id'] === [
+                self::assertSame([
                     2,
                     4,
                     5,
-                ];
+                ], $params['body']['query']['bool']['should'][0]['bool']['filter']['terms']['category_id']);
+                return true;
             }))
             ->willReturn([
                 'hits' => [

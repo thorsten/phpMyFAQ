@@ -9,18 +9,18 @@
 
   {% if orderingStickyFaqsActivated == false %}
     <div class="alert alert-warning alert-dismissible fade show">{{ alertMessageStickyFaqsDeactivated | raw }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
     </div>
   {% endif %}
 
   {% if stickyData is empty %}
     <div class="alert alert-danger alert-dismissible fade show">{{ alertMessageNoStickyRecords | raw }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
     </div>
   {% endif %}
 
   {% if orderingStickyFaqsActivated != false %}
-  <div class="card shadow mt-5 ml-5" id="mainCardStickyFAQs">
+  <div class="card shadow mt-5 ms-5" id="mainCardStickyFAQs">
     <div class="card-body">
       <ul class="list-group list-group-numbered {{ sortableDisabled }}" id="stickyFAQs" data-csrf="{{ csrfToken }}" data-lang-confirm="{{ msgConfirmUnstick|e }}" data-lang-success="{{ msgSuccessUnstick|e }}">
       {% for faq in stickyData %}
@@ -55,7 +55,7 @@
             <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
             {{ msgConfirmAction|default('Confirm Action') }}
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
         <div class="modal-body" id="confirmUnstickyModalBody">
           {# Message will be set dynamically via JavaScript #}

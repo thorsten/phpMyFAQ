@@ -9,7 +9,7 @@
  *
  * @package phpMyFAQ
  * @author Duncan Thomas AKA Pinman <pinman@gmail.com>
- * @copyright 2006-2026 phpMyFAQ Team
+ * @copyright 2006-2027 phpMyFAQ Team
  * @license https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link https://www.phpmyfaq.de
  * @since 2006-08-23
@@ -1409,7 +1409,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Cynnwys ar gyfer robots.txt', ''
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Cynnwys ar gyfer llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Gweithredu modd cynnal a chadw';
 $PMF_LANG['msgPlugins'] = 'Ategion';
-$PMF_LANG['msgPluginListing'] = 'Rhestr o\'r ategion wedi\'u gosod a\'u fersiynau';
 $PMF_LANG['msgPluginName'] = 'Enw ategyn';
 $PMF_LANG['msgPluginVersion'] = 'Fersiwn';
 $PMF_LANG['msgPluginAuthor'] = 'Awdur';
@@ -1461,7 +1460,6 @@ $PMF_LANG['msgToggleTheme'] = 'Toglo thema';
 $PMF_LANG['msgBackupLast'] = 'Dyddiad y copi wrth gefn diwethaf';
 $PMF_LANG['msgBackupNoneFound'] = 'Dim copïau wrth gefn wedi\'u darganfod.';
 $PMF_LANG['msgBackupTooOld'] = 'Mae\'r copi wrth gefn diwethaf yn hŷn na 30 diwrnod.';
-$PMF_LANG['msgBackupRecent'] = 'Mae\'r copi wrth gefn presennol yn ddiweddar.';
 $PMF_LANG['msgBackupGoTo'] = 'Mynd i dudalen Copi Wrth Gefn';
 $PMF_LANG['msgNewestUsers'] = 'Defnyddwyr mwyaf newydd';
 $PMF_LANG['msgMemberSince'] = 'Aelod ers';

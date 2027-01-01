@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2020-2026 phpMyFAQ Team
+ * @copyright 2020-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2020-02-23
@@ -29,8 +29,6 @@ use SensitiveParameter;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
- * Class MailHelper
- *
  * @package phpMyFAQ\Helper
  */
 readonly class MailHelper

@@ -5,7 +5,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h4 id="pmf-modal-password-overwrite-label">{{ 'ad_menu_passwd' | translate }}</h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
       </div>
       <div class="modal-body">
         <form action="#" method="post" accept-charset="utf-8" autocomplete="off">
@@ -63,7 +63,7 @@
         <h5 class="modal-title" id="addUserModalLabel">
           <i aria-hidden="true" class="bi bi-person-plus"></i> {{ 'ad_adus_adduser' | translate }}
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
       </div>
       <div class="modal-body">
         <form action="#" method="post" role="form" id="pmf-add-user-form" class="needs-validation" autocomplete="off"
@@ -184,7 +184,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h4 id="pmf-modal-confirm-delete-label"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ 'msgWarning' | translate }}</h4>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
       </div>
       <div class="modal-body">
         <form action="#" method="post" accept-charset="utf-8" autocomplete="off">
@@ -198,7 +198,7 @@
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="btn btn-outline-success" data-bs-dismiss="modal">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
               {{ 'ad_gen_no' | translate }}
             </button>
             <button class="btn btn-danger" id="pmf-delete-user-yes" data-bs-dismiss="modal">

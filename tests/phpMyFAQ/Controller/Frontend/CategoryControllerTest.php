@@ -27,7 +27,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[UsesNamespace('phpMyFAQ')]
 final class CategoryControllerTest extends TestCase
 {
-    private Configuration $configuration;
     private Sqlite3 $dbHandle;
     private string $databasePath;
     private ?Configuration $previousConfiguration = null;
@@ -59,7 +58,7 @@ final class CategoryControllerTest extends TestCase
 
         $this->dbHandle = new Sqlite3();
         $this->dbHandle->connect($this->databasePath, '', '');
-        $this->configuration = new Configuration($this->dbHandle);
+        $configuration = new Configuration($this->dbHandle);
 
         $databaseReflection = new \ReflectionClass(Database::class);
         $databaseDriverProperty = $databaseReflection->getProperty('databaseDriver');
@@ -68,9 +67,9 @@ final class CategoryControllerTest extends TestCase
         $dbTypeProperty->setValue(null, 'sqlite3');
         Database::setTablePrefix('');
 
-        $language = new Language($this->configuration, new Session(new MockArraySessionStorage()));
+        $language = new Language($configuration, new Session(new MockArraySessionStorage()));
         $language->setLanguageFromConfiguration('en');
-        $this->configuration->setLanguage($language);
+        $configuration->setLanguage($language);
     }
 
     protected function tearDown(): void
@@ -96,7 +95,7 @@ final class CategoryControllerTest extends TestCase
     public function testBuildParentNavigationLinkReturnsEmptyStringForRootCategory(): void
     {
         $controller = $this->createController();
-        $category = $this->createMock(Category::class);
+        $category = $this->createStub(Category::class);
         $entity = new CategoryEntity()
             ->setId(0)
             ->setParentId(0)
@@ -334,7 +333,7 @@ final class CategoryControllerTest extends TestCase
 
     private function createController(): CategoryController
     {
-        return new CategoryController($this->createMock(Category::class), $this->createMock(Faq::class));
+        return new CategoryController($this->createStub(Category::class), $this->createStub(Faq::class));
     }
 
     /**

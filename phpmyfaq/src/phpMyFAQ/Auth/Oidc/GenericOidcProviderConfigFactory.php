@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-10-13
@@ -73,6 +73,6 @@ final readonly class GenericOidcProviderConfigFactory
 
     private function toBool(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1' || $value === 'true';
+        return in_array($value, [true, 1, '1', 'true'], true);
     }
 }

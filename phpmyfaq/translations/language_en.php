@@ -11,7 +11,7 @@
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
  * @author    Matthias Sommerfeld <mso@bluebirdy.de>
  * @author    Henning Schulzrinne <hgs@cs.columbia.edu>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-02-19
@@ -359,9 +359,9 @@ $PMF_LANG['ad_att_close'] = 'Close this window';
 // Added v0.85 - 08.07.2001 - Bastian - Admin
 $PMF_LANG['ad_csv_restore'] = 'With this form you can restore the content of the database, using a backup made with phpMyFAQ. Please note that the existing data will be overwritten.';
 $PMF_LANG['ad_csv_file'] = 'File';
-$PMF_LANG['ad_csv_ok'] = 'OK';
-$PMF_LANG['ad_csv_linklog'] = 'backup logfiles';
-$PMF_LANG['ad_csv_linkdat'] = 'backup data';
+$PMF_LANG['ad_csv_ok'] = 'Restore backup';
+$PMF_LANG['ad_csv_linklog'] = 'Back up log files';
+$PMF_LANG['ad_csv_linkdat'] = 'Back up data';
 $PMF_LANG['ad_csv_head2'] = 'Restore';
 $PMF_LANG['ad_csv_no'] = 'This does not seem to be a backup of phpMyFAQ.';
 $PMF_LANG['ad_csv_prepare'] = 'Preparing the database queries...';
@@ -1489,7 +1489,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Content for robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Content for llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Activate maintenance mode';
 $PMF_LANG['msgPlugins'] = 'Plugins';
-$PMF_LANG['msgPluginListing'] = 'List of the installed plugins and their versions';
 $PMF_LANG['msgPluginName'] = 'Plugin name';
 $PMF_LANG['msgPluginVersion'] = 'Version';
 $PMF_LANG['msgPluginAuthor'] = 'Author';
@@ -1621,7 +1620,6 @@ $PMF_LANG['msgToggleTheme'] = 'Toggle theme';
 $PMF_LANG['msgBackupLast'] = 'Date of last backup';
 $PMF_LANG['msgBackupNoneFound'] = 'No backups found.';
 $PMF_LANG['msgBackupTooOld'] = 'Last backup is older than 30 days.';
-$PMF_LANG['msgBackupRecent'] = 'The current backup is recent.';
 $PMF_LANG['msgBackupGoTo'] = 'Go to Backup page';
 $PMF_LANG['msgNewestUsers'] = 'Recent registered users';
 $PMF_LANG['msgMemberSince'] = 'Member since';
@@ -2008,6 +2006,7 @@ $PMF_LANG['msgContentHealth'] = 'Content health';
 $PMF_LANG['msgPopularSearches'] = 'Popular searches';
 $PMF_LANG['msgVisitsRange'] = 'Visitor date range';
 $PMF_LANG['msgLoading'] = 'Loading';
+$PMF_LANG['msgClose'] = 'Close';
 $PMF_LANG['msgCustomizeDashboard'] = 'Customize';
 $PMF_LANG['msgDashboardDone'] = 'Done';
 $PMF_LANG['msgResetDashboard'] = 'Reset layout';

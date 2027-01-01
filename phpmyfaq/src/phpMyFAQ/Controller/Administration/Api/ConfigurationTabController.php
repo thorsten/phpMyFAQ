@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2023-2026 phpMyFAQ Team
+ * @copyright 2023-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2023-10-30
@@ -245,6 +245,21 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         if (array_key_exists('records.attachmentsPath', $configurationData)) {
             $realPath = realpath((string) $configurationData['records.attachmentsPath']);
 
+            // Uploaded attachments must never be stored in the directory the updater
+            // trusts for downloaded packages, otherwise an uploaded ZIP could be
+            // extracted and installed as an update (RCE).
+            $realUpgradePath = realpath(PMF_CONTENT_DIR . '/upgrades');
+            if (
+                false !== $realPath
+                && false !== $realUpgradePath
+                && (
+                    $realPath === $realUpgradePath
+                    || str_starts_with($realPath, $realUpgradePath . DIRECTORY_SEPARATOR)
+                )
+            ) {
+                $realPath = false;
+            }
+
             if (false === $realPath) {
                 unset($configurationData['records.attachmentsPath']);
             }
@@ -372,7 +387,7 @@ final class ConfigurationTabController extends AbstractAdministrationApiControll
         // Filter out non-scalar values from old config before comparison
         $oldConfigComparable = array_filter(
             $oldConfigurationData,
-            static fn($value) => is_scalar($value) || $value === null,
+            static fn($value): bool => is_scalar($value) || $value === null,
         );
 
         $changedKeys = array_keys(array_diff_assoc($newConfigValues, $oldConfigComparable));

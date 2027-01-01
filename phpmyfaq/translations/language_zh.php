@@ -11,7 +11,7 @@
  * @author    ATang <atang007@163.com>
  * @author    saphrfans <saphrfans@yahoo.com>
  * @author    Techice.Young <techice.young@prettymay.net>
- * @copyright 2004-2026 phpMyFAQ Team
+ * @copyright 2004-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2004-06-23
@@ -1255,7 +1255,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'robots.txt 的内容', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'llms.txt 的内容', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = '激活维护模式';
 $PMF_LANG['msgPlugins'] = '插件';
-$PMF_LANG['msgPluginListing'] = '已安装插件及其版本的列表';
 $PMF_LANG['msgPluginName'] = '插件名称';
 $PMF_LANG['msgPluginVersion'] = '版本';
 $PMF_LANG['msgPluginAuthor'] = '作者';
@@ -1307,7 +1306,6 @@ $PMF_LANG['msgToggleTheme'] = '切换主题';
 $PMF_LANG['msgBackupLast'] = '上次备份日期';
 $PMF_LANG['msgBackupNoneFound'] = '未找到备份。';
 $PMF_LANG['msgBackupTooOld'] = '上次备份已超过 30 天。';
-$PMF_LANG['msgBackupRecent'] = '当前备份是最新的。';
 $PMF_LANG['msgBackupGoTo'] = '转到备份页面';
 $PMF_LANG['msgNewestUsers'] = '最新用户';
 $PMF_LANG['msgMemberSince'] = '注册时间';

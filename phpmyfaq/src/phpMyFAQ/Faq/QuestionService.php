@@ -9,7 +9,7 @@
  *
  * @package   phpMyFAQ
  * @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- * @copyright 2026 phpMyFAQ Team
+ * @copyright 2026-2027 phpMyFAQ Team
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
  * @since     2026-01-02
@@ -90,17 +90,11 @@ final class QuestionService
         return true;
     }
 
-    /**
-     * Gets the default user email
-     */
     public function getDefaultUserEmail(): string
     {
         return $this->currentUser->getUserId() > 0 ? (string) $this->currentUser->getUserData('email') : '';
     }
 
-    /**
-     * Gets the default user name
-     */
     public function getDefaultUserName(): string
     {
         return $this->currentUser->getUserId() > 0 ? (string) $this->currentUser->getUserData('display_name') : '';

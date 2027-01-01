@@ -7,13 +7,9 @@
     </h1>
     {% if permissionAddPage == true %}
     <div class="btn-toolbar mb-2 mb-md-0">
-      <div class="btn-group mr-2">
-        <a href="./page/add">
-          <button class="btn btn-outline-success">
-            <i aria-hidden="true" class="bi bi-plus"></i> {{ ad_page_add }}
-          </button>
-        </a>
-      </div>
+      <a class="btn btn-outline-success" href="./page/add">
+        <i aria-hidden="true" class="bi bi-plus"></i> {{ ad_page_add }}
+      </a>
     </div>
     {% endif %}
   </div>
@@ -32,20 +28,20 @@
   <div class="row">
     <div class="col-12">
       <table class="table table-hover align-middle border shadow">
-        <thead class="thead-dark">
+        <thead>
         <tr>
           <th>{{ ad_page_title }}</th>
           <th>{{ ad_page_slug }}</th>
           <th>{{ ad_page_type }}</th>
           <th>{{ msgLanguage }}</th>
           <th>{{ ad_page_created }}</th>
-          <th colspan="3">&nbsp;</th>
           <th>{{ ad_entry_active }}</th>
+          <th></th>
         </tr>
         </thead>
         <tfoot>
         <tr>
-          <td colspan="9">{{ pagination | raw }}</td>
+          <td colspan="7">{{ pagination | raw }}</td>
         </tr>
         </tfoot>
         <tbody>
@@ -55,47 +51,44 @@
               <td>{{ page.page_title|escape }}</td>
               <td><code>{{ page.slug|escape }}</code></td>
               <td>
-                {% if page.page_type|default('page') == 'news' %}
-                  <span class="badge text-bg-info">{{ ad_page_type_news }}</span>
-                {% else %}
-                  <span class="badge text-bg-secondary">{{ ad_page_type_page }}</span>
-                {% endif %}
+                {{ page.page_type|default('page') == 'news' ? ad_page_type_news : ad_page_type_page }}
               </td>
               <td>{{ page.lang|getFromLanguageCode }}</td>
-              <td>{{ page.created|formatDate }}</td>
-              <td>
-                {% if permissionEditPage == true %}
-                <a class="btn btn-primary btn-sm" href="./page/edit/{{ page.id }}">
-                  <span title="{{ ad_page_update }}" class="bi bi-pencil"></span>
-                </a>
-                {% endif %}
-              </td>
-              <td>
-                {% if permissionAddPage == true %}
-                <a class="btn btn-info btn-sm" href="./page/translate/{{ page.id }}">
-                  <span title="{{ ad_page_add_translation }}" class="bi bi-translate"></span>
-                </a>
-                {% endif %}
-              </td>
-              <td>
-                {% if permissionDeletePage == true %}
-                <a class="btn btn-danger btn-sm" data-pmf-pageid="{{ page.id }}" data-pmf-lang="{{ page.lang }}" id="deletePage">
-                  <span title="{{ ad_page_delete }}" class="bi bi-trash"></span>
-                </a>
-                {% endif %}
-              </td>
+              <td class="text-nowrap">{{ page.created|formatDate }}</td>
               <td>
                 {% if permissionEditPage == true %}
                 <input class="form-check-input" type="checkbox" id="activate" data-pmf-id="{{ page.id }}"
                        data-pmf-csrf-token="{{ csrfToken_activatePage }}"
+                       aria-label="{{ ad_entry_active }}"
                        {% if page.active == 'y' %} checked {% endif %} />
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if permissionEditPage == true %}
+                <a class="btn btn-outline-secondary btn-sm" href="./page/edit/{{ page.id }}"
+                   title="{{ ad_page_update }}" aria-label="{{ ad_page_update }}">
+                  <i aria-hidden="true" class="bi bi-pencil"></i>
+                </a>
+                {% endif %}
+                {% if permissionAddPage == true %}
+                <a class="btn btn-outline-secondary btn-sm" href="./page/translate/{{ page.id }}"
+                   title="{{ ad_page_add_translation }}" aria-label="{{ ad_page_add_translation }}">
+                  <i aria-hidden="true" class="bi bi-translate"></i>
+                </a>
+                {% endif %}
+                {% if permissionDeletePage == true %}
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-pmf-pageid="{{ page.id }}"
+                        data-pmf-lang="{{ page.lang }}" id="deletePage"
+                        title="{{ ad_page_delete }}" aria-label="{{ ad_page_delete }}">
+                  <i aria-hidden="true" class="bi bi-trash"></i>
+                </button>
                 {% endif %}
               </td>
             </tr>
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="9">{{ ad_page_nodata }}</td>
+            <td colspan="7">{{ ad_page_nodata }}</td>
           </tr>
         {% endif %}
         </tbody>
@@ -111,21 +104,19 @@
           <h5 class="modal-title" id="confirmDeletePageLabel">
             <i aria-hidden="true" class="bi bi-trash"></i> {{ msgDeletePage }}
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
         <div class="modal-body">
           <input type="hidden" name="pageId" id="pageId" value="">
           <input type="hidden" name="pageLang" id="pageLang" value="">
           <input type="hidden" name="pmf-csrf-token" id="pmf-csrf-token-delete" value="{{ csrfToken_deletePage }}" />
-          <div class="row">
-            <p>{{ ad_page_del }}</p>
-          </div>
+          <p class="mb-0">{{ ad_page_del }}</p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
             {{ ad_page_nodelete }}
           </button>
-          <button type="button" class="btn btn-success" data-bs-dismiss="modal" id="pmf-delete-page-action">
+          <button type="button" class="btn btn-danger" data-bs-dismiss="modal" id="pmf-delete-page-action">
             {{ ad_page_yesdelete }}
           </button>
         </div>

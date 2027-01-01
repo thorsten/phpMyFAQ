@@ -12,16 +12,15 @@ use stdClass;
 class OrderTest extends TestCase
 {
     private Order $order;
-    private Configuration $configurationMock;
     private DatabaseDriver $databaseMock;
 
     protected function setUp(): void
     {
         $this->databaseMock = $this->createMock(DatabaseDriver::class);
-        $this->configurationMock = $this->createStub(Configuration::class);
-        $this->configurationMock->method('getDb')->willReturn($this->databaseMock);
+        $configurationMock = $this->createStub(Configuration::class);
+        $configurationMock->method('getDb')->willReturn($this->databaseMock);
 
-        $this->order = new Order($this->configurationMock);
+        $this->order = new Order($configurationMock);
     }
 
     public function testConstructor(): void

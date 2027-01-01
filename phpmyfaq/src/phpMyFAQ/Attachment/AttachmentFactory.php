@@ -12,7 +12,7 @@
  * @since     2009-08-21
  * @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  * @link      https://www.phpmyfaq.de
- * @copyright 2009-2026 phpMyFAQ Team
+ * @copyright 2009-2027 phpMyFAQ Team
  */
 
 declare(strict_types=1);
@@ -25,8 +25,6 @@ use phpMyFAQ\Enums\AttachmentStorageType;
 use phpMyFAQ\Language;
 
 /**
- * Class AttachmentFactory
- *
  * @package phpMyFAQ\Attachment
  */
 class AttachmentFactory

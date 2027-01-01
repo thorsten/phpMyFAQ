@@ -60,6 +60,7 @@ class LinkStrategyRegistryDiTest extends TestCase
         // ensure our custom strategy is still in place (not overridden by defaults)
         $this->assertTrue($link->getStrategyRegistry()->has(Link::LINK_GET_ACTION_SHOW));
         $strategy = $link->getStrategyRegistry()->get(Link::LINK_GET_ACTION_SHOW);
+        $this->assertInstanceOf(StrategyInterface::class, $strategy);
         $this->assertSame('overridden.html', $strategy->build([], $link));
 
         // Also verify runtime registration API

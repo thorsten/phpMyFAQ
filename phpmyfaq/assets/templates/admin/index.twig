@@ -278,9 +278,9 @@
         {% if isSessionTimeoutCounterEnabled %}
         <div class="pmf-admin-sidenav-footer">
           <div class="small">{{ msgSessionExpiration }}:</div>
-          <span id="pmf-session-counter" class="small pl-2">
+          <span id="pmf-session-counter" class="small ps-2">
             <span class="spinner-border spinner-border-sm" role="status">
-              <span class="visually-hidden">Loading...</span>
+              <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
             </span>
           </span>
           <div id="pmf-show-session-warning" data-value="hide"></div>
@@ -308,7 +308,7 @@
           <div class="toast-body" id="pmf-notification-message">
           </div>
           <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
-                  aria-label="Close">
+                  aria-label="{{ 'msgClose' | translate }}">
           </button>
         </div>
       </div>
@@ -319,7 +319,7 @@
           <div class="toast-body" id="pmf-notification-error-message">
           </div>
           <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
-                  aria-label="Close">
+                  aria-label="{{ 'msgClose' | translate }}">
           </button>
         </div>
       </div>
@@ -329,7 +329,7 @@
         <div class="d-flex">
           <div class="toast-body" id="pmf-notification-warning-message">
           </div>
-          <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close">
+          <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'msgClose' | translate }}">
           </button>
         </div>
       </div>
@@ -344,7 +344,7 @@
             <h1 class="modal-title fs-5" id="sessionWarningModalLabel">
               {{ 'msgSessionExpiringSoon' | translate }}
             </h1>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
           </div>
           <div class="modal-body">
             {{ msgModalSessionWarning }}
@@ -367,23 +367,22 @@
           <div class="text-muted">
             Proudly {{ msgPoweredBy }}
           </div>
-          <div class="pmf-admin-footer-links">
+          <div class="pmf-admin-footer-links d-flex flex-wrap column-gap-3">
             <a target="_blank" rel="noopener" href="{{ documentationUrl }}">
               {{ 'msgDocumentation' | translate }}
             </a>
-            &middot;
             <a target="_blank" rel="noopener" href="https://www.buymeacoffee.com/thorsten">
               Buy us a coffee
             </a>
-            &middot;
-            <a target="_blank" rel="noopener" href="https://bsky.app/profile/phpmyfaq.de" style="text-decoration: none;">
+            <a target="_blank" rel="noopener" href="https://bsky.app/profile/phpmyfaq.de" aria-label="Bluesky">
               <i aria-hidden="true" class="bi bi-bluesky"></i>
             </a>
-            &middot;
-            &copy; 2001 - {{ currentYear }}
-            <a target="_blank" rel="noopener" href="{{ phpMyFaqUrl }}">
-              phpMyFAQ Team
-            </a>
+            <span>
+              &copy; 2001 - {{ currentYear }}
+              <a target="_blank" rel="noopener" href="{{ phpMyFaqUrl }}">
+                phpMyFAQ Team
+              </a>
+            </span>
           </div>
         </div>
       </div>

@@ -16,22 +16,16 @@ use Symfony\Component\Console\Output\OutputInterface;
 class PhpMyFaqMcpServerTest extends TestCase
 {
     private PhpMyFaqMcpServer $server;
-    private Configuration $configMock;
     private McpServerRuntimeInterface $runtimeMock;
 
     protected function setUp(): void
     {
-        $this->configMock = $this->createMock(Configuration::class);
-        $languageMock = $this->createMock(Language::class);
-        $searchMock = $this->createMock(Search::class);
-        $faqMock = $this->createMock(Faq::class);
+        $configMock = $this->createMock(Configuration::class);
         $this->runtimeMock = $this->createMock(McpServerRuntimeInterface::class);
+        $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
+        $configMock->method('setLanguage');
 
-        $loggerMock = $this->createMock(Logger::class);
-        $this->configMock->method('getLogger')->willReturn($loggerMock);
-        $this->configMock->method('setLanguage');
-
-        $this->configMock
+        $configMock
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', true],
@@ -39,10 +33,10 @@ class PhpMyFaqMcpServerTest extends TestCase
             ]);
 
         $this->server = new PhpMyFaqMcpServer(
-            $this->configMock,
-            $languageMock,
-            $searchMock,
-            $faqMock,
+            $configMock,
+            $this->createStub(Language::class),
+            $this->createStub(Search::class),
+            $this->createStub(Faq::class),
             $this->runtimeMock,
         );
     }
@@ -89,13 +83,11 @@ class PhpMyFaqMcpServerTest extends TestCase
     {
         $configMock = $this->createMock(Configuration::class);
         $languageMock = $this->createMock(Language::class);
-        $searchMock = $this->createMock(Search::class);
-        $faqMock = $this->createMock(Faq::class);
-        $runtimeMock = $this->createMock(McpServerRuntimeInterface::class);
 
-        $configMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock->method('setLanguage');
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', false],
@@ -105,7 +97,13 @@ class PhpMyFaqMcpServerTest extends TestCase
         $languageMock->expects($this->once())->method('setLanguageFromConfiguration')->with('de');
         $languageMock->expects($this->never())->method('setLanguageWithDetection');
 
-        $server = new PhpMyFaqMcpServer($configMock, $languageMock, $searchMock, $faqMock, $runtimeMock);
+        $server = new PhpMyFaqMcpServer(
+            $configMock,
+            $languageMock,
+            $this->createStub(Search::class),
+            $this->createStub(Faq::class),
+            $this->createStub(McpServerRuntimeInterface::class),
+        );
 
         $this->assertInstanceOf(McpServerRuntimeInterface::class, $server);
     }
@@ -114,13 +112,11 @@ class PhpMyFaqMcpServerTest extends TestCase
     {
         $configMock = $this->createMock(Configuration::class);
         $languageMock = $this->createMock(Language::class);
-        $searchMock = $this->createMock(Search::class);
-        $faqMock = $this->createMock(Faq::class);
-        $runtimeMock = $this->createMock(McpServerRuntimeInterface::class);
 
-        $configMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock->method('setLanguage');
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', true],
@@ -130,7 +126,13 @@ class PhpMyFaqMcpServerTest extends TestCase
         $languageMock->expects($this->once())->method('setLanguageWithDetection')->with('en');
         $languageMock->expects($this->never())->method('setLanguageFromConfiguration');
 
-        $server = new PhpMyFaqMcpServer($configMock, $languageMock, $searchMock, $faqMock, $runtimeMock);
+        $server = new PhpMyFaqMcpServer(
+            $configMock,
+            $languageMock,
+            $this->createStub(Search::class),
+            $this->createStub(Faq::class),
+            $this->createStub(McpServerRuntimeInterface::class),
+        );
 
         $this->assertInstanceOf(McpServerRuntimeInterface::class, $server);
     }
@@ -138,8 +140,9 @@ class PhpMyFaqMcpServerTest extends TestCase
     public function testConstructorBuildsDefaultRuntimeWithServerInfo(): void
     {
         $configMock = $this->createMock(Configuration::class);
-        $configMock->method('getLogger')->willReturn($this->createMock(Logger::class));
+        $configMock->method('getLogger')->willReturn($this->createStub(Logger::class));
         $configMock
+            ->expects($this->atLeast(2))
             ->method('get')
             ->willReturnMap([
                 ['main.languageDetection', false],
@@ -148,9 +151,9 @@ class PhpMyFaqMcpServerTest extends TestCase
 
         $server = new PhpMyFaqMcpServer(
             $configMock,
-            $this->createMock(Language::class),
-            $this->createMock(Search::class),
-            $this->createMock(Faq::class),
+            $this->createStub(Language::class),
+            $this->createStub(Search::class),
+            $this->createStub(Faq::class),
         );
 
         $runtime = new \ReflectionProperty(PhpMyFaqMcpServer::class, 'runtime')->getValue($server);

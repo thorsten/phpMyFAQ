@@ -27,14 +27,14 @@
         <input type="hidden" id="pmf-category-description" value="{{ category.description }}">
 
         <div class="row mb-2">
-          <label class="col-lg-2 col-form-label" for="name">{{ 'categoryNameLabel' | translate }}:</label>
+          <label class="col-lg-2 col-form-label" for="name">{{ 'categoryNameLabel' | translate }}</label>
           <div class="col-lg-4">
             <input type="text" name="name" class="form-control" id="name">
           </div>
         </div>
 
         <div class="row mb-2">
-          <label class="col-lg-2 col-form-label" for="catlang">{{ ad_categ_lang }}:</label>
+          <label class="col-lg-2 col-form-label" for="catlang">{{ ad_categ_lang }}</label>
           <div class="col-lg-4">
             <select name="catlang" id="catlang" class="form-select">
               {{ languageMacros.renderLanguageOptions(languagesToTranslate, selectedLanguage) }}
@@ -53,7 +53,7 @@
           <div class="offset-lg-2 col-lg-4">
             <input type="hidden" name="pmf-csrf-token-translate" id="pmf-csrf-token-translate"
                    value="{{ csrfTokenTranslate | default('') }}">
-            <button type="button" class="btn btn-info" id="btn-translate-category-ai">
+            <button type="button" class="btn btn-outline-secondary" id="btn-translate-category-ai">
               <i class="bi bi-translate"></i> {{ 'msgTranslateWithAI' | translate }}
             </button>
           </div>
