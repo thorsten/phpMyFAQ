@@ -9,7 +9,6 @@ use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/phpmyfaq/admin/*.php',
-        __DIR__ . '/phpmyfaq/services/*.php',
         __DIR__ . '/phpmyfaq/setup/*.php',
         __DIR__ . '/phpmyfaq/src/phpMyFAQ',
         __DIR__ . '/phpmyfaq/*.php',
