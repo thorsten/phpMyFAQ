@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace phpMyFAQ\Controller\Administration\Api;
 
 use phpMyFAQ\Controller\AbstractController;
+use phpMyFAQ\Controller\Exception\ForbiddenException;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Entity\Tag;
 use phpMyFAQ\Enums\PermissionType;
@@ -49,6 +50,7 @@ final class TagController extends AbstractController
     public function update(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
+        $this->userMayManageTags();
 
         $postData = $this->getJsonObject($request);
 
@@ -126,6 +128,7 @@ final class TagController extends AbstractController
     public function delete(Request $request): JsonResponse
     {
         $this->userHasPermission(PermissionType::FAQ_EDIT);
+        $this->userMayManageTags();
 
         $data = $this->getJsonObject($request);
 
@@ -140,5 +143,29 @@ final class TagController extends AbstractController
         }
 
         return $this->json(['error' => Translation::get(key: 'ad_tag_delete_error')], Response::HTTP_BAD_REQUEST);
+    }
+
+    /**
+     * Ensures the user holds the FAQ edit right without category or language restriction.
+     *
+     * A tag is a global record shared by FAQs of every category and language: renaming or
+     * deleting it changes all of them. An editor whose right is limited to some categories or
+     * languages would thereby alter FAQs outside that scope, so only an unrestricted right
+     * may manage tags.
+     *
+     * @throws ForbiddenException
+     */
+    private function userMayManageTags(): void
+    {
+        $scope = $this->currentUser->perm->getScopeForRight(
+            $this->currentUser->getUserId(),
+            PermissionType::FAQ_EDIT->value,
+        );
+
+        if (!$scope->isUnrestricted()) {
+            throw new ForbiddenException(
+                message: 'Managing tags requires the FAQ edit right without category or language restriction.',
+            );
+        }
     }
 }

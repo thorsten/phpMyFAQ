@@ -12,6 +12,8 @@ use phpMyFAQ\Database\Sqlite3;
 use phpMyFAQ\Enums\PermissionType;
 use phpMyFAQ\Language;
 use phpMyFAQ\Permission\PermissionInterface;
+use phpMyFAQ\Permission\RightGrant;
+use phpMyFAQ\Permission\RightScope;
 use phpMyFAQ\Session\Token;
 use phpMyFAQ\Strings;
 use phpMyFAQ\Tags;
@@ -19,6 +21,7 @@ use phpMyFAQ\Translation;
 use phpMyFAQ\User\CurrentUser;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -105,9 +108,10 @@ final class TagControllerTest extends TestCase
         return new TagController($tags ?? $this->createStub(Tags::class));
     }
 
-    private function createAuthenticatedContainer(): ContainerInterface
+    private function createAuthenticatedContainer(?RightScope $editScope = null): ContainerInterface
     {
         $permission = $this->createStub(PermissionInterface::class);
+        $permission->method('getScopeForRight')->willReturn($editScope ?? RightScope::unrestricted());
         $permission
             ->method('hasPermission')
             ->willReturnCallback(
@@ -517,5 +521,68 @@ final class TagControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame(Translation::get('ad_tag_delete_error'), $payload['error']);
+    }
+
+    /**
+     * @return iterable<string, array{RightScope}>
+     */
+    public static function restrictedEditScopes(): iterable
+    {
+        yield 'category restricted' => [RightScope::ofGrants(RightGrant::fromRestrictions([1], []))];
+        yield 'language restricted' => [RightScope::ofGrants(RightGrant::fromRestrictions([], ['de']))];
+    }
+
+    /**
+     * A tag is shared by FAQs of every category and language, so an editor whose right is
+     * limited to some of them must not rename it.
+     *
+     * @throws \Exception
+     */
+    #[DataProvider('restrictedEditScopes')]
+    public function testUpdateIsForbiddenForAnEditorWithARestrictedEditScope(RightScope $editScope): void
+    {
+        $tags = $this->createMock(Tags::class);
+        $tags->expects($this->never())->method('update');
+
+        $container = $this->createAuthenticatedContainer($editScope);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'tags');
+
+        $request = new Request([], [], [], [], [], [], json_encode([
+            'csrf' => $token,
+            'id' => 1,
+            'tag' => 'foo',
+        ], JSON_THROW_ON_ERROR));
+        $controller = $this->createController($tags);
+        $controller->setContainer($container);
+
+        $this->expectException(ForbiddenException::class);
+        $controller->update($request);
+    }
+
+    /**
+     * Deleting a tag removes it from every FAQ, also from those outside a restricted edit scope.
+     *
+     * @throws \Exception
+     */
+    #[DataProvider('restrictedEditScopes')]
+    public function testDeleteIsForbiddenForAnEditorWithARestrictedEditScope(RightScope $editScope): void
+    {
+        $tags = $this->createMock(Tags::class);
+        $tags->expects($this->never())->method('delete');
+
+        $container = $this->createAuthenticatedContainer($editScope);
+        $session = $container->get('session');
+        self::assertInstanceOf(Session::class, $session);
+        $token = $this->createValidCsrfToken($session, 'tags');
+
+        $controller = $this->createController($tags);
+        $controller->setContainer($container);
+
+        $request = new Request([], [], ['tagId' => 1], [], [], [], json_encode(['csrfToken' => $token]));
+
+        $this->expectException(ForbiddenException::class);
+        $controller->delete($request);
     }
 }
