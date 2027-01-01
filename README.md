@@ -246,6 +246,14 @@ The Swagger UI is available at [https://api-docs.phpmyfaq.de/](https://api-docs.
 If you like to chat with the phpMyFAQ team, please join our [Discord server](https://discord.gg/wszhTceuNM).
 We're happy to help you with your questions!
 
+## Professional support
+
+phpMyFAQ is free and open source. If you need guaranteed help, you can get it
+directly from the maintainers: annual support plans with defined response
+times, plus installation, upgrade and custom development at fixed prices.
+
+[See plans and prices](https://www.phpmyfaq.de/support/cost/?ref=github)
+
 ## License
 
 Mozilla Public License 2.0, see LICENSE for more information.

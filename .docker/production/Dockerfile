@@ -127,7 +127,7 @@ ENV APP_ENV=production \
     PHP_ERROR_REPORTING="E_ALL & ~E_DEPRECATED"
 
 LABEL org.opencontainers.image.title="phpMyFAQ" \
-      org.opencontainers.image.description="phpMyFAQ with Apache and mod_php" \
+      org.opencontainers.image.description="phpMyFAQ with Apache and mod_php. Professional support: https://www.phpmyfaq.de/support/cost/?ref=docker" \
       org.opencontainers.image.url="https://www.phpmyfaq.de" \
       org.opencontainers.image.documentation="https://github.com/thorsten/phpMyFAQ/blob/main/docs/deployment.md" \
       org.opencontainers.image.source="https://github.com/thorsten/phpMyFAQ" \
@@ -185,7 +185,7 @@ ENV APP_ENV=production \
     PHP_ERROR_REPORTING="E_ALL & ~E_DEPRECATED"
 
 LABEL org.opencontainers.image.title="phpMyFAQ" \
-      org.opencontainers.image.description="phpMyFAQ with FrankenPHP" \
+      org.opencontainers.image.description="phpMyFAQ with FrankenPHP. Professional support: https://www.phpmyfaq.de/support/cost/?ref=docker" \
       org.opencontainers.image.url="https://www.phpmyfaq.de" \
       org.opencontainers.image.documentation="https://github.com/thorsten/phpMyFAQ/blob/main/docs/deployment.md" \
       org.opencontainers.image.source="https://github.com/thorsten/phpMyFAQ" \
