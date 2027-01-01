@@ -9,7 +9,7 @@
   "capabilities": ["subscribers", "settings", "translations"],
   "files": {
     "ReadingTimePlugin.php": "sha256:8ed16076243dee480934376f2221decc9f58e6deaad081ca544b437ca2ab7cfa",
-    "ReadingTimeSubscriber.php": "sha256:5c37e8d44bf1a4b85f9086b67f2b22be68cdb6601754ae316a6e9c30c92b5935",
-    "translations/language_en.php": "sha256:36249aa421484b2fb0f49b1a993d5ef1d148423e1834319000109f31614d9eb7"
+    "ReadingTimeSubscriber.php": "sha256:7be67b71f499a75f64d27edca25ddcc7a4edf96277594bbf35596175eda5b7cb",
+    "translations/language_en.php": "sha256:14e657b597cc1e8d9b09dc4ee120d50a66e74fc11f5a264db1d94014a2147bff"
   }
 }
