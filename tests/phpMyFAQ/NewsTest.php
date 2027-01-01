@@ -329,6 +329,30 @@ class NewsTest extends TestCase
         $this->assertStringContainsString('revision', strtolower($result['content']));
     }
 
+    public function testIsViewableForActiveNews(): void
+    {
+        $this->assertTrue(News::isViewable(['content' => 'Text', 'active' => true]));
+        $this->assertTrue(News::isViewable(['content' => 'Text', 'active' => true], true));
+    }
+
+    public function testIsViewableRejectsInactiveNewsWithoutEditPermission(): void
+    {
+        $this->assertFalse(News::isViewable(['content' => 'Text', 'active' => false]));
+        $this->assertFalse(News::isViewable(['content' => 'Text']));
+    }
+
+    public function testIsViewableAllowsInactiveNewsWithEditPermission(): void
+    {
+        $this->assertTrue(News::isViewable(['content' => 'Text', 'active' => false], true));
+    }
+
+    public function testIsViewableRejectsMissingNews(): void
+    {
+        $this->assertFalse(News::isViewable([]));
+        $this->assertFalse(News::isViewable([], true));
+        $this->assertFalse(News::isViewable(['active' => true], true));
+    }
+
     public function testGetInactiveAsAdmin(): void
     {
         $mockRow = new stdClass();

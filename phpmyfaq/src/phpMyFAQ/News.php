@@ -189,6 +189,23 @@ readonly class News
     }
 
     /**
+     * Checks whether a news entry returned by get() may be displayed. Inactive entries are only
+     * visible to users who are allowed to edit news, so that neither the header, the information
+     * link nor the comments of an unpublished entry are disclosed.
+     *
+     * @param array<string, mixed> $news News entry as returned by get()
+     * @param bool                 $canEditNews Whether the current user has the permission to edit news
+     */
+    public static function isViewable(array $news, bool $canEditNews = false): bool
+    {
+        if ($news === [] || !isset($news['content'])) {
+            return false;
+        }
+
+        return ($news['active'] ?? false) === true || $canEditNews;
+    }
+
+    /**
      * Adds a new news entry.
      *
      * @param NewsMessage $newsMessage NewsMessage object with news data

@@ -69,8 +69,10 @@ $newsMainHeader = $faqConfig->getTitle() . Translation::get(key: 'msgNews');
 // Get all data from the news record
 $news = $oNews->get($newsId);
 
-// Check if news exists - if not, redirect to 404
-if (empty($news) || !isset($news['content'])) {
+// Check if news exists and may be displayed - if not, redirect to 404.
+// Inactive news are only shown to users with the permission to edit news.
+$canEditNews = $user->perm->hasPermission($user->getUserId(), PermissionType::NEWS_EDIT->value);
+if (!News::isViewable($news, $canEditNews)) {
     header('Location: ' . $faqConfig->getDefaultUrl() . 'index.php?action=404');
     exit();
 }
@@ -95,7 +97,7 @@ $newsContent .= $oNews->buildInformationLink(
 
 // Show a link to edit the news?
 $editThisEntry = '';
-if ($user->perm->hasPermission($user->getUserId(), PermissionType::NEWS_EDIT->value)) {
+if ($canEditNews) {
     $editThisEntry = sprintf(
         '<a href="./admin/news/edit/%d">%s</a>',
         $newsId,
