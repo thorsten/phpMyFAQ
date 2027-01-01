@@ -80,6 +80,8 @@ class Sitemap
      */
     public function getAllFirstLetters(): array
     {
+        // The permissions of the category override the permissions of the FAQ itself
+        $queryHelper = new QueryHelper($this->user, $this->groups);
         $groupList = $this->normalizeIdList($this->groups);
         if ($this->groupSupport) {
             // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
@@ -114,6 +116,7 @@ class Sitemap
                 %s
             AND
                 %s
+            %s
             ORDER BY
                 letters",
             $this->configuration->getDb() instanceof Sqlite3 ? 'SUBSTR' : 'SUBSTRING',
@@ -123,6 +126,7 @@ class Sitemap
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
             QueryHelper::queryPublished(),
             $permPart,
+            $queryHelper->queryCategoryPermission($this->groupSupport, relationAlias: null),
         );
 
         $result = $this->configuration->getDb()->query($query);
@@ -157,6 +161,8 @@ class Sitemap
      */
     public function getFaqsFromLetter(string $letter = 'A'): array
     {
+        // The permissions of the category override the permissions of the FAQ itself
+        $queryHelper = new QueryHelper($this->user, $this->groups);
         $groupList = $this->normalizeIdList($this->groups);
         if ($this->groupSupport) {
             // Both dimensions have to match, same semantics as Faq\QueryHelper::queryPermission()
@@ -201,7 +207,8 @@ class Sitemap
                     AND
                         %s
                     AND
-                        %s",
+                        %s
+                    %s",
             Database::getTablePrefix(),
             Database::getTablePrefix(),
             Database::getTablePrefix(),
@@ -210,6 +217,7 @@ class Sitemap
             $this->configuration->getDb()->escape($this->configuration->getLanguage()->getLanguage()),
             QueryHelper::queryPublished(),
             $permPart,
+            $queryHelper->queryCategoryPermission($this->groupSupport),
         );
 
         $result = $this->configuration->getDb()->query($query);

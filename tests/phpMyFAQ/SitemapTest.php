@@ -132,4 +132,69 @@ class SitemapTest extends TestCase
         $this->assertSame([], $future);
         $this->assertSame([], $expired);
     }
+
+    public function testSitemapHidesFaqsOfRestrictedCategories(): void
+    {
+        // 9201: only listed in a restricted category, 9202: only listed in a public category,
+        // 9203: listed in both, the permissions of the FAQ records themselves are public
+        $this->db->query(
+            'INSERT INTO faqdata '
+            . '(id, lang, solution_id, sticky, thema, content, keywords, active, author, email, updated, date_start, date_end) VALUES '
+            . "(9201, 'en', 9201, 0, 'Restricted question', 'restricted answer', '', 'yes', 'Author', 'test@example.org', 'date', '00000000000000', '99991231235959'), "
+            . "(9202, 'en', 9202, 0, 'Open question', 'open answer', '', 'yes', 'Author', 'test@example.org', 'date', '00000000000000', '99991231235959'), "
+            . "(9203, 'en', 9203, 0, 'Related question', 'related answer', '', 'yes', 'Author', 'test@example.org', 'date', '00000000000000', '99991231235959')",
+        );
+        $this->db->query('INSERT INTO faqdata_group (record_id, group_id) VALUES (9201,-1), (9202,-1), (9203,-1)');
+        $this->db->query('INSERT INTO faqdata_user (record_id, user_id) VALUES (9201,-1), (9202,-1), (9203,-1)');
+        $this->db->query(
+            'INSERT INTO faqcategoryrelations (category_id, category_lang, record_id, record_lang) VALUES '
+            . "(9201, 'en', 9201, 'en'), (9202, 'en', 9202, 'en'), (9201, 'en', 9203, 'en'), (9202, 'en', 9203, 'en')",
+        );
+        $this->db->query('INSERT INTO faqcategory_user (category_id, user_id) VALUES (9201, 42), (9202, -1)');
+        $this->db->query('INSERT INTO faqcategory_group (category_id, group_id) VALUES (9201, 7), (9202, -1)');
+
+        $letters = static fn(Sitemap $sitemap): array => array_map(
+            static fn(stdClass $letter): string => $letter->letter,
+            $sitemap->getAllFirstLetters(),
+        );
+        $questions = static fn(array $faqs): array => array_map(
+            static fn(stdClass $faq): string => $faq->question,
+            $faqs,
+        );
+
+        try {
+            $guestLetters = $letters($this->sitemap);
+            $guestRestricted = $questions($this->sitemap->getFaqsFromLetter('R'));
+            $guestOpen = $questions($this->sitemap->getFaqsFromLetter('O'));
+            $guestUrls = array_map(
+                static fn(stdClass $faq): string => $faq->url,
+                $this->sitemap->getFaqsFromLetter('R'),
+            );
+
+            // User and group dimension both have to match
+            $this->sitemap->setUser(42);
+            $this->sitemap->setGroups([-1]);
+            $wrongGroupRestricted = $questions($this->sitemap->getFaqsFromLetter('R'));
+
+            $this->sitemap->setGroups([-1, 7]);
+            $memberLetters = $letters($this->sitemap);
+            $memberRestricted = $questions($this->sitemap->getFaqsFromLetter('R'));
+        } finally {
+            $this->db->query('DELETE FROM faqdata WHERE id IN (9201, 9202, 9203)');
+            $this->db->query('DELETE FROM faqdata_group WHERE record_id IN (9201, 9202, 9203)');
+            $this->db->query('DELETE FROM faqdata_user WHERE record_id IN (9201, 9202, 9203)');
+            $this->db->query('DELETE FROM faqcategoryrelations WHERE record_id IN (9201, 9202, 9203)');
+            $this->db->query('DELETE FROM faqcategory_user WHERE category_id IN (9201, 9202)');
+            $this->db->query('DELETE FROM faqcategory_group WHERE category_id IN (9201, 9202)');
+        }
+
+        $this->assertSame(['O', 'R', 'S'], $guestLetters);
+        $this->assertSame(['Related question'], $guestRestricted);
+        $this->assertSame(['Open question'], $guestOpen);
+        $this->assertCount(1, $guestUrls);
+        $this->assertStringNotContainsString('9201/9203', $guestUrls[0]);
+        $this->assertSame(['Related question'], $wrongGroupRestricted);
+        $this->assertSame(['O', 'R', 'S'], $memberLetters);
+        $this->assertEqualsCanonicalizing(['Restricted question', 'Related question'], $memberRestricted);
+    }
 }

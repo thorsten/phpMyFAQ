@@ -244,7 +244,12 @@ class Statistics
 
         $query .=
             '
-                ' . $queryHelper->queryPermission($this->groupSupport) . '
+                '
+            . $queryHelper->queryPermission($this->groupSupport)
+            . '
+                '
+            . $queryHelper->queryCategoryPermission($this->groupSupport)
+            . '
             GROUP BY
                 fd.id,fd.lang,fcr.category_id,fv.visits,fdg.group_id,fdu.user_id
             ORDER BY
@@ -368,6 +373,8 @@ class Statistics
             '
                 '
             . $queryHelper->queryPermission($this->groupSupport)
+            . ' '
+            . $queryHelper->queryCategoryPermission($this->groupSupport)
             . '
             GROUP BY
                 fd.id, fd.lang, fd.created, fcr.category_id, fv.visits, fdg.group_id, fdu.user_id
@@ -499,7 +506,12 @@ class Statistics
 
         $query .=
             '
-                ' . $queryHelper->queryPermission($this->groupSupport) . '
+                '
+            . $queryHelper->queryPermission($this->groupSupport)
+            . '
+                '
+            . $queryHelper->queryCategoryPermission($this->groupSupport)
+            . '
 
             GROUP BY
                 fd.id,fd.lang,fcr.category_id,fv.visits,fv.last_visit,fdg.group_id,fdu.user_id
@@ -623,8 +635,14 @@ class Statistics
                 fd.lang = \'' . $this->configuration->getDb()->escape($language) . "'";
         }
 
-        $query .= '
-                ' . $queryHelper->queryPermission($this->groupSupport) . '
+        $query .=
+            '
+                '
+            . $queryHelper->queryPermission($this->groupSupport)
+            . '
+                '
+            . $queryHelper->queryCategoryPermission($this->groupSupport)
+            . '
             ORDER BY
                 avg DESC';
 
