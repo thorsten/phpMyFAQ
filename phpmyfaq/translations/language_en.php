@@ -2143,4 +2143,12 @@ $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes saved.';
 // added v4.1.15 - 2026-12-21 by Thorsten
 $PMF_LANG['msgNoCategorySelected'] = 'Please select at least one category.';
 
+// added v4.2.0-RC.4 - 2027-01-01 by Thorsten
+$PMF_LANG['msgProfessionalSupportTitle'] = 'Need a hand with phpMyFAQ?';
+$PMF_LANG['msgProfessionalSupportText'] = 'Get help directly from the maintainers: installation, upgrades and annual support plans at published fixed prices.';
+$PMF_LANG['msgProfessionalSupportLink'] = 'See plans and prices';
+$PMF_LANG['msgSecuritySupportEndedTitle'] = 'This version no longer receives security updates.';
+$PMF_LANG['msgSecuritySupportEndedText'] = 'We can upgrade your installation for you at a fixed price.';
+$PMF_LANG['msgSecuritySupportEndedLink'] = 'Request an upgrade';
+
 return $PMF_LANG;

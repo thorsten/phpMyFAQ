@@ -130,4 +130,56 @@ describe('handleDashboardLayout', () => {
     expect(body.csrfToken).toBe('token-123');
     expect(body.config).toHaveLength(3);
   });
+
+  it('places widgets missing from the stored layout after the configured ones', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: vi.fn().mockResolvedValue({
+        config: [
+          { key: 'content-health', position: 0, visible: true },
+          { key: 'recent-users', position: 1, visible: true },
+        ],
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await handleDashboardLayout();
+
+    const order = Array.from(document.querySelectorAll('[data-pmf-widget]')).map(
+      (widget) => (widget as HTMLElement).dataset.pmfWidget
+    );
+    expect(order).toEqual(['content-health', 'recent-users', 'inactive-faqs']);
+  });
+
+  it('hides a dismissed widget and stores that in the layout', async () => {
+    document
+      .querySelector('.masonry-grid')
+      ?.insertAdjacentHTML(
+        'beforeend',
+        '<div class="col" data-pmf-widget="professional-support"><div class="card"><button data-pmf-widget-dismiss></button></div></div>'
+      );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: vi.fn().mockResolvedValue({ config: [] }) })
+      .mockResolvedValue({ ok: true, json: vi.fn().mockResolvedValue({}) });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await handleDashboardLayout();
+    document.querySelector('[data-pmf-widget-dismiss]')?.dispatchEvent(new Event('click'));
+
+    const widget = document.querySelector('[data-pmf-widget="professional-support"]') as HTMLElement;
+    expect(widget.classList.contains('d-none')).toBe(true);
+
+    await vi.waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('./api/dashboard/layout', expect.objectContaining({ method: 'POST' }));
+    });
+
+    const saveCall = fetchMock.mock.calls.find(
+      (call) => call[0] === './api/dashboard/layout' && call[1]?.method === 'POST'
+    );
+    const body = JSON.parse(saveCall?.[1]?.body as string);
+    expect(body.csrfToken).toBe('token-123');
+    expect(body.config).toContainEqual({ key: 'professional-support', position: 3, visible: false });
+    expect(body.config.filter((entry: { visible: boolean }) => entry.visible)).toHaveLength(3);
+  });
 });

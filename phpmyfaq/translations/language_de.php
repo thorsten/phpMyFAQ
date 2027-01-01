@@ -2156,4 +2156,12 @@ $PMF_LANG['msgOAuth2ScopesSaved'] = 'Scopes gespeichert.';
 // added v4.1.15 - 2026-12-21 by Thorsten
 $PMF_LANG['msgNoCategorySelected'] = 'Bitte wählen Sie mindestens eine Kategorie aus.';
 
+// added v4.2.0-RC.4 - 2027-01-01 by Thorsten
+$PMF_LANG['msgProfessionalSupportTitle'] = 'Unterstützung für phpMyFAQ gesucht?';
+$PMF_LANG['msgProfessionalSupportText'] = 'Hilfe direkt von den Entwicklern: Installation, Upgrades und Jahres-Support zu veröffentlichten Festpreisen.';
+$PMF_LANG['msgProfessionalSupportLink'] = 'Pläne und Preise ansehen';
+$PMF_LANG['msgSecuritySupportEndedTitle'] = 'Diese Version erhält keine Sicherheitsupdates mehr.';
+$PMF_LANG['msgSecuritySupportEndedText'] = 'Wir übernehmen das Upgrade Ihrer Installation zum Festpreis.';
+$PMF_LANG['msgSecuritySupportEndedLink'] = 'Upgrade anfragen';
+
 return $PMF_LANG;

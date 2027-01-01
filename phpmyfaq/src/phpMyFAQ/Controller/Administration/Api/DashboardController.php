@@ -67,6 +67,7 @@ final class DashboardController extends AbstractController
         'backup-status',
         'sponsor',
         'support',
+        'professional-support',
     ];
 
     /**

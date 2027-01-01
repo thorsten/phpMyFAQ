@@ -46,6 +46,7 @@ This is a log of major user-visible changes in each phpMyFAQ release.
 - added resizing of uploaded videos in WYSIWYG editor (Thorsten)
 - added embedded videos from allowed media hosts like YouTube and Vimeo in FAQs, news, and custom pages (Thorsten)
 - added a list of the registered passkeys with a remove button to the user control panel (Thorsten)
+- added a dismissible professional support notice to the admin dashboard for administrators, replaced by a security notice once the release branch no longer receives security updates; both notices are static and never open a connection to an external server (Thorsten)
 - improved audit and activity log with comprehensive security event tracking (Thorsten)
 - improved API errors with formatted RFC 7807 Problem Details JSON responses (Thorsten)
 - improved support for PDO (Thorsten)

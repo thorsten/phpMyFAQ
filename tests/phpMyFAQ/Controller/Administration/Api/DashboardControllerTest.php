@@ -842,6 +842,26 @@ final class DashboardControllerTest extends TestCase
     /**
      * @throws \Exception
      */
+    public function testSaveLayoutStoresTheDismissedProfessionalSupportNotice(): void
+    {
+        $controller = $this->createController();
+        $controller->setContainer($this->createAuthenticatedContainer());
+
+        $body = json_encode([
+            'csrfToken' => $this->createValidCsrfToken(),
+            'config' => [['key' => 'professional-support', 'visible' => false]],
+        ], JSON_THROW_ON_ERROR);
+
+        $response = $controller->saveLayout(new Request([], [], [], [], [], [], $body));
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $stored = json_decode((string) $controller->getLayout()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame([['key' => 'professional-support', 'position' => 0, 'visible' => false]], $stored['config']);
+    }
+
+    /**
+     * @throws \Exception
+     */
     public function testSaveLayoutStoresAnEmptyListWhenTheConfigIsNotAList(): void
     {
         $controller = $this->createController();

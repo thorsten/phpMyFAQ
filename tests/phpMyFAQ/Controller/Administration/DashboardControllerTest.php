@@ -7,8 +7,10 @@ namespace phpMyFAQ\Controller\Administration;
 use phpMyFAQ\Administration\AdminLog;
 use phpMyFAQ\Administration\AdminMenuBuilder;
 use phpMyFAQ\Administration\Backup;
+use phpMyFAQ\Administration\DashboardLayout;
 use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Administration\RecentUsers;
+use phpMyFAQ\Administration\SecuritySupport;
 use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Configuration;
 use phpMyFAQ\Core\Exception;
@@ -644,6 +646,144 @@ final class DashboardControllerTest extends TestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode());
         self::assertStringContainsString('id="phpmyfaq-latest-version"', (string) $response->getContent());
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexShowsProfessionalSupportNoticeToConfigurationEditors(): void
+    {
+        $content = $this->renderDashboard(allowConfigEdit: true);
+
+        self::assertStringContainsString('data-pmf-widget="professional-support"', $content);
+        self::assertStringContainsString('Need a hand with phpMyFAQ?', $content);
+        self::assertStringContainsString('installation, upgrades and annual support plans at published fixed prices.', $content);
+        self::assertStringContainsString('href="https://www.phpmyfaq.de/support/cost/?ref=admin"', $content);
+        self::assertStringContainsString('data-pmf-widget-dismiss', $content);
+        self::assertStringNotContainsString('data-pmf-hidden="true"', $content);
+        self::assertStringNotContainsString('id="pmf-security-support-ended"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexHidesProfessionalSupportNoticeWithoutConfigurationRight(): void
+    {
+        $content = $this->renderDashboard(allowConfigEdit: false, securitySupport: new SecuritySupport('2000-01-01'));
+
+        self::assertStringNotContainsString('data-pmf-widget="professional-support"', $content);
+        self::assertStringNotContainsString('id="pmf-security-support-ended"', $content);
+        self::assertStringNotContainsString('phpmyfaq.de/support/cost', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexOpensSupportLinksInANewTabWithoutOpener(): void
+    {
+        $content = $this->renderDashboard(allowConfigEdit: true);
+
+        self::assertMatchesRegularExpression(
+            '#<a target="_blank" rel="noopener"[^>]*href="https://www\.phpmyfaq\.de/support/cost/\?ref=admin"#',
+            $content,
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexKeepsADismissedProfessionalSupportNoticeHidden(): void
+    {
+        $dashboardLayout = new DashboardLayout($this->configuration);
+        self::assertTrue($dashboardLayout->save(42, [
+            ['key' => 'professional-support', 'position' => 0, 'visible' => false],
+        ]));
+
+        $content = $this->renderDashboard(allowConfigEdit: true);
+
+        self::assertMatchesRegularExpression(
+            '#class="[^"]* d-none"\s+data-pmf-widget="professional-support"\s+data-pmf-hidden="true"#',
+            $content,
+        );
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexKeepsTheDismissalOfOneUserAwayFromAnother(): void
+    {
+        $dashboardLayout = new DashboardLayout($this->configuration);
+        self::assertTrue($dashboardLayout->save(7, [
+            ['key' => 'professional-support', 'position' => 0, 'visible' => false],
+        ]));
+
+        $content = $this->renderDashboard(allowConfigEdit: true);
+
+        self::assertStringContainsString('data-pmf-widget="professional-support"', $content);
+        self::assertStringNotContainsString('data-pmf-hidden="true"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexReplacesTheNoticeOnceSecuritySupportHasEnded(): void
+    {
+        $content = $this->renderDashboard(allowConfigEdit: true, securitySupport: new SecuritySupport('2000-01-01'));
+
+        self::assertStringContainsString('id="pmf-security-support-ended"', $content);
+        self::assertStringContainsString('This version no longer receives security updates.', $content);
+        self::assertStringContainsString('We can upgrade your installation for you at a fixed price.', $content);
+        self::assertStringContainsString('href="https://www.phpmyfaq.de/support/cost/?ref=admin-eol"', $content);
+        self::assertStringNotContainsString('data-pmf-widget="professional-support"', $content);
+        self::assertStringNotContainsString('data-pmf-widget-dismiss', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexShowsTheEndOfSecuritySupportNoticeEvenAfterADismissal(): void
+    {
+        $dashboardLayout = new DashboardLayout($this->configuration);
+        self::assertTrue($dashboardLayout->save(42, [
+            ['key' => 'professional-support', 'position' => 0, 'visible' => false],
+        ]));
+
+        $content = $this->renderDashboard(allowConfigEdit: true, securitySupport: new SecuritySupport('2000-01-01'));
+
+        self::assertStringContainsString('id="pmf-security-support-ended"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    public function testIndexKeepsTheStandardNoticeWhileSecuritySupportIsRunning(): void
+    {
+        $content = $this->renderDashboard(allowConfigEdit: true, securitySupport: new SecuritySupport('9999-12-31'));
+
+        self::assertStringContainsString('data-pmf-widget="professional-support"', $content);
+        self::assertStringNotContainsString('id="pmf-security-support-ended"', $content);
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function renderDashboard(bool $allowConfigEdit, ?SecuritySupport $securitySupport = null): string
+    {
+        [$adminSession, $adminFaq, $backup] = $this->createQuietWidgets();
+        $recentUsers = new RecentUsers($this->configuration);
+
+        $controller = $securitySupport === null
+            ? new DashboardController($adminSession, $adminFaq, $backup, $recentUsers)
+            : new DashboardController($adminSession, $adminFaq, $backup, $recentUsers, $securitySupport);
+        $controller->setContainer($this->createAuthenticatedContainer(allowConfigEdit: $allowConfigEdit));
+
+        $request = new Request();
+        $request->attributes->set('_route', 'admin.dashboard');
+        $response = $controller->index($request);
+
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        return (string) $response->getContent();
     }
 
     /**

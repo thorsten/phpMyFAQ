@@ -19,9 +19,12 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Controller\Administration;
 
+use DateTimeImmutable;
 use phpMyFAQ\Administration\Backup;
+use phpMyFAQ\Administration\DashboardLayout;
 use phpMyFAQ\Administration\Faq as AdminFaq;
 use phpMyFAQ\Administration\RecentUsers;
+use phpMyFAQ\Administration\SecuritySupport;
 use phpMyFAQ\Administration\Session as AdminSession;
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
@@ -39,11 +42,14 @@ use Twig\Error\LoaderError;
 
 final class DashboardController extends AbstractAdministrationController
 {
+    private const string PROFESSIONAL_SUPPORT_WIDGET = 'professional-support';
+
     public function __construct(
         private readonly AdminSession $adminSession,
         private readonly AdminFaq $adminFaq,
         private readonly Backup $backup,
         private readonly RecentUsers $recentUsers,
+        private readonly SecuritySupport $securitySupport = new SecuritySupport(System::END_OF_SECURITY_SUPPORT),
     ) {
         parent::__construct();
     }
@@ -136,6 +142,21 @@ final class DashboardController extends AbstractAdministrationController
         }
 
         if ($canEditConfiguration) {
+            // Both support notices are static: they are decided from the release constant, the system
+            // date and the stored layout only, and never contact a remote service.
+            $hasSecuritySupportEnded = $this->securitySupport->hasEnded(new DateTimeImmutable('today'));
+            $templateVars = [
+                ...$templateVars,
+                'showSecuritySupportEndedNotice' => $hasSecuritySupportEnded,
+                'professionalSupportUrl' =>
+                    System::PROFESSIONAL_SUPPORT_URL . ($hasSecuritySupportEnded ? '?ref=admin-eol' : '?ref=admin'),
+                'showProfessionalSupportNotice' => !$hasSecuritySupportEnded,
+                'isProfessionalSupportNoticeDismissed' =>
+                    !$hasSecuritySupportEnded && $this->hasDismissedProfessionalSupportNotice(),
+            ];
+        }
+
+        if ($canEditConfiguration) {
             // The live version check runs in the browser against the dashboard API; requesting
             // it here only switches the widget to the loader that triggers that check.
             $version = Filter::filterVar($request->query->get(key: 'param'), FILTER_SANITIZE_SPECIAL_CHARS);
@@ -151,5 +172,21 @@ final class DashboardController extends AbstractAdministrationController
             ...$this->getFooter(),
             ...$templateVars,
         ]);
+    }
+
+    /**
+     * Dismissing the notice hides its widget in the stored dashboard layout of the user.
+     */
+    private function hasDismissedProfessionalSupportNotice(): bool
+    {
+        $layout = new DashboardLayout($this->configuration)->get($this->currentUser->getUserId());
+
+        return array_any(
+            $layout,
+            static fn(array $widget): bool => (
+                $widget['key'] === self::PROFESSIONAL_SUPPORT_WIDGET
+                && !$widget['visible']
+            ),
+        );
     }
 }

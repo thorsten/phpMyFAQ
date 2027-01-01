@@ -72,9 +72,15 @@ const applyStoredLayout = async (grid: Element): Promise<void> => {
         continue;
       }
       widget.dataset.pmfHidden = entry.visible ? 'false' : 'true';
-      // Re-append in stored order; unconfigured widgets keep their template position
+      // Re-append in stored order
       grid.appendChild(widget);
     }
+
+    // Widgets the stored layout does not know yet follow the configured ones in template order
+    const configuredKeys = new Set(config.map((entry) => entry.key));
+    getWidgets(grid)
+      .filter((widget) => !configuredKeys.has(widget.dataset.pmfWidget ?? ''))
+      .forEach((widget) => grid.appendChild(widget));
 
     applyVisibility(grid, false);
   } catch (error) {
@@ -208,6 +214,19 @@ export const handleDashboardLayout = async (): Promise<void> => {
     if (!editing) {
       await saveLayout(grid, csrfToken);
     }
+  });
+
+  // A dismiss button hides its widget right away and stores that in the layout of the user
+  grid.querySelectorAll<HTMLButtonElement>('[data-pmf-widget-dismiss]').forEach((button) => {
+    button.addEventListener('click', async (): Promise<void> => {
+      const widget = button.closest<HTMLElement>(WIDGET_SELECTOR);
+      if (!widget) {
+        return;
+      }
+      widget.dataset.pmfHidden = 'true';
+      refresh();
+      await saveLayout(grid, csrfToken);
+    });
   });
 
   resetButton.addEventListener('click', async (): Promise<void> => {

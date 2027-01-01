@@ -88,6 +88,17 @@ class System
     final public const string GITHUB_ISSUES_URL = 'https://github.com/thorsten/phpMyFAQ/issues';
 
     /**
+     * Professional support page on the phpMyFAQ website, the only place that lists plans and prices.
+     */
+    final public const string PROFESSIONAL_SUPPORT_URL = 'https://www.phpmyfaq.de/support/cost/';
+
+    /**
+     * Last day on which this release branch receives security updates, as YYYY-MM-DD.
+     * Empty while the branch is supported without a known end; set per release.
+     */
+    final public const string END_OF_SECURITY_SUPPORT = '';
+
+    /**
      * Array of required PHP extensions.
      *
      * @var array<non-empty-string>
