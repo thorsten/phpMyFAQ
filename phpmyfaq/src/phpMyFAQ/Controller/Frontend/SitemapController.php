@@ -12,7 +12,7 @@ declare(strict_types=1);
  *  @package   phpMyFAQ
  *  @author    Thomas Zeithaml <seo@annatom.de>
  *  @author    Thorsten Rinne <thorsten@phpmyfaq.de>
- *  @copyright 2005-2026 phpMyFAQ Team
+ *  @copyright 2005-2027 phpMyFAQ Team
  *  @license   https://www.mozilla.org/MPL/2.0/ Mozilla Public License Version 2.0
  *  @link      https://www.phpmyfaq.de
  *  @since     2005-08-21
