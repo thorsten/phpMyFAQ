@@ -19,7 +19,7 @@ final class PluginControllerWebTest extends ControllerWebTestCase
         $response = $this->requestAdmin('GET', '/plugins');
 
         self::assertResponseIsSuccessful($response);
-        self::assertResponseContains('List of the installed plugins and their versions', $response);
+        self::assertResponseContains('<th scope="col">Capabilities</th>', $response);
     }
 
     public function testPluginsPageRendersTheListWithACsrfToken(): void

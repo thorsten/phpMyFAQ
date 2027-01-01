@@ -282,7 +282,7 @@ final class PageControllerTest extends TestCase
         self::assertStringContainsString('id="pmf-page-type-filter"', $content);
         self::assertMatchesRegularExpression('/<option value="news"\s+selected/', $content);
         self::assertStringContainsString('type=news', $content);
-        self::assertStringContainsString('badge', $content);
+        self::assertMatchesRegularExpression('/<td>\s*News\s*<\/td>/', $content);
     }
 
     /**

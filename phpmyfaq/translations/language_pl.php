@@ -1363,7 +1363,6 @@ $PMF_LANG['msgCategoryImageReset'] = 'Zresetuj obraz kategorii';
 // added v4.1.0-alpha - 2024-11-17 by Thorsten
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Aktywuj tryb konserwacji';
 $PMF_LANG['msgPlugins'] = 'Wtyczki';
-$PMF_LANG['msgPluginListing'] = 'Lista zainstalowanych wtyczek i ich wersji';
 $PMF_LANG['msgPluginName'] = 'Nazwa wtyczki';
 $PMF_LANG['msgPluginVersion'] = 'Wersja';
 $PMF_LANG['msgPluginAuthor'] = 'Autor';
@@ -1416,7 +1415,6 @@ $PMF_LANG['msgToggleTheme'] = 'Przełącz motyw';
 $PMF_LANG['msgBackupLast'] = 'Data ostatniej kopii zapasowej';
 $PMF_LANG['msgBackupNoneFound'] = 'Nie znaleziono kopii zapasowych.';
 $PMF_LANG['msgBackupTooOld'] = 'Ostatnia kopia zapasowa jest starsza niż 30 dni.';
-$PMF_LANG['msgBackupRecent'] = 'Bieżąca kopia zapasowa jest aktualna.';
 $PMF_LANG['msgBackupGoTo'] = 'Przejdź do strony kopii zapasowych';
 $PMF_LANG['msgNewestUsers'] = 'Najnowsi użytkownicy';
 $PMF_LANG['msgMemberSince'] = 'Członek od';

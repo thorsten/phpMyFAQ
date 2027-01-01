@@ -8,60 +8,51 @@
     </h1>
   </div>
 
-  <div class="card-deck">
-    <div class="card shadow mb-4">
-      <h5 class="card-header py-3">
-        {{ adminBackupCardHeader }}
-      </h5>
-      <div class="card-body">
-        <p>{{ adminBackupCardBody }}</p>
-        <div class="d-flex justify-content-center">
-          <a class="btn btn-primary btn-lg m-2 pmf-backup-start" href="./backup/export/content" data-pmf-backup-type="content">
-            <i aria-hidden="true" class="bi bi-download"></i> {{ adminBackupLinkData }}
-          </a>
-          <a class="btn btn-primary btn-lg m-2 pmf-backup-start" href="./backup/export/logs" data-pmf-backup-type="logs">
-            <i aria-hidden="true" class="bi bi-download"></i> {{ adminBackupLinkLogs }}
-          </a>
+  <div class="card shadow mb-4">
+    <h5 class="card-header py-3">
+      {{ adminBackupCardHeader }}
+    </h5>
+    <div class="card-body">
+      <p>{{ adminBackupCardBody }}</p>
+      <div class="d-flex gap-2">
+        <a class="btn btn-primary pmf-backup-start" href="./backup/export/content" data-pmf-backup-type="content">
+          {{ adminBackupLinkData }}
+        </a>
+        <a class="btn btn-outline-secondary pmf-backup-start" href="./backup/export/logs" data-pmf-backup-type="logs">
+          {{ adminBackupLinkLogs }}
+        </a>
+      </div>
+      <div id="pmf-backup-progress" class="d-none mt-3" data-pmf-csrf="{{ jobsCsrfToken }}">
+        <p id="pmf-backup-status" role="status" aria-live="polite" data-pmf-failed="{{ 'msgBackupFailed' | translate }}" data-pmf-in-progress="{{ 'msgBackupInProgress' | translate }}" data-pmf-ready="{{ 'msgBackupReady' | translate }}">
+          {{ 'msgBackupInProgress' | translate }}
+        </p>
+        <div class="progress" style="height: 1.5rem">
+          <div id="pmf-backup-progress-bar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+               aria-valuenow="0" aria-labelledby="pmf-backup-status" style="width: 0%">0%</div>
         </div>
-        <div id="pmf-backup-progress" class="d-none mt-3" data-pmf-csrf="{{ jobsCsrfToken }}">
-          <p id="pmf-backup-status" role="status" aria-live="polite" data-pmf-failed="{{ 'msgBackupFailed' | translate }}" data-pmf-in-progress="{{ 'msgBackupInProgress' | translate }}" data-pmf-ready="{{ 'msgBackupReady' | translate }}">
-            {{ 'msgBackupInProgress' | translate }}
-          </p>
-          <div class="progress" style="height: 1.5rem">
-            <div id="pmf-backup-progress-bar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                 aria-valuenow="0" aria-labelledby="pmf-backup-status" style="width: 0%">0%</div>
-          </div>
-          <a id="pmf-backup-download" class="btn btn-success mt-3 d-none" href="#">
-            <i aria-hidden="true" class="bi bi-download"></i> {{ 'msgBackupDownload' | translate }}
-          </a>
-        </div>
+        <a id="pmf-backup-download" class="btn btn-success mt-3 d-none" href="#">
+          {{ 'msgBackupDownload' | translate }}
+        </a>
       </div>
     </div>
+  </div>
 
-    <div class="card shadow mb-4">
-      <form method="post" action="./backup/restore" enctype="multipart/form-data">
-        <input type="hidden" name="csrf" value="{{ csrfToken }}">
-        <h5 class="card-header py-3">
-          {{ adminRestoreCardHeader }}
-        </h5>
-        <div class="card-body">
-          <p>{{ adminRestoreCardBody }}</p>
-          <div class="row">
-            <label class="col-lg-4 col-form-label" for="pmf-backup-restore-file">{{ adminRestoreLabel }}:</label>
-            <div class="col-lg-8">
-              <input type="file" name="userfile" id="pmf-backup-restore-file" class="form-control" required>
-            </div>
-          </div>
-          <div class="form-row row">
-            <div class="d-flex justify-content-center">
-              <button class="btn btn-primary btn-lg m-2" type="submit">
-                <i aria-hidden="true" class="bi bi-upload"></i> {{ adminRestoreButton }}
-              </button>
-            </div>
-          </div>
+  <div class="card shadow mb-4">
+    <form method="post" action="./backup/restore" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrfToken }}">
+      <h5 class="card-header py-3">
+        {{ adminRestoreCardHeader }}
+      </h5>
+      <div class="card-body">
+        <p>{{ adminRestoreCardBody }}</p>
+        <div class="mb-3">
+          <label class="form-label" for="pmf-backup-restore-file">{{ adminRestoreLabel }}</label>
+          <input type="file" name="userfile" id="pmf-backup-restore-file" class="form-control" required>
         </div>
-      </form>
-    </div>
-
+        <button class="btn btn-outline-secondary" type="submit">
+          {{ adminRestoreButton }}
+        </button>
+      </div>
+    </form>
   </div>
 {% endblock %}

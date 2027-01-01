@@ -1399,7 +1399,6 @@ $LANG_CONF['seo.contentRobotsText'] = ['area', 'Contenu pour robots.txt', ''];
 $LANG_CONF['seo.contentLlmsText'] = ['area', 'Contenu pour llms.txt', ''];
 $PMF_LANG['msgActivateMaintenanceMode'] = 'Activer le mode maintenance';
 $PMF_LANG['msgPlugins'] = 'Plugins';
-$PMF_LANG['msgPluginListing'] = 'Liste des plugins installés et de leurs versions';
 $PMF_LANG['msgPluginName'] = 'Nom du plugin';
 $PMF_LANG['msgPluginVersion'] = 'Version';
 $PMF_LANG['msgPluginAuthor'] = 'Auteur';
@@ -1434,7 +1433,6 @@ $PMF_LANG['msgAdminOpenSearchImportIndex'] = 'Importation complète';
 $PMF_LANG['msgBackupGoTo'] = 'Aller à la page de sauvegarde';
 $PMF_LANG['msgBackupLast'] = 'Date de la dernière sauvegarde';
 $PMF_LANG['msgBackupNoneFound'] = 'Aucune sauvegarde trouvée.';
-$PMF_LANG['msgBackupRecent'] = 'La sauvegarde actuelle est récente.';
 $PMF_LANG['msgBackupTooOld'] = 'La dernière sauvegarde date de plus de 30 jours.';
 
 // User Interface Elements
