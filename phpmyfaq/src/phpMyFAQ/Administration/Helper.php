@@ -223,8 +223,10 @@ class Helper
             'search.relevance.keywords-content-thema',
         );
 
-        return $output
-        . Helper::generateOption($current, 'keywords,thema,content', 'search.relevance.keywords-thema-content');
+        return (
+            $output
+            . Helper::generateOption($current, 'keywords,thema,content', 'search.relevance.keywords-thema-content')
+        );
     }
 
     public static function renderReleaseTypeOptions(string $current): string

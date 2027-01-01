@@ -177,8 +177,13 @@ final class SetupController
                 return false;
             }
 
-            return $currentUser->isSuperAdmin()
-            || $currentUser->perm->hasPermission($currentUser->getUserId(), PermissionType::CONFIGURATION_EDIT->value);
+            return (
+                $currentUser->isSuperAdmin()
+                || $currentUser->perm->hasPermission(
+                    $currentUser->getUserId(),
+                    PermissionType::CONFIGURATION_EDIT->value,
+                )
+            );
         } catch (\Throwable) {
             return false;
         }

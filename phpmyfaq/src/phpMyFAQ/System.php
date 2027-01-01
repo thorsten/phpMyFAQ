@@ -249,10 +249,12 @@ class System
 
     public static function getPoweredByString(): string
     {
-        return 'powered with ❤️ and ☕️ by <a class="link-light text-decoration-none" target="_blank" href="'
-        . self::PHPMYFAQ_URL
-        . '">phpMyFAQ</a> '
-        . self::getVersion();
+        return (
+            'powered with ❤️ and ☕️ by <a class="link-light text-decoration-none" target="_blank" href="'
+            . self::PHPMYFAQ_URL
+            . '">phpMyFAQ</a> '
+            . self::getVersion()
+        );
     }
 
     public static function getPoweredByPlainString(): string
