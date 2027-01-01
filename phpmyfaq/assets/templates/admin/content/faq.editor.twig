@@ -12,8 +12,8 @@
 
     {% if editExistingFaq %}
       <div class="btn-toolbar mb-2 mb-md-0">
-        <div class="btn-group mr-2">
-        <span class="btn btn-outline-info">
+        <div class="btn-group me-2">
+        <span class="btn btn-outline-secondary disabled">
           <i class="bi bi-hash" aria-hidden="true"></i>
             {{ currentRevision }}
         </span>
@@ -30,7 +30,7 @@
     <div class="alert alert-info alert-dismissible fade show" role="alert">
       <h6 class="alert-heading">{{ 'ad_admin_notes' | translate }}</h6>
       <p>{{ 'msgPrivateNotesOfEditor' | translate }} {{ faqData['notes'] }}</p>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
     </div>
   {% endif %}
 
@@ -81,7 +81,7 @@
 
             {% if numberOfRevisions > 0 %}
               <!-- Revision -->
-              <div class="form-group mb-2">
+              <div class="mb-2">
                 <form id="selectRevision" name="selectRevision" method="post"
                       action="./faq/edit/{{ faqData['id'] }}/{{ faqLang }}">
                   <select class="form-select" name="selectedRevisionId" id="selectedRevisionId"
@@ -115,7 +115,7 @@
                 {% endif %}
 
                 <!-- Question -->
-                <div class="form-group mb-2">
+                <div class="mb-2">
                   <label class="visually-hidden" for="question">{{ 'msgQuestion' | translate }}</label>
                   <input type="text" name="question" id="question" class="form-control form-control-lg"
                          placeholder="{{ 'msgQuestion' | translate }}" value="{{ faqData['title'] }}">
@@ -221,7 +221,7 @@
                     <div class="col-lg-12">
                       <input type="hidden" name="pmf-csrf-token-translate" id="pmf-csrf-token-translate"
                              value="{{ csrfTokenTranslate | default('') }}">
-                      <button type="button" class="btn btn-info" id="btn-translate-faq-ai">
+                      <button type="button" class="btn btn-outline-secondary" id="btn-translate-faq-ai">
                         <i class="bi bi-translate"></i> {{ 'msgTranslateWithAI' | translate }}
                       </button>
                     </div>
@@ -417,7 +417,7 @@
             <div class="tab-pane" id="tab-permissions">
               <!-- Permissions -->
               {% if not isBasicPermission %}
-                <div class="form-group">
+                <div>
                   <div class="row">
                     <div class="col-3 col-form-label pt-0">
                       {{ 'msgGroupPermissions' | translate }}
@@ -447,7 +447,7 @@
                 <input type="hidden" name="grouppermission" value="all">
               {% endif %}
 
-              <div class="form-group">
+              <div>
                 <div class="row">
                   <div class="col-3 col-form-label pt-0">{{ ad_entry_userpermission }}</div>
                   <div class="col-6">
@@ -479,7 +479,7 @@
             </div>
 
             <div class="tab-pane" id="tab-notes-changelog">
-              <h6 class="card-title sr-only">
+              <h6 class="card-title visually-hidden">
                 {{ ad_entry_changelog }}
               </h6>
               <div class="row mb-2">
@@ -553,7 +553,7 @@
       <div class="card shadow mb-4 sticky-top pmf-faq-editor-sidebar">
         <div class="card-header text-end" role="tab" id="pmf-heading-date">
           {% if selectedRevisionId == faqData['revision_id'] %}
-            <button class="btn btn-info" type="reset">
+            <button class="btn btn-outline-secondary" type="reset">
               <i class="bi bi-x-circle" aria-hidden="true"></i> {{ ad_gen_reset }}
             </button>
 
@@ -571,7 +571,7 @@
           <h5 class="mb-2">
             {{ 'msgDate' | translate }}
           </h5>
-          <div class="form-group">
+          <div>
             <div class="form-check">
               <input type="radio" id="updateDate" checked name="recordDateHandling" class="form-check-input"
                      value="updateDate">
@@ -598,7 +598,7 @@
           </div>
           {% endif %}
 
-          <fieldset class="form-group border-top mb-2">
+          <fieldset class="border-top mb-2">
             <legend class="h5 my-2">
               {{ ad_entry_status }}
             </legend>
@@ -642,7 +642,7 @@
           {% if hasPermissionForPublish %}
             {# The window decides when a published FAQ is public, so it belongs to the publish right.
                Without the fields nothing is submitted and saving keeps the stored window. #}
-            <fieldset class="form-group border-top mb-2">
+            <fieldset class="border-top mb-2">
               <legend class="h5 my-2">
                 {{ 'ad_record_expiration_window' | translate }}
               </legend>
@@ -658,7 +658,7 @@
           {% endif %}
 
           {% if editExistingFaq and canBeNewRevision %}
-            <div class="form-group border-top mb-2">
+            <div class="border-top mb-2">
               <h5 class="my-2">
                 {{ ad_entry_new_revision }}
               </h5>
@@ -673,7 +673,7 @@
             </div>
           {% endif %}
 
-          <div class="form-group border-top mb-2">
+          <div class="border-top mb-2">
             <!-- sticky or not -->
             <div class="form-check mt-2">
               <input type="checkbox" id="sticky" name="sticky" class="form-check-input"
@@ -689,7 +689,7 @@
             </div>
           </div>
 
-          <div class="form-group border-top mb-2">
+          <div class="border-top mb-2">
             <!-- solution id -->
             <label class="col-form-label" for="solutionId">
               {{ ad_entry_solution_id }}
@@ -699,7 +699,7 @@
           </div>
 
           {% if editExistingFaq %}
-          <div class="form-group border-top mb-2">
+          <div class="border-top mb-2">
             <button class="btn btn-danger mt-2 w-100" type="button" id="faqEditorDelete" data-bs-toggle="modal"
                     data-bs-target="#deleteFaqModal" data-faq-id="{{ faqData['id'] }}"
                     data-faq-language="{{ faqData['lang'] }}"
@@ -725,7 +725,7 @@
           <h5 class="modal-title" id="attachmentModalLabel">
             {{ ad_att_addto }} {{ ad_att_addto_2 }} (max. {{ maxAttachmentSize | formatBytes }})
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
         <div class="modal-body">
           <form action="./api/attachment" enctype="multipart/form-data" method="post" id="attachmentForm" novalidate>
@@ -771,7 +771,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title" id="deleteFaqModalLabel">{{ 'msgDelete' | translate }}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
         <div class="modal-body">
           {{ 'msgConfirmDeleteFAQ' | translate }}
@@ -798,7 +798,7 @@
             <h5 class="modal-title" id="pmf-markdown-insert-image-modalLabel">
               {{ 'msgInsertImage' | translate }}
             </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
           </div>
           <div class="modal-body">
             <div id="pmf-markdown-insert-image-list"></div>

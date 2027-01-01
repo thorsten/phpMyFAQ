@@ -65,7 +65,7 @@
 
         <div class="pmf-category-actions">
           {% if info['id'] is not empty and permissionAddFaq == true %}
-          <a class="btn btn-info mb-1 mt-1"
+          <a class="btn btn-outline-secondary mb-1 mt-1"
              href="./faq/add/{{ info['id'] }}/{{ info['lang'] }}"
              title="{{ 'ad_quick_entry'|translate }}" data-bs-toggle="tooltip" data-bs-placement="top">
             <i aria-hidden="true" class="bi bi-indent"></i>
@@ -73,7 +73,7 @@
           {% endif %}
 
           {% if info['id'] is not empty and permissionAddCategory == true %}
-          <a class="btn btn-info"
+          <a class="btn btn-outline-secondary"
              href="./category/add/{{ info['id'] }}/{{ info['lang'] }}"
              title="{{ 'ad_quick_sub_category' | translate }}" data-bs-toggle="tooltip" data-bs-placement="top">
             <i aria-hidden="true" class="bi bi-plus-square"></i>
@@ -81,7 +81,7 @@
           {% endif %}
 
           {% if info['id'] is not empty %}
-          <a class="btn btn-info"
+          <a class="btn btn-outline-secondary"
              href="./category/edit/{{ info['id'] }}" title="{{ 'ad_kateg_rename'|translate }}"
              data-bs-toggle="tooltip" data-bs-placement="top">
             <i aria-hidden="true" class="bi bi-pencil"></i>
@@ -89,7 +89,7 @@
           {% endif %}
 
           {% if info['id'] is not empty %}
-          <a class="btn btn-info"
+          <a class="btn btn-outline-secondary"
              href="./category/translate/{{ info['id'] }}"
              title="{{ 'ad_categ_translate'|translate }}" data-bs-toggle="tooltip" data-bs-placement="top">
             <i aria-hidden="true" class="bi bi-globe"></i>
@@ -98,7 +98,7 @@
 
           {% if permissionDeleteCategory == true %}
             {% if children is empty %}
-              <button type="button" class="btn btn-danger" name="pmf-category-delete-button"
+              <button type="button" class="btn btn-outline-secondary" name="pmf-category-delete-button"
                       data-pmf-category-id="{{ info['id'] }}"
                       data-pmf-language="{{ info['lang'] }}"
                       title="{{ 'msgDelete'|translate }}" data-bs-toggle="tooltip" data-bs-placement="top">
@@ -140,7 +140,7 @@
           <i aria-hidden="true" class="bi bi-plus"></i> {{ 'msgAddCategory' | translate }}
         </a>
       {% endif %}
-      <a class="btn btn-outline-info" href="./category/hierarchy">
+      <a class="btn btn-outline-secondary" href="./category/hierarchy">
         <i aria-hidden="true" class="bi bi-list"></i> {{ 'msgCategoryMatrix' | translate }}
       </a>
     </div>

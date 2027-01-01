@@ -2006,6 +2006,7 @@ $PMF_LANG['msgContentHealth'] = 'Content health';
 $PMF_LANG['msgPopularSearches'] = 'Popular searches';
 $PMF_LANG['msgVisitsRange'] = 'Visitor date range';
 $PMF_LANG['msgLoading'] = 'Loading';
+$PMF_LANG['msgClose'] = 'Close';
 $PMF_LANG['msgCustomizeDashboard'] = 'Customize';
 $PMF_LANG['msgDashboardDone'] = 'Done';
 $PMF_LANG['msgResetDashboard'] = 'Reset layout';

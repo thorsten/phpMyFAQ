@@ -7,11 +7,11 @@
       <i aria-hidden="true" class="bi bi-folder"></i> {{ ad_menu_categ_structure }}
     </h1>
     <div class="btn-toolbar mb-2 mb-md-0">
-      <div class="btn-group mr-2">
+      <div class="btn-group me-2">
         <a class="btn btn-outline-success" href="./category/add">
           <i aria-hidden="true" class="bi bi-folder-plus"></i> {{ msgAddCategory }}
         </a>
-        <a class="btn btn-outline-info" href="./category">
+        <a class="btn btn-outline-secondary" href="./category">
           <i aria-hidden="true" class="bi bi-list"></i> {{ msgHeaderCategoryOverview }}
         </a>
       </div>
@@ -24,11 +24,11 @@
         <p>{{ error }}</p>
       {% endif %}
       {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
     </div>
   {% endif %}
   <table class="table table-light table-striped align-middle">
-    <thead class="thead-dark">
+    <thead>
     <tr>
       <th>{{ msgCategory }}</th>
       <th class="text-center">{{ currentLanguage }}</th>
@@ -56,14 +56,13 @@
                 {% for translation_code in category_trans %}
                   {% if break == false %}
                     {% if translation_code == code %}
-                      <span class="badge bg-success" title="{{ ad_categ_translated }}"><i class="bi bi-check"></i></span>
+                      <i class="bi bi-check text-body-secondary" aria-hidden="true" title="{{ ad_categ_translated }}"></i><span class="visually-hidden">{{ ad_categ_translated }}</span>
                     {% endif %}
                     {% if code in category_trans %}
                     {% else %}
-                      <a href="{{ basePath }}/category/translate/{{ category.id }}?translateTo={{ code }}"
-                         title="{{ ad_categ_translate }}">
-                    <span title="{{ ad_categ_translate }}" class="badge bg-primary">
-                      <i aria-hidden="true" class="bi bi-globe bi-white"></i></span>
+                      <a class="btn btn-sm btn-outline-secondary" href="{{ basePath }}/category/translate/{{ category.id }}?translateTo={{ code }}"
+                         title="{{ ad_categ_translate }}" aria-label="{{ ad_categ_translate }}: {{ category.name }} ({{ code }})">
+                        <i aria-hidden="true" class="bi bi-globe"></i>
                       </a>
                       {% set break = true %}
                     {% endif %}

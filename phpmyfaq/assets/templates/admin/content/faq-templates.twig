@@ -30,14 +30,14 @@
             <td>{{ faqTemplate.name }}</td>
             <td class="text-end">
               {% if mayEdit %}
-                <a class="btn btn-primary btn-sm" href="./faq-template/edit/{{ faqTemplate.id }}"
+                <a class="btn btn-outline-secondary btn-sm" href="./faq-template/edit/{{ faqTemplate.id }}"
                    title="{{ 'msgFaqTemplateEdit' | translate }}"
                    aria-label="{{ 'msgFaqTemplateEdit' | translate }}: {{ faqTemplate.name }}">
                   <i aria-hidden="true" class="bi bi-pencil"></i>
                 </a>
               {% endif %}
               {% if mayDelete %}
-                <button type="button" class="btn btn-danger btn-sm pmf-delete-faq-template"
+                <button type="button" class="btn btn-outline-secondary btn-sm pmf-delete-faq-template"
                         data-pmf-faq-template-id="{{ faqTemplate.id }}"
                         data-pmf-faq-template-name="{{ faqTemplate.name }}"
                         title="{{ 'msgFaqTemplateDelete' | translate }}"

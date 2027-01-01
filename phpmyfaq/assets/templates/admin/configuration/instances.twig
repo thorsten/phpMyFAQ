@@ -7,7 +7,7 @@
     </h1>
     {% if multisiteFolderIsWritable == true and userPermInstanceAdd == true %}
       <div class="btn-toolbar mb-2 mb-md-0">
-        <div class="btn-group mr-2">
+        <div class="btn-group me-2">
           <a class="btn btn-outline-success" data-bs-toggle="modal" href="#pmf-modal-add-instance">
             <i aria-hidden="true" class="bi bi-plus"></i> {{ ad_instance_add }}
           </a>
@@ -21,19 +21,19 @@
       {% if multisiteFolderIsWritable == false %}
         <div class="alert alert-danger alert-dismissible fade show mt-2">
           <h4 class="alert-heading">{{ ad_instance_error_notwritable }}</h4>
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
       {% endif %}
       {% if updateError %}
       <div class="alert alert-danger alert-dismissible fade show mt-2">
         {{ updateError }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
       </div>
       {% endif %}
       {% if updateSuccess %}
       <div class="alert alert-success alert-dismissible fade show mt-2">
         {{ updateSuccess }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
       </div>
       {% endif %}
       <table class="table border shadow">
@@ -57,7 +57,7 @@
             <td>{{ site.instance|escape('html') }}</td>
             <td>{{ site.comment|escape('html') }}</td>
             <td>
-              <a href="instance/edit/{{ site.id }}" class="btn btn-info"
+              <a href="instance/edit/{{ site.id }}" class="btn btn-outline-secondary"
                  aria-label="{{ 'ad_user_edit' | translate }}: {{ site.url }}" title="{{ 'ad_user_edit' | translate }}">
                 <i aria-hidden="true" class="bi bi-pencil"></i>
               </a>
@@ -67,7 +67,7 @@
                 {% if key == site.id %}
                   {% if config == false %}
                     <button data-delete-instance-id="{{ site.id }}" type="button"
-                            class="btn btn-danger pmf-instance-delete"
+                            class="btn btn-outline-secondary pmf-instance-delete"
                             data-csrf-token="{{ csrfTokenDeleteInstance }}">
                       <i aria-hidden="true" class="bi bi-trash" data-delete-instance-id="{{ site.id }}"
                          data-csrf-token="{{ csrfTokenDeleteInstance }}"></i>
@@ -86,12 +86,12 @@
           <div class="modal-content">
             <div class="modal-header">
               <h4>{{ ad_instance_add }}</h4>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
             </div>
             <div class="modal-body">
               <form action="#" method="post" accept-charset="utf-8" class="needs-validation" novalidate>
                 <input type="hidden" id="pmf-csrf-token" name="pmf-csrf-token" value="{{ csrfTokenAddInstance }}">
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="url">
                     {{ ad_instance_url }}:
                   </label>
@@ -107,7 +107,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="instance">
                     {{ ad_instance_path }}:
                   </label>
@@ -115,7 +115,7 @@
                     <input class="form-control mb-2" type="text" name="instance" id="instance" required>
                   </div>
                 </div>
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="comment">
                     {{ ad_instance_name }}:
                   </label>
@@ -123,7 +123,7 @@
                     <input class="form-control mb-2" type="text" name="comment" id="comment" required>
                   </div>
                 </div>
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="email">
                     {{ ad_instance_email }}:
                   </label>
@@ -131,7 +131,7 @@
                     <input class="form-control mb-2" type="email" name="email" id="email" required>
                   </div>
                 </div>
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="admin">
                     {{ ad_instance_admin }}:
                   </label>
@@ -139,7 +139,7 @@
                     <input class="form-control mb-2" type="text" name="admin" id="admin" required>
                   </div>
                 </div>
-                <div class="form-group row">
+                <div class="row">
                   <label class="col-form-label col-lg-4" for="password">
                     {{ ad_instance_password }}:
                   </label>

@@ -228,7 +228,7 @@
         <h2 class="pmf-footer-title">{{ languageBox }}</h2>
         <label class="visually-hidden" for="language">{{ languageBox }}</label>
         <form accept-charset="utf-8" action="./" method="post" id="pmf-footer-language-switcher">
-          <div class="form-group d-flex">
+          <div class="d-flex">
             {{ switchLanguages | raw }}
             <input name="action" type="hidden" value="">
           </div>
@@ -324,7 +324,7 @@
       <button type="button" class="btn btn-primary btn-sm ms-3 flex-shrink-0" id="pmf-push-banner-enable">
         {{ 'msgPushNotificationsEnable' | translate }}
       </button>
-      <button type="button" class="btn-close ms-2 flex-shrink-0" id="pmf-push-banner-dismiss" aria-label="Close"></button>
+      <button type="button" class="btn-close ms-2 flex-shrink-0" id="pmf-push-banner-dismiss" aria-label="{{ 'msgClose' | translate }}"></button>
     </div>
   </div>
 </div>
@@ -337,7 +337,7 @@
     <div class="d-flex">
       <div class="toast-body" id="pmf-notification-message">
       </div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close">
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'msgClose' | translate }}">
       </button>
     </div>
   </div>
@@ -347,7 +347,7 @@
     <div class="d-flex">
       <div class="toast-body" id="pmf-notification-error-message">
       </div>
-      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close">
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="{{ 'msgClose' | translate }}">
       </button>
     </div>
   </div>

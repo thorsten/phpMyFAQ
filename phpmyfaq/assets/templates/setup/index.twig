@@ -49,7 +49,7 @@
               <h3 class="mb-3"> Step 1/4: Database setup</h3>
 
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="sql_type">Server:</label>
+                <label class="col-sm-3 col-form-label" for="sql_type">Server</label>
                 <div class="col-sm-9">
                   <select name="sql_type" id="sql_type" class="form-select" required>
                     <option selected disabled value="">Please choose your preferred database ...</option>
@@ -63,7 +63,7 @@
 
               <div id="dbdatafull" class="d-block">
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="sql_server">Host/Socket:</label>
+                  <label class="col-sm-3 col-form-label" for="sql_server">Host/Socket</label>
                   <div class="col-sm-9">
                     <input type="text" name="sql_server" id="sql_server" class="form-control"
                            placeholder="e.g. 127.0.0.1" required>
@@ -73,7 +73,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="sql_port">Port:</label>
+                  <label class="col-sm-3 col-form-label" for="sql_port">Port</label>
                   <div class="col-sm-9">
                     <input type="number" name="sql_port" id="sql_port" class="form-control"
                            value="" required>
@@ -81,14 +81,14 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="sql_user">User:</label>
+                  <label class="col-sm-3 col-form-label" for="sql_user">User</label>
                   <div class="col-sm-9">
                     <input type="text" name="sql_user" id="sql_user" class="form-control" required>
                     <small class="form-text text-muted">Please enter your database user.</small>
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="faqpassword">Password:</label>
+                  <label class="col-sm-3 col-form-label" for="faqpassword">Password</label>
                   <div class="col-sm-9">
                     <div class="input-group">
                       <input name="sql_password" type="password" autocomplete="off" id="faqpassword"
@@ -101,7 +101,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="sql_db">Database:</label>
+                  <label class="col-sm-3 col-form-label" for="sql_db">Database</label>
                   <div class="col-sm-9">
                     <input type="text" name="sql_db" id="sql_db" class="form-control" required>
                     <small class="form-text text-muted">Please enter your existing database name.</small>
@@ -111,7 +111,7 @@
 
               <div id="dbsqlite" class="d-none">
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="sql_sqlitefile">SQLite database file:</label>
+                  <label class="col-sm-3 col-form-label" for="sql_sqlitefile">SQLite database file</label>
                   <div class="col-sm-9">
                     <input type="text" name="sql_sqlitefile" id="sql_sqlitefile" class="form-control"
                            value="{{ currentPath }}" required>
@@ -123,7 +123,7 @@
               </div>
 
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="sqltblpre">Table prefix:</label>
+                <label class="col-sm-3 col-form-label" for="sqltblpre">Table prefix</label>
                 <div class="col-sm-9">
                   <input type="text" name="sqltblpre" id="sqltblpre" class="form-control">
                   <small class="form-text text-muted">
@@ -137,7 +137,7 @@
             <div class="step">
               <h3 class="mb-3"> Step 2/4: LDAP setup</h3>
               {% if isLdapEnabled %}
-                <div class="form-group">
+                <div>
                   <div class="form-check">
                     <input id="ldap_enabled" class="form-check-input" type="checkbox" name="ldap_enabled"
                            value="yes">
@@ -147,7 +147,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="ldap_server">Host:</label>
+                  <label class="col-sm-3 col-form-label" for="ldap_server">Host</label>
                   <div class="col-sm-9">
                     <input type="text" name="ldap_server" id="ldap_server" class="form-control"
                            placeholder="ldap://127.0.0.1">
@@ -155,21 +155,21 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="ldap_port">Port:</label>
+                  <label class="col-sm-3 col-form-label" for="ldap_port">Port</label>
                   <div class="col-sm-9">
                     <input type="number" name="ldap_port" value="389" id="ldap_port" class="form-control">
                     <small class="form-text text-muted">Please enter the port of your LDAP server.</small>
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="ldap_user">User DN:</label>
+                  <label class="col-sm-3 col-form-label" for="ldap_user">User DN</label>
                   <div class="col-sm-9">
                     <input type="text" name="ldap_user" id="ldap_user" class="form-control">
                     <small class="form-text text-muted">Please enter your specified RDN username.</small>
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="ldap_password">Password:</label>
+                  <label class="col-sm-3 col-form-label" for="ldap_password">Password</label>
                   <div class="col-sm-9">
                     <input name="ldap_password" type="password" autocomplete="off" id="ldap_password"
                            class="form-control">
@@ -177,7 +177,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="ldap_base">Base DN:</label>
+                  <label class="col-sm-3 col-form-label" for="ldap_base">Base DN</label>
                   <div class="col-sm-9">
                     <input type="text" name="ldap_base" id="ldap_base" class="form-control">
                     <small class="form-text text-muted">
@@ -201,7 +201,7 @@
               <h3 class="mb-3"> Step 3/4: Elasticsearch / OpenSearch setup</h3>
               {% if isElasticsearchEnabled %}
                 <div class="row mb-2">
-                  <div class="form-group">
+                  <div>
                     <div class="form-check">
                       <input id="elasticsearch_enabled" class="form-check-input" type="checkbox"
                              name="elasticsearch_enabled" value="yes">
@@ -212,7 +212,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <div class="form-group">
+                  <div>
                     <div class="form-check">
                       <input id="opensearch_enabled" class="form-check-input" type="checkbox"
                              name="opensearch_enabled" value="yes">
@@ -223,7 +223,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="elasticsearch_server">Server(s):</label>
+                  <label class="col-sm-3 col-form-label" for="elasticsearch_server">Server(s)</label>
                   <div class="col-sm-9">
                     <div class="input-group" id="elasticsearch-server-wrapper">
                       <input type="text" name="elasticsearch_server[]" id="elasticsearch_server"
@@ -239,7 +239,7 @@
                   </div>
                 </div>
                 <div class="row mb-2">
-                  <label class="col-sm-3 col-form-label" for="elasticsearch_index">Index name:</label>
+                  <label class="col-sm-3 col-form-label" for="elasticsearch_index">Index name</label>
                   <div class="col-sm-9">
                     <input type="text" name="elasticsearch_index" id="elasticsearch_index" class="form-control">
                     <small class="form-text text-muted">Please enter your Elasticsearch index name.</small>
@@ -257,7 +257,7 @@
               <h3 class="mb-3"> Step 4/4: Admin user setup</h3>
 
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="language">Default language:</label>
+                <label class="col-sm-3 col-form-label" for="language">Default language</label>
                 <div class="col-sm-9">
                   <select name="language" id="language" class="form-control">
                     {% for code, name in supportedTranslations %}
@@ -270,7 +270,7 @@
               </div>
 
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="permLevel">Permission level:</label>
+                <label class="col-sm-3 col-form-label" for="permLevel">Permission level</label>
                 <div class="col-sm-9">
                   <select id="permLevel" name="permLevel" class="form-control" required>
                     <option value="basic">Basic (no group support)</option>
@@ -282,7 +282,7 @@
                 </div>
               </div>
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="realname">Your name:</label>
+                <label class="col-sm-3 col-form-label" for="realname">Your name</label>
                 <div class="col-sm-9">
                   <input name="realname" id="realname" type="text" class="form-control" placeholder="Your name"
                          required>
@@ -290,14 +290,14 @@
                 </div>
               </div>
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="email">Your email address:</label>
+                <label class="col-sm-3 col-form-label" for="email">Your email address</label>
                 <div class="col-sm-9">
                   <input name="email" id="email" type="email" class="form-control" placeholder="Your email" required>
                   <small class="form-text text-muted">Please enter your email address.</small>
                 </div>
               </div>
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="loginname">Your login name:</label>
+                <label class="col-sm-3 col-form-label" for="loginname">Your login name</label>
                 <div class="col-sm-9">
                   <input type="text" name="loginname" id="loginname" class="form-control" placeholder="Your login name"
                          required>
@@ -305,7 +305,7 @@
                 </div>
               </div>
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="password">Your password:</label>
+                <label class="col-sm-3 col-form-label" for="password">Your password</label>
                 <div class="col-sm-9">
                   <div class="input-group">
                     <input type="password" autocomplete="off" name="password" id="password" class="form-control"
@@ -319,7 +319,7 @@
                 </div>
               </div>
               <div class="row mb-2">
-                <label class="col-sm-3 col-form-label" for="password_retype">Retype password:</label>
+                <label class="col-sm-3 col-form-label" for="password_retype">Retype password</label>
                 <div class="col-sm-9">
                   <div class="input-group">
                     <input type="password" autocomplete="off" name="password_retyped" id="password_retype"
@@ -345,8 +345,8 @@
 
             <!-- start previous / next buttons -->
             <div class="form-footer d-flex mt-5">
-              <button class="btn btn-lg btn-danger w-100" type="button" id="prevBtn">Previous</button>
-              <button class="btn btn-lg btn-success w-100" type="button" id="nextBtn">Next</button>
+              <button class="btn btn-lg btn-outline-secondary w-100" type="button" id="prevBtn">Previous</button>
+              <button class="btn btn-lg btn-primary w-100" type="button" id="nextBtn">Next</button>
               <button class="btn btn-lg btn-primary w-100 d-none" type="button" id="installingBtn" disabled>
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                 <span role="status">Installing ...</span>

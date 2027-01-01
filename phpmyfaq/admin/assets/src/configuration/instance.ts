@@ -55,7 +55,7 @@ export const handleInstances = (): void => {
                 'a',
                 {
                   href: `./instance/edit/${response.added}`,
-                  classList: 'btn btn-info',
+                  classList: 'btn btn-outline-secondary',
                 },
                 [addElement('i', { classList: 'bi bi-pencil', ariaHidden: true })]
               ),
@@ -64,7 +64,7 @@ export const handleInstances = (): void => {
               addElement(
                 'button',
                 {
-                  classList: 'btn btn-danger',
+                  classList: 'btn btn-outline-secondary',
                   'data-delete-instance-id': `${response.added}`,
                   type: 'button',
                 },

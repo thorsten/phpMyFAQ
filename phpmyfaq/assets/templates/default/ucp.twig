@@ -42,7 +42,7 @@
             <div class="row mb-2">
               <div class="col">
                 <div class="spinner-border text-primary d-none" id="loader" role="status">
-                  <span class="visually-hidden">Loading...</span>
+                  <span class="visually-hidden">{{ 'msgLoading' | translate }}</span>
                 </div>
                 <div id="pmf-user-control-panel-response"></div>
               </div>
@@ -230,7 +230,7 @@
                   <div class="modal-content">
                     <div class="modal-header">
                       <h1 class="modal-title fs-5" id="twofactor_configLabel">{{ msgTwofactorConfigModelTitle }}</h1>
-                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
                     </div>
                     <div class="modal-body">
                       <img
@@ -263,7 +263,7 @@
                   <div class="modal-header">
                     <h1 class="modal-title fs-5" id="twofactor_removeLabel"><i
                         class="bi bi-exclamation-triangle"></i> {{ msgWarning }}</h1>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
                   </div>
                   <div class="modal-body">
                     <input id="pmf-csrf-token-remove-twofactor" value="{{ csrfTokenRemoveTwofactor }}" type="hidden" />
@@ -280,10 +280,10 @@
                     />
                   </div>
                   <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-success" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                       {{ ad_gen_no }}
                     </button>
-                    <button class="btn btn-outline-danger" id="pmf-remove-twofactor-confirm" data-bs-dismiss="modal">
+                    <button class="btn btn-danger" id="pmf-remove-twofactor-confirm" data-bs-dismiss="modal">
                       {{ ad_gen_yes }}
                     </button>
                   </div>

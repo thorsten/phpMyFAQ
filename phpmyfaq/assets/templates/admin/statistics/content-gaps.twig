@@ -91,7 +91,7 @@
                 <td>{{ search.lastSearched }}</td>
                 <td class="text-end">
                   {% if canAddFaq %}
-                    <a class="btn btn-sm btn-primary"
+                    <a class="btn btn-sm btn-outline-primary"
                        href="./faq/add?question={{ search.searchTerm | url_encode }}&amp;lang={{ search.language | url_encode }}">
                       <i aria-hidden="true" class="bi bi-plus-lg"></i> {{ 'msgContentGapsCreateFaq' | translate }}
                     </a>

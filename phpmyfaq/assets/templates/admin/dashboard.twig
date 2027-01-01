@@ -20,7 +20,7 @@
       <div class="col-12">
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
           {{ 'msgAdminWarningDebugMode' | translate | raw }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
       </div>
     </section>
@@ -56,7 +56,7 @@
       <div class="col">
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
           {{ msgAdminWarningDevelopmentVersion | raw }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
       </div>
     </section>
@@ -412,7 +412,7 @@
       <div class="modal-content">
         <div class="modal-header">
           <h1 class="modal-title fs-5" id="verificationModalLabel">{{ 'msgOnlineVerificationCheck' | translate }}</h1>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
         <div class="modal-body">
           <div class="container">

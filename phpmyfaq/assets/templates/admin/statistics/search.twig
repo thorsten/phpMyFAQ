@@ -7,7 +7,7 @@
       {{ msgAdminElasticsearchStats }}
     </h1>
     <div class="btn-toolbar mb-2 mb-md-0">
-      <div class="btn-group mr-2">
+      <div class="btn-group me-2">
         <button class="btn btn-outline-danger" type="button" id="pmf-button-truncate-search-terms"
                 data-pmf-csrf-token="{{ csrfToken }}">
           <i aria-hidden="true" class="bi bi-trash"></i>{{ ad_searchterm_del }}
@@ -45,7 +45,7 @@
             </td>
             <td>{{ num | number_format(1) }}%</td>
             <td>
-              <button class="btn btn-danger pmf-delete-search-term" title="{{ ad_news_delete }}"
+              <button class="btn btn-outline-secondary pmf-delete-search-term" title="{{ ad_news_delete }}"
                       data-delete-search-term-id="{{ searchItem.id }}" data-csrf-token="{{ csrfTokenDelete }}">
                 <i aria-hidden="true" class="bi bi-trash" data-delete-search-term-id="{{ searchItem.id }}"
                    data-csrf-token="{{ csrfTokenDelete }}"></i>

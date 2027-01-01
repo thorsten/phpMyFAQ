@@ -48,7 +48,7 @@
       {% if successMessage %}
         <div class="alert alert-success alert-dismissible fade show" role="alert">
           {{ successMessage }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ 'msgClose' | translate }}"></button>
         </div>
       {% endif %}
     </div>

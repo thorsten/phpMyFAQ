@@ -13,9 +13,7 @@
                         {{ msgTwofactorEnabled }}
                     </h3>
                     {% if ( error is defined ) and ( error|length > 0 ) %}
-                      xxx
-                      <p class="alert alert-danger alert-dismissible fade show mt-3">
-                          <button type="button" class="close" data-dismiss="alert"><span aria-hidden="true">&times;</span></button>
+                      <p class="alert alert-danger mt-3" role="alert">
                           {{ error }}
                       </p>
                     {% endif %}
@@ -25,7 +23,7 @@
                     <form action="{{ systemUri }}admin/check" method="post"
                           accept-charset="utf-8" role="form" class="pmf-form-login">
                       <input type="hidden" name="user-id" id="user-id" value="{{ userId }}">
-                      <div class="form-group">
+                      <div>
                         <label for="token">{{ msgEnterTwofactorToken }}</label>
                         <div class="col-4 mx-auto my-2">
                           <input type="text" class="form-control form-control-lg text-center rounded-0" name="token"
@@ -33,7 +31,7 @@
                         </div>
                       </div>
                       <div class="d-grid gap-2 col-6 mx-auto">
-                        <button type="submit" class="btn btn-success btn-lg float-right" id="btnLogin">
+                        <button type="submit" class="btn btn-primary btn-lg" id="btnLogin">
                           {{ msgTwofactorCheck }}
                         </button>
                       </div>
