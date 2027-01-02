@@ -342,7 +342,6 @@ classDiagram
     class AuthKeycloak
     class AuthOidc
     class AuthEntraId
-    class AuthHttp
     class AuthWebAuthn
 
     class PasswordHasher {
@@ -413,14 +412,12 @@ classDiagram
     AuthDriverInterface <|.. AuthKeycloak
     AuthDriverInterface <|.. AuthOidc
     AuthDriverInterface <|.. AuthEntraId
-    AuthDriverInterface <|.. AuthHttp
     Auth <|-- AuthDatabase
     Auth <|-- AuthLdap
     Auth <|-- AuthSso
     Auth <|-- AuthKeycloak
     Auth <|-- AuthOidc
     Auth <|-- AuthEntraId
-    Auth <|-- AuthHttp
     Auth <|-- AuthWebAuthn
 
     User <|-- CurrentUser
