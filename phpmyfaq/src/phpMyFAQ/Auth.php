@@ -32,7 +32,7 @@ use phpMyFAQ\Core\Exception;
 use SensitiveParameter;
 
 /**
- * Manages user authentication in phpMyFAQ. Concrete adapters (e.g., AuthDatabase, AuthLdap, AuthHttp)
+ * Manages user authentication in phpMyFAQ. Concrete adapters (e.g., AuthDatabase, AuthLdap, AuthSso)
  * implement the actual operations like creating, deleting, and validating login/password pairs.
  * Passwords are encrypted via an Encryption implementation configured at runtime.
  */
