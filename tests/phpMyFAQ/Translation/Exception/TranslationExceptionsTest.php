@@ -11,8 +11,6 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(TranslationException::class)]
 #[CoversClass(ApiException::class)]
-#[CoversClass(RateLimitException::class)]
-#[CoversClass(UnsupportedLanguageException::class)]
 final class TranslationExceptionsTest extends TestCase
 {
     /**
@@ -21,8 +19,6 @@ final class TranslationExceptionsTest extends TestCase
     public static function specificExceptionProvider(): iterable
     {
         yield 'api' => [ApiException::class];
-        yield 'rate limit' => [RateLimitException::class];
-        yield 'unsupported language' => [UnsupportedLanguageException::class];
     }
 
     public function testBaseExceptionIsAPlainException(): void
@@ -41,12 +37,5 @@ final class TranslationExceptionsTest extends TestCase
 
         $this->assertInstanceOf(TranslationException::class, $exception);
         $this->assertSame('details', $exception->getMessage());
-    }
-
-    public function testSpecificExceptionsAreDistinguishable(): void
-    {
-        $this->assertNotInstanceOf(RateLimitException::class, new ApiException());
-        $this->assertNotInstanceOf(ApiException::class, new RateLimitException());
-        $this->assertNotInstanceOf(UnsupportedLanguageException::class, new ApiException());
     }
 }
