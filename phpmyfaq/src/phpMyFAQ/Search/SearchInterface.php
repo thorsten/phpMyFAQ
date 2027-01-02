@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace phpMyFAQ\Search;
 
+use Exception;
+
 /**
  * @package phpMyFAQ\Search
  */
