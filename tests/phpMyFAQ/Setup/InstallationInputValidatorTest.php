@@ -4,6 +4,7 @@ namespace phpMyFAQ\Setup;
 
 use phpMyFAQ\Core\Exception;
 use phpMyFAQ\Database;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class InstallationInputValidatorTest extends TestCase
@@ -84,6 +85,34 @@ class InstallationInputValidatorTest extends TestCase
         $this->assertSame('admin', $input->getLoginName());
         $this->assertSame('secret123', $input->getPassword());
         $this->assertSame('/tmp/phpmyfaq-root', $input->rootDir);
+    }
+
+    #[DataProvider('provideSupportedDatabaseTypes')]
+    public function testValidateAcceptsSupportedDatabaseType(string $dbType): void
+    {
+        $input = $this->validator->validate([
+            'dbType' => $dbType,
+            'dbServer' => 'localhost',
+            'dbPort' => 3306,
+            'dbUser' => 'root',
+            'dbPassword' => '',
+            'dbDatabaseName' => 'phpmyfaq',
+            'loginname' => 'admin',
+            'password' => 'secret123',
+            'password_retyped' => 'secret123',
+        ]);
+
+        $this->assertSame($dbType, $input->dbSetup['dbType']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideSupportedDatabaseTypes(): iterable
+    {
+        foreach (['mysqli', 'pdo_mysql', 'pgsql', 'pdo_pgsql', 'sqlite3', 'pdo_sqlite', 'sqlsrv', 'pdo_sqlsrv'] as $dbType) {
+            yield $dbType => [$dbType];
+        }
     }
 
     public function testValidateThrowsExceptionForInvalidDatabaseType(): void
