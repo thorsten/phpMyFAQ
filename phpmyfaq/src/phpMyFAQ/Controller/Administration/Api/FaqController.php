@@ -25,7 +25,6 @@ use phpMyFAQ\Administration\Revision;
 use phpMyFAQ\Attachment\AttachmentException;
 use phpMyFAQ\Attachment\Filesystem\File\FileException;
 use phpMyFAQ\Category;
-use phpMyFAQ\Category\Permission as CategoryPermission;
 use phpMyFAQ\Category\Relation;
 use phpMyFAQ\Controller\AbstractController;
 use phpMyFAQ\Entity\FaqEntity;
@@ -168,7 +167,6 @@ final class FaqController extends AbstractController
         $changelog = $this->container->get(id: 'phpmyfaq.admin.changelog');
         $visits = $this->container->get(id: 'phpmyfaq.visits');
         $seo = $this->container->get(id: 'phpmyfaq.seo');
-        $categoryPermission = new CategoryPermission($this->configuration);
         $faqPermission = new FaqPermission($this->configuration);
 
         $category = new Category($this->configuration, [], withPermission: false);
@@ -265,13 +263,12 @@ final class FaqController extends AbstractController
                 $tagging->create($faqData->getId(), explode(separator: ',', string: trim((string) $tags)));
             }
 
-            // Add user permissions
+            // Add the FAQ permissions. The permissions of the selected categories are left untouched on
+            // purpose: changing them requires the "edit category" right and is done in the category API.
             $faqPermission->add(FaqPermission::USER, $faqData->getId(), $permissions['restricted_user']);
-            $categoryPermission->add(CategoryPermission::USER, $categories, $permissions['restricted_user']);
             // Add group permission
             if ($this->configuration->get(item: 'security.permLevel') !== 'basic') {
                 $faqPermission->add(FaqPermission::GROUP, $faqData->getId(), $permissions['restricted_groups']);
-                $categoryPermission->add(CategoryPermission::GROUP, $categories, $permissions['restricted_groups']);
             }
 
             // Add the SEO data

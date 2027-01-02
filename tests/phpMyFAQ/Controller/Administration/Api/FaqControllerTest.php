@@ -145,4 +145,17 @@ class FaqControllerTest extends TestCase
             'empty string' => [(object) ['categories[]' => ''], []],
         ];
     }
+
+    /**
+     * Security regression: the FAQ endpoints are gated by the FAQ rights only, so they must never write
+     * the category permission tables. Changing a category ACL requires the "edit category" right.
+     */
+    public function testFaqEndpointsDoNotWriteCategoryPermissions(): void
+    {
+        $source = file_get_contents((new ReflectionClass(FaqController::class))->getFileName());
+
+        $this->assertStringNotContainsString('phpMyFAQ\\Category\\Permission', $source);
+        $this->assertStringNotContainsString('faqcategory_user', $source);
+        $this->assertStringNotContainsString('faqcategory_group', $source);
+    }
 }
