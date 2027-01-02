@@ -270,7 +270,6 @@ use phpMyFAQ\Tags;
 use phpMyFAQ\Template\ThemeManager;
 use phpMyFAQ\Tenant\TenantContext;
 use phpMyFAQ\Tenant\TenantContextResolver;
-use phpMyFAQ\Tenant\TenantEventDispatcher;
 use phpMyFAQ\Translation\ContentTranslationService;
 use phpMyFAQ\Translation\TranslationProviderFactory;
 use phpMyFAQ\Translation\TranslationProviderInterface;
@@ -555,9 +554,6 @@ return static function (ContainerConfigurator $container): void {
     $services->set('phpmyfaq.tenant.context', TenantContext::class)->factory([
         service('phpmyfaq.tenant.context-resolver'),
         'resolve',
-    ]);
-    $services->set('phpmyfaq.tenant.event-dispatcher', TenantEventDispatcher::class)->args([
-        service('phpmyfaq.event_dispatcher'),
     ]);
 
     $services->set('phpmyfaq.configuration', Configuration::class)->factory([
