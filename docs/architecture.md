@@ -748,7 +748,7 @@ them makes the rest of the system predictable:
 | **Chain of Responsibility** | `AuthChain` (session → API key → OAuth2) | Try multiple authenticators in order |
 | **Event Listener** | `*Listener` on Symfony kernel events | Cross-cutting request/exception handling |
 | **Dependency Injection** | `services.php` + Symfony container | Constructor-wire all services and controllers |
-| **Builder / Fluent** | `SearchDatabase`, `QueryBuilder`, entity setters | Stepwise, readable construction |
+| **Builder / Fluent** | `SearchDatabase`, `TableBuilder`, entity setters | Stepwise, readable construction |
 | **Enum for fixed sets** | `Enums\*` (`PermissionType`, `SeoType`, …) | Make illegal states unrepresentable |
 
 ### Where to look in the code
