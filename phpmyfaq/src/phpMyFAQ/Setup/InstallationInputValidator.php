@@ -113,11 +113,8 @@ class InstallationInputValidator
             throw new Exception('Installation Error: Please select a database type.');
         }
         $dbSetup['dbType'] = trim((string) $dbSetup['dbType']);
-        $dataBaseFile = str_starts_with($dbSetup['dbType'], 'pdo_')
-            ? 'Pdo' . ucfirst(substr($dbSetup['dbType'], offset: 4))
-            : ucfirst($dbSetup['dbType']);
 
-        if (!file_exists(PMF_SRC_DIR . '/phpMyFAQ/Instance/Database/' . $dataBaseFile . '.php')) {
+        if (!array_key_exists($dbSetup['dbType'], new System()->getSupportedDatabases())) {
             throw new Exception(sprintf('Installation Error: Invalid server type "%s"', $dbSetup['dbType']));
         }
 
